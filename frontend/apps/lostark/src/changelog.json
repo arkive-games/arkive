@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.10.0",
+      "date": "2026-08-11",
+      "commit": "a56399ed08b0d5bda9990f65b9fb8c7897ea7e95",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Accessories now have five cards under the gear section: choose the accessory to see its own name and icon, type its main stat and vitality to read off the quality, and pick affixes by their in-game names instead of bare percentages.",
+            "zh-CN": "首饰改为装备下方的五张卡片：选择首饰即显示游戏原版名称与图标，填入主属性与体力即可反推品质，词条也改用游戏原文而非仅显示百分比。",
+            "zh-TW": "首飾改為裝備下方的五張卡片：選擇首飾即顯示遊戲原版名稱與圖示，填入主屬性與體力即可反推品質，詞條也改用遊戲原文而非僅顯示百分比。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Accessory main stat and vitality now count toward combat power. They were previously left out of the attack formula entirely, which understated every build that wears accessories.",
+            "zh-CN": "首饰的主属性与体力现在计入战斗力。此前它们完全没有进入攻击力公式，导致所有佩戴首饰的配装都被低估。",
+            "zh-TW": "首飾的主屬性與體力現在計入戰鬥力。此前它們完全沒有進入攻擊力公式，導致所有佩戴首飾的配裝都被低估。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.9.0",
       "date": "2026-08-10",
       "commit": "435e88ae26ce54b8a7029629bbe747064e0e9dc3",
