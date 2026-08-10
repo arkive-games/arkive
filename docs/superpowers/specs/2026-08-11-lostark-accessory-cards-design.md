@@ -1,7 +1,38 @@
 # Lost Ark accessory cards — design
 
 **Date:** 2026-08-11
+**Status:** IMPLEMENTED 2026-08-11 — one revision, below
 **App:** `frontend/apps/lostark`, `tools/apps/lostark`, `data-lostark`
+
+## Revision — the affix pool is not per accessory
+
+This spec planned to filter each card's three affix selects to that accessory's own pool, read
+from its `UpgradeOptionId`. The data does not support it, and the shape is worth recording because
+it looks like it should.
+
+Each slot's upgrade option offers ten affix groups of three tiers. Four are slot-specific, and
+only those carry display text; the other six are shared across all three slots as bare `Type=2`
+stat rows. The slot-specific ones do not share a row type:
+
+| Slot | Its affix rows | In BattlePoint Type 17? |
+| --- | --- | --- |
+| necklace | `Type=4` (`KeyIndex` 621000000-2, 对敌人造成的伤害), `Type=29` | **yes** — these are the 12 damage-dealer ids |
+| earring | `Type=50` (队友恢复效果), `Type=51` (队友护盾效果) | no |
+| ring | `Type=54` (我军攻击力强化), `Type=59` (我军伤害量强化) | no |
+
+So the twelve ids the engine scores for a damage dealer are *all* necklace rows, and the earring
+and ring affixes appear nowhere in `EFTable_BattlePoint` at all. The support role's twelve scored
+ids (6000-6032) are worse: a separate id space with no row in `ItemGradeOptionRandom` and no text
+in any table, so they cannot even be named, let alone assigned to a slot.
+
+Filtering per slot would therefore have to invent the mapping. Instead the cards keep offering the
+existing role-keyed list from `accessory_line_values` — unchanged scoring — and the emitter ships
+the names for the ids that *can* be resolved. The damage-dealer role gains the game's own
+sentences; the support role keeps bare percentages, which is what it had before.
+
+Consequences worth stating plainly: the calculator lets a damage dealer put a necklace affix on a
+ring, because it has no evidence for which affixes a ring may carry. Naming the support ids and
+deriving a real per-slot pool both remain open.
 
 ## Goal
 
@@ -152,8 +183,8 @@ degrading on narrow viewports. Per card:
 - 主属性 and 体力 number inputs
 - a read-only quality badge, from the formula above; when the two inversions disagree by more than
   a point the card shows both rather than picking one
-- three affix selects, each filtered to that accessory's own pool and labelled with the resolved
-  game text (对敌人造成的伤害+2.00%) instead of a bare percentage
+- three affix selects labelled with the resolved game text (对敌人造成的伤害+2.00%) instead of a
+  bare percentage — see the revision note for why they are not filtered per accessory
 
 ### Engine
 
@@ -180,4 +211,20 @@ sum. `MAIN_STAT_FLAT` stays as it is: at 477 it plainly is not standing in for a
 - **Ark Passive points.** The range is emitted because it comes free with the same rows, but
   nothing consumes it yet.
 - **Quality as an input.** Quality is derived only. Typing a quality to get stats is the inverse
-  direction and is not built.
+  direction and is not built. `statAt` exists (it is how the tests generate honest stat pairs) but
+  nothing in the UI calls it.
+- **A per-slot affix pool**, and **names for the support role's twelve affix ids** — see the
+  revision note.
+
+## Verified
+
+- 169 equippable rows -> 36 offers; every one has both stat ranges; nothing dropped.
+- The 1680 necklace reads 17857 ± 2679 / 4103 ± 349 / 11–15 Ark Passive points at its top step,
+  and the app shows those ranges as the input placeholders.
+- Typing 19000 main stat on that necklace moves the score's main stat from 284,958 to 303,958
+  (+19,000 exactly) and base attack from 68,927.57 to 71,188.41 — the miscalculation this fixes.
+- Quality reads 71.3 from 19000, and 19000 paired with a vitality of 3800 shows `71.3 / 6.6` in
+  orange rather than silently picking one.
+- All twelve damage-dealer affixes render as the game's own text.
+- 184 tools tests, 51 frontend tests, typecheck, lint and build all pass; five cards in one row at
+  1600px, one column at 390px with no horizontal overflow.
