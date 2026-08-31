@@ -11,6 +11,18 @@
             "en-US": "New Reforge Graces page: every named grace each equipment slot can reforge into, grouped by how many extraordinary affixes it needs, with its stat split, effect, score and unlock day.",
             "zh-CN": "新增「重塑恩赐」页面：按部位列出可重塑出的全部具名恩赐，按所需非凡词条数量分组，并给出词条分配、效果、评分与解锁时间。",
             "zh-TW": "新增「重塑恩賜」頁面：依部位列出可重塑出的全部具名恩賜，按所需非凡詞條數量分組，並給出詞條分配、效果、評分與解鎖時間。"
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-09-01",
+      "commit": "2c607baa4c0d5fcaf31a0552639d54fde68a25e3",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Station planner: corrected the number of stops on each route (8/8/12/15/16), and each route now fills in its own station mix.",
+            "zh-CN": "站点推演台：修正了各条线路的站点数量（8/8/12/15/16），并在选择线路后自动填入该线路的站点构成。",
+            "zh-TW": "站點推演台：修正了各條線路的站點數量（8/8/12/15/16），並在選擇線路後自動填入該線路的站點構成。"
           }
         }
       ]
