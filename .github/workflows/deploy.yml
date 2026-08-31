@@ -37,7 +37,7 @@ jobs:
       # broken build must not hold back the others.
       fail-fast: false
       matrix:
-        app: [meta, aion2, palworld, vrising, ro3]
+        app: [meta, aion2, palworld, vrising, ro3, gmzz]
         include:
           # `project` is the EdgeOne project name. It is spelled out here rather
           # than derived from `app` because `deploy -n` CREATES a project when the
@@ -80,6 +80,14 @@ jobs:
             smoke_path: /changelog
             data_base_url: https://data-ro3.tc-imba.com
             resource_base_url: https://resource-ro3.tc-imba.com
+          # `domain` is absent for the same reason, one step later: the CNAME for
+          # gmzz.tc-imba.com exists and the project serves over HTTP, but EdgeOne
+          # is still issuing the certificate, and the check requests https.
+          - app: gmzz
+            project: arkive-gmzz
+            smoke_path: /traintrade
+            data_base_url: https://data-gmzz.tc-imba.com
+            resource_base_url: https://resource-gmzz.tc-imba.com
 
     # Two pushes in quick succession must not race the same project. Queue rather
     # than cancel: an interrupted upload is a half-published site.
