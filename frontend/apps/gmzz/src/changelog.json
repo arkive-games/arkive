@@ -15,7 +15,7 @@
     {
       "version": "0.1.1",
       "date": "2026-09-01",
-      "commit": "27194ae3c9187745d3d140a5dbf710e0368ad3b4",
+      "commit": "27194ae31f6d985298f71ed923739987bdda6899",
       "changes": [
         {
           "kind": "fix",
