@@ -15,14 +15,14 @@
     {
       "version": "0.1.1",
       "date": "2026-09-01",
-      "commit": "2c607baa4c0d5fcaf31a0552639d54fde68a25e3",
+      "commit": "27194ae3c9187745d3d140a5dbf710e0368ad3b4",
       "changes": [
         {
           "kind": "fix",
           "text": {
-            "en-US": "Station planner: corrected the number of stops on each route (8/8/12/15/16), and each route now fills in its own station mix.",
-            "zh-CN": "站点推演台：修正了各条线路的站点数量（8/8/12/15/16），并在选择线路后自动填入该线路的站点构成。",
-            "zh-TW": "站點推演台：修正了各條線路的站點數量（8/8/12/15/16），並在選擇線路後自動填入該線路的站點構成。"
+            "en-US": "Station planner: route counts and station mixes now come from the game package, including every supported route variant, with a memory-efficient forecast solver.",
+            "zh-CN": "站点推演台：路线数量和站点构成现在直接读取游戏包体，涵盖所有支持的路线变体，并使用低内存推演算法。",
+            "zh-TW": "站點推演台：路線數量和站點構成現在直接讀取遊戲包體，涵蓋所有支援的路線變體，並使用低記憶體推演演算法。"
           }
         }
       ]
