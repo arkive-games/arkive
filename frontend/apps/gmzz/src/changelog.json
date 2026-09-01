@@ -11,11 +11,14 @@
             "en-US": "New Reforge Graces page: every named grace each equipment slot can reforge into, grouped by how many extraordinary affixes it needs, with its stat split, effect, score and unlock day.",
             "zh-CN": "新增「重塑恩赐」页面：按部位列出可重塑出的全部具名恩赐，按所需非凡词条数量分组，并给出词条分配、效果、评分与解锁时间。",
             "zh-TW": "新增「重塑恩賜」頁面：依部位列出可重塑出的全部具名恩賜，按所需非凡詞條數量分組，並給出詞條分配、效果、評分與解鎖時間。"
+          }
+        }
+      ]
     },
     {
       "version": "0.1.1",
       "date": "2026-09-01",
-      "commit": "27194ae31f6d985298f71ed923739987bdda6899",
+      "commit": "6bbda6e6632ceb2eee34f04dede839e344498bb5",
       "changes": [
         {
           "kind": "fix",
