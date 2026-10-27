@@ -36,6 +36,7 @@ dependencies = [
     "lz4 (>=4.4.4,<5.0.0)",
     # gmzz: AES-ECB for the client pak index, in gmzz.kscache.
     "cryptography (>=50.0.1,<51.0.0)",
+    "cityhash>=0.4.10",
 ]
 
 [dependency-groups]

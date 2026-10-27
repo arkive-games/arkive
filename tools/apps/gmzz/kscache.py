@@ -15,7 +15,9 @@ ladder the reforge page needed came from a patch).
 This writes ``GMZZ_PATCHED/C7/Content`` as a second client root uex can be
 pointed at, built from three sources:
 
-- **Hard links** to the base install's containers and its ``Manifest_UFSFiles_Win64.txt``.
+- **Hard links** to the base install's containers.
+- **The file list** ``Manifest_UFSFiles_Win64.txt``, the install's plus a line per package a
+  patch added — named from the package's own header, see :mod:`gmzz.zennames`.
   Nothing is copied, and the install is never written to.
 - **A patch pak**, ``Paks/pakchunk0-Windows_1_P.pak``, carrying every changed
   ``.pak`` entry that has been downloaded, with a plain UE index naming each one.
@@ -54,7 +56,8 @@ How the pieces fit, since none of it is documented:
 
 Set in ``tools/.env``: ``GMZZ_GAME`` (the install's ``C7`` directory),
 ``GMZZ_PATCHED`` (the directory to write; must be on the same volume for the
-hard links) and ``GMZZ_AES_KEY`` (the pak index key, as in uex's profile).
+hard links), ``GMZZ_AES_KEY`` (the pak index key, as in uex's profile) and
+``GMZZ_OODLE_DLL`` (``oodle-data-shared.dll``, which uex downloads into ``.uex-cache/``).
 """
 
 from __future__ import annotations
@@ -72,6 +75,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from .env import BUILD_MARKER, require_dir
+from .zennames import EXPORT_BUNDLE_DATA, Oodle, name_packages, plugin_roots
 
 KMF_MAGIC = b"KMF\0"
 KMF_HEADER = struct.Struct("<4sIIIII")
@@ -92,6 +96,8 @@ PAK_BLOCK_SIZE = 65536
 CRC_CHECK_LIMIT = 8 << 20
 #: Compression blocks address partition x 4 GiB + offset in 40 bits: 256 partitions.
 MAX_PARTITION = 255
+#: The provider's only source of package names (see `gmzz.zennames`).
+FILE_LIST = "Manifest_UFSFiles_Win64.txt"
 BUCKET_FILE = re.compile(r"[0-9a-f]{24}_\d+")
 
 
@@ -496,6 +502,7 @@ class Report:
     live: int = 0
     pak_patched: int = 0
     pak_unnamed: int = 0
+    pak_named_new: int = 0
     pak_missing: int = 0
     iostore_patched: int = 0
     iostore_missing: int = 0
@@ -503,6 +510,8 @@ class Report:
     partitions: int = 0
     linked: int = 0
     removed: int = 0
+    named_new: int = 0
+    unnamed_new: int = 0
     notes: list[str] = field(default_factory=list)
 
 
@@ -558,7 +567,98 @@ def partition_base(name: str) -> tuple[str, int]:
     return stem, 0
 
 
-def build(game: Path, out: Path, key: bytes) -> Report:
+#: The source path LuaJIT writes into a dump's header: ``@..\..\Client\Content\Script\<rel>.lua``.
+_SCRIPT_SOURCE = re.compile(rb"@?\.\.\\\.\.\\Client\\Content\\Script\\([^\x00\n]+?)\.lua")
+
+
+def script_path(header: bytes) -> str | None:
+    """The pak path of a compiled script, from the source path in its own header.
+
+    The client ships ``Content/Script/X.lua`` compiled as
+    ``Content/ScriptOPCode/X.luac`` — the base index pairs every one that way —
+    and LuaJIT records the source path at the head of the dump, unencrypted
+    even in the obfuscated form, so a script the patch added still says where
+    it belongs.
+    """
+    match = _SCRIPT_SOURCE.search(header[:1024])
+    if not match:
+        return None
+    rel = match.group(1).decode("latin-1").replace("\\", "/")
+    if ".." in rel.split("/"):
+        return None
+    return f"C7/Content/ScriptOPCode/{rel}.luac"
+
+
+def name_added_script(record: Record, live: "Manifest", chunk_bytes, key: bytes, oodle: Oodle) -> tuple[str, PakEntry] | None:
+    """``(path, entry template)`` for a pak file the patch added, if it is a compiled script."""
+    data = chunk_bytes(record)
+    pieces = live.pieces_of(record)
+    if data is None or not pieces:
+        return None
+    first = pieces[0]
+    stored = data[first.offset:first.offset + _align(first.csize, 16)]
+    for encrypted in (False, True):
+        # Only an encrypted entry is padded to whole AES blocks.
+        if encrypted and len(stored) % 16:
+            continue
+        body = (aes_ecb_decrypt(key, stored) if encrypted else stored)[:first.csize]
+        block = body if live.methods[first.method] == "None" else oodle(body, first.usize)
+        path = script_path(block) if block else None
+        if path:
+            return path, PakEntry(0, 0, 0, 0, encrypted, [])
+    return None
+
+
+def write_file_list(content: Path, out_content: Path, live: "Manifest", base_by_id: dict[bytes, Record],
+                    local: dict[bytes, LocalChunk], kscache: Path, key: bytes, oodle: Oodle, report: Report) -> None:
+    """The install's file list plus a line for every package a patch added (see `gmzz.zennames`).
+
+    Written as a file of its own: the previous run left a hard link to the
+    install's copy here, and writing through that would edit the install.
+    """
+    target = out_content / FILE_LIST
+    base_text = (content / FILE_LIST).read_text(encoding="utf-8")
+    added = {
+        r.chunk_id[:8]: r for r in live.records
+        if r.chunk_id not in base_by_id and r.chunk_id[11] == EXPORT_BUNDLE_DATA and r.chunk_id in local
+    }
+
+    def headers(pid: bytes):
+        record = added[pid]
+        where = local[record.chunk_id]
+        pieces = live.pieces_of(record)
+        with open(kscache / where.path, "rb") as f:
+            for decrypt in (False, True):
+                header = b""
+                for piece in pieces:
+                    f.seek(where.offset + piece.offset)
+                    stored = f.read(_align(piece.csize, 16))
+                    if decrypt:
+                        stored = aes_ecb_decrypt(key, stored)
+                    stored = stored[:piece.csize]
+                    block = stored if live.methods[piece.method] == "None" else oodle(stored, piece.usize)
+                    if block is None:
+                        break
+                    header += block
+                    yield header
+                    # The header size is the summary's second field; past it, more blocks add nothing.
+                    if len(header) >= 8 and len(header) >= struct.unpack_from("<I", header, 4)[0]:
+                        break
+
+    naming = name_packages(sorted(added), headers, plugin_roots(base_text.splitlines()))
+    stamp = "1970-01-01T00:00:00.000Z"
+    extra = "".join(f"{line}\t{stamp}\n" for line in sorted(naming.lines.values()))
+    if target.exists():
+        target.unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(base_text + ("" if base_text.endswith("\n") else "\n") + extra, encoding="utf-8")
+    report.named_new = len(naming.lines)
+    report.unnamed_new = naming.unreadable + sum(naming.unmapped_roots.values())
+    if naming.unmapped_roots:
+        report.notes.append(f"new packages under unknown roots: {naming.unmapped_roots}")
+
+
+def build(game: Path, out: Path, key: bytes, oodle: Oodle) -> Report:
     kscache = game / "Saved" / "kscache"
     content = game / "Content"
     report = Report()
@@ -590,7 +690,7 @@ def build(game: Path, out: Path, key: bytes) -> Report:
     for src in (content / "Paks").iterdir():
         if src.is_file():
             hard_link(src, paks_out / src.name, report)
-    hard_link(content / "Manifest_UFSFiles_Win64.txt", out_content / "Manifest_UFSFiles_Win64.txt", report)
+    write_file_list(content, out_content, live, base_by_id, local, kscache, key, oodle, report)
 
     def chunk_bytes(record: Record) -> bytes | None:
         where = local.get(record.chunk_id)
@@ -629,8 +729,14 @@ def build(game: Path, out: Path, key: bytes) -> Report:
             old = base_by_id.get(record.chunk_id)
             named = by_data_offset.get(old.offset) if old else None
             if named is None:
-                report.pak_unnamed += 1
-                continue
+                # A file the patch added: the base index cannot name it, but a
+                # compiled script names itself (see `script_path`).
+                found = name_added_script(record, live, chunk_bytes, key, oodle)
+                if found is None:
+                    report.pak_unnamed += 1
+                    continue
+                named = found
+                report.pak_named_new += 1
             path, old_entry = named
             data = chunk_bytes(record)
             if data is None:
@@ -717,11 +823,15 @@ def main(argv: list[str] | None = None) -> None:
     if not key_text:
         raise RuntimeError("GMZZ_AES_KEY is not set: the pak index key, as in uex's profile (0x... hex)")
     key = bytes.fromhex(key_text.removeprefix("0x"))
-    report = build(game, out, key)
+    oodle_dll = os.environ.get("GMZZ_OODLE_DLL")
+    if not oodle_dll:
+        raise RuntimeError("GMZZ_OODLE_DLL is not set: oodle-data-shared.dll, which uex downloads into .uex-cache/")
+    report = build(game, out, key, Oodle(Path(oodle_dll)))
     print(f"base {report.base} -> live {report.live}: {report.linked} files linked, {report.removed} stale files removed")
-    print(f"pak: {report.pak_patched} entries patched, {report.pak_unnamed} new files without a name, {report.pak_missing} not downloaded")
+    print(f"pak: {report.pak_patched} entries patched ({report.pak_named_new} of them added files named from their script header), {report.pak_unnamed} new files without a name, {report.pak_missing} not downloaded")
     print(f"iostore: {report.iostore_patched} chunks re-pointed across {report.partitions} partitions, "
           f"{report.iostore_missing} not downloaded (dropped), {report.iostore_skipped_owner} in .upak containers (untouched)")
+    print(f"names: {report.named_new} packages added by patches named from their headers, {report.unnamed_new} left without a name")
     for line in report.notes[:20]:
         print("  " + line)
 

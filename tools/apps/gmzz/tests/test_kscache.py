@@ -34,6 +34,8 @@ from gmzz.kscache import (
 )
 
 KEY = bytes(range(32))
+#: No chunk in these fixtures is a package a patch added, so nothing is ever decompressed for a name.
+NO_OODLE = lambda data, usize: None  # noqa: E731
 
 
 def _chunk_id(n: int, kind: int) -> bytes:
@@ -228,14 +230,19 @@ def _client(tmp_path: Path):
 def test_build_assembles_the_patched_view(tmp_path):
     game, ids, table_new, c0_new = _client(tmp_path)
     out = tmp_path / "patched"
-    report = build(game, out, KEY)
+    report = build(game, out, KEY, NO_OODLE)
 
     assert (report.base, report.live) == (2018737, 2097705)
     content = out / "C7" / "Content"
-    # The base containers and file list are linked in, not copied.
+    # The base containers are linked in, not copied.
     for name in ("pakchunk0-Windows.pak", "pakchunk9999-Windows.ucas", "pakchunk9999-Windows_s1.ucas"):
         assert (content / "Paks" / name).stat().st_ino == (game / "Content" / "Paks" / name).stat().st_ino
-    assert (content / "Manifest_UFSFiles_Win64.txt").exists()
+    # The file list is a copy of its own, since names are appended to it: a
+    # link would write them into the install.
+    file_list = content / "Manifest_UFSFiles_Win64.txt"
+    installed = game / "Content" / "Manifest_UFSFiles_Win64.txt"
+    assert file_list.stat().st_ino != installed.stat().st_ino
+    assert file_list.read_text() == installed.read_text()
     assert (content / "package.txt").read_text() == "2097705"
 
     # The patch pak carries the changed table under its base-index name, plus
@@ -267,7 +274,7 @@ def test_build_refuses_an_unpatched_install(tmp_path):
     game, *_ = _client(tmp_path)
     (game / "Saved" / "kscache" / "package_2018737.manifest").unlink()
     with pytest.raises(RuntimeError, match="has not patched"):
-        build(game, tmp_path / "out", KEY)
+        build(game, tmp_path / "out", KEY, NO_OODLE)
 
 
 def test_build_removes_what_an_earlier_run_left_behind(tmp_path):
@@ -277,7 +284,7 @@ def test_build_removes_what_an_earlier_run_left_behind(tmp_path):
     paks.mkdir(parents=True)
     (paks / "pakchunk9999-Windows_s7.ucas").write_bytes(b"old partition")
     (paks / "pakchunk0-Windows_1_P.pak").write_bytes(b"old patch pak")
-    report = build(game, out, KEY)
+    report = build(game, out, KEY, NO_OODLE)
     assert not (paks / "pakchunk9999-Windows_s7.ucas").exists()
     assert (paks / "pakchunk0-Windows_1_P.pak").read_bytes() != b"old patch pak"
     assert report.removed == 2
@@ -290,5 +297,5 @@ def test_build_refuses_a_manifest_with_another_compression_method(tmp_path):
     live.methods = ["None", "Oodle", "Zlib"]
     live.write(ks / "package_2018737.manifest")
     with pytest.raises(RuntimeError, match="compression methods"):
-        build(game, tmp_path / "out", KEY)
+        build(game, tmp_path / "out", KEY, NO_OODLE)
 
