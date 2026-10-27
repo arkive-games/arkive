@@ -32,6 +32,9 @@ from .skill_text import has_formula, skill_text
 from .tables import EXCEL_DIR, load_strings, load_table, resolve_text, unresolved_ids
 from .version import stamp_version
 
+#: Where the skill icons land, under the portraits' own directory.
+SKILL_ICON_SUBDIR = 'skills'
+
 
 def build_attributes(config, talents, growth, modes, groups, max_level):
     by_talent = {int(row['ID']): row for row in talents.values()}
@@ -223,9 +226,36 @@ def build(raw: Path, data_out: Path, res_out: Path, reuse_assets: bool = False) 
         with Image.open(source) as image:
             image.convert('RGBA').save(output / f'{name}.webp', 'WEBP', quality=90)
         record['portrait'] = name
+    # The skill's own icon, as the lineup screen draws it. A few borrow a
+    # pathway skill's art (`Skill/Profession/...`), so the name is the asset's
+    # rather than the skill id, and two skills may share one file.
+    skill_output = output / SKILL_ICON_SUBDIR
+    skill_output.mkdir(parents=True, exist_ok=True)
+    skill_missing = []
+    for record in records:
+        reference = skills[record['skill']['id']].get('SkillIcon', '') or ''
+        name = reference.rsplit('.', 1)[-1] if '/' in reference and '.' in reference else ''
+        record['skill']['icon'] = ''
+        if not name:
+            skill_missing.append(record['id'])
+            continue
+        if reuse_assets:
+            if is_nonempty_file(skill_output / f'{name}.webp'):
+                record['skill']['icon'] = name
+            else:
+                skill_missing.append(record['id'])
+            continue
+        source = portrait_path(raw, reference)
+        if source is None:
+            skill_missing.append(record['id'])
+            continue
+        with Image.open(source) as image:
+            image.convert('RGBA').save(skill_output / f'{name}.webp', 'WEBP', quality=90)
+        record['skill']['icon'] = name
     write_json(data_out / 'secretpartners/secretpartners.json', records)
     write_json(data_out / 'secretpartners/scoring.json', scoring)
-    return {'records': len(records), 'portraits': len(records) - len(missing), 'missing': missing}
+    return {'records': len(records), 'portraits': len(records) - len(missing), 'missing': missing,
+            'skillIcons': len(records) - len(skill_missing), 'skillIconsMissing': skill_missing}
 
 
 def main():

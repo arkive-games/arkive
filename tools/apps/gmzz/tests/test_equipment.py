@@ -278,6 +278,7 @@ def test_build_writes_the_payload_and_rejects_an_orphan_slot(stub, tmp_path):
         equipment.PROFESSION_TABLE: PROFESSIONS,
         equipment.ITEM_TABLE: ITEMS,
         equipment.BRAND_TABLE: BRANDS,
+        equipment.MYTH_TABLE: {"1": {"ID": 3020623, "WordName": "神话具现", "WordDesc": "冷却<Mark>20</>秒。", "WordDesc2": "治疗<Mark>8</>秒。"}},
         equipment.BODY_TABLE: BODIES,
         equipment.STAGE_TABLE: STAGES,
         equipment.STAGE_PROP_TABLE: STAGE_PROPS,
@@ -304,4 +305,7 @@ def test_build_writes_the_payload_and_rejects_an_orphan_slot(stub, tmp_path):
         "2": {"perLevel": 323.0, "origin": 49},
     }
     assert {i["id"]: i["baseScore"] for i in payload["items"]} == {3001059: 2685, 3020623: 2430}
+    myth = {i["id"]: i.get("myth") for i in payload["items"]}
+    assert myth[3020623] == {"name": "神话具现", "effect": "冷却20秒。", "healEffect": "治疗8秒。"}, "joined by item id, markup stripped"
+    assert myth[3001059] is None, "only mythic items carry one"
 

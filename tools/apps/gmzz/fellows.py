@@ -383,14 +383,14 @@ def _convert_portraits(raw: Path, res_out: Path, fellows: list[dict], reuse_asse
 
 
 def _convert_skill_icons(raw: Path, res_out: Path, fellows: list[dict], reuse_assets: bool = False) -> tuple[int, list[str]]:
-    """Eleven of the fourteen skill icons; the other three do not exist to export.
+    """Every skill icon the export holds; one it does not is named and cleared.
 
-    ``Follow_Skill_01``, ``_05`` and ``_08`` — 邓恩, 佛尔思 and 梅丽莎 — are absent
-    from the pak index itself, not merely from the last export: ``uex search
-    Follow_Skill_0`` lists 02, 03, 04, 06, 07 and 09 and skips exactly those
-    three. That is the same blind spot 愚者棋局's art falls into, so the three are
-    named in the output and their `icon` cleared, and the page prints their name
-    instead of a broken image.
+    ``Follow_Skill_01``, ``_05`` and ``_08`` — 邓恩, 佛尔思 and 梅丽莎 — were once
+    absent from the pak index itself (``uex search Follow_Skill_0`` skipped
+    exactly those three) and arrived with a later hot patch, so the current
+    export carries all of them. The check stays: a skill whose art is missing is
+    named in the output and its `icon` cleared, and the page falls back to the
+    fellow's portrait rather than a broken image.
     """
     source = Path(raw) / SKILL_ICON_DIR
     if not reuse_assets and not source.is_dir():

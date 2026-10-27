@@ -86,6 +86,7 @@ SLOT_TABLE = "EquipmentSlotData"
 TYPE_TABLE = "EquipmentTypeData"
 ITEM_TABLE = "ItemNewData"
 BRAND_TABLE = "EquipmentUniqueData"
+MYTH_TABLE = "EquipmentMythData"
 BODY_TABLE = "EquipmentGrowBodyConfigData"
 STAGE_TABLE = "EquipmentGrowBodyEnhanceData"
 STAGE_PROP_TABLE = "EquipmentGrowEnhancePropData"
@@ -318,6 +319,24 @@ def brands(excel: Path, strings: dict) -> list[dict]:
     return out
 
 
+def myths(excel: Path, strings: dict) -> dict[int, dict]:
+    """神话词条 — the named effect every quality-7 item carries, by item id.
+
+    EquipmentMythData has one row per mythic item, keyed by the item's own id
+    (not by a brand), so it is joined onto the item rather than shipped as a
+    second kind of 烙印. WordDesc is the effect the card prints; the healing
+    form's variant (WordDesc2) is kept beside it.
+    """
+    out = {}
+    for row in _rows(resolve_text(load_table(excel, MYTH_TABLE), strings)):
+        name = row.get("WordName") or ""
+        effect = _plain(row.get("WordDesc") or "")
+        if not name or not effect:
+            continue
+        out[row["ID"]] = {"name": name, "effect": effect, "healEffect": _plain(row.get("WordDesc2") or "")}
+    return out
+
+
 def enhancement(excel: Path, strings: dict) -> dict:
     """The 强化 ladder, per body (a slot within one season).
 
@@ -511,6 +530,10 @@ def build(excel: Path, data_out: Path, res_out: Path | None = None) -> dict[str,
     if res_out is not None:
         _reuse_icons(item_rows, res_out)
     brand_rows = brands(excel, strings)
+    myth_rows = myths(excel, strings)
+    for item in item_rows:
+        if item["id"] in myth_rows:
+            item["myth"] = myth_rows[item["id"]]
     enhance = enhancement(excel, strings)
     suit = suits(excel, strings)
     affix = affixes(excel, strings)
@@ -535,7 +558,7 @@ def build(excel: Path, data_out: Path, res_out: Path | None = None) -> dict[str,
     counts = {
         "slots": len(slot_rows), "types": len(type_rows), "items": len(item_rows),
         "professions": len(profession_rows),
-        "brands": len(brand_rows), "bodies": len(enhance["bodies"]),
+        "brands": len(brand_rows), "myths": sum(1 for i in item_rows if "myth" in i), "bodies": len(enhance["bodies"]),
         "suits": len(suit["suits"]), "suitTiers": len(suit["tiers"]),
         "affixSlots": len(affix["bySlot"]),
     }

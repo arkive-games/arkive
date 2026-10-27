@@ -98,6 +98,18 @@ def test_reused_puppet_art_is_required_and_unchanged(tmp_path: Path, monkeypatch
     scoring = json.loads((output / 'secretpartners/scoring.json').read_text(encoding='utf-8'))
     assert scoring == {'inDominateRate': 1, 'nonDominateRate': 0.35, 'initialDominateSlots': 1,
                        'maxDominateSlots': 8, 'maxStar': 1, 'levelUnlockDays': [0]}
+    records = json.loads((output / 'secretpartners/secretpartners.json').read_text(encoding='utf-8'))
+    assert records[0]['skill']['icon'] == '', 'a skill with no icon reference ships none'
+    assert result['skillIconsMissing'] == [records[0]['id']]
+
+    # The icon is named after the asset, which a skill may borrow from a pathway.
+    for row in skills.values():
+        row['SkillIcon'] = '/Game/Arts/UI_2/Resource/Skill/Profession/Seer/Seer_Skill_03.Seer_Skill_03'
+    (resources / 'secretpartners/skills/Seer_Skill_03.webp').write_bytes(b'icon')
+    result = secretpartners.build(tmp_path / 'raw', output, resources, reuse_assets=True)
+    records = json.loads((output / 'secretpartners/secretpartners.json').read_text(encoding='utf-8'))
+    assert records[0]['skill']['icon'] == 'Seer_Skill_03'
+    assert result['skillIconsMissing'] == []
 
 
 def test_stale_export_is_rejected_before_loading_tables(tmp_path: Path, monkeypatch):
