@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { Hint } from "./hint"
+import { HINT_LONG_PRESS_MS, Hint } from "./hint"
 import { TooltipProvider } from "./tooltip"
 import { MOBILE_MAX_WIDTH } from "./use-is-mobile"
 
@@ -159,6 +159,61 @@ describe("Hint on mobile", () => {
     fireEvent.click(icon)
     expect(screen.getByTestId("hint-sheet")).toBeTruthy()
     expect(toggled).toBe(1)
+  })
+
+  it("keeps a tap for the child in press mode and opens the sheet on a long press", () => {
+    vi.useFakeTimers()
+    try {
+      setViewportWidth(PHONE)
+      let tapped = 0
+      renderHint(
+        <Hint content="Deployed 1,200" title="Puppet" mobileTrigger="press">
+          <button type="button" data-testid="portrait" onClick={() => (tapped += 1)}>
+            portrait
+          </button>
+        </Hint>,
+      )
+      const portrait = screen.getByTestId("portrait")
+      // A short tap is the portrait's own action and nothing else.
+      fireEvent.pointerDown(portrait, { pointerType: "touch", clientX: 5, clientY: 5 })
+      fireEvent.pointerUp(portrait, { pointerType: "touch" })
+      fireEvent.click(portrait)
+      expect(tapped).toBe(1)
+      expect(screen.queryByTestId("hint-sheet")).toBeNull()
+
+      // A finger that slides off is a scroll, not a press.
+      fireEvent.pointerDown(portrait, { pointerType: "touch", clientX: 5, clientY: 5 })
+      fireEvent.pointerMove(portrait, { pointerType: "touch", clientX: 5, clientY: 40 })
+      act(() => void vi.advanceTimersByTime(HINT_LONG_PRESS_MS + 10))
+      expect(screen.queryByTestId("hint-sheet")).toBeNull()
+
+      // Held still: the sheet opens and the click the release produces is swallowed.
+      fireEvent.pointerDown(portrait, { pointerType: "touch", clientX: 5, clientY: 5 })
+      act(() => void vi.advanceTimersByTime(HINT_LONG_PRESS_MS + 10))
+      fireEvent.pointerUp(portrait, { pointerType: "touch" })
+      fireEvent.click(portrait)
+      expect(screen.getByTestId("hint-sheet")).toBeTruthy()
+      expect(tapped).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("ignores a held mouse button in press mode", () => {
+    vi.useFakeTimers()
+    try {
+      setViewportWidth(PHONE)
+      renderHint(
+        <Hint content="Explained." title="Subject" mobileTrigger="press">
+          <button type="button" data-testid="star">★</button>
+        </Hint>,
+      )
+      fireEvent.pointerDown(screen.getByTestId("star"), { pointerType: "mouse" })
+      act(() => void vi.advanceTimersByTime(HINT_LONG_PRESS_MS + 10))
+      expect(screen.queryByTestId("hint-sheet")).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   // A Fragment passes `React.isValidElement`, so it used to take the clone

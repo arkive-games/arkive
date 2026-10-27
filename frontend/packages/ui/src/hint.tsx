@@ -18,8 +18,18 @@ import { cn } from "./utils"
  *   next to it. Use when the child already does something on tap (a filter
  *   chip, a text input, a link): hijacking that tap would either break the
  *   control or fire two actions at once.
+ * - `press` — the child keeps its tap, and a long press opens the sheet
+ *   instead. Use when the child does something on tap but sits in a dense grid
+ *   (portraits, stars, small icon buttons) where an ⓘ beside every cell would
+ *   crowd it out. The click that ends a long press is swallowed, so a press
+ *   never also fires the tap action.
  */
-export type HintMobileTrigger = "child" | "icon"
+export type HintMobileTrigger = "child" | "icon" | "press"
+
+/** How long a touch must be held to count as a long press. */
+export const HINT_LONG_PRESS_MS = 450
+/** A touch that travels further than this is a scroll, not a press. */
+const LONG_PRESS_SLOP_PX = 10
 
 export interface HintProps {
   /** The explanatory body. Identical on both breakpoints. */
@@ -61,6 +71,53 @@ export interface HintProps {
   sheetTestId?: string
   /** `data-testid` for the ⓘ button (icon mode). */
   iconTestId?: string
+}
+
+/**
+ * Handlers that call `onPress` once a touch has been held still for
+ * {@link HINT_LONG_PRESS_MS}, and swallow the click the lifted finger then
+ * produces so the pressed element's own tap action does not run as well.
+ * Mouse and pen input are ignored: they have hover, so the tooltip is theirs.
+ */
+function useLongPress(onPress: () => void) {
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const origin = React.useRef<{ x: number; y: number } | null>(null)
+  const fired = React.useRef(false)
+  const cancel = React.useCallback(() => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    origin.current = null
+  }, [])
+  React.useEffect(() => cancel, [cancel])
+  return {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      if (event.pointerType !== "touch") return
+      cancel()
+      fired.current = false
+      origin.current = { x: event.clientX, y: event.clientY }
+      timer.current = setTimeout(() => {
+        timer.current = null
+        fired.current = true
+        onPress()
+      }, HINT_LONG_PRESS_MS)
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      const start = origin.current
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > LONG_PRESS_SLOP_PX) cancel()
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onClickCapture: (event: React.MouseEvent<HTMLElement>) => {
+      if (!fired.current) return
+      fired.current = false
+      event.preventDefault()
+      event.stopPropagation()
+    },
+    // The platform's own long-press menu (copy image, open link) would cover the sheet.
+    onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+      if (fired.current || timer.current) event.preventDefault()
+    },
+  }
 }
 
 /** Props this component merges onto a cloned child trigger. */
@@ -107,6 +164,7 @@ export function Hint({
 }: HintProps) {
   const isMobile = useIsMobile()
   const [open, setOpen] = React.useState(false)
+  const press = useLongPress(() => setOpen(true))
 
   // Drop the open state when the viewport leaves mobile, or it survives the
   // trip and reopens on the way back: rotating a phone crosses this breakpoint
@@ -150,7 +208,19 @@ export function Hint({
     iconLabel ?? (typeof title === "string" ? title : undefined) ?? srTitle
 
   let trigger: React.ReactNode
-  if (mobileTrigger === "icon") {
+  if (mobileTrigger === "press") {
+    // A wrapper rather than a clone: the child may be a disabled button, which
+    // receives no pointer events of its own, and its handlers stay untouched.
+    trigger = (
+      <span
+        className="inline-flex select-none [-webkit-touch-callout:none]"
+        data-hint-press=""
+        {...press}
+      >
+        {children}
+      </span>
+    )
+  } else if (mobileTrigger === "icon") {
     trigger = (
       <span className="inline-flex items-center gap-1">
         {children}
