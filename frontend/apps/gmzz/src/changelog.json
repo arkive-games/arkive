@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.25.0",
+      "date": "2026-10-27",
+      "commit": "4c0ed0cd5dfc34054c2856df93ff16fb78b6ea49",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Rating calculator: the character bar stays at the top with its own Save button, new characters take a server and UID, visitors can copy a shared character into their local draft, mythic gear shows its myth affix, puppet scores move into portrait tooltips, and skill pickers show skill icons.",
+            "zh-CN": "非凡评分计算器：角色栏固定在顶部并有单独的保存按钮，创建角色时可填写服务器与 UID，访客可把分享的角色复制为本地草稿；神话装备显示神话词条，秘偶分数改为头像提示，技能选择显示技能图标。",
+            "zh-TW": "非凡評分計算器：角色欄固定在頂部並有單獨的儲存按鈕，建立角色時可填寫伺服器與 UID，訪客可把分享的角色複製為本地草稿；神話裝備顯示神話詞條，秘偶分數改為頭像提示，技能選擇顯示技能圖示。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.24.0",
       "date": "2026-10-27",
       "commit": "e49c7d14f9f5d97423d0d478270b31e1471d3949",
