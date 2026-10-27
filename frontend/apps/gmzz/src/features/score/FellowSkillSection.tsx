@@ -16,6 +16,7 @@ import {
   type FellowSkillResult,
 } from '@/features/score/fellowSkill'
 import { TYPE } from '@/lib/typography'
+import Tip from '@/components/Tip'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--arkive-nav-accent)]'
 const LABEL_CLASS = `mb-0.5 block ${TYPE.label}`
@@ -126,7 +127,6 @@ export default function FellowSkillCalculator({
             type="button"
             disabled={carryOptions.length === 0}
             onClick={() => setPicking(true)}
-            title={carried && autoCarry ? t('bonds.skillPuppetBest') : undefined}
             // A fixed width, so switching the carried skill never moves what sits beside it.
             className={`flex h-12 w-72 items-center gap-2 rounded border border-border pr-3 text-left transition hover:border-[color:var(--arkive-nav-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
             data-testid="bonds-fellow-carry"
@@ -197,12 +197,13 @@ export default function FellowSkillCalculator({
               const isCarried = carried?.fellow.id === fellow.id
               return (
                 <li key={fellow.id} className="flex min-w-0 flex-col items-center gap-1" data-testid={`bonds-fellow-${fellow.id}`}>
+                  <Tip press content={fellow.skill.name}>
+                  <span className="inline-flex">
                   <button
                     type="button"
                     disabled={star === undefined}
-                    title={fellow.skill.name}
                     onClick={() => carry(fellow.id)}
-                    className={`relative rounded-md p-0.5 transition ${FOCUS} ${isCarried ? 'ring-2 ring-[color:var(--arkive-nav-accent)]' : ''} ${star === undefined ? 'opacity-40 grayscale' : ''} disabled:cursor-not-allowed`}
+                    className={`relative rounded-md p-0.5 transition ${FOCUS} ${isCarried ? 'ring-2 ring-[color:var(--arkive-nav-accent)]' : ''} ${star === undefined ? 'opacity-40 grayscale' : ''} disabled:pointer-events-none`}
                   >
                     {tile(fellow, 'size-16')}
                     {isCarried ? (
@@ -211,6 +212,8 @@ export default function FellowSkillCalculator({
                       </span>
                     ) : null}
                   </button>
+                  </span>
+                  </Tip>
                   <span className="w-full truncate text-center text-xs text-muted-foreground">{fellow.shortName || fellow.name}</span>
                   <StarPicker star={star} testId={`bonds-fellow-star-${fellow.id}`} onChange={(next) => setStar(fellow.id, next)} />
                 </li>
@@ -274,12 +277,12 @@ function StarPicker({ star, testId, onChange }: {
         const value = index + 1
         const lit = owned && value <= star
         return (
-          <button key={value} type="button" title={t('bonds.fellowStar', { star: value })}
+          <Tip key={value} press content={t('bonds.fellowStar', { star: value })}><button type="button"
             onClick={() => onChange(next(value))}
             className={`inline-flex size-4 items-center justify-center text-sm leading-none ${lit ? 'text-amber-500' : owned ? 'text-muted-foreground/60 hover:text-amber-400' : 'text-muted-foreground/25 hover:text-amber-400'} ${FOCUS}`}
             data-testid={`${testId}-${value}`}>
             {lit ? '★' : '☆'}
-          </button>
+          </button></Tip>
         )
       })}
     </div>

@@ -8,6 +8,7 @@ import { isLimitReached, MAX_CHARACTERS, type SavedCharacter } from '@/features/
 import { useCharacter, type SyncStatus } from '@/features/characters/CharacterProvider'
 import { serverName, useServers, type GameServer } from '@/features/characters/servers'
 import { TYPE } from '@/lib/typography'
+import Tip from '@/components/Tip'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--arkive-nav-accent)]'
 const SELECT_CLASS = `h-9 min-w-0 max-w-full rounded-md border border-border bg-background px-2 text-sm ${FOCUS}`
@@ -130,12 +131,16 @@ export function CharacterBar() {
 
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {!id && signedIn ? (
-          <Button size="sm" variant="outline" disabled={full} title={full ? t('characters.limitReached', { max: MAX_CHARACTERS }) : undefined}
+          <Button size="sm" variant="outline" disabled={full}
             onClick={() => setDialog('save')} data-testid="character-save-draft">
             {t('characters.saveAsNew')}
           </Button>
         ) : null}
         {!id && !signedIn ? <span className="text-xs text-muted-foreground">{t('characters.signInToSave', { max: MAX_CHARACTERS })}</span> : null}
+        {/* Said in words rather than in a hover title on the disabled buttons: a phone has no hover. */}
+        {signedIn && full && (!id || foreign) ? (
+          <span className="text-xs text-amber-700 dark:text-amber-300" data-testid="character-limit">{t('characters.limitReached', { max: MAX_CHARACTERS })}</span>
+        ) : null}
 
         {id && owned && character ? (
           <>
@@ -163,7 +168,6 @@ export function CharacterBar() {
         {foreign ? (
           signedIn ? (
             <Button size="sm" variant="outline" disabled={busy || full} data-testid="character-copy-foreign"
-              title={full ? t('characters.limitReached', { max: MAX_CHARACTERS }) : undefined}
               onClick={() => void run(async () => open(await ctx.copy(foreign.id)))}>
               <IconCopy className="size-4" stroke={1.8} aria-hidden />
               {t('characters.copyToMine')}
@@ -417,14 +421,20 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
               {list.map((entry, index) => (
                 <li key={entry.id} className="flex items-center gap-2 text-sm">
                   <span className={`min-w-0 flex-1 truncate ${entry.id === character.id ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label(entry.name, entry.serverId)}</span>
-                  <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === 0}
-                    title={t('characters.moveUp', { name: entry.name })} onClick={() => move(index, -1)}>
-                    <IconArrowUp className="size-4" stroke={1.8} aria-hidden />
-                  </Button>
-                  <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === list.length - 1}
-                    title={t('characters.moveDown', { name: entry.name })} onClick={() => move(index, 1)}>
-                    <IconArrowDown className="size-4" stroke={1.8} aria-hidden />
-                  </Button>
+                  <Tip press content={t('characters.moveUp', { name: entry.name })}>
+                    <span className="inline-flex">
+                      <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === 0} onClick={() => move(index, -1)}>
+                        <IconArrowUp className="size-4" stroke={1.8} aria-hidden />
+                      </Button>
+                    </span>
+                  </Tip>
+                  <Tip press content={t('characters.moveDown', { name: entry.name })}>
+                    <span className="inline-flex">
+                      <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === list.length - 1} onClick={() => move(index, 1)}>
+                        <IconArrowDown className="size-4" stroke={1.8} aria-hidden />
+                      </Button>
+                    </span>
+                  </Tip>
                 </li>
               ))}
             </ol>
@@ -433,7 +443,6 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <Button type="button" variant="outline" size="sm" disabled={busy || list.length >= MAX_CHARACTERS} data-testid="character-duplicate"
-            title={list.length >= MAX_CHARACTERS ? t('characters.limitReached', { max: MAX_CHARACTERS }) : undefined}
             onClick={() => void run(async () => {
               const created = await ctx.copy(character.id, t('characters.copyName', { name: character.name }).slice(0, 32))
               onClose()
@@ -442,6 +451,9 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
             <IconCopy className="size-4" stroke={1.8} aria-hidden />
             {t('characters.duplicate')}
           </Button>
+          {list.length >= MAX_CHARACTERS ? (
+            <span className="text-xs text-muted-foreground">{t('characters.limitReached', { max: MAX_CHARACTERS })}</span>
+          ) : null}
           <span className="ml-auto" />
           {confirmDelete ? (
             <>

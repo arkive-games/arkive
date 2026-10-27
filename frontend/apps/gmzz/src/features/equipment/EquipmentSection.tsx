@@ -50,6 +50,7 @@ import {
   type SuitTier,
   type Suit,
 } from '@/features/equipment/data'
+import Tip from '@/components/Tip'
 
 type LayoutMode = 'rows' | 'cards'
 
@@ -546,13 +547,9 @@ function TierPip({ tier }: { tier: AffixTier }) {
   const { t } = useTranslation()
   const pip = TIER_PIP[tier]
   return (
-    <span
-      className={`shrink-0 ${TYPE.control} leading-none ${pip.className}`}
-      title={t(pip.labelKey)}
-      data-tier={tier}
-    >
-      ◆
-    </span>
+    <Tip content={t(pip.labelKey)}>
+      <span className={`shrink-0 ${TYPE.control} leading-none ${pip.className}`} data-tier={tier}>◆</span>
+    </Tip>
   )
 }
 
@@ -628,15 +625,11 @@ function AffixField({
           )
         })}
       </StepSelect>
-      <button
-        type="button"
-        onClick={onRemove}
-        className={`${BUTTON_CLASS} size-7`}
-        title={t('equip.removeAffix')}
-        data-testid={`equip-affix-remove-${slot}-${index}`}
-      >
-        ×
-      </button>
+      <Tip press content={t('equip.removeAffix')}>
+        <button type="button" onClick={onRemove} className={`${BUTTON_CLASS} size-7`} data-testid={`equip-affix-remove-${slot}-${index}`}>
+          ×
+        </button>
+      </Tip>
     </div>
   )
 }
@@ -727,7 +720,6 @@ function PieceRow({ equipment, graces, slotName, kind, result, onPatch, onOpenPi
         <button
           type="button"
           onClick={onOpenPicker}
-          title={t('equip.itemLabel')}
           className={`flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background/60 p-2 text-left transition-colors hover:border-[color:var(--arkive-nav-accent)] ${FOCUS}`}
           data-testid={`equip-open-picker-${result.state.slot}`}
         >
@@ -765,7 +757,6 @@ function PieceCard({ equipment, graces, slotName, kind, result, onPatch, onOpenP
       <button
         type="button"
         onClick={onOpenPicker}
-        title={t('equip.itemLabel')}
         className="flex min-w-0 items-center justify-between gap-2 border-b border-border p-2.5 pt-0 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--arkive-nav-accent)]"
         data-testid={`equip-open-picker-${result.state.slot}`}
       >

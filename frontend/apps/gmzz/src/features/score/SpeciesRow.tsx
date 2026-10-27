@@ -5,6 +5,7 @@ import { useCharacterReadOnly } from '@/features/characters/CharacterProvider'
 import { DetailsBody, DetailsToggle, useDetailsOpen } from '@/features/score/Details'
 import { clamp, materialsFor, type Rating, type SpeciesResult } from '@/features/score/data'
 import { TYPE } from '@/lib/typography'
+import Tip from '@/components/Tip'
 
 /**
  * Band colours, worst to best.
@@ -70,9 +71,9 @@ export function ItemRow({
         <div className="min-w-0">
           <div className={TYPE.name}>{item.species.name}</div>
           {materials.length > 0 ? (
-            <div className="mt-0.5 truncate text-xs text-muted-foreground" title={materials.map((m) => `${m.name}: ${m.description}`).join('\n')}>
-              {materials.map((m) => m.name).join(' · ')}
-            </div>
+            <Tip content={materials.map((m) => `${m.name}: ${m.description}`).join('\n')} title={item.species.name}>
+              <div className="mt-0.5 truncate text-xs text-muted-foreground">{materials.map((m) => m.name).join(' · ')}</div>
+            </Tip>
           ) : null}
         </div>
 
@@ -90,12 +91,11 @@ export function ItemRow({
         )}
 
         <div className="min-w-0">
-          <div
-            className="h-2 w-full overflow-hidden rounded-full bg-muted"
-            title={`${percent}%`}
-          >
-            <div className={`h-full rounded-full transition-all ${bandStyle(BAND_BAR_CLASS, bandIndex)}`} style={{ width: `${percent}%` }} />
-          </div>
+          <Tip content={`${percent}%`}>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div className={`h-full rounded-full transition-all ${bandStyle(BAND_BAR_CLASS, bandIndex)}`} style={{ width: `${percent}%` }} />
+            </div>
+          </Tip>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs tabular-nums text-muted-foreground">
             <span>{t('score.expectedValue', { value: item.expected.toLocaleString() })}</span>
             <span>{t('score.maxValue', { value: item.max.toLocaleString() })}</span>

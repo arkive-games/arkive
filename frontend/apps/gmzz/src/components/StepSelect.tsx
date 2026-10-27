@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import Tip from '@/components/Tip'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--arkive-nav-accent)]'
 const ARROW_CLASS = `flex min-h-0 flex-1 items-center justify-center px-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 ${FOCUS}`
@@ -45,14 +46,17 @@ export default function StepSelect({
         {children}
       </select>
       <div className="flex shrink-0 flex-col overflow-hidden rounded-r-md border border-l-0 border-border bg-background">
-        <button type="button" className={ARROW_CLASS} disabled={!onUp} onClick={() => onUp?.()}
-          title={upLabel} data-testid={`${testId}-up`}>
-          <IconChevronUp className="size-3" stroke={2} aria-hidden />
-        </button>
-        <button type="button" className={`${ARROW_CLASS} border-t border-border`} disabled={!onDown} onClick={() => onDown?.()}
-          title={downLabel} data-testid={`${testId}-down`}>
-          <IconChevronDown className="size-3" stroke={2} aria-hidden />
-        </button>
+        {/* The steps are one tap each on a phone, so only a long press explains them. */}
+        <Tip press content={upLabel}>
+          <button type="button" className={ARROW_CLASS} disabled={!onUp} onClick={() => onUp?.()} data-testid={`${testId}-up`}>
+            <IconChevronUp className="size-3" stroke={2} aria-hidden />
+          </button>
+        </Tip>
+        <Tip press content={downLabel}>
+          <button type="button" className={`${ARROW_CLASS} border-t border-border`} disabled={!onDown} onClick={() => onDown?.()} data-testid={`${testId}-down`}>
+            <IconChevronDown className="size-3" stroke={2} aria-hidden />
+          </button>
+        </Tip>
       </div>
     </div>
   )

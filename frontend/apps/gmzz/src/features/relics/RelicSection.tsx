@@ -19,6 +19,7 @@ import {
   type Artifact, type ChosenRelicAffix, type MaterialResult, type PoolAffix, type Relics, type RelicServer,
   type RelicSlotResult, type RelicSlotState,
 } from '@/features/relics/data'
+import Tip from '@/components/Tip'
 
 /** The three 封印物 items as the page's rating grades them. */
 export type RelicTotals = {
@@ -241,10 +242,11 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
             ))}
           </StepSelect>
         )}
-        <button type="button" onClick={onRemove} className={`${BUTTON_CLASS} size-7`}
-          title={t('relic.removeAffix')} data-testid={`${testPrefix}-remove-${index}`}>
-          ×
-        </button>
+        <Tip press content={t('relic.removeAffix')}>
+          <button type="button" onClick={onRemove} className={`${BUTTON_CLASS} size-7`} data-testid={`${testPrefix}-remove-${index}`}>
+            ×
+          </button>
+        </Tip>
         <TierBadge tier={source?.tag ?? 0} testId={`${testPrefix}-tier-${index}`}
           banned={inactive ? t('relic.cappedOut', { cap }) : null} stateTestId={`${testPrefix}-state-${index}`} />
       </div>

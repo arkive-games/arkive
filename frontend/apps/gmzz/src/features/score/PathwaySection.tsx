@@ -20,6 +20,7 @@ import {
   type TalentTree,
 } from '@/features/score/talents'
 import { TYPE } from '@/lib/typography'
+import Tip from '@/components/Tip'
 
 /** The client's module keys for the group's items. */
 export const LEVEL_MODULE = 'Player_Level'
@@ -225,7 +226,7 @@ function NormalNode({ entry, onLevel }: { entry: TalentNodeResult; onLevel: (lev
           +{entry.score.toLocaleString()}
         </span>
       </div>
-      <p className={`truncate ${TYPE.body}`} title={entry.node.description}>{entry.node.description}</p>
+      <Tip content={entry.node.description}><p className={`truncate ${TYPE.body}`}>{entry.node.description}</p></Tip>
       <RangeField
         label={t('pathway.nodeLevel', { name: entry.node.name })}
         min={0}

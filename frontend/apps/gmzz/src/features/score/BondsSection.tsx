@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Input, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@gamemap/ui'
+import { Input, TooltipProvider } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
 import PickerModal, { IconTile, type PickerOption } from '@/features/equipment/PickerModal'
@@ -27,6 +27,7 @@ import { relationResearchPoints, relationTier, relationTierName, starMap } from 
 import { GroupSection } from '@/features/score/GroupSection'
 import { portraitUrl, skillIconUrl, type PartnerScoring, type SecretPartner } from '@/features/secretpartners/data'
 import { TYPE } from '@/lib/typography'
+import Tip from '@/components/Tip'
 
 /** The client's module keys for the two items this section derives. */
 export const PUPPET_GAIN_MODULE = 'Bonds_PartnerGain'
@@ -252,30 +253,34 @@ function PuppetLineup({
           <ul className="flex flex-wrap gap-2">
             {deployed.map((row) => (
               <li key={row.partner.id} className="relative" data-testid={`bonds-slot-${row.partner.id}`}>
-                <div title={row.partner.name}>{tile(row.partner)}</div>
+                <Tip content={row.partner.name}><div>{tile(row.partner)}</div></Tip>
+                <Tip press content={t('bonds.undeploy', { name: row.partner.name })}>
                 <button
                   type="button"
-                  title={t('bonds.undeploy', { name: row.partner.name })}
                   onClick={() => update(row.partner.id, { dominated: false })}
                   className={`absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-xs text-muted-foreground hover:text-foreground ${FOCUS}`}
                   data-testid={`bonds-undeploy-${row.partner.id}`}
                 >
                   ✕
                 </button>
+                </Tip>
               </li>
             ))}
             {Array.from({ length: emptySlots }, (_, index) => (
               <li key={`empty-${index}`}>
+                <Tip press content={t('bonds.addDeploy')}>
+                <span className="inline-flex">
                 <button
                   type="button"
                   disabled={deployOptions.length === 0}
                   onClick={() => setPicking('deploy')}
-                  title={t('bonds.addDeploy')}
                   className={`flex size-12 items-center justify-center rounded border border-dashed border-border text-lg text-muted-foreground transition hover:border-[color:var(--arkive-nav-accent)] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
                   data-testid="bonds-slot-empty"
                 >
                   +
                 </button>
+                </span>
+                </Tip>
               </li>
             ))}
           </ul>
@@ -344,9 +349,9 @@ function PuppetLineup({
           const canDeploy = level >= 1 && (stored || !slotsFull)
           return (
             <li key={partner.id} className="flex min-w-0 flex-col items-center gap-1" data-testid={`bonds-puppet-${partner.id}`}>
-              <Tooltip>
-              <TooltipTrigger asChild>
-              {/* A span carries the tooltip, so a puppet that cannot be deployed right now still shows its scores. */}
+              {/* A span carries the tooltip, so a puppet that cannot be deployed right now still shows its scores;
+                  on a phone a long press opens them and the tap still deploys. */}
+              <Tip press content={<span data-testid={`bonds-puppet-tip-${partner.id}`}><PuppetScores partner={partner} level={level} skillLevel={skillLevel} scoring={scoring} /></span>} title={partner.name}>
               <span className={`inline-flex ${canDeploy ? '' : 'cursor-not-allowed'}`}>
               <button
                 type="button"
@@ -369,11 +374,7 @@ function PuppetLineup({
                 ) : null}
               </button>
               </span>
-              </TooltipTrigger>
-              <TooltipContent className="text-xs" data-testid={`bonds-puppet-tip-${partner.id}`}>
-                <PuppetScores partner={partner} level={level} skillLevel={skillLevel} scoring={scoring} />
-              </TooltipContent>
-              </Tooltip>
+              </Tip>
               <span className="w-full truncate text-center text-xs text-muted-foreground">{partner.name}</span>
               <Input
                 type="number"
@@ -487,9 +488,9 @@ function ActiveAttributes({ result, scoring }: { result: PuppetsResult; scoring:
         <dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-1">
           {totals.map((attribute) => (
             <div key={attribute.key} className="flex min-w-0 items-baseline justify-between gap-2" data-testid={`bonds-attribute-${attribute.key}`}>
-              <dt className="truncate text-sm text-muted-foreground" title={t('bonds.activeAttributeSources', { count: attribute.sources })}>
-                {attribute.name}
-              </dt>
+              <Tip content={t('bonds.activeAttributeSources', { count: attribute.sources })}>
+                <dt className="truncate text-sm text-muted-foreground">{attribute.name}</dt>
+              </Tip>
               <dd className="text-sm font-medium tabular-nums text-foreground">+{formatTotal(attribute)}</dd>
             </div>
           ))}
