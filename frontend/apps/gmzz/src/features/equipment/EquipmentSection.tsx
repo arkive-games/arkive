@@ -4,8 +4,9 @@ import StepSelect from '@/components/StepSelect'
 import PickerModal, { IconTile, type PickerOption } from '@/features/equipment/PickerModal'
 import { useSection } from '@/features/characters/CharacterProvider'
 import { gmzzMemory } from '@/lib/memory'
+import { uiIconUrl } from '@/lib/urls'
 import { TYPE } from '@/lib/typography'
-import { Input } from '@gamemap/ui'
+import { Hint, Input, TooltipProvider } from '@gamemap/ui'
 import { useMemory } from '@gamemap/state-memory'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -51,6 +52,9 @@ import {
 } from '@/features/equipment/data'
 
 type LayoutMode = 'rows' | 'cards'
+
+/** The game's mark for a 烙印, cut from its UI atlas by `gmzz.equipicons`. */
+const BRAND_MARK = 'UI_Com_Icon_Treasure'
 
 /**
  * The pip the game draws beside an affix: gold for extraordinary, grey for
@@ -450,38 +454,24 @@ function BrandNote({ result }: { result: PieceResult }) {
     <div className="min-w-0 space-y-2" data-testid={`equip-brand-${result.state.slot}`}>
       {effects.map((entry) => (
         <div key={entry.kind} data-kind={entry.kind}>
-          {/* Marked the way the item card marks them: a gold seal before a 烙印,
-              a red 神话词条 tag after the myth affix's name. */}
+          {/* Marked as the item card marks them, after the name: a 烙印 by the
+              game's own gold sword mark, a myth affix by a red 神话词条 tag. */}
           <div className={`flex flex-wrap items-center gap-1.5 ${TYPE.name}`}>
-            {entry.kind === 'brand' ? <BrandSeal title={t('equip.brandTag')} /> : null}
             <span className={entry.kind === 'myth' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-300'}>{entry.name}</span>
-            {entry.kind === 'myth' ? (
+            {entry.kind === 'brand' ? (
+              <Hint content={t('equip.brandTag')}>
+                <img src={uiIconUrl(BRAND_MARK)} alt="" className="size-6 shrink-0" data-testid={`equip-brand-mark-${result.state.slot}`} />
+              </Hint>
+            ) : (
               <span className={`rounded border border-red-500/60 bg-red-500/10 px-1 ${TYPE.control} font-semibold leading-4 text-red-700 dark:text-red-400`}>
                 {t('equip.mythTag')}
               </span>
-            ) : null}
+            )}
           </div>
           <p className={`whitespace-pre-line ${TYPE.body}`}>{entry.effect}</p>
         </div>
       ))}
     </div>
-  )
-}
-
-/** The gold-orange seal the item card draws before a 烙印's name. */
-function BrandSeal({ title }: { title: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
-      <title>{title}</title>
-      <defs>
-        <linearGradient id="equip-brand-seal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fcd34d" />
-          <stop offset="1" stopColor="#ea580c" />
-        </linearGradient>
-      </defs>
-      <path d="M8 0.8 15.2 8 8 15.2 0.8 8Z" fill="url(#equip-brand-seal)" stroke="#9a3412" strokeWidth="0.8" />
-      <path d="M8 4.2 11.8 8 8 11.8 4.2 8Z" fill="none" stroke="#fff7ed" strokeWidth="1.1" />
-    </svg>
   )
 }
 
@@ -919,6 +909,7 @@ export default function EquipmentSection({
   }
 
   return (
+    <TooltipProvider delayDuration={150}>
     <section className="space-y-3" data-testid="equip-section">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
@@ -1070,5 +1061,6 @@ export default function EquipmentSection({
         }}
       />
     </section>
+    </TooltipProvider>
   )
 }

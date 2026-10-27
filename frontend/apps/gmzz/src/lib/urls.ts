@@ -51,3 +51,8 @@ export function qualityPlateUrl(quality: number): string {
   const clamped = Math.min(Math.max(Math.round(quality), 1), QUALITY_PLATE_MAX)
   return `${RES_BASE}/ui/ItemQuality${String(clamped).padStart(2, '0')}.webp`
 }
+
+/** URL of a piece of the game's own UI art, shipped under `ui/` with the client's name. */
+export function uiIconUrl(name: string): string {
+  return `${RES_BASE}/ui/${name}.webp`
+}
