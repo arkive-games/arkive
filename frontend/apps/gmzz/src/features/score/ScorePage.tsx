@@ -326,8 +326,8 @@ function ScoreView() {
   return (
     <ContentPage active="/score" title={t('score.title')} wide>
       <div data-testid="score-page" className="space-y-4">
-        {/* A slim bar that stays in view: the title and the one switch every
-            relic number depends on. It sticks to the top of the page's own
+        {/* A bar that stays in view: the title, the one switch every relic
+            number depends on, and the open character. It sticks to the top of the page's own
             scroller (the shell scrolls a column, not the window), and pulls up
             over the page's top padding and restores it as its own, so it spaces
             like every other page's title and nothing shows above it once stuck. */}
@@ -335,9 +335,12 @@ function ScoreView() {
           data-testid="score-header">
           <h1 className={TYPE.pageTitle}>{t('score.title')}</h1>
           {relics ? <RelicServerToggle testId="score-relic-server" compact /> : null}
+          {/* The character stays in view with the title: which one is open and
+              its save state matter wherever on the page an edit is made. */}
+          <div className="basis-full pt-2">
+            <CharacterBar />
+          </div>
         </header>
-
-        <CharacterBar />
 
         {/* Read-only for someone else's character: every control below is
             disabled at once, and the setters ignore writes besides. */}
@@ -407,7 +410,7 @@ function ScoreView() {
         ))}
 
         {section(EQUIPMENT_GENUS, (group) => (
-          <GroupSection key={group.genus.id} group={group} rating={rating} hint={t('score.equipmentHint')} present={() => ({ kind: 'derived' })}>
+          <GroupSection key={group.genus.id} group={group} rating={rating} present={() => ({ kind: 'derived' })}>
             {equipment ? (
               <EquipmentSection equipment={equipment.equipment} graces={equipment.graces} professionId={professionId} onTotals={onEquipmentTotals} />
             ) : (
@@ -417,7 +420,7 @@ function ScoreView() {
         ))}
 
         {section(RELICS_GENUS, (group) => (
-          <GroupSection key={group.genus.id} group={group} rating={rating} hint={t('score.relicsHint')} present={() => ({ kind: 'derived' })}>
+          <GroupSection key={group.genus.id} group={group} rating={rating} present={() => ({ kind: 'derived' })}>
             {relics ? <RelicSection relics={relics} onTotals={onRelicTotals} /> : <p className={TYPE.body}>{t('score.sectionUnavailable')}</p>}
           </GroupSection>
         ))}

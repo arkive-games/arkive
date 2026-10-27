@@ -17,6 +17,8 @@ export interface SecretPartner {
     brief: string
     hasFormula: boolean
     castTargets: string[]
+    /** Basename under `resource-gmzz/secretpartners/skills/`; empty when the export has none. Optional for older datasets. */
+    icon?: string
   }
   upgrades: { tier: number; requiredStage: number; description: string }[]
 }
@@ -90,6 +92,8 @@ export async function loadSecretPartners(): Promise<SecretPartner[]> {
 }
 
 export const portraitUrl = (portrait: string) => `${RES_BASE}/secretpartners/${portrait}.webp`
+/** A puppet skill's own icon, or undefined when the dataset has none. */
+export const skillIconUrl = (icon: string | undefined) => (icon ? `${RES_BASE}/secretpartners/skills/${icon}.webp` : undefined)
 export const plainText = (value: string) => value.replace(/<[^>]*>/g, '').trim()
 
 export function filterPartners(records: SecretPartner[], query: string, category: string, quality = 0, attribute = '') {

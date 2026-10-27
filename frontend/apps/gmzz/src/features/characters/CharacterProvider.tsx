@@ -86,7 +86,14 @@ export type CharacterContextValue = {
   takeServer(): void
   updateMeta(meta: CharacterMeta): Promise<void>
   /** Saves the local draft as a new character and returns its id. */
-  saveDraftAs(name: string): Promise<string>
+  saveDraftAs(meta: CharacterMeta & { name: string }): Promise<string>
+  /** Sends the open character's unsent edits now rather than when they settle. */
+  saveNow(): Promise<void>
+  /**
+   * Copies the open character into the local draft, replacing what the draft
+   * held. How someone else's character is taken away to edit without an account.
+   */
+  editAsDraft(): void
   copy(id: string, name?: string): Promise<string>
   remove(id: string): Promise<void>
   reorder(ids: string[]): Promise<void>
@@ -361,7 +368,7 @@ export function CharacterProvider({ id, children }: { id: string | null; childre
     }
   }, [api, id, server, bound, refreshList])
 
-  const saveDraftAs = useCallback(async (name: string) => {
+  const saveDraftAs = useCallback(async (meta: CharacterMeta & { name: string }) => {
     if (!api) throw new Error('no API configured')
     const local: Sections = {
       character: readSection('character', localCharacter),
@@ -370,10 +377,27 @@ export function CharacterProvider({ id, children }: { id: string | null; childre
       equipment: readSection('equipment', localEquipment),
       relics: readSection('relics', localRelics),
     }
-    const created = await api.create({ name, data: envelopeOf(local) })
+    const created = await api.create({ ...meta, data: envelopeOf(local) })
     void refreshList()
     return created.id
   }, [api, localCharacter, localTalents, localBonds, localEquipment, localRelics, refreshList])
+
+  const saveNow = useCallback(async () => {
+    const saver = saverRef.current
+    if (!saver || blocked.current || !bound.read()?.dirty) return
+    // A dirty copy with nothing scheduled (a retry waiting out its timer) is
+    // marked first, so the flush has something to send.
+    saver.touch()
+    await saver.flush()
+  }, [bound])
+
+  const editAsDraft = useCallback(() => {
+    setLocalCharacter(() => sections.character)
+    setLocalTalents(() => sections.talents)
+    setLocalBonds(() => sections.bonds)
+    setLocalEquipment(() => sections.equipment)
+    setLocalRelics(() => sections.relics)
+  }, [sections, setLocalCharacter, setLocalTalents, setLocalBonds, setLocalEquipment, setLocalRelics])
 
   const copyCharacter = useCallback(async (source: string, name?: string) => {
     if (!api) throw new Error('no API configured')
@@ -416,11 +440,13 @@ export function CharacterProvider({ id, children }: { id: string | null; childre
     takeServer,
     updateMeta,
     saveDraftAs,
+    saveNow,
+    editAsDraft,
     copy: copyCharacter,
     remove,
     reorder,
     refreshList,
-  }), [id, sections, setSection, readOnly, status, server, characters, conflict, copy, userId, api, keepMine, takeServer, updateMeta, saveDraftAs, copyCharacter, remove, reorder, refreshList])
+  }), [id, sections, setSection, readOnly, status, server, characters, conflict, copy, userId, api, keepMine, takeServer, updateMeta, saveDraftAs, saveNow, editAsDraft, copyCharacter, remove, reorder, refreshList])
 
   return <CharacterContext.Provider value={value}>{children}</CharacterContext.Provider>
 }

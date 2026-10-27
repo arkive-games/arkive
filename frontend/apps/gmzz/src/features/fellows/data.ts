@@ -28,7 +28,7 @@ export type FellowSkill = {
   brief: string
   /** True when `description` carries a `…` the client fills in at cast time. */
   hasFormula: boolean
-  /** Basename under `resource-gmzz/fellows/`; empty for the three with no art. */
+  /** Basename under `resource-gmzz/fellows/`; empty when the export has no art for it. */
   icon: string
 }
 

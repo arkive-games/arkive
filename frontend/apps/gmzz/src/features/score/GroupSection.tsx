@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { GenusResult, Rating, SpeciesResult } from '@/features/score/data'
-import { FormulaHint } from '@/features/score/FormulaHint'
 import { ItemCard } from '@/features/score/SpeciesRow'
 import { TYPE } from '@/lib/typography'
 
@@ -50,20 +49,19 @@ function cards(items: SpeciesResult[], present: (item: SpeciesResult) => ItemPre
 }
 
 /**
- * One of the panel's four groups: its heading with the group total, its
- * hint, and one row per item in the panel's order. Every group on the page
+ * One of the panel's four groups: its heading with the group total, and one
+ * row per item in the panel's order. How an item is computed is noted where
+ * that item's calculator sits, not repeated on the heading. Every group on the page
  * goes through this, so every item reads the same way wherever it sits.
  */
 export function GroupSection({
   group,
   rating,
-  hint,
   present,
   children,
 }: {
   group: GenusResult
   rating: Rating
-  hint: string
   present: (item: SpeciesResult) => ItemPresentation
   /** A calculator behind every item of the group: the whole group becomes one card. */
   children?: ReactNode
@@ -73,10 +71,7 @@ export function GroupSection({
   return (
     <section aria-label={group.genus.name} data-testid={`score-genus-${group.genus.id}`}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border pb-1.5">
-        <span className="inline-flex items-center gap-1.5">
-          <span className={TYPE.sectionTitle}>{group.genus.name}</span>
-          <FormulaHint testId={`score-genus-hint-${group.genus.id}`}>{hint}</FormulaHint>
-        </span>
+        <span className={TYPE.sectionTitle}>{group.genus.name}</span>
         <span className="text-lg font-semibold tabular-nums text-muted-foreground" data-testid={`score-genus-total-${group.genus.id}`}>
           {t('score.groupTotal', {
             score: group.score.toLocaleString(),

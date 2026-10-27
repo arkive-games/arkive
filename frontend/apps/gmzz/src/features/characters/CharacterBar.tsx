@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconArrowDown, IconArrowUp, IconCopy, IconLink, IconLock, IconSettings } from '@tabler/icons-react'
+import { IconArrowDown, IconArrowUp, IconCopy, IconDeviceFloppy, IconLink, IconLock, IconPencil, IconSettings } from '@tabler/icons-react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
@@ -54,7 +54,7 @@ export function CharacterBar() {
   const { id, status, character, characters, signedIn, api } = ctx
   const servers = useServers()
   const label = (name: string, serverId?: number) => withServer(name, serverName(servers, serverId, t('characters.unknownServer')))
-  const [dialog, setDialog] = useState<'save' | 'manage' | null>(null)
+  const [dialog, setDialog] = useState<'save' | 'manage' | 'draft' | null>(null)
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -98,7 +98,14 @@ export function CharacterBar() {
   return (
     <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-card p-2.5" data-testid="character-bar"
       aria-label={t('characters.switcher')}>
-      {signedIn || foreign ? (
+      {/* The list is the signed-in player's own; a visitor without an account
+          only ever sees the one character they opened, so it is named, not picked. */}
+      {!signedIn && foreign ? (
+        <span className="min-w-0 truncate text-sm font-semibold text-foreground" data-testid="character-name">
+          {label(foreign.name, foreign.serverId)}
+        </span>
+      ) : null}
+      {signedIn ? (
         <label className="flex min-w-0 items-center gap-2">
           <span className={TYPE.label}>{t('characters.switcher')}</span>
           <select className={SELECT_CLASS} value={id ?? LOCAL} data-testid="character-switcher"
@@ -133,6 +140,12 @@ export function CharacterBar() {
 
         {id && owned && character ? (
           <>
+            {/* Edits upload on their own once they settle; this sends them now. */}
+            <Button size="sm" disabled={busy || (status !== 'pending' && status !== 'offline')} data-testid="character-save"
+              onClick={() => void run(() => ctx.saveNow())}>
+              <IconDeviceFloppy className="size-4" stroke={1.8} aria-hidden />
+              {t('characters.saveNow')}
+            </Button>
             {character.visibility === 'private' ? (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><IconLock className="size-4" stroke={1.8} aria-hidden />{t('characters.privateBadge')}</span>
             ) : (
@@ -157,7 +170,13 @@ export function CharacterBar() {
               {t('characters.copyToMine')}
             </Button>
           ) : (
-            <span className="text-xs text-muted-foreground">{t('characters.signInToCopy')}</span>
+            <>
+              <span className="text-xs text-muted-foreground">{t('characters.signInToCopy')}</span>
+              <Button size="sm" variant="outline" onClick={() => setDialog('draft')} data-testid="character-edit-draft">
+                <IconPencil className="size-4" stroke={1.8} aria-hidden />
+                {t('characters.editAsDraft')}
+              </Button>
+            </>
           )
         ) : null}
       </div>
@@ -166,7 +185,12 @@ export function CharacterBar() {
       {failure && !dialog ? <p className="basis-full text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
 
       <ConflictDialog />
-      <SaveDraftDialog open={dialog === 'save'} onClose={() => setDialog(null)} onSaved={(created) => open(created)} />
+      <SaveDraftDialog open={dialog === 'save'} servers={servers} onClose={() => setDialog(null)} onSaved={(created) => open(created)} />
+      <EditAsDraftDialog open={dialog === 'draft'} onClose={() => setDialog(null)} onConfirm={() => {
+        ctx.editAsDraft()
+        setDialog(null)
+        open(null)
+      }} />
       {character && owned ? (
         <ManageDialog open={dialog === 'manage'} character={character} servers={servers} label={label} onClose={() => setDialog(null)} onOpen={open} />
       ) : null}
@@ -213,10 +237,78 @@ function Check({ checked, onChange, children, hint, testId }: {
   )
 }
 
-function SaveDraftDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (id: string) => void }) {
+/** What the create and settings dialogs both edit about a character. */
+type MetaForm = { name: string; serverId: number; uid: string; showUid: boolean; shared: boolean }
+
+function formOf(character: SavedCharacter | null): MetaForm {
+  return {
+    name: character?.name ?? '',
+    serverId: character?.serverId ?? 0,
+    uid: character?.uid ?? '',
+    showUid: character?.showUid ?? false,
+    // A new character is shared by link, as the server would make it.
+    shared: character ? character.visibility === 'link' : true,
+  }
+}
+
+/**
+ * The character's own fields, one layout for creating and for changing them,
+ * so a player meets the same form both times.
+ */
+function MetaFields({ form, servers, placeholder, onChange, testPrefix }: {
+  form: MetaForm; servers: GameServer[]; placeholder: string
+  onChange: (patch: Partial<MetaForm>) => void
+  /** Scopes the test ids: `character` in settings, `character-save` on create. */
+  testPrefix: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Field label={t('characters.name')}>
+        <Input value={form.name} maxLength={32} placeholder={placeholder} onChange={(event) => onChange({ name: event.target.value })}
+          data-testid={`${testPrefix}-name`} autoFocus />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t('characters.server')}>
+          {/* Only the game's own player servers: the list comes from the client's
+              ServerData, and the character keeps the id, never the name. A stored
+              id the list no longer has stays selectable as itself until changed. */}
+          <select className={`${SELECT_CLASS} w-full`} value={form.serverId} onChange={(event) => onChange({ serverId: Number(event.target.value) })}
+            data-testid={`${testPrefix}-server`}>
+            <option value={0}>{t('characters.serverNone')}</option>
+            {servers.map((server) => <option key={server.id} value={server.id}>{server.name}</option>)}
+            {form.serverId !== 0 && !servers.some((server) => server.id === form.serverId)
+              ? <option value={form.serverId}>{t('characters.unknownServer')}</option>
+              : null}
+          </select>
+        </Field>
+        <Field label={t('characters.uid')} hint={t('characters.uidHint')}>
+          <Input value={form.uid} maxLength={32} placeholder={t('characters.serverPlaceholder')} onChange={(event) => onChange({ uid: event.target.value })}
+            data-testid={`${testPrefix}-uid`} />
+        </Field>
+      </div>
+      <Check checked={form.shared} onChange={(shared) => onChange({ shared })} hint={t('characters.sharingHint')} testId={`${testPrefix}-shared`}>{t('characters.sharing')}</Check>
+      <Check checked={form.showUid} onChange={(showUid) => onChange({ showUid })} testId={`${testPrefix}-show-uid`}>{t('characters.showUid')}</Check>
+    </>
+  )
+}
+
+function metaOf(form: MetaForm, fallbackName: string) {
+  return {
+    name: form.name.trim() || fallbackName,
+    serverId: form.serverId,
+    uid: form.uid.trim(),
+    showUid: form.showUid,
+    visibility: form.shared ? 'link' as const : 'private' as const,
+  }
+}
+
+function SaveDraftDialog({ open, servers, onClose, onSaved }: {
+  open: boolean; servers: GameServer[]; onClose: () => void; onSaved: (id: string) => void
+}) {
   const { t } = useTranslation()
   const { saveDraftAs } = useCharacter()
-  const [name, setName] = useState('')
+  const [form, setForm] = useState<MetaForm>(() => formOf(null))
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -224,9 +316,9 @@ function SaveDraftDialog({ open, onClose, onSaved }: { open: boolean; onClose: (
     setBusy(true)
     setFailure(null)
     try {
-      const created = await saveDraftAs(name.trim() || t('characters.defaultName'))
+      const created = await saveDraftAs(metaOf(form, t('characters.defaultName')))
       onClose()
-      setName('')
+      setForm(formOf(null))
       onSaved(created)
     } catch (error) {
       console.error(error)
@@ -244,10 +336,8 @@ function SaveDraftDialog({ open, onClose, onSaved }: { open: boolean; onClose: (
           <DialogDescription>{t('characters.saveAsNewBody')}</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <Field label={t('characters.name')}>
-            <Input value={name} maxLength={32} placeholder={t('characters.defaultName')} onChange={(event) => setName(event.target.value)}
-              data-testid="character-save-name" autoFocus />
-          </Field>
+          <MetaFields form={form} servers={servers} placeholder={t('characters.defaultName')} testPrefix="character-save"
+            onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
           {failure ? <p className="text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('characters.cancel')}</Button>
@@ -266,22 +356,14 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
 }) {
   const { t } = useTranslation()
   const ctx = useCharacter()
-  const [name, setName] = useState(character.name)
-  const [serverId, setServerId] = useState(character.serverId ?? 0)
-  const [uid, setUid] = useState(character.uid ?? '')
-  const [showUid, setShowUid] = useState(character.showUid)
-  const [shared, setShared] = useState(character.visibility === 'link')
+  const [form, setForm] = useState<MetaForm>(() => formOf(character))
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
   // Re-seeded on every open, so a cancelled edit does not linger.
   const reset = () => {
-    setName(character.name)
-    setServerId(character.serverId ?? 0)
-    setUid(character.uid ?? '')
-    setShowUid(character.showUid)
-    setShared(character.visibility === 'link')
+    setForm(formOf(character))
     setConfirmDelete(false)
     setFailure(null)
   }
@@ -300,13 +382,7 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
   }
 
   const save = () => run(async () => {
-    await ctx.updateMeta({
-      name: name.trim() || character.name,
-      serverId,
-      uid: uid.trim(),
-      showUid,
-      visibility: shared ? 'link' : 'private',
-    })
+    await ctx.updateMeta(metaOf(form, character.name))
     onClose()
   })
 
@@ -326,29 +402,8 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
           <DialogTitle>{t('characters.manageTitle')}</DialogTitle>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void save() }}>
-          <Field label={t('characters.name')}>
-            <Input value={name} maxLength={32} placeholder={t('characters.namePlaceholder')} onChange={(event) => setName(event.target.value)} data-testid="character-name" />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t('characters.server')}>
-              {/* Only the game's own player servers: the list comes from the client's
-                  ServerData, and the character keeps the id, never the name. A stored
-                  id the list no longer has stays selectable as itself until changed. */}
-              <select className={`${SELECT_CLASS} w-full`} value={serverId} onChange={(event) => setServerId(Number(event.target.value))}
-                data-testid="character-server">
-                <option value={0}>{t('characters.serverNone')}</option>
-                {servers.map((server) => <option key={server.id} value={server.id}>{server.name}</option>)}
-                {serverId !== 0 && !servers.some((server) => server.id === serverId)
-                  ? <option value={serverId}>{t('characters.unknownServer')}</option>
-                  : null}
-              </select>
-            </Field>
-            <Field label={t('characters.uid')} hint={t('characters.uidHint')}>
-              <Input value={uid} maxLength={32} placeholder={t('characters.serverPlaceholder')} onChange={(event) => setUid(event.target.value)} data-testid="character-uid" />
-            </Field>
-          </div>
-          <Check checked={shared} onChange={setShared} hint={t('characters.sharingHint')} testId="character-shared">{t('characters.sharing')}</Check>
-          <Check checked={showUid} onChange={setShowUid} testId="character-show-uid">{t('characters.showUid')}</Check>
+          <MetaFields form={form} servers={servers} placeholder={t('characters.namePlaceholder')} testPrefix="character"
+            onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
           {failure ? <p className="text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('characters.cancel')}</Button>
@@ -426,6 +481,24 @@ function ConflictDialog() {
         <DialogFooter>
           <Button variant="outline" onClick={takeServer} data-testid="character-conflict-server">{t('characters.takeServer')}</Button>
           <Button onClick={keepMine} data-testid="character-conflict-mine">{t('characters.keepMine')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function EditAsDraftDialog({ open, onClose, onConfirm }: { open: boolean; onClose: () => void; onConfirm: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent size="sm" data-testid="character-edit-draft-dialog">
+        <DialogHeader>
+          <DialogTitle>{t('characters.editAsDraftTitle')}</DialogTitle>
+          <DialogDescription>{t('characters.editAsDraftBody')}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{t('characters.cancel')}</Button>
+          <Button onClick={onConfirm} data-testid="character-edit-draft-confirm">{t('characters.editAsDraftConfirm')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

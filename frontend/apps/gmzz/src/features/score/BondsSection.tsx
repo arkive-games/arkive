@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Input } from '@gamemap/ui'
+import { Input, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
 import PickerModal, { IconTile, type PickerOption } from '@/features/equipment/PickerModal'
@@ -25,7 +25,7 @@ import type { GenusResult, Rating } from '@/features/score/data'
 import FellowSkillCalculator from '@/features/score/FellowSkillSection'
 import { relationResearchPoints, relationTier, relationTierName, starMap } from '@/features/score/fellowSkill'
 import { GroupSection } from '@/features/score/GroupSection'
-import { portraitUrl, type PartnerScoring, type SecretPartner } from '@/features/secretpartners/data'
+import { portraitUrl, skillIconUrl, type PartnerScoring, type SecretPartner } from '@/features/secretpartners/data'
 import { TYPE } from '@/lib/typography'
 
 /** The client's module keys for the two items this section derives. */
@@ -79,7 +79,6 @@ export default function BondsSection({
     <GroupSection
       group={group}
       rating={rating}
-      hint={t('bonds.hint')}
       present={(item) => {
         // The puppet items come from one lineup and the connection items from
         // one roster, so each pair is one card with one detail.
@@ -187,6 +186,8 @@ function PuppetLineup({
   const tile = (partner: SecretPartner, className = 'size-12') => (
     <IconTile quality={partner.quality} src={partner.portrait ? portraitUrl(partner.portrait) : undefined} alt={partner.name} label={partner.name.slice(0, 1)} className={className} />
   )
+  // A carried skill shows as its own icon, the portrait standing in where the dataset has none.
+  const skillIcon = (partner: SecretPartner) => skillIconUrl(partner.skill.icon) ?? (partner.portrait ? portraitUrl(partner.portrait) : undefined)
 
   const deployOptions: PickerOption[] = owned
     .filter((row) => !(entries.get(row.partner.id)?.dominated ?? false))
@@ -205,7 +206,7 @@ function PuppetLineup({
       name: `${row.partner.name} · ${row.partner.skill.name}`,
       detail: t('bonds.pickCarryDetail', { tier: row.skill.tier, score: row.skill.score.toLocaleString() }) + (row.skill.estimated ? '*' : ''),
       quality: row.partner.quality,
-      iconUrl: row.partner.portrait ? portraitUrl(row.partner.portrait) : undefined,
+      iconUrl: skillIcon(row.partner),
       keywords: row.partner.skill.name,
     }))
 
@@ -225,6 +226,7 @@ function PuppetLineup({
   const emptySlots = Math.max(0, result.slots - deployed.length)
 
   return (
+    <TooltipProvider delayDuration={150}>
     <div className="space-y-3" data-testid="bonds-puppets">
       {/* The shared skill level on a line of its own, above the lineup it scores. */}
       <SkillLevelField value={skillLevel} cap={skillCap} relicBonus={relicSkillBonus} testId="bonds-skill-level"
@@ -289,7 +291,7 @@ function PuppetLineup({
             className={`flex h-12 items-center gap-2 rounded border border-border pr-3 text-left transition hover:border-[color:var(--arkive-nav-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
             data-testid="bonds-carry-slot"
           >
-            {carried ? tile(carried.partner) : <span className="size-12" />}
+            {carried ? <IconTile quality={carried.partner.quality} src={skillIcon(carried.partner)} alt={carried.partner.skill.name} label={carried.partner.name.slice(0, 1)} className="size-12" /> : <span className="size-12" />}
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-foreground">
                 {carried ? carried.partner.skill.name || carried.partner.name : t('bonds.skillNone')}
@@ -343,15 +345,17 @@ function PuppetLineup({
           const canDeploy = level >= 1 && (stored || !slotsFull)
           return (
             <li key={partner.id} className="flex min-w-0 flex-col items-center gap-1" data-testid={`bonds-puppet-${partner.id}`}>
+              <Tooltip>
+              <TooltipTrigger asChild>
+              {/* A span carries the tooltip, so a puppet that cannot be deployed right now still shows its scores. */}
+              <span className={`inline-flex ${canDeploy ? '' : 'cursor-not-allowed'}`}>
               <button
                 type="button"
-                aria-pressed={stored}
                 disabled={!canDeploy}
-                title={partner.name}
-                aria-label={t('bonds.deployToggle', { name: partner.name })}
                 onClick={() => update(partner.id, { dominated: !stored })}
-                className={`relative rounded-md p-0.5 transition ${FOCUS} ${isDeployed ? 'ring-2 ring-[color:var(--arkive-nav-accent)]' : stored ? 'ring-2 ring-border' : ''} ${level < 1 ? 'opacity-40 grayscale' : ''} disabled:cursor-not-allowed`}
+                className={`relative rounded-md p-0.5 transition ${FOCUS} ${isDeployed ? 'ring-2 ring-[color:var(--arkive-nav-accent)]' : stored ? 'ring-2 ring-border' : ''} ${level < 1 ? 'opacity-40 grayscale' : ''} disabled:pointer-events-none`}
                 data-testid={`bonds-dominate-${partner.id}`}
+                data-deployed={stored || undefined}
               >
                 {tile(partner, 'size-16')}
                 {isDeployed ? (
@@ -365,6 +369,12 @@ function PuppetLineup({
                   </span>
                 ) : null}
               </button>
+              </span>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" data-testid={`bonds-puppet-tip-${partner.id}`}>
+                <PuppetScores partner={partner} level={level} skillLevel={skillLevel} scoring={scoring} />
+              </TooltipContent>
+              </Tooltip>
               <span className="w-full truncate text-center text-xs text-muted-foreground">{partner.name}</span>
               <Input
                 type="number"
@@ -383,11 +393,6 @@ function PuppetLineup({
                 className="h-7 w-16 border-border bg-background px-1 text-center text-xs tabular-nums shadow-none"
                 data-testid={`bonds-stage-${partner.id}`}
               />
-              {row ? (
-                <span className="text-center text-xs leading-4 tabular-nums text-muted-foreground" data-testid={`bonds-score-${partner.id}`}>
-                  {hasMarks(partner) ? Math.round(row.score).toLocaleString() : '—'}
-                </span>
-              ) : null}
             </li>
           )
         })}
@@ -435,6 +440,34 @@ function PuppetLineup({
         }
       />
     </div>
+    </TooltipProvider>
+  )
+}
+
+/**
+ * What one puppet is worth at its level, as the roster's tooltip shows it: its
+ * attributes deployed and not, and its skill if carried. A puppet without Marks
+ * has no attribute score to give.
+ */
+function PuppetScores({ partner, level, skillLevel, scoring }: {
+  partner: SecretPartner; level: number; skillLevel: number; scoring: PartnerScoring
+}) {
+  const { t } = useTranslation()
+  const owned = level >= 1
+  const mark = owned && hasMarks(partner) ? talentMark(partner, level) : null
+  const attribute = (rate: number) => (mark === null ? '—' : Math.round(mark * rate).toLocaleString())
+  const skill = owned ? puppetSkillScore(partner, level, skillLevel) : null
+  return (
+    <dl className="space-y-0.5 tabular-nums">
+      <div className="font-semibold">{partner.name}</div>
+      {owned ? null : <div className="text-muted-foreground">{t('bonds.notOwned')}</div>}
+      <div className="flex justify-between gap-4"><dt>{t('bonds.tipDeployed')}</dt><dd>{attribute(scoring.inDominateRate)}</dd></div>
+      <div className="flex justify-between gap-4"><dt>{t('bonds.tipReserve')}</dt><dd>{attribute(scoring.nonDominateRate)}</dd></div>
+      <div className="flex justify-between gap-4">
+        <dt>{t('bonds.tipSkill')}</dt>
+        <dd>{skill ? `${skill.score.toLocaleString()}${skill.estimated ? '*' : ''}` : '—'}</dd>
+      </div>
+    </dl>
   )
 }
 
@@ -465,9 +498,6 @@ function ActiveAttributes({ result, scoring }: { result: PuppetsResult; scoring:
           ))}
         </dl>
       )}
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t('bonds.activeAttributesHint', { inRate: scoring.inDominateRate, outRate: scoring.nonDominateRate })}
-      </p>
     </div>
   )
 }

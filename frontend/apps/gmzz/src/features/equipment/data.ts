@@ -60,6 +60,8 @@ export type EquipItem = {
   setId: number | null
   /** The 烙印 this item wears (`Brand.id`), or null. */
   brandId: number | null
+  /** The 神话词条 a quality-7 item carries; absent on every other item. */
+  myth?: { name: string; effect: string; healEffect: string }
   flavour: string
 }
 

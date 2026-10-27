@@ -90,10 +90,10 @@ const PIP_CLASS = 'text-[color:var(--arkive-nav-accent)]'
 /** What enhancement or reforge added, wherever a figure is split into base and gain. */
 const GAIN_CLASS = 'text-emerald-700 dark:text-emerald-300'
 /**
- * One affix: pip, stat, rung, remove. The rung's option already reads its
- * value and Mark, so the two pickers split the row evenly.
+ * One affix: pip, stat, rung, remove. The stat is a short name while the
+ * rung's option reads its value and its Mark, so the rung takes the wider share.
  */
-const AFFIX_ROW_CLASS = 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1'
+const AFFIX_ROW_CLASS = 'grid min-w-0 grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-1'
 /**
  * The rows layout's columns: item, stats, enhancement, affixes, brand. Shared
  * by the header and every row so the two cannot drift apart. Five columns only
@@ -441,13 +441,24 @@ function StatBlock({ equipment, result }: { equipment: Equipment; result: PieceR
   )
 }
 
+/**
+ * The piece's named effects: its 烙印 and, on a quality-7 item, the 神话词条 it
+ * carries. Both come with the item rather than being rolled, so they share a column.
+ */
 function BrandNote({ result }: { result: PieceResult }) {
   const { t } = useTranslation()
-  if (!result.brand) return <p className={TYPE.body}>{t('equip.noBrand')}</p>
+  const effects: { name: string; effect: string }[] = []
+  if (result.brand) effects.push(result.brand)
+  if (result.item?.myth) effects.push(result.item.myth)
+  if (effects.length === 0) return <p className={TYPE.body}>{t('equip.noBrand')}</p>
   return (
-    <div className="min-w-0">
-      <div className={`${TYPE.name} text-[color:var(--arkive-nav-accent)]`}>{result.brand.name}</div>
-      <p className={`whitespace-pre-line ${TYPE.body}`}>{result.brand.effect}</p>
+    <div className="min-w-0 space-y-2" data-testid={`equip-brand-${result.state.slot}`}>
+      {effects.map((entry) => (
+        <div key={entry.name}>
+          <div className={`${TYPE.name} text-[color:var(--arkive-nav-accent)]`}>{entry.name}</div>
+          <p className={`whitespace-pre-line ${TYPE.body}`}>{entry.effect}</p>
+        </div>
+      ))}
     </div>
   )
 }
@@ -657,16 +668,18 @@ function AffixEditor({ equipment, graces, result, onPatch }: PieceControlProps) 
               onRemove={() => write(plain(affixes).filter((_, at) => at !== index))}
             />
           ))}
-          <button
-            type="button"
-            disabled={affixes.length >= maxAffixes}
-            onClick={() => write([...plain(affixes), EMPTY_AFFIX])}
-            className={`${BUTTON_CLASS} h-7 justify-self-start px-2`}
-            data-testid={`equip-affix-add-${slot}`}
-          >
-            {/* `used` rather than `count`, which i18next reads as a plural selector. */}
-            {t('equip.addAffix', { used: affixes.length, max: maxAffixes })}
-          </button>
+          {/* Gone once the piece is full, rather than left there disabled. */}
+          {affixes.length < maxAffixes ? (
+            <button
+              type="button"
+              onClick={() => write([...plain(affixes), EMPTY_AFFIX])}
+              className={`${BUTTON_CLASS} h-7 justify-self-start px-2`}
+              data-testid={`equip-affix-add-${slot}`}
+            >
+              {/* `used` rather than `count`, which i18next reads as a plural selector. */}
+              {t('equip.addAffix', { used: affixes.length, max: maxAffixes })}
+            </button>
+          ) : null}
         </div>
         <ReforgeSummary result={result} />
       </div>

@@ -44,7 +44,8 @@ const STAT_PREFIX = 'stat:'
 const RARE_PREFIX = 'rare:'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--arkive-nav-accent)]'
-const SELECT_CLASS = `h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none ${FOCUS}`
+/** The affix pickers, the compact size the equipment's affix rows use. */
+const SELECT_CLASS = `h-7 w-full min-w-0 rounded-md border border-border bg-background px-1 ${TYPE.control} text-foreground outline-none ${FOCUS}`
 const BUTTON_CLASS = `inline-flex items-center justify-center rounded-md border border-border text-xs font-medium text-muted-foreground transition-colors hover:border-[color:var(--arkive-nav-accent)] hover:text-foreground disabled:opacity-50 ${FOCUS}`
 const TAB_ACTIVE = 'border-[color:var(--arkive-nav-accent)] bg-[color:var(--arkive-filter-active)] text-foreground'
 const CELL_CLASS = `flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background p-2 text-left transition-colors hover:border-[color:var(--arkive-nav-accent)] ${FOCUS}`
@@ -154,20 +155,10 @@ function ArtifactCell({ relics, groupId, artifact, gradeOf, onSelect }: {
   )
 }
 
-/** The game's prohibition sign, on an affix switched off for being past the cap. */
-function BanIcon({ label, detail }: { label: string; detail: string }) {
-  return (
-    <Hint content={detail} title={label} contentClassName="max-w-xs">
-      <span className="inline-flex cursor-help" tabIndex={0} aria-label={label}>
-        <BanGlyph />
-      </span>
-    </Hint>
-  )
-}
-
+/** The game's prohibition sign, drawn over the tier mark of an affix switched off for being past the cap. */
 function BanGlyph() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden className="size-4 shrink-0 text-red-600 dark:text-red-400">
+    <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute inset-0 m-auto size-6 text-red-600 dark:text-red-400">
       <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.75" />
       <path d="M3.6 3.6 12.4 12.4" stroke="currentColor" strokeWidth="1.75" />
     </svg>
@@ -199,10 +190,7 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
   return (
     <div className={`min-w-0 ${inactive ? 'opacity-60' : ''}`} data-inactive={inactive || undefined}>
       {/* One column template for every row, so the stat pickers line up and so do the values. */}
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-1">
-        <span className="flex w-4 justify-center" data-testid={`${testPrefix}-state-${index}`}>
-          {inactive ? <BanIcon label={t('relic.affixInactive')} detail={t('relic.cappedOut', { cap })} /> : null}
-        </span>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-1">
         <ChoiceSelect value={rare ? `${RARE_PREFIX}${rare.id}` : affix.stat === '' ? '' : `${STAT_PREFIX}${affix.stat}`}
           label={t('relic.affixStat')} testId={`${testPrefix}-stat-${index}`}
           placeholder={affix.stat === '' ? t('relic.affixPick') : undefined}
@@ -231,7 +219,7 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
             if (next) onChange(affixFrom(next))
           }} />
         {rare ? (
-          <span className="flex h-9 min-w-0 items-center overflow-hidden truncate whitespace-nowrap rounded-md border border-border bg-muted/40 px-2 text-sm tabular-nums text-foreground"
+          <span className={`flex h-7 min-w-0 items-center overflow-hidden truncate whitespace-nowrap rounded-md border border-border bg-muted/40 px-1 ${TYPE.control} tabular-nums text-foreground`}
             data-testid={`${testPrefix}-rung-${index}`}>
             {t('relic.rungOption', { value: show(rare), mark: rare.mark })}
           </span>
@@ -254,7 +242,8 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
           aria-label={t('relic.removeAffix')} data-testid={`${testPrefix}-remove-${index}`}>
           ×
         </button>
-        <TierBadge tier={source?.tag ?? 0} testId={`${testPrefix}-tier-${index}`} />
+        <TierBadge tier={source?.tag ?? 0} testId={`${testPrefix}-tier-${index}`}
+          banned={inactive ? t('relic.cappedOut', { cap }) : null} stateTestId={`${testPrefix}-state-${index}`} />
       </div>
     </div>
   )
@@ -268,15 +257,27 @@ const TIER_CLASS: Record<number, string> = {
   4: 'border-orange-500/70 bg-orange-500/10 text-orange-700 dark:text-orange-300',
 }
 
-function TierBadge({ tier, testId }: { tier: number; testId: string }) {
+/**
+ * The affix's tier mark, the last thing on its row. An affix switched off for
+ * being past the cap has the prohibition sign drawn over the mark, and the
+ * reason in a tooltip on it.
+ */
+function TierBadge({ tier, testId, banned, stateTestId }: {
+  tier: number; testId: string
+  /** Why the affix is switched off, or null when it takes effect. */
+  banned: string | null
+  stateTestId: string
+}) {
   const { t } = useTranslation()
   const style = TIER_CLASS[tier]
-  return (
-    <span data-testid={testId} title={style ? t(`relic.tierName${tier}`) : undefined}
-      className={`inline-flex size-7 items-center justify-center rounded-md border text-xs font-bold ${style ?? 'border-transparent'}`}>
+  const badge = (
+    <span data-testid={testId}
+      className={`relative inline-flex size-7 items-center justify-center rounded-md border text-xs font-bold ${style ?? 'border-transparent'} ${banned ? 'cursor-help' : ''}`}>
       {style ? t(`relic.tier${tier}`) : ''}
+      {banned ? <span data-testid={stateTestId}><BanGlyph /></span> : null}
     </span>
   )
+  return banned ? <Hint content={banned} contentClassName="max-w-xs">{badge}</Hint> : badge
 }
 
 /** The effects of the rare words on a material, under all of its affixes; absent when there are none. */
@@ -439,8 +440,10 @@ function MaterialPanel({ relics, slot, material, result, k1, k2, swapping, canSw
   const testPrefix = `relic-affix-${groupId}-${material.index}`
   const affixes = material.affixes
   const over = material.inactive.filter(Boolean).length
-  const name = materialName(relics, material.type, pool, affixes)
-    ?? t('relic.materialTypeOption', { group: relics.groupNames[String(material.type)] ?? '' })
+  const name = affixes.length === 0
+    ? t('relic.materialEmpty')
+    : materialName(relics, material.type, pool, affixes)
+      ?? t('relic.materialTypeOption', { group: relics.groupNames[String(material.type)] ?? '' })
 
   // The first ordinary stat this material does not hold yet.
   // A new row is empty: nothing is picked for the player.
@@ -541,6 +544,15 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
     return materialName(relics, type, typePool(relics, type), slot.materials[at] ?? [])
       ?? t('relic.materialTypeOption', { group: relics.groupNames[String(type)] ?? '' })
   }
+  /**
+   * A position with nothing in it, named by what tells it apart: 特化 by the
+   * type of material it takes (攻击物质, 防御物质), the other two by place.
+   */
+  const emptyTab = (at: number) => t('relic.materialEmptyTab', {
+    name: spec
+      ? t('relic.materialTypeOption', { group: relics.groupNames[String(materialTypeAt(groupId, at))] ?? '' })
+      : t(`relic.materialSlot${at + 1}`),
+  })
 
   return (
     <article className={`flex min-w-0 flex-col rounded-md border border-border bg-card lg:grid lg:grid-rows-subgrid lg:gap-0 ${CARD_ROWS}`}
@@ -592,7 +604,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
                   target ? 'border-dashed border-[color:var(--arkive-nav-accent)] text-[color:var(--arkive-nav-accent)]' : at === index ? TAB_ACTIVE : ''
                 }`}>
                 {target ? <span aria-hidden>⇄</span> : null}
-                <span className="truncate">{(slot.materials[at]?.length ?? 0) === 0 ? t('relic.materialEmpty') : t('relic.materialTab', { name: nameAt(at), count: slot.materials[at].length })}</span>
+                <span className="truncate">{(slot.materials[at]?.length ?? 0) === 0 ? emptyTab(at) : t('relic.materialTab', { name: nameAt(at), count: slot.materials[at].length })}</span>
                 {!spec && !active.includes(at) ? <span className="shrink-0 text-amber-700 dark:text-amber-300">{t('relic.strategicOnly')}</span> : null}
               </button>
             )

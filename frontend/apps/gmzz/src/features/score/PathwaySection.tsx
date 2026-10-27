@@ -71,7 +71,6 @@ export default function PathwaySection({
     <GroupSection
       group={group}
       rating={rating}
-      hint={t('pathway.hint')}
       present={(item) => {
         if (item.species.module === TALENT_MODULE) {
           return {

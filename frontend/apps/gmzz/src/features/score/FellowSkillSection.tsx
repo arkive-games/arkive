@@ -90,6 +90,9 @@ export default function FellowSkillCalculator({
   const tile = (fellow: Fellow, className = 'size-12') => (
     <IconTile quality={fellow.quality} src={fellow.portrait ? fellowPortraitUrl(fellow.portrait) : undefined} alt={fellow.name} label={fellow.name.slice(0, 1)} className={className} />
   )
+  // A skill shows as its own icon, the portrait standing in where the dataset has none.
+  const skillIcon = (fellow: Fellow) =>
+    fellow.skill.icon ? fellowSkillIconUrl(fellow.skill.icon) : fellow.portrait ? fellowPortraitUrl(fellow.portrait) : undefined
   const tierLabel = (relation: FellowRelation | null, tier: number) => {
     const name = relation ? relationTierName(relation, tier) : ''
     return name ? t('bonds.relationTierNamed', { tier, name }) : t('bonds.relationTier', { tier })
@@ -108,7 +111,7 @@ export default function FellowSkillCalculator({
       name: `${result.fellow.shortName || result.fellow.name} · ${result.fellow.skill.name}`,
       detail: describe(result) + (result.estimated ? '*' : ''),
       quality: result.fellow.quality,
-      iconUrl: result.fellow.skill.icon ? fellowSkillIconUrl(result.fellow.skill.icon) : undefined,
+      iconUrl: skillIcon(result.fellow),
       keywords: `${result.fellow.name} ${result.fellow.skill.name}`,
     }))
 
@@ -128,7 +131,7 @@ export default function FellowSkillCalculator({
             className={`flex h-12 w-72 items-center gap-2 rounded border border-border pr-3 text-left transition hover:border-[color:var(--arkive-nav-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
             data-testid="bonds-fellow-carry"
           >
-            {carried ? tile(carried.fellow) : <span className="size-12 shrink-0" />}
+            {carried ? <IconTile quality={carried.fellow.quality} src={skillIcon(carried.fellow)} alt={carried.fellow.skill.name} label={carried.fellow.name.slice(0, 1)} className="size-12" /> : <span className="size-12 shrink-0" />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-foreground">
                 {carried ? carried.fellow.skill.name || carried.fellow.name : t('bonds.fellowNone')}
