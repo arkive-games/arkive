@@ -12,6 +12,14 @@
             "zh-CN": "非凡评分计算器：角色栏固定在顶部并有单独的保存按钮，创建角色时可填写服务器与 UID，访客可把分享的角色复制为本地草稿；神话装备显示神话词条，秘偶分数改为头像提示，技能选择显示技能图标。",
             "zh-TW": "非凡評分計算器：角色欄固定在頂部並有單獨的儲存按鈕，建立角色時可填寫伺服器與 UID，訪客可把分享的角色複製為本地草稿；神話裝備顯示神話詞條，秘偶分數改為頭像提示，技能選擇顯示技能圖示。"
           }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Works on phones: hints open as a bottom sheet (long-press a portrait, star or button to see its hint without triggering it), and the pinned bar is compact. The relic scoring server is now a per-browser choice and no longer marks a character unsaved. Brands show the game's own icon.",
+            "zh-CN": "手机端适配：提示改为底部弹出（长按头像、星级或按钮可查看提示而不会触发点击），顶部固定栏更紧凑。封印物计分环境改为浏览器本地选择，切换不再导致角色需要保存。烙印显示游戏原版图标。",
+            "zh-TW": "手機端適配：提示改為底部彈出（長按頭像、星級或按鈕可查看提示而不會觸發點擊），頂部固定欄更緊湊。封印物計分環境改為瀏覽器本地選擇，切換不再導致角色需要儲存。烙印顯示遊戲原版圖示。"
+          }
         }
       ]
     },
