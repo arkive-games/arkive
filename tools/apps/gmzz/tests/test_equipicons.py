@@ -48,8 +48,30 @@ def _data_out(tmp_path, equipment=EQUIPMENT, relics=RELICS):
     return data_out
 
 
-def _raw(tmp_path, pngs, plates=PLATES):
+#: Where the brand sprite sits in the stand-in atlas, and the colour it is drawn in.
+SPRITE_BOX = (6, 2, 10, 8)
+SPRITE_COLOUR = (200, 120, 30, 255)
+
+
+def _atlas(raw):
+    source = raw / mod.SPRITE_SOURCE
+    source.mkdir(parents=True)
+    texture = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    texture.paste(SPRITE_COLOUR, SPRITE_BOX)
+    texture.save(source / f"{mod.SPRITE_TEXTURE}.png")
+    left, top, right, bottom = SPRITE_BOX
+    atlas = [{"Type": "KGSpriteAtlas", "Properties": {"Sprites": [
+        {"Key": "Elsewhere_Sprite", "Value": {"StartUV": {"X": 0.0, "Y": 0.0}, "Size": {"X": 2.0, "Y": 2.0}}},
+        *({"Key": name, "Value": {"StartUV": {"X": float(left), "Y": float(top)},
+                                  "Size": {"X": float(right - left), "Y": float(bottom - top)}}} for name in mod.SPRITES),
+    ]}}]
+    (source / f"{mod.SPRITE_ATLAS}.json").write_text(json.dumps(atlas), encoding="utf-8")
+
+
+def _raw(tmp_path, pngs, plates=PLATES, atlas=True):
     raw = tmp_path / "raw"
+    if atlas:
+        _atlas(raw)
     (raw / mod.ICON_SOURCE).mkdir(parents=True)
     for name in pngs:
         Image.new("RGBA", (4, 4), (1, 2, 3, 255)).save(raw / mod.ICON_SOURCE / f"{name}.png")
@@ -76,15 +98,24 @@ def test_writes_one_webp_per_distinct_icon_and_per_plate(tmp_path):
     data_out = _data_out(tmp_path)
     raw = _raw(tmp_path, DISTINCT)
     res_out = tmp_path / "res"
-    assert mod.build(raw, data_out, res_out) == (11, 11, 0)
+    assert mod.build(raw, data_out, res_out) == (12, 12, 0)
     assert sorted(p.name for p in (res_out / mod.OUT_SUBDIR).iterdir()) == [
         f"{icon}.webp" for icon in DISTINCT
     ]
     # The plates keep the client's names, in their own directory: they are
     # chrome rather than item art, and the page indexes them by quality.
-    assert sorted(p.name for p in (res_out / mod.PLATE_OUT_SUBDIR).iterdir()) == [
-        f"{plate}.webp" for plate in PLATES
-    ]
+    assert sorted(p.name for p in (res_out / mod.PLATE_OUT_SUBDIR).iterdir()) == sorted(
+        [f"{plate}.webp" for plate in PLATES] + ["UI_Com_Icon_Treasure.webp"]
+    )
+
+
+def test_the_brand_mark_is_cut_from_the_atlas_at_its_recorded_rectangle(tmp_path):
+    raw = _raw(tmp_path, DISTINCT)
+    res_out = tmp_path / "res"
+    mod.build(raw, _data_out(tmp_path), res_out)
+    with Image.open(res_out / mod.PLATE_OUT_SUBDIR / "UI_Com_Icon_Treasure.webp") as mark:
+        assert mark.size == (4, 6)
+        assert mark.convert("RGBA").getpixel((0, 0)) == SPRITE_COLOUR, "lossless, and nothing of its neighbours"
 
 
 def test_plates_are_cropped_to_the_plate(tmp_path):
@@ -100,7 +131,7 @@ def test_plates_are_cropped_to_the_plate(tmp_path):
         assert alpha.getextrema() == (255, 255), "no transparent margin survives"
 
 
-@pytest.mark.parametrize("missing", ["icon", "plate"])
+@pytest.mark.parametrize("missing", ["icon", "plate", "sprite atlas"])
 def test_a_partial_export_writes_nothing_at_all(tmp_path, missing):
     # resource-gmzz is committed separately from data-gmzz, so converting the
     # icons that are present and then failing would ship a half-filled image
@@ -109,8 +140,10 @@ def test_a_partial_export_writes_nothing_at_all(tmp_path, missing):
     data_out = _data_out(tmp_path)
     if missing == "icon":
         raw = _raw(tmp_path, DISTINCT[:-1])
-    else:
+    elif missing == "plate":
         raw = _raw(tmp_path, DISTINCT, plates=PLATES[:-1])
+    else:
+        raw = _raw(tmp_path, DISTINCT, atlas=False)
     res_out = tmp_path / "res"
     with pytest.raises(FileNotFoundError, match=f"{missing}.*partial export"):
         mod.build(raw, data_out, res_out)
@@ -123,13 +156,13 @@ def test_re_runs_skip_images_already_current(tmp_path):
     res_out = tmp_path / "res"
     mod.build(raw, data_out, res_out)
 
-    assert mod.build(raw, data_out, res_out) == (11, 0, 11)
+    assert mod.build(raw, data_out, res_out) == (12, 0, 12)
 
     # A source newer than its image is reconverted; the rest still are not.
     stale = raw / mod.ICON_SOURCE / f"{DISTINCT[0]}.png"
     webp = res_out / mod.OUT_SUBDIR / f"{DISTINCT[0]}.webp"
     os.utime(stale,(webp.stat().st_mtime + 10, webp.stat().st_mtime + 10))
-    assert mod.build(raw, data_out, res_out) == (11, 1, 10)
+    assert mod.build(raw, data_out, res_out) == (12, 1, 11)
 
 
 def test_re_runs_repair_empty_images_even_when_their_timestamp_is_newer(tmp_path):
@@ -139,6 +172,6 @@ def test_re_runs_repair_empty_images_even_when_their_timestamp_is_newer(tmp_path
     mod.build(raw, data_out, res_out)
     webp = res_out / mod.OUT_SUBDIR / f"{DISTINCT[0]}.webp"
     webp.write_bytes(b"")
-    assert mod.build(raw, data_out, res_out) == (11, 1, 10)
+    assert mod.build(raw, data_out, res_out) == (12, 1, 11)
     with Image.open(webp) as image:
         image.verify()

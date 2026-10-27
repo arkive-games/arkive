@@ -5,6 +5,7 @@ Run from ``tools/`` (after ``gmzz.equipment`` and ``gmzz.relics``)::
 
     uex export --profile gmzz --only C7/Content/Arts/UI_2/Resource/Item/Large
     uex export --profile gmzz --only C7/Content/Arts/UI_2/Resource/ConfigIcon/ItemQuality
+    uex export --profile gmzz --only C7/Content/Arts/UI_2/Resource/Common_2/Atlas
     uv run python -m gmzz.equipicons
 
 The ids come from the **already-emitted** JSON rather than from the game tables
@@ -58,6 +59,15 @@ PLATE_QUALITIES = range(1, 8)
 #: shadow included, the coloured bar would sit a few pixels above the tile's
 #: edge with a translucent gap beneath it.
 PLATE_BOX = (9, 9, 129, 129)
+
+#: The mark the item card draws beside a 烙印's name. It is a sprite in the shared
+#: UI atlas (``WBP_Lib_Equipment_Special`` references ``UI_Com_Icon_Treasure_Sprite``)
+#: with no texture of its own, so it is cut out of the atlas at the rectangle the
+#: atlas asset records for it rather than at coordinates copied here.
+SPRITE_SOURCE = "C7/Content/Arts/UI_2/Resource/Common_2/Atlas"
+SPRITE_ATLAS = "Atlas_Common_2"
+SPRITE_TEXTURE = "Texture_Atlas_Common_2"
+SPRITES = ("UI_Com_Icon_Treasure_Sprite",)
 
 #: Which module to run when one of the inputs is absent.
 _PRODUCER = {EQUIPMENT_FILE: "gmzz.equipment", RELICS_FILE: "gmzz.relics"}
@@ -141,6 +151,48 @@ def _convert(pngs: dict[str, Path], target: Path, box: tuple[int, int, int, int]
     return written
 
 
+def sprite_boxes(atlas: dict | list, names: tuple[str, ...]) -> dict[str, tuple[int, int, int, int]]:
+    """``{sprite: (left, top, right, bottom)}`` read off an exported ``KGSpriteAtlas``."""
+    entries = atlas if isinstance(atlas, list) else [atlas]
+    sprites = {}
+    for entry in entries:
+        for sprite in entry.get("Properties", {}).get("Sprites", []):
+            sprites[sprite["Key"]] = sprite["Value"]
+    boxes = {}
+    for name in names:
+        if name not in sprites:
+            raise RuntimeError(f"sprite {name} is not in the atlas — was it renamed?")
+        start, size = sprites[name]["StartUV"], sprites[name]["Size"]
+        left, top = int(start["X"]), int(start["Y"])
+        boxes[name] = (left, top, left + int(size["X"]), top + int(size["Y"]))
+    return boxes
+
+
+def _sprite_source(raw: Path) -> tuple[Path, dict[str, tuple[int, int, int, int]]]:
+    """The atlas texture and each wanted sprite's rectangle, or raise naming the export to run."""
+    source = Path(raw) / SPRITE_SOURCE
+    atlas_json, texture = source / f"{SPRITE_ATLAS}.json", source / f"{SPRITE_TEXTURE}.png"
+    if not atlas_json.is_file() or not texture.is_file():
+        raise FileNotFoundError(
+            f"{source} lacks the sprite atlas, a partial export? run: uex export --profile gmzz --only {SPRITE_SOURCE}"
+        )
+    return texture, sprite_boxes(read_json(atlas_json), SPRITES)
+
+
+def _convert_sprites(texture: Path, boxes: dict[str, tuple[int, int, int, int]], target: Path) -> int:
+    target.mkdir(parents=True, exist_ok=True)
+    written = 0
+    with Image.open(texture) as atlas:
+        for name, box in boxes.items():
+            webp = target / f"{name.removesuffix('_Sprite')}.webp"
+            if _is_current(webp, texture):
+                continue
+            # Lossless: a 44px icon with a soft glow shows every artefact.
+            atlas.crop(box).save(webp, "WEBP", lossless=True, method=6)
+            written += 1
+    return written
+
+
 def build(raw: Path, data_out: Path, res_out: Path) -> tuple[int, int, int]:
     """Convert every equipment/relic icon and the rarity plates.
 
@@ -153,12 +205,14 @@ def build(raw: Path, data_out: Path, res_out: Path) -> tuple[int, int, int]:
     # each is checked before its own conversion.
     icon_pngs = _sources(raw, ICON_SOURCE, wanted, "icon")
     plate_pngs = _sources(raw, PLATE_SOURCE, plates, "plate")
+    sprite_texture, sprite_rects = _sprite_source(raw)
 
     target = Path(res_out) / OUT_SUBDIR
     written = _convert(icon_pngs, target)
     written += _convert(plate_pngs, Path(res_out) / PLATE_OUT_SUBDIR, PLATE_BOX)
+    written += _convert_sprites(sprite_texture, sprite_rects, Path(res_out) / PLATE_OUT_SUBDIR)
 
-    total = len(wanted) + len(plates)
+    total = len(wanted) + len(plates) + len(SPRITES)
     current = total - written
     print(
         f"equipicons: {len(wanted)} icons + {len(plates)} plates, "
