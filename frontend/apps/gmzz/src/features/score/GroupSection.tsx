@@ -69,7 +69,7 @@ export function GroupSection({
   const { t } = useTranslation()
 
   return (
-    <section aria-label={group.genus.name} data-testid={`score-genus-${group.genus.id}`}>
+    <section data-testid={`score-genus-${group.genus.id}`}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border pb-1.5">
         <span className={TYPE.sectionTitle}>{group.genus.name}</span>
         <span className="text-lg font-semibold tabular-nums text-muted-foreground" data-testid={`score-genus-total-${group.genus.id}`}>

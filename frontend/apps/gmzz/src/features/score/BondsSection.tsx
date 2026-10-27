@@ -255,7 +255,7 @@ function PuppetLineup({
                 <div title={row.partner.name}>{tile(row.partner)}</div>
                 <button
                   type="button"
-                  aria-label={t('bonds.undeploy', { name: row.partner.name })}
+                  title={t('bonds.undeploy', { name: row.partner.name })}
                   onClick={() => update(row.partner.id, { dominated: false })}
                   className={`absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-xs text-muted-foreground hover:text-foreground ${FOCUS}`}
                   data-testid={`bonds-undeploy-${row.partner.id}`}
@@ -270,7 +270,6 @@ function PuppetLineup({
                   type="button"
                   disabled={deployOptions.length === 0}
                   onClick={() => setPicking('deploy')}
-                  aria-label={t('bonds.addDeploy')}
                   title={t('bonds.addDeploy')}
                   className={`flex size-12 items-center justify-center rounded border border-dashed border-border text-lg text-muted-foreground transition hover:border-[color:var(--arkive-nav-accent)] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
                   data-testid="bonds-slot-empty"
@@ -382,7 +381,6 @@ function PuppetLineup({
                 min={0}
                 max={scoring.maxStar}
                 value={level}
-                aria-label={t('bonds.levelFor', { name: partner.name })}
                 onChange={(event) => {
                   const next = clampStage(Number(event.target.value), scoring)
                   if (next < 1) {
@@ -427,7 +425,6 @@ function PuppetLineup({
         footer={
           <button
             type="button"
-            aria-pressed={autoCarry}
             onClick={() => {
               setDraft((prev) => ({ ...prev, skillPartnerId: null }))
               setPicking(null)

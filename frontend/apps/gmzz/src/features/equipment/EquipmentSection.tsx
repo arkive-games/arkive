@@ -179,7 +179,7 @@ function Cell({
   )
 }
 
-type FieldProps = { label: string; testId: string }
+type FieldProps = { testId: string }
 
 /**
  * An integer field that may be left blank. Blank means 0, but the box is not
@@ -195,7 +195,6 @@ function NumberField({
   min,
   max,
   placeholder = '0',
-  label,
   testId,
   onValue,
   commit,
@@ -229,7 +228,6 @@ function NumberField({
         }
       }}
       className={INPUT_CLASS}
-      aria-label={label}
       data-testid={testId}
     />
   )
@@ -237,7 +235,6 @@ function NumberField({
 
 function Picker({
   value,
-  label,
   testId,
   className = SELECT_CLASS,
   onValue,
@@ -248,7 +245,6 @@ function Picker({
       value={value}
       onChange={(event) => onValue(event.target.value)}
       className={className}
-      aria-label={label}
       data-testid={testId}
     >
       {children}
@@ -320,7 +316,6 @@ function EnhanceSliders({
                 value={refine}
                 min={0}
                 max={100}
-                label={t('equip.refinePercent')}
                 testId={`${testIdPrefix}-refine-value`}
                 onValue={onRefine}
                 commit={clampRefine}
@@ -563,8 +558,6 @@ function TierPip({ tier }: { tier: AffixTier }) {
   return (
     <span
       className={`shrink-0 ${TYPE.control} leading-none ${pip.className}`}
-      role="img"
-      aria-label={t(pip.labelKey)}
       title={t(pip.labelKey)}
       data-tier={tier}
     >
@@ -608,7 +601,6 @@ function AffixField({
       {affix.family === '' ? <span className="w-3" aria-hidden /> : <TierPip tier={affix.tier} />}
       <Picker
         value={affix.family}
-        label={t('equip.affixFamily')}
         testId={`equip-affix-family-${slot}-${index}`}
         className={COMPACT_SELECT_CLASS}
         // A new stat starts on its best rung, the one a player is usually reaching for.
@@ -621,7 +613,6 @@ function AffixField({
       </Picker>
       <StepSelect
         value={current ? rungKey(current.tier, current.rung) : ''}
-        label={t('equip.affixValue')}
         upLabel={t('equip.rungUp')}
         downLabel={t('equip.rungDown')}
         testId={`equip-affix-value-${slot}-${index}`}
@@ -651,7 +642,7 @@ function AffixField({
         type="button"
         onClick={onRemove}
         className={`${BUTTON_CLASS} size-7`}
-        aria-label={t('equip.removeAffix')}
+        title={t('equip.removeAffix')}
         data-testid={`equip-affix-remove-${slot}-${index}`}
       >
         ×
@@ -928,19 +919,18 @@ export default function EquipmentSection({
   }
 
   return (
-    <section className="space-y-3" data-testid="equip-section" aria-label={t('equip.title')}>
+    <section className="space-y-3" data-testid="equip-section">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           {/* A sub-heading: the page draws the group's own heading and rows above this. */}
           <h3 className="text-base font-semibold text-foreground">{t('equip.title')}</h3>
           <p className={`mt-0.5 max-w-3xl ${TYPE.body}`}>{t('equip.hint')}</p>
         </div>
-        <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border" role="group" aria-label={t('equip.layout')}>
+        <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border">
           {(['rows', 'cards'] as const).map((mode) => (
             <button
               key={mode}
               type="button"
-              aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}
               className={`inline-flex min-h-9 items-center gap-1.5 px-3 ${TYPE.control} font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--arkive-nav-accent)] ${mode === 'cards' ? 'border-l border-border' : ''} ${
                 layout === mode
@@ -1000,14 +990,13 @@ export default function EquipmentSection({
             // effect, so the boxes are a choice: the chosen one is highlighted and
             // scores; with a single live suit there is nothing to choose and it is
             // taken as is.
-            <div className="grid grid-cols-[repeat(2,minmax(0,14rem))] gap-2" role="group" aria-label={t('equip.suitChoose')}>
+            <div className="grid grid-cols-[repeat(2,minmax(0,14rem))] gap-2">
               {suitScores.map((entry) => {
                 const chosen = entry.suit.id === chosenSuit?.suit.id
                 return (
                   <button
                     key={entry.suit.id}
                     type="button"
-                    aria-pressed={chosen}
                     disabled={suitScores.length === 1}
                     onClick={() => setDraft((prev) => ({ ...prev, suitChoice: entry.suit.id }))}
                     className={`min-w-0 rounded-md border p-2 text-left transition-colors disabled:cursor-default ${FOCUS} ${

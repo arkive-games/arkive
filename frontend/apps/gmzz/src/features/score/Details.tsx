@@ -33,12 +33,12 @@ export function useDetailsOpen(id: string): readonly [boolean, () => void] {
  * Every detail — an item's own calculator and a calculator shared by a whole
  * group — opens and closes through this button, so they all read the same.
  */
-export function DetailsToggle({ open, onToggle, controls, testId }: {
-  open: boolean; onToggle: () => void; controls: string; testId: string
+export function DetailsToggle({ open, onToggle, testId }: {
+  open: boolean; onToggle: () => void; testId: string
 }) {
   const { t } = useTranslation()
   return (
-    <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={controls} data-testid={testId}
+    <button type="button" onClick={onToggle} data-testid={testId}
       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-[color:var(--arkive-nav-accent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--arkive-nav-accent)]">
       {t(open ? 'score.detailsHide' : 'score.detailsShow')}
       {open

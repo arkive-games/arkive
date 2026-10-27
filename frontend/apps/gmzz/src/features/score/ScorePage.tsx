@@ -298,7 +298,7 @@ function ScoreView() {
   if (loading || character.status === 'loading') {
     return (
       <ContentPage active="/score" title={t('score.title')} wide>
-        <div className="space-y-5" role="status" aria-label={t('common.loading')} data-testid="score-loading">
+        <div className="space-y-5" data-testid="score-loading">
           <div className="h-28 animate-pulse rounded-md bg-muted" />
           <div className="h-24 animate-pulse rounded-md bg-muted" />
           <div className="h-96 animate-pulse rounded-md bg-muted" />
@@ -349,7 +349,6 @@ function ScoreView() {
         {/* Progression drives every benchmark on the page, so it sits above the
             items rather than beside them. */}
         <section
-          aria-label={t('score.progression')}
           className="grid gap-4 rounded-md border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[repeat(2,minmax(0,10rem))_minmax(0,13rem)_minmax(0,1fr)]"
         >
           <LevelField
@@ -437,7 +436,7 @@ function ScoreView() {
         ))}
 
         {gaps.length > 0 ? (
-          <section aria-label={t('score.headroom')} className="rounded-md border border-border bg-card p-3">
+          <section className="rounded-md border border-border bg-card p-3">
             <h2 className="text-sm font-bold text-foreground">{t('score.headroom')}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">{t('score.headroomHint')}</p>
             <ol className="mt-2 space-y-1" data-testid="score-headroom">

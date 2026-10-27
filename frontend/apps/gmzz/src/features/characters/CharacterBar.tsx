@@ -96,8 +96,7 @@ export function CharacterBar() {
   const foreign = id && character && !owned ? character : null
 
   return (
-    <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-card p-2.5" data-testid="character-bar"
-      aria-label={t('characters.switcher')}>
+    <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-card p-2.5" data-testid="character-bar">
       {/* The list is the signed-in player's own; a visitor without an account
           only ever sees the one character they opened, so it is named, not picked. */}
       {!signedIn && foreign ? (
@@ -125,7 +124,7 @@ export function CharacterBar() {
 
       {foreign ? <ForeignIdentity character={foreign} servers={servers} /> : null}
 
-      <span className={`text-xs ${STATUS_TONE[status] ?? 'text-muted-foreground'}`} data-testid="character-status" role="status">
+      <span className={`text-xs ${STATUS_TONE[status] ?? 'text-muted-foreground'}`} data-testid="character-status">
         {t(STATUS_KEY[status])}
       </span>
 
@@ -182,7 +181,7 @@ export function CharacterBar() {
       </div>
 
       {foreign ? <p className="basis-full text-xs text-muted-foreground">{t('characters.viewingNote')}</p> : null}
-      {failure && !dialog ? <p className="basis-full text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
+      {failure && !dialog ? <p className="basis-full text-xs text-red-700 dark:text-red-300">{failure}</p> : null}
 
       <ConflictDialog />
       <SaveDraftDialog open={dialog === 'save'} servers={servers} onClose={() => setDialog(null)} onSaved={(created) => open(created)} />
@@ -338,7 +337,7 @@ function SaveDraftDialog({ open, servers, onClose, onSaved }: {
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <MetaFields form={form} servers={servers} placeholder={t('characters.defaultName')} testPrefix="character-save"
             onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
-          {failure ? <p className="text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
+          {failure ? <p className="text-xs text-red-700 dark:text-red-300">{failure}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('characters.cancel')}</Button>
             <Button type="submit" disabled={busy} data-testid="character-save-submit">{t('characters.save')}</Button>
@@ -404,7 +403,7 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void save() }}>
           <MetaFields form={form} servers={servers} placeholder={t('characters.namePlaceholder')} testPrefix="character"
             onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
-          {failure ? <p className="text-xs text-red-700 dark:text-red-300" role="alert">{failure}</p> : null}
+          {failure ? <p className="text-xs text-red-700 dark:text-red-300">{failure}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('characters.cancel')}</Button>
             <Button type="submit" disabled={busy} data-testid="character-manage-save">{t('characters.save')}</Button>
@@ -419,11 +418,11 @@ function ManageDialog({ open, character, servers, label, onClose, onOpen }: {
                 <li key={entry.id} className="flex items-center gap-2 text-sm">
                   <span className={`min-w-0 flex-1 truncate ${entry.id === character.id ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label(entry.name, entry.serverId)}</span>
                   <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === 0}
-                    aria-label={t('characters.moveUp', { name: entry.name })} onClick={() => move(index, -1)}>
+                    title={t('characters.moveUp', { name: entry.name })} onClick={() => move(index, -1)}>
                     <IconArrowUp className="size-4" stroke={1.8} aria-hidden />
                   </Button>
                   <Button type="button" size="icon" variant="outline" className="size-8" disabled={busy || index === list.length - 1}
-                    aria-label={t('characters.moveDown', { name: entry.name })} onClick={() => move(index, 1)}>
+                    title={t('characters.moveDown', { name: entry.name })} onClick={() => move(index, 1)}>
                     <IconArrowDown className="size-4" stroke={1.8} aria-hidden />
                   </Button>
                 </li>

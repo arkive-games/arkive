@@ -92,11 +92,7 @@ export function ItemRow({
         <div className="min-w-0">
           <div
             className="h-2 w-full overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={item.species.name}
+            title={`${percent}%`}
           >
             <div className={`h-full rounded-full transition-all ${bandStyle(BAND_BAR_CLASS, bandIndex)}`} style={{ width: `${percent}%` }} />
           </div>
@@ -149,7 +145,7 @@ export function ItemCard({ id, items, rating, unsupported, details }: {
       {items.map((item, index) => (
         <ItemRow key={item.species.id} item={item} rating={rating} unsupported={unsupported?.(item) ?? false}
           toggle={details && index === 0 && !readOnly
-            ? <DetailsToggle open={open} onToggle={toggle} controls={bodyId} testId={`score-details-toggle-${id}`} />
+            ? <DetailsToggle open={open} onToggle={toggle} testId={`score-details-toggle-${id}`} />
             : null} />
       ))}
       {details ? <DetailsBody id={bodyId} open={open}>{details}</DetailsBody> : null}

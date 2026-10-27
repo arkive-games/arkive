@@ -15,7 +15,6 @@ const ARROW_CLASS = `flex min-h-0 flex-1 items-center justify-center px-0.5 text
  */
 export default function StepSelect({
   value,
-  label,
   upLabel,
   downLabel,
   testId,
@@ -26,7 +25,6 @@ export default function StepSelect({
   children,
 }: {
   value: string | number
-  label: string
   upLabel: string
   downLabel: string
   testId: string
@@ -42,18 +40,17 @@ export default function StepSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={`${className} rounded-r-none`}
-        aria-label={label}
         data-testid={testId}
       >
         {children}
       </select>
       <div className="flex shrink-0 flex-col overflow-hidden rounded-r-md border border-l-0 border-border bg-background">
         <button type="button" className={ARROW_CLASS} disabled={!onUp} onClick={() => onUp?.()}
-          aria-label={upLabel} title={upLabel} data-testid={`${testId}-up`}>
+          title={upLabel} data-testid={`${testId}-up`}>
           <IconChevronUp className="size-3" stroke={2} aria-hidden />
         </button>
         <button type="button" className={`${ARROW_CLASS} border-t border-border`} disabled={!onDown} onClick={() => onDown?.()}
-          aria-label={downLabel} title={downLabel} data-testid={`${testId}-down`}>
+          title={downLabel} data-testid={`${testId}-down`}>
           <IconChevronDown className="size-3" stroke={2} aria-hidden />
         </button>
       </div>

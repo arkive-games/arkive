@@ -27,12 +27,11 @@ export default function RelicServerToggle({ testId, hint = true, compact = false
       ) : (
         <span className={`mb-0.5 block ${TYPE.label}`}>{t('relic.server')}</span>
       )}
-      <div className="inline-flex overflow-hidden rounded-md border border-border" role="group" aria-label={t('relic.server')}>
+      <div className="inline-flex overflow-hidden rounded-md border border-border">
         {SERVERS.map((entry, index) => (
           <button
             key={entry}
             type="button"
-            aria-pressed={entry === server}
             onClick={() => setServer(entry)}
             className={`inline-flex min-h-9 items-center px-3 ${TYPE.control} font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--arkive-nav-accent)] ${index > 0 ? 'border-l border-border' : ''} ${
               entry === server

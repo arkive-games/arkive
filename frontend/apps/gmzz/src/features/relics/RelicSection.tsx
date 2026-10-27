@@ -94,9 +94,9 @@ function useGradeLabel() {
 type ChoiceOption = { value: string | number; label: string; disabled?: boolean }
 
 /** A native select; `groups` renders labelled option groups instead of a flat list. */
-function ChoiceSelect({ value, options = [], groups, label, testId, placeholder, onChange }: {
+function ChoiceSelect({ value, options = [], groups, testId, placeholder, onChange }: {
   value: string | number; options?: ChoiceOption[]; groups?: { label: string; options: ChoiceOption[] }[]
-  label: string; testId: string
+  testId: string
   /** Shown, unselectable, while nothing is picked. */
   placeholder?: string
   onChange: (raw: string) => void
@@ -104,7 +104,7 @@ function ChoiceSelect({ value, options = [], groups, label, testId, placeholder,
   const render = (list: ChoiceOption[]) =>
     list.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)
   return (
-    <select value={value} className={SELECT_CLASS} aria-label={label} data-testid={testId}
+    <select value={value} className={SELECT_CLASS} data-testid={testId}
       onChange={(event) => onChange(event.target.value)}>
       {placeholder ? <option value="" disabled>{placeholder}</option> : null}
       {groups
@@ -135,7 +135,7 @@ function ArtifactCell({ relics, groupId, artifact, gradeOf, onSelect }: {
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={CELL_CLASS}
+      <button type="button" onClick={() => setOpen(true)} className={CELL_CLASS}
         data-testid={`relic-artifact-open-${groupId}`}>
         <IconTile
           quality={artifact ? gradeQuality(gradeOf(artifact.id)) : null}
@@ -195,7 +195,7 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
       {/* One column template for every row, so the stat pickers line up and so do the values. */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-1">
         <ChoiceSelect value={rare ? `${RARE_PREFIX}${rare.id}` : affix.stat === '' ? '' : `${STAT_PREFIX}${affix.stat}`}
-          label={t('relic.affixStat')} testId={`${testPrefix}-stat-${index}`}
+          testId={`${testPrefix}-stat-${index}`}
           placeholder={affix.stat === '' ? t('relic.affixPick') : undefined}
           groups={[
             {
@@ -229,7 +229,7 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
         ) : (
           // Keyed by the pool row's own id: two rungs of one stat can share a
           // value, so the value alone is not a unique handle.
-          <StepSelect value={affix.affixId ?? ''} label={t('relic.affixRung')} testId={`${testPrefix}-rung-${index}`}
+          <StepSelect value={affix.affixId ?? ''} testId={`${testPrefix}-rung-${index}`}
             upLabel={t('relic.rungUp')} downLabel={t('relic.rungDown')} className={SELECT_CLASS}
             onUp={stepTo(-1)} onDown={stepTo(1)}
             onChange={(raw) => {
@@ -242,7 +242,7 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
           </StepSelect>
         )}
         <button type="button" onClick={onRemove} className={`${BUTTON_CLASS} size-7`}
-          aria-label={t('relic.removeAffix')} data-testid={`${testPrefix}-remove-${index}`}>
+          title={t('relic.removeAffix')} data-testid={`${testPrefix}-remove-${index}`}>
           ×
         </button>
         <TierBadge tier={source?.tag ?? 0} testId={`${testPrefix}-tier-${index}`}
@@ -475,7 +475,7 @@ function MaterialPanel({ relics, slot, material, result, k1, k2, swapping, canSw
           ) : null}
         </div>
         {canSwap ? (
-          <button type="button" onClick={onSwapStart} aria-pressed={swapping}
+          <button type="button" onClick={onSwapStart}
             className={`${BUTTON_CLASS} min-h-8 gap-1 px-2.5 py-1 ${swapping ? TAB_ACTIVE : ''}`}
             data-testid={`relic-swap-${groupId}-${material.index}`}>
             <span aria-hidden>⇄</span>
@@ -559,7 +559,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
 
   return (
     <article className={`flex min-w-0 flex-col rounded-md border border-border bg-card lg:grid lg:grid-rows-subgrid lg:gap-0 ${CARD_ROWS}`}
-      data-testid={`relic-card-${groupId}`} aria-label={title}>
+      data-testid={`relic-card-${groupId}`}>
       <header className="flex min-w-0 items-start justify-between gap-2 border-b border-border p-2.5">
         <div className="min-w-0">
           <h3 className="text-base font-bold text-foreground">{title}</h3>
@@ -590,7 +590,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
         {/* The same two-button row on every card, so the material panels and
             their resonance ladders line up across the three columns. */}
         <span className={LABEL_CLASS}>{t(spec ? 'relic.materialType' : 'relic.materialSlots')}</span>
-        <div className="flex gap-1.5" role="group" aria-label={t(spec ? 'relic.materialType' : 'relic.materialSlots')}>
+        <div className="flex gap-1.5">
           {Array.from({ length: MATERIAL_SLOTS }, (_, at) => {
             const self = swapFrom?.groupId === groupId && swapFrom.index === at
             // While a material is being moved, every other position of its type
@@ -598,7 +598,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
             const target = swapFrom !== null && !self
               && materialTypeAt(groupId, at) === materialTypeAt(swapFrom.groupId, swapFrom.index)
             return (
-              <button key={at} type="button" aria-pressed={at === index}
+              <button key={at} type="button"
                 disabled={swapFrom !== null && !target && !self}
                 onClick={() => (target ? onSwapTo({ groupId, index: at }) : choose(at))}
                 data-testid={`relic-material-tab-${groupId}-${at}`}
@@ -703,7 +703,6 @@ export default function RelicSection({ relics, onTotals }: {
   /** Reports the three subtotals whenever they change, for the page's rating rows. */
   onTotals?: (totals: RelicTotals) => void
 }) {
-  const { t } = useTranslation()
   const season = useMemo(() => currentSeason(relics), [relics])
   const [draft, setDraft] = useSection('relics')
   const [server] = useRelicServer()
@@ -787,7 +786,7 @@ export default function RelicSection({ relics, onTotals }: {
 
   return (
     <TooltipProvider delayDuration={200}>
-    <section className="space-y-3" data-testid="relic-section" aria-label={t('relic.title')}>
+    <section className="space-y-3" data-testid="relic-section">
       <KnowledgeBar relics={relics} level={knowledgeLevel} k1={k1} k2={k2} season={season} onChange={setKnowledgeLevel} />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">

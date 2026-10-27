@@ -143,13 +143,11 @@ function TalentCalculator({
   return (
     <div className="space-y-3" data-testid="talent-calculator">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex overflow-hidden rounded-md border border-border" role="tablist" aria-label={t('pathway.tree')}>
+        <div className="inline-flex overflow-hidden rounded-md border border-border">
           {trees.map((entry: TalentTree, index) => (
             <button
               key={entry.id}
               type="button"
-              role="tab"
-              aria-selected={entry.id === tree.id}
               onClick={() => setDraft((prev) => ({ ...prev, treeId: entry.id }))}
               className={`${TAB_CLASS} ${index > 0 ? 'border-l border-border' : ''} ${
                 entry.id === tree.id

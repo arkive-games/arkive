@@ -121,7 +121,6 @@ export default function PickerModal({
                 <button
                   key={option.id}
                   type="button"
-                  aria-pressed={option.id === selectedId}
                   onClick={() => {
                     onSelect(option.id)
                     onOpenChange(false)

@@ -26,9 +26,9 @@ export type StoredRelicSlot = {
 
 /**
  * The three slots as stored. `knowledgeLevel` is null until the player sets it,
- * so the dataset's first level applies; `server` is where the relics are
- * scored (see `effectiveGrade`), and is absent in drafts written before it
- * existed, which read as the local server.
+ * so the dataset's first level applies. `server` is no longer read: where the
+ * relics are scored became a browser preference (see `useRelicServer`), and the
+ * field stays in the type only so documents that still carry it validate.
  */
 export type RelicDraft = { knowledgeLevel: number | null; slots: StoredRelicSlot[]; server?: RelicServer }
 

@@ -164,7 +164,6 @@ export default function FellowSkillCalculator({
                   <button
                     key={option.relation?.id ?? 0}
                     type="button"
-                    aria-pressed={active}
                     onClick={() => setDraft((prev) => ({ ...prev, fellowSkillId: option.fellow.id, fellowRelationId: option.relation?.id ?? null }))}
                     className={`h-12 w-40 rounded-md border px-2 py-1 text-left text-xs transition ${FOCUS} ${active ? 'border-[color:var(--arkive-nav-accent)] text-foreground' : 'border-border text-muted-foreground hover:text-foreground'}`}
                     data-testid={`bonds-fellow-relation-${option.relation?.id ?? 0}`}
@@ -201,9 +200,7 @@ export default function FellowSkillCalculator({
                   <button
                     type="button"
                     disabled={star === undefined}
-                    aria-pressed={isCarried}
                     title={fellow.skill.name}
-                    aria-label={t('bonds.fellowCarryToggle', { name: fellow.name })}
                     onClick={() => carry(fellow.id)}
                     className={`relative rounded-md p-0.5 transition ${FOCUS} ${isCarried ? 'ring-2 ring-[color:var(--arkive-nav-accent)]' : ''} ${star === undefined ? 'opacity-40 grayscale' : ''} disabled:cursor-not-allowed`}
                   >
@@ -215,7 +212,7 @@ export default function FellowSkillCalculator({
                     ) : null}
                   </button>
                   <span className="w-full truncate text-center text-xs text-muted-foreground">{fellow.shortName || fellow.name}</span>
-                  <StarPicker star={star} name={fellow.name} testId={`bonds-fellow-star-${fellow.id}`} onChange={(next) => setStar(fellow.id, next)} />
+                  <StarPicker star={star} testId={`bonds-fellow-star-${fellow.id}`} onChange={(next) => setStar(fellow.id, next)} />
                 </li>
               )
             })}
@@ -239,7 +236,6 @@ export default function FellowSkillCalculator({
         footer={
           <button
             type="button"
-            aria-pressed={autoCarry}
             onClick={() => {
               carry(null)
               setPicking(false)
@@ -262,8 +258,8 @@ export default function FellowSkillCalculator({
  * reachable without a control of its own. A not-owned connection shows faint
  * hollow stars, 0★ plain hollow ones.
  */
-function StarPicker({ star, name, testId, onChange }: {
-  star: number | undefined; name: string; testId: string; onChange: (star: number | null) => void
+function StarPicker({ star, testId, onChange }: {
+  star: number | undefined; testId: string; onChange: (star: number | null) => void
 }) {
   const { t } = useTranslation()
   const owned = star !== undefined
@@ -272,13 +268,13 @@ function StarPicker({ star, name, testId, onChange }: {
     return owned && star === value ? value - 1 : value
   }
   return (
-    <div className="flex items-center gap-0.5" role="group" aria-label={t('bonds.fellowStarFor', { name })} data-testid={testId}
+    <div className="flex items-center gap-0.5" data-testid={testId}
       data-star={owned ? star : 'none'}>
       {Array.from({ length: MAX_FELLOW_STAR }, (_, index) => {
         const value = index + 1
         const lit = owned && value <= star
         return (
-          <button key={value} type="button" aria-label={t('bonds.fellowStar', { star: value })} aria-pressed={owned && star === value}
+          <button key={value} type="button" title={t('bonds.fellowStar', { star: value })}
             onClick={() => onChange(next(value))}
             className={`inline-flex size-4 items-center justify-center text-sm leading-none ${lit ? 'text-amber-500' : owned ? 'text-muted-foreground/60 hover:text-amber-400' : 'text-muted-foreground/25 hover:text-amber-400'} ${FOCUS}`}
             data-testid={`${testId}-${value}`}>

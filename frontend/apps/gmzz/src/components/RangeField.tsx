@@ -118,8 +118,6 @@ export default function RangeField({
         disabled={min >= max}
         list={steps ? listId : undefined}
         className={RANGE_CLASS}
-        aria-label={label}
-        aria-valuetext={valueText}
         data-testid={testId}
         onChange={(event) => onChange(Number(event.target.value))}
       />
