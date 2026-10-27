@@ -330,14 +330,17 @@ function ScoreView() {
             number depends on, and the open character. It sticks to the top of the page's own
             scroller (the shell scrolls a column, not the window), and pulls up
             over the page's top padding and restores it as its own, so it spaces
-            like every other page's title and nothing shows above it once stuck. */}
-        <header className="sticky top-0 z-20 -mx-1 -mt-[var(--arkive-content-page-top-space)] !mb-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-background px-1 pt-[var(--arkive-content-page-top-space)] pb-4"
+            like every other page's title and nothing shows above it once stuck.
+            A phone cannot spare that much height, so there the title scrolls
+            away above the bar and only the switch and the character stick. */}
+        <h1 className={`${TYPE.pageTitle} md:hidden`}>{t('score.title')}</h1>
+        <header className="sticky top-0 z-20 -mx-1 !mb-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-background px-1 pt-2 pb-2 md:-mt-[var(--arkive-content-page-top-space)] md:pt-[var(--arkive-content-page-top-space)] md:pb-4"
           data-testid="score-header">
-          <h1 className={TYPE.pageTitle}>{t('score.title')}</h1>
+          <h1 className={`${TYPE.pageTitle} hidden md:block`}>{t('score.title')}</h1>
           {relics ? <RelicServerToggle testId="score-relic-server" compact /> : null}
           {/* The character stays in view with the title: which one is open and
               its save state matter wherever on the page an edit is made. */}
-          <div className="basis-full pt-2">
+          <div className="basis-full md:pt-2">
             <CharacterBar />
           </div>
         </header>

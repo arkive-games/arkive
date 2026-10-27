@@ -136,7 +136,8 @@ export function CharacterBar() {
             {t('characters.saveAsNew')}
           </Button>
         ) : null}
-        {!id && !signedIn ? <span className="text-xs text-muted-foreground">{t('characters.signInToSave', { max: MAX_CHARACTERS })}</span> : null}
+        {/* The sign-in pitches are prose a phone's sticky bar has no room for; the account button says the same. */}
+        {!id && !signedIn ? <span className="hidden text-xs text-muted-foreground md:inline">{t('characters.signInToSave', { max: MAX_CHARACTERS })}</span> : null}
         {/* Said in words rather than in a hover title on the disabled buttons: a phone has no hover. */}
         {signedIn && full && (!id || foreign) ? (
           <span className="text-xs text-amber-700 dark:text-amber-300" data-testid="character-limit">{t('characters.limitReached', { max: MAX_CHARACTERS })}</span>
@@ -174,7 +175,7 @@ export function CharacterBar() {
             </Button>
           ) : (
             <>
-              <span className="text-xs text-muted-foreground">{t('characters.signInToCopy')}</span>
+              <span className="hidden text-xs text-muted-foreground md:inline">{t('characters.signInToCopy')}</span>
               <Button size="sm" variant="outline" onClick={() => setDialog('draft')} data-testid="character-edit-draft">
                 <IconPencil className="size-4" stroke={1.8} aria-hidden />
                 {t('characters.editAsDraft')}
@@ -184,7 +185,7 @@ export function CharacterBar() {
         ) : null}
       </div>
 
-      {foreign ? <p className="basis-full text-xs text-muted-foreground">{t('characters.viewingNote')}</p> : null}
+      {foreign ? <p className="hidden basis-full text-xs text-muted-foreground md:block">{t('characters.viewingNote')}</p> : null}
       {failure && !dialog ? <p className="basis-full text-xs text-red-700 dark:text-red-300">{failure}</p> : null}
 
       <ConflictDialog />
