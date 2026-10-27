@@ -447,19 +447,46 @@ function StatBlock({ equipment, result }: { equipment: Equipment; result: PieceR
  */
 function BrandNote({ result }: { result: PieceResult }) {
   const { t } = useTranslation()
-  const effects: { name: string; effect: string }[] = []
-  if (result.brand) effects.push(result.brand)
-  if (result.item?.myth) effects.push(result.item.myth)
+  const effects: { kind: 'brand' | 'myth'; name: string; effect: string }[] = []
+  if (result.brand) effects.push({ kind: 'brand', ...result.brand })
+  if (result.item?.myth) effects.push({ kind: 'myth', ...result.item.myth })
   if (effects.length === 0) return <p className={TYPE.body}>{t('equip.noBrand')}</p>
   return (
     <div className="min-w-0 space-y-2" data-testid={`equip-brand-${result.state.slot}`}>
       {effects.map((entry) => (
-        <div key={entry.name}>
-          <div className={`${TYPE.name} text-[color:var(--arkive-nav-accent)]`}>{entry.name}</div>
+        <div key={entry.kind} data-kind={entry.kind}>
+          {/* Marked the way the item card marks them: a gold seal before a 烙印,
+              a red 神话词条 tag after the myth affix's name. */}
+          <div className={`flex flex-wrap items-center gap-1.5 ${TYPE.name}`}>
+            {entry.kind === 'brand' ? <BrandSeal title={t('equip.brandTag')} /> : null}
+            <span className={entry.kind === 'myth' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-300'}>{entry.name}</span>
+            {entry.kind === 'myth' ? (
+              <span className={`rounded border border-red-500/60 bg-red-500/10 px-1 ${TYPE.control} font-semibold leading-4 text-red-700 dark:text-red-400`}>
+                {t('equip.mythTag')}
+              </span>
+            ) : null}
+          </div>
           <p className={`whitespace-pre-line ${TYPE.body}`}>{entry.effect}</p>
         </div>
       ))}
     </div>
+  )
+}
+
+/** The gold-orange seal the item card draws before a 烙印's name. */
+function BrandSeal({ title }: { title: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
+      <title>{title}</title>
+      <defs>
+        <linearGradient id="equip-brand-seal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fcd34d" />
+          <stop offset="1" stopColor="#ea580c" />
+        </linearGradient>
+      </defs>
+      <path d="M8 0.8 15.2 8 8 15.2 0.8 8Z" fill="url(#equip-brand-seal)" stroke="#9a3412" strokeWidth="0.8" />
+      <path d="M8 4.2 11.8 8 8 11.8 4.2 8Z" fill="none" stroke="#fff7ed" strokeWidth="1.1" />
+    </svg>
   )
 }
 

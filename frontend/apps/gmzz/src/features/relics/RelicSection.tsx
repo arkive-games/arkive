@@ -78,6 +78,9 @@ type Position = { groupId: number; index: number }
 /** A freshly added affix row: no stat picked, so it scores and counts as nothing. */
 const EMPTY_RELIC_AFFIX: ChosenRelicAffix = { stat: '', value: 0, mark: 0 }
 
+/** The affixes a material actually carries: a row with no stat picked yet is not one. */
+const picked = (affixes: ChosenRelicAffix[]) => affixes.filter((affix) => affix.stat !== '').length
+
 function affixFrom(rung: PoolAffix): ChosenRelicAffix {
   return { stat: rung.stat, value: rung.value, mark: rung.mark, affixId: rung.id, scaled: rung.scaled }
 }
@@ -440,7 +443,7 @@ function MaterialPanel({ relics, slot, material, result, k1, k2, swapping, canSw
   const testPrefix = `relic-affix-${groupId}-${material.index}`
   const affixes = material.affixes
   const over = material.inactive.filter(Boolean).length
-  const name = affixes.length === 0
+  const name = picked(affixes) === 0
     ? t('relic.materialEmpty')
     : materialName(relics, material.type, pool, affixes)
       ?? t('relic.materialTypeOption', { group: relics.groupNames[String(material.type)] ?? '' })
@@ -604,7 +607,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
                   target ? 'border-dashed border-[color:var(--arkive-nav-accent)] text-[color:var(--arkive-nav-accent)]' : at === index ? TAB_ACTIVE : ''
                 }`}>
                 {target ? <span aria-hidden>⇄</span> : null}
-                <span className="truncate">{(slot.materials[at]?.length ?? 0) === 0 ? emptyTab(at) : t('relic.materialTab', { name: nameAt(at), count: slot.materials[at].length })}</span>
+                <span className="truncate">{picked(slot.materials[at] ?? []) === 0 ? emptyTab(at) : t('relic.materialTab', { name: nameAt(at), count: picked(slot.materials[at]) })}</span>
                 {!spec && !active.includes(at) ? <span className="shrink-0 text-amber-700 dark:text-amber-300">{t('relic.strategicOnly')}</span> : null}
               </button>
             )

@@ -628,6 +628,7 @@ const en = {
     "tipDeployed": "Deployed",
     "tipReserve": "Not deployed",
     "tipSkill": "Skill",
+    "deployBest": "Deploy the best",
   },
   league: {
     "title": "League points simulator", "homeDescription": "Enter weekly placements or a total and explore top-four qualification.", "eyebrow": "Strategy server · Four-way league", "description": "Enter each guild's name, weekly placement, group, and optional total. The tool calculates every weekly score and can infer missing placements when the possibilities stay manageable.", "rulesTitle": "Scoring rules", "rulesHint": "Match points and both round-final bonus tables are editable.", "reset": "Reset example", "matchPoints": "Match points", "round1Bonuses": "Round 1 final points", "round2Bonuses": "Round 2 final points", "place": "Place {{rank}}", "rosterTitle": "Guilds and weekly inputs", "rosterHint": "Enter up to eight guilds. Leave a placement blank to infer it; enter a total to filter possible weekly combinations.", "target": "Target guild", "guild": "Guild", "startingPoints": "Starting points", "weekTotal": "R1 / R2 / Total", "weekShort": "Week {{week}}", "targetTotal": "Known total", "group": "Group", "winner": "Winner group", "loser": "Loser group", "remove": "Remove guild", "newGuild": "New guild", "addGuild": "Add guild", "rosterInvalid": "Need eight guilds with four winner and four loser entries in weeks 2 and 4.", "inputHint": "Week 1 and 3 use the overall ranking; weeks 2 and 4 use separate winner/loser groups.", "summaryTitle": "Qualification summary", "completeRoster": "Complete the eight-guild roster before calculating.", "possibleRanks": "Possible final ranks for the target", "scenarioCount": "{{count}} matching combinations", "canQualify": "Qualification is possible", "qualifyCount": "{{count}} matching combinations finish in the top four.", "noMatch": "No weekly combination matches this total.", "pathsTitle": "Possible weekly paths", "noPath": "No path can be shown with these inputs.", "tooMany": "There are more than {{limit}} possible combinations. Add more weekly placements or totals to continue.", "currentTitle": "Calculated scores", "round1Total": "Round 1", "round2Total": "Round 2", "finalTotal": "Final total", "finalRank": "Final rank", "rankValue": "Rank {{rank}}", "points": "points", "weekPath": "Weekly placements"
@@ -679,6 +680,8 @@ const en = {
     "pieceScore": "Score {{score}}",
     "brand": "Brand / myth affix",
     "noBrand": "(none)",
+    "brandTag": "Brand",
+    "mythTag": "Myth affix",
     "affixes": "Reforge affixes",
     "affixFamily": "Affix stat",
     "affixValue": "Affix value",
@@ -1399,6 +1402,7 @@ const zhCN: Strings = {
     "tipDeployed": "上阵分数",
     "tipReserve": "非上阵分数",
     "tipSkill": "技能分数",
+    "deployBest": "一键上阵最高分",
   },
   league: {
     "title": "诡秘之主战略服积分推演器", "homeDescription": "输入每周排名和积分，推演晋级前四的所有路径。", "eyebrow": "战略服 · 四方联赛",
@@ -1451,6 +1455,8 @@ const zhCN: Strings = {
     "pieceScore": "评分 {{score}}",
     "brand": "烙印/神话词条",
     "noBrand": "（无）",
+    "brandTag": "烙印",
+    "mythTag": "神话词条",
     "affixes": "重塑词条",
     "affixFamily": "词条属性",
     "affixValue": "词条数值",
@@ -2172,6 +2178,7 @@ const zhTW: Strings = {
     "tipDeployed": "上陣分數",
     "tipReserve": "非上陣分數",
     "tipSkill": "技能分數",
+    "deployBest": "一鍵上陣最高分",
   },
   league: {
     "title": "詭秘之主戰略服積分推演器", "homeDescription": "輸入每週排名和積分，推演晉級前四的所有路徑。", "eyebrow": "戰略服 · 四方聯賽",
@@ -2224,6 +2231,8 @@ const zhTW: Strings = {
     "pieceScore": "評分 {{score}}",
     "brand": "烙印/神話詞條",
     "noBrand": "（無）",
+    "brandTag": "烙印",
+    "mythTag": "神話詞條",
     "affixes": "重塑詞條",
     "affixFamily": "詞條屬性",
     "affixValue": "詞條數值",
