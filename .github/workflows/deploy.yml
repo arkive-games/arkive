@@ -108,7 +108,7 @@ jobs:
           # docs/oss-deployment.md. Enable smoke checks after HTTPS is verified.
           - app: oss
             project: arkive-oss
-            domain:
+            domain: oss.arkive.games
             smoke_path: /changelog
             data_base_url: https://data-oss.arkive.games
             resource_base_url: https://resource-oss.arkive.games

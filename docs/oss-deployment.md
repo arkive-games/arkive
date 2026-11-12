@@ -113,6 +113,10 @@ Remove the homepage's OSS `comingSoon` flag only after the map checks pass.
 - GitHub run `41660142159` also uploaded OSS successfully. Its overall
   result was failure because the unrelated PBZ job received HTTP 522 from
   `DescribePagesProjects`, then attempted to create its existing project.
-- Activation remains incomplete: custom-domain DNS/HTTPS is pending and
-  artifact publication is blocked until the contributor's exported data
-  and tiles are available. Keep the homepage card marked coming soon.
+- November 12, 2026: rebound `oss.arkive.games` through the Pages gateway so
+  Tencent assigned `oss.arkive.games.pages.dnsoe5.com`; the scoped sync added
+  the Aliyun CNAME with TTL 600 and requested the free certificate. Public DNS
+  resolves and HTTPS now returns 200 with a certificate for `oss.arkive.games`.
+  The deployment matrix now enables the OSS deep-link smoke check. Artifact
+  publication is still blocked until the contributor's exported data and tiles
+  are available; keep the homepage card marked coming soon.
