@@ -120,3 +120,7 @@ Remove the homepage's OSS `comingSoon` flag only after the map checks pass.
   The deployment matrix now enables the OSS deep-link smoke check. Artifact
   publication is still blocked until the contributor's exported data and tiles
   are available; keep the homepage card marked coming soon.
+- November 12, 2026: deployed the prepared artifact repositories. `data-oss`
+  is project `makers-fsgtk8m4gfua` at deployment `dp6mgy1g7co5`; `resource-oss`
+  is project `makers-sdq80yvjkoxj` at deployment `dps8rxxt9piw`. Their custom
+  domains are managed by the scoped host sync below.

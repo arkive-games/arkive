@@ -63,6 +63,8 @@ REDIRECTS: dict[str, str] = {
 # made before the move keep loading.
 HOSTS: dict[str, str] = {
     "oss.arkive.games": "arkive-oss",
+    "data-oss.arkive.games": "data-oss",
+    "resource-oss.arkive.games": "resource-oss",
     "arkive.games": "arkive-meta",
     "www.arkive.games": "arkive-redirect-meta",
     "tc-imba.com": "arkive-redirect-meta",
