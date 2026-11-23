@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.6.0",
+      "date": "2026-11-23",
+      "commit": "64256a26f4e017c839cd84397bf6c3f73a65f914",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Open directly to the redesigned card library, with searchable effects, compact filters and links from character decks.",
+            "zh-CN": "首页直达新版卡牌图鉴，可搜索效果、组合筛选，也可从角色页打开对应牌组。",
+            "zh-TW": "首頁直達新版卡牌圖鑑，可搜尋效果、組合篩選，也可從角色頁開啟對應牌組。"
+          }
+        },
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Updated cards and characters to game version v0.111.1 and separated X-cost cards from free cards.",
+            "zh-CN": "更新至游戏正式版 v0.111.1，X 费卡牌与零费卡牌分开显示和筛选。",
+            "zh-TW": "更新至遊戲正式版 v0.111.1，X 費卡牌與零費卡牌分開顯示和篩選。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.1",
       "date": "2026-11-15",
       "commit": "79cf077d3b4e629f45cfb33b4cb9ec298b0b7efb",
