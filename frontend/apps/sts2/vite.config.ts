@@ -11,16 +11,18 @@ import { arkiveFontAssets } from '../../vite/arkive-font-assets.ts'
 // working from a git worktree. Override with STS2_DATA_DIR / STS2_RES_DIR.
 // In prod the frontend reads VITE_DATA_BASE_URL / VITE_RESOURCE_BASE_URL instead.
 function siblingRepo(name: string): string {
-  let dir = __dirname
+  let dir = import.meta.dirname
   for (let i = 0; i < 8; i++) {
     const p = path.resolve(dir, name)
     if (fs.existsSync(p)) return p
     dir = path.dirname(dir)
   }
-  return path.resolve(__dirname, '../../../..', name)
+  return path.resolve(import.meta.dirname, '../../../..', name)
 }
-const DATA_DIR = process.env.STS2_DATA_DIR ?? siblingRepo('data-sts2')
-const RES_DIR = process.env.STS2_RES_DIR ?? siblingRepo('resource-sts2')
+const refreshDir = path.resolve(import.meta.dirname, '../../../.local/sts2')
+const hasRefresh = fs.existsSync(path.join(refreshDir, 'data/version.json')) && fs.existsSync(path.join(refreshDir, 'resource/icons'))
+const DATA_DIR = process.env.STS2_DATA_DIR ?? (hasRefresh ? path.join(refreshDir, 'data') : siblingRepo('data-sts2'))
+const RES_DIR = process.env.STS2_RES_DIR ?? (hasRefresh ? path.join(refreshDir, 'resource') : siblingRepo('resource-sts2'))
 
 const MIME: Record<string, string> = {
   '.json': 'application/json',
@@ -55,7 +57,7 @@ export default defineConfig({
     staticDirPlugin('sts2-data', '/data', DATA_DIR),
     staticDirPlugin('sts2-res', '/sts2res', RES_DIR),
   ],
-  resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   define: {
     __BUILD_TIME__: JSON.stringify(process.env.BUILD_TIME ?? Date.now().toString()),
     __BUILD_GIT_COMMIT__: JSON.stringify(execSync('git rev-parse HEAD').toString().trim()),

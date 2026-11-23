@@ -62,6 +62,7 @@ EXCLUDED_PREFIXES = ("Mock", "Deprecated")
 
 # Pools that are decks a character draws from, in the order the game lists them.
 CHARACTER_POOLS = ("ironclad", "silent", "defect", "necrobinder", "regent")
+X_COST = -2
 
 
 def _entry_id(model: dict) -> str | None:
@@ -106,7 +107,10 @@ def _dynamic_vars(model: dict) -> dict[str, dict]:
     upgrade arrow without comparing every value itself.
     """
     out: dict[str, dict] = {}
-    for name, var in (model.get("DynamicVars") or {}).items():
+    values = model.get("DynamicVars")
+    if not isinstance(values, dict):
+        return out
+    for name, var in values.items():
         if not isinstance(var, dict):
             continue
         base = var.get("_baseValue")
@@ -136,12 +140,14 @@ def build_cards(raw: Path, art: dict[str, tuple[str, Path]]) -> list[dict]:
 
         stem = card_id.lower()
         pool = art.get(stem, (None, None))[0]
+        energy = model.get("EnergyCost")
 
         entry = {
             "id": card_id,
             "type": model.get("Type"),
             "rarity": model.get("Rarity"),
             "cost": model.get("CanonicalEnergyCost"),
+            **({"costsX": True} if isinstance(energy, dict) and energy.get("CostsX") is True else {}),
             "target": model.get("TargetType"),
             **({"pool": pool} if pool else {}),
             **({"keywords": kw} if (kw := _string_list(model.get("Keywords"))) else {}),
@@ -168,7 +174,7 @@ def build_characters(raw: Path, cards: list[dict]) -> list[dict]:
 
     card_counts: dict[str, int] = {}
     for card in cards:
-        if pool := card.get("pool"):
+        if not card.get("hiddenInLibrary") and (pool := card.get("pool")):
             card_counts[pool] = card_counts.get(pool, 0) + 1
 
     characters: list[dict] = []
@@ -313,15 +319,18 @@ def emit_icons(raw: Path, res_out: Path, cards: list[dict], characters: list[dic
 def _filters(cards: list[dict]) -> dict:
     """Facet values actually present, so the UI never renders a dead filter chip."""
 
+    cards = [c for c in cards if not c.get("hiddenInLibrary")]
+
     def distinct(key: str) -> list[str]:
         return sorted({c[key] for c in cards if isinstance(c.get(key), str)})
 
+    costs = sorted({c["cost"] for c in cards if not c.get("costsX") and isinstance(c.get("cost"), int) and c["cost"] >= 0})
     return {
         "pools": [p for p in CHARACTER_POOLS if any(c.get("pool") == p for c in cards)]
         + sorted({c["pool"] for c in cards if c.get("pool") and c["pool"] not in CHARACTER_POOLS}),
         "types": distinct("type"),
         "rarities": distinct("rarity"),
-        "costs": sorted({c["cost"] for c in cards if isinstance(c.get("cost"), int) and c["cost"] >= 0}),
+        "costs": costs + ([X_COST] if any(c.get("costsX") for c in cards) else []),
     }
 
 

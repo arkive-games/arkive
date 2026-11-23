@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/cards", "destination": "/index.html" },
+    { "source": "/cards*", "destination": "/index.html" },
+    { "source": "/cards/*", "destination": "/index.html" },
+    { "source": "/characters", "destination": "/index.html" },
+    { "source": "/characters*", "destination": "/index.html" },
+    { "source": "/characters/*", "destination": "/index.html" },
+    { "source": "/changelog", "destination": "/index.html" },
+    { "source": "/changelog*", "destination": "/index.html" }
+  ]
+}

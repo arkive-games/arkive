@@ -109,6 +109,7 @@ arkive.memory.site.user-system.settings	account	apps/meta/src/UserSystemState.ts
 arkive.memory.sts2.cards-catalog.filters	-	apps/sts2/src/features/cards/memory.ts
 arkive.memory.sts2.cards-catalog.query	-	apps/sts2/src/features/cards/memory.ts
 arkive.memory.sts2.cards-context.facets	-	apps/sts2/src/features/cards/memory.ts
+arkive.memory.sts2.encyclopedia.rail-collapsed	-	apps/sts2/src/components/EncyclopediaLayout.tsx
 arkive.memory.sts2.reference-context.scroll	-	apps/sts2/src/features/cards/memory.ts
 arkive.memory.vrising.catalog-context.scroll	-	apps/vrising/src/lib/memory.ts
 arkive.memory.vrising.encyclopedia.rail-collapsed	-	apps/vrising/src/components/EncyclopediaLayout.tsx

@@ -11,6 +11,7 @@ export interface Card {
   type: string
   rarity: string
   cost: number
+  costsX?: boolean
   target: string
   /** Character deck this card belongs to, e.g. `ironclad`; absent for a few unreleased cards. */
   pool?: string
@@ -104,9 +105,18 @@ async function fetchBundle(lng: string): Promise<Bundle> {
 export function loadBundle(lng: string): Promise<Bundle> {
   const tag = lng === 'zh-TW' ? 'zh-CN' : lng
   let p = cache.get(tag)
-  if (!p) { p = fetchBundle(tag); cache.set(tag, p) }
+  if (!p) {
+    p = fetchBundle(tag).catch(error => {
+      cache.delete(tag)
+      throw error
+    })
+    cache.set(tag, p)
+  }
   return p
 }
+
+export const X_COST = -2
+export const energyCost = (card: Card) => card.costsX ? X_COST : card.cost
 
 export const cardName = (b: Bundle, id: string): string => b.cardText[id]?.name ?? id
 export const characterName = (b: Bundle, id: string): string => b.characterText[id]?.name ?? id

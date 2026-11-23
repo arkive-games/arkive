@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
-import { loadBundle, type Bundle, type Character } from '../../lib/data'
+import type { Character } from '../../lib/data'
+import { useBundle } from '../../lib/useBundle'
 import { iconUrl } from '../../lib/urls'
 import { NotFound, PageLoading } from '../cards/components'
 
@@ -22,18 +22,18 @@ function CharacterCard({ character, name, description }: { character: Character;
       to="/characters/$id"
       params={{ id: character.id }}
       data-testid="character-card"
-      className="flex gap-4 rounded-lg border border-border bg-card p-4 shadow-sm transition hover:border-primary/60"
+      className="flex min-w-0 items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring"
       style={character.color ? { borderLeftColor: character.color, borderLeftWidth: 4 } : undefined}
     >
       {character.icon ? (
-        <img src={iconUrl(character.icon)} alt="" loading="lazy" className="size-20 shrink-0 object-contain" />
+        <img src={iconUrl(character.icon)} alt="" loading="lazy" className="size-14 shrink-0 object-contain sm:size-20" />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h2 className="text-lg font-bold" style={character.color ? { color: character.color } : undefined}>
+        <h2 className="text-lg font-bold">
           {name}
         </h2>
         {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
-        <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+        <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-1">
           <Stat label={t('character.startingHp')} value={character.startingHp} />
           <Stat label={t('character.maxEnergy')} value={character.maxEnergy} />
           {character.orbSlots > 0 ? <Stat label={t('character.orbSlots')} value={character.orbSlots} /> : null}
@@ -45,50 +45,29 @@ function CharacterCard({ character, name, description }: { character: Character;
 }
 
 export default function CharacterListPage() {
-  const { t, i18n } = useTranslation()
-  const lng = i18n.resolvedLanguage ?? 'en-US'
-
-  const [bundle, setBundle] = useState<Bundle | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoadError(null)
-    loadBundle(lng)
-      .then((b) => { if (!cancelled) setBundle(b) })
-      .catch((err) => { console.error(err); if (!cancelled) setLoadError(t('loadError')) })
-    return () => { cancelled = true }
-  }, [lng, t])
+  const { t } = useTranslation()
+  const { bundle, loadError } = useBundle()
 
   // Only playable characters are listed: the rest are internal placeholders
   // (a "random" picker and a debug character with 1000 HP).
   const playable = bundle?.characters.filter((c) => c.playable) ?? []
 
   return (
-    <ContentPage active="/characters" title={t('character.title')} heading
+    <ContentPage active="/characters" title={t('character.title')}
       browsing={{ scope: 'characters', ready: !!bundle && !loadError }}>
+      <h1 className="mb-5 text-2xl font-bold md:text-3xl">{t('character.title')}</h1>
       {loadError ? (
-        <div className="mt-8 text-center text-destructive">{loadError}</div>
+        <p role="alert" className="py-8 text-center text-sm text-destructive">{loadError}</p>
       ) : !bundle ? (
         <PageLoading />
       ) : playable.length === 0 ? (
         <NotFound />
       ) : (
-        <>
-          <p className="mb-3 text-sm text-muted-foreground">
-            {t('character.count', { count: playable.length })}
-          </p>
-          <div className="flex flex-col gap-3">
-            {playable.map((c) => (
-              <CharacterCard
-                key={c.id}
-                character={c}
-                name={bundle.characterText[c.id]?.name ?? c.id}
-                description={bundle.characterText[c.id]?.description}
-              />
-            ))}
-          </div>
-        </>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {playable.map(c => <CharacterCard key={c.id} character={c}
+            name={bundle.characterText[c.id]?.name ?? c.id}
+            description={bundle.characterText[c.id]?.description} />)}
+        </div>
       )}
     </ContentPage>
   )

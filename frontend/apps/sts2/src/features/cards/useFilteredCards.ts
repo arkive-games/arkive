@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Bundle, Card } from '../../lib/data'
+import { energyCost, type Bundle, type Card } from '../../lib/data'
 import { cardTextToPlain } from '../../lib/cardText'
 
 /**
@@ -28,10 +28,11 @@ export function filterCards(bundle: Pick<Bundle, 'cards' | 'cardText'>, f: CardF
   const q = f.query.trim().toLowerCase()
 
   const out = bundle.cards.filter((c) => {
+    if (c.hiddenInLibrary) return false
     if (f.pools.length && !(c.pool && f.pools.includes(c.pool))) return false
     if (f.types.length && !f.types.includes(c.type)) return false
     if (f.rarities.length && !f.rarities.includes(c.rarity)) return false
-    if (f.costs.length && !f.costs.includes(c.cost)) return false
+    if (f.costs.length && !f.costs.includes(energyCost(c))) return false
 
     if (q) {
       const text = bundle.cardText[c.id]
@@ -47,7 +48,7 @@ export function filterCards(bundle: Pick<Bundle, 'cards' | 'cardText'>, f: CardF
   })
 
   const name = (c: Card) => bundle.cardText[c.id]?.name ?? c.id
-  return [...out].sort((a, b) => name(a).localeCompare(name(b)))
+  return out.sort((a, b) => name(a).localeCompare(name(b)))
 }
 
 export function useFilteredCards(bundle: Bundle | null, f: CardFilter): Card[] {

@@ -1,154 +1,95 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@gamemap/ui'
+import { ArrowLeft } from 'lucide-react'
 import { ContentPage } from '../../components/ContentPage'
-import { loadBundle, type Bundle } from '../../lib/data'
-import { CardText, hasUpgrade } from '../../lib/cardText'
-import { CardArt, CardDescription, CharacterBadge, CostBadge, NotFound, PageLoading, usePoolColors } from './components'
+import { energyCost } from '../../lib/data'
+import { useBundle } from '../../lib/useBundle'
+import { hasUpgrade } from '../../lib/cardText'
+import { CardArt, CardDescription, CharacterBadge, CostBadge, NotFound, PageLoading, useCardLabels, usePoolColors } from './components'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border py-1.5 last:border-b-0">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-right text-sm font-medium">{children}</span>
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-lg border border-border bg-card p-4">
-      <h2 className="mb-2 text-lg font-semibold uppercase text-muted-foreground">{title}</h2>
-      {children}
-    </section>
-  )
+  return <div className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-b-0">
+    <dt className="text-sm text-muted-foreground">{label}</dt>
+    <dd className="min-w-0 break-words text-right text-sm font-medium">{children}</dd>
+  </div>
 }
 
 export default function CardDetailPage() {
-  const { t, i18n } = useTranslation()
-  const lng = i18n.resolvedLanguage ?? 'en-US'
+  const { t } = useTranslation()
   const { id } = useParams({ from: '/cards/$id' })
-
-  const [bundle, setBundle] = useState<Bundle | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoadError(null)
-    loadBundle(lng)
-      .then((b) => { if (!cancelled) setBundle(b) })
-      .catch((err) => { console.error(err); if (!cancelled) setLoadError(t('loadError')) })
-    return () => { cancelled = true }
-  }, [lng, t])
-
+  const { deck } = useSearch({ from: '/cards/$id' })
+  const { bundle, loadError } = useBundle()
   const card = bundle?.cardsById.get(id)
-  const name = bundle && card ? bundle.cardText[card.id]?.name ?? card.id : id
+  const name = bundle?.cardText[id]?.name ?? id
   const colors = usePoolColors(bundle)
-  const character = bundle?.characters.find((c) => c.pool && card?.pool === c.pool)
+  const labels = useCardLabels(bundle)
+  const character = bundle?.characters.find(c => c.playable && c.pool && c.pool === card?.pool)
+  const color = card?.pool ? colors[card.pool] : undefined
   const upgradable = hasUpgrade(card?.vars)
 
   return (
-    <ContentPage active="/cards" title={name}
-      browsing={{ scope: `card:${id}`, ready: !!card && !loadError }}>
+    <ContentPage active="/cards" title={name} browsing={{ scope: `card:${id}`, ready: !!card }}>
+      <Link to="/cards" search={{ deck }} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />{t('nav.cards')}
+      </Link>
       {loadError ? (
-        <div className="mt-8 text-center text-destructive">{loadError}</div>
-      ) : !bundle ? (
-        <PageLoading />
-      ) : !card ? (
-        <NotFound />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <CostBadge cost={card.cost} className="size-9 text-base" />
-            <h1
-              className="text-3xl font-bold"
-              style={card.pool && colors[card.pool] ? { color: colors[card.pool] } : undefined}
-            >
-              {name}
-            </h1>
+        <p role="alert" className="py-8 text-center text-sm text-destructive">{loadError}</p>
+      ) : !bundle ? <PageLoading /> : !card ? <NotFound /> : (
+        <article>
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <CostBadge cost={energyCost(card)} className="size-9 text-base" />
+            <h1 className="min-w-0 break-words text-2xl font-bold md:text-3xl">{name}</h1>
           </div>
-
-          <div className="grid gap-4 md:grid-cols-[minmax(0,18rem)_1fr]">
-            <CardArt card={card} className="h-56 w-full rounded-lg border border-border bg-muted/40 p-2" />
-
-            <div className="flex flex-col gap-4">
-              <Section title={t('card.description')}>
-                <CardDescription card={card} bundle={bundle} />
-                {upgradable ? (
-                  <div className="mt-3 rounded-md border border-accent/40 bg-accent/10 p-2">
-                    <div className="mb-1 text-xs font-semibold uppercase text-accent">
-                      {t('card.upgraded')}
+          <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="relative mx-auto aspect-square w-full max-w-xs overflow-hidden rounded-lg border border-border bg-muted">
+              {color && <div aria-hidden className="absolute inset-0 opacity-20" style={{ backgroundColor: color }} />}
+              <CardArt card={card} className="relative h-full w-full p-4" />
+            </div>
+            <div className="min-w-0 space-y-6">
+              {bundle.cardText[id]?.description && (
+                <section className="space-y-3 border-b border-border pb-5">
+                  <h2 className="text-lg font-semibold">{t('card.description')}</h2>
+                  <div className={upgradable ? 'grid gap-4 sm:grid-cols-2' : undefined}>
+                    <div className="space-y-1">
+                      {upgradable && <h3 className="text-xs font-semibold text-muted-foreground">{t('card.base')}</h3>}
+                      <CardDescription card={card} bundle={bundle} />
                     </div>
-                    <p className="text-sm leading-relaxed">
-                      {bundle.cardText[card.id]?.description ? (
-                        <CardText
-                          text={bundle.cardText[card.id]!.description!}
-                          vars={card.vars}
-                          upgraded
-                          keyPrefix={`${card.id}-up`}
-                        />
-                      ) : null}
-                    </p>
+                    {upgradable && <div className="space-y-1 border-l-2 border-primary pl-3">
+                      <h3 className="text-xs font-semibold text-muted-foreground">{t('card.upgraded')}</h3>
+                      <CardDescription card={card} bundle={bundle} upgraded />
+                    </div>}
                   </div>
-                ) : null}
-              </Section>
-
-              <Section title={t('card.values')}>
-                <Row label={t('card.type')}>{card.type}</Row>
-                <Row label={t('card.rarity')}>{card.rarity}</Row>
-                <Row label={t('card.target')}>{card.target}</Row>
-                <Row label={t('card.cost')}>{card.cost < 0 ? t('card.unplayable') : card.cost}</Row>
-                {character ? (
-                  <Row label={t('card.pool')}>
+                </section>
+              )}
+              <section>
+                <h2 className="text-lg font-semibold">{t('card.values')}</h2>
+                <dl>
+                  <Row label={t('card.type')}>{labels.category(card.type)}</Row>
+                  <Row label={t('card.rarity')}>{labels.category(card.rarity)}</Row>
+                  <Row label={t('card.target')}>{labels.category(card.target)}</Row>
+                  <Row label={t('card.cost')}>{labels.cost(energyCost(card))}</Row>
+                  {card.pool && <Row label={t('card.pool')}>{character ? (
                     <Link to="/characters/$id" params={{ id: character.id }} className="hover:underline">
-                      <CharacterBadge
-                        character={character}
-                        name={bundle.characterText[character.id]?.name ?? character.id}
-                      />
+                      <CharacterBadge character={character} name={bundle.characterText[character.id]?.name ?? character.id} />
                     </Link>
-                  </Row>
-                ) : card.pool ? (
-                  <Row label={t('card.pool')}>{card.pool}</Row>
-                ) : null}
-                {card.keywords?.length ? (
-                  <Row label={t('card.keywords')}>
-                    <span className="flex flex-wrap justify-end gap-1">
-                      {card.keywords.map((k) => {
-                        const text = bundle.keywordText[k.toUpperCase()]
-                        return (
-                          <span
-                            key={k}
-                            title={text?.description}
-                            className={cn(
-                              'rounded-full border border-border px-2 py-0.5 text-xs',
-                              text?.description && 'cursor-help',
-                            )}
-                          >
-                            {text?.name ?? k}
-                          </span>
-                        )
-                      })}
-                    </span>
-                  </Row>
-                ) : null}
-              </Section>
-
-              {card.vars && Object.keys(card.vars).length > 0 ? (
-                <Section title={t('card.base')}>
-                  {Object.entries(card.vars).map(([key, v]) => (
-                    <Row key={key} label={key}>
-                      {v.base}
-                      {v.upgraded !== undefined ? (
-                        <span className="ml-1 text-accent">→ {v.upgraded}</span>
-                      ) : null}
-                    </Row>
-                  ))}
-                </Section>
-              ) : null}
+                  ) : labels.pool(card.pool)}</Row>}
+                </dl>
+              </section>
+              {!!card.keywords?.length && <section className="space-y-3">
+                <h2 className="text-lg font-semibold">{t('card.keywords')}</h2>
+                <dl className="space-y-3">
+                  {card.keywords.map(keyword => {
+                    const text = bundle.keywordText[keyword.toUpperCase()]
+                    return <div key={keyword} className="text-sm">
+                      <dt className="font-semibold">{text?.name ?? keyword}</dt>
+                      {text?.description && <dd className="text-muted-foreground">{text.description}</dd>}
+                    </div>
+                  })}
+                </dl>
+              </section>}
             </div>
           </div>
-        </div>
+        </article>
       )}
     </ContentPage>
   )

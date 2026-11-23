@@ -5,14 +5,9 @@ import { ArkiveMapTopBar, getArkiveBrandName } from '@gamemap/map-shell'
 import { changeLanguagePreference, LANGUAGES, LANGUAGE_LABELS, type Language } from '../i18n'
 import { ARKIVE_HOME_URL } from '../lib/brand'
 import { useSettingsConfig } from '../lib/settings'
+import { REFERENCE_ENTRIES, type ReferenceRoute } from './encyclopediaNavigation'
 
-export type NavKey = '/' | '/cards' | '/characters' | '/changelog'
-
-const ITEMS: { key: NavKey; labelKey: string }[] = [
-  { key: '/', labelKey: 'nav.home' },
-  { key: '/cards', labelKey: 'nav.cards' },
-  { key: '/characters', labelKey: 'nav.characters' },
-]
+export type NavKey = ReferenceRoute | '/changelog'
 
 export function TopNav({ active }: { active: NavKey }) {
   const { t, i18n } = useTranslation()
@@ -26,13 +21,13 @@ export function TopNav({ active }: { active: NavKey }) {
       homeLabel={t('brandHome')}
       brandName={brandName}
       nav={{
-        items: ITEMS.map((item) => ({
+        items: REFERENCE_ENTRIES.map((item) => ({
           key: item.key,
           label: t(item.labelKey),
           active: active === item.key,
         })),
         renderItem: (item, className, labelClassName) => (
-          <Link to={item.key} className={className}>
+          <Link to={item.key} search={{}} className={className}>
             {labelClassName ? (
               <span data-slot="nav-item-label" className={labelClassName}>{item.label}</span>
             ) : item.label}

@@ -46,6 +46,14 @@ describe('filterCards', () => {
   })
 })
 
+it('distinguishes X-cost cards from free cards and omits internal cards', () => {
+  const variable = { ...cards[0], id: 'WHIRLWIND', costsX: true }
+  const internal = { ...cards[0], id: 'INTERNAL', hiddenInLibrary: true }
+  const source = { ...bundle, cards: [...cards, variable, internal] }
+  expect(filterCards(source, { ...EMPTY_FILTER, costs: [0] })).toEqual([cards[0]])
+  expect(filterCards(source, { ...EMPTY_FILTER, costs: [-2] })).toEqual([variable])
+})
+
 describe('filter helpers', () => {
   it('reports an active filter', () => {
     expect(isFilterActive(EMPTY_FILTER)).toBe(false)

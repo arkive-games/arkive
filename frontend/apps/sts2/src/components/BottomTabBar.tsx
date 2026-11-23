@@ -1,11 +1,8 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  BookOpen,
   History,
-  Home,
   Menu,
-  Users,
 } from 'lucide-react'
 import {
   ShellBottomNav,
@@ -14,12 +11,13 @@ import { changeLanguagePreference, LANGUAGES, LANGUAGE_LABELS, type Language } f
 import { SiteInfo } from './SiteInfo'
 import { useSettingsConfig } from '../lib/settings'
 import type { NavKey } from './TopNav'
+import { REFERENCE_ENTRIES } from './encyclopediaNavigation'
 
 function activeKey(pathname: string): NavKey {
   if (pathname.startsWith('/cards')) return '/cards'
   if (pathname.startsWith('/characters')) return '/characters'
   if (pathname.startsWith('/changelog')) return '/changelog'
-  return '/'
+  return '/cards'
 }
 
 export function BottomTabBar() {
@@ -29,18 +27,16 @@ export function BottomTabBar() {
   const lng = i18n.resolvedLanguage ?? 'en-US'
   const active = activeKey(pathname)
 
-  const tabs = [
-    { key: '/', label: t('nav.home'), icon: <Home className="size-5" strokeWidth={1.8} /> },
-    { key: '/cards', label: t('nav.cards'), icon: <BookOpen className="size-5" strokeWidth={1.8} /> },
-    { key: '/characters', label: t('nav.characters'), icon: <Users className="size-5" strokeWidth={1.8} /> },
-  ]
+  const tabs = REFERENCE_ENTRIES.map(({ key, labelKey, icon: Icon }) => ({
+    key, label: t(labelKey), icon: <Icon className="size-5" strokeWidth={1.8} aria-hidden />,
+  }))
 
   return (
     <ShellBottomNav
       pathname={pathname}
       tabs={tabs.map((tab) => ({ ...tab, active: active === tab.key }))}
       renderTab={(tab, className) => (
-        <Link to={tab.key as NavKey} className={className} data-testid={`tab-${tab.key}`}>
+        <Link to={tab.key as NavKey} search={{}} className={className} data-testid={`tab-${tab.key}`}>
           {tab.icon}<span className="max-w-full truncate">{tab.label}</span>
         </Link>
       )}

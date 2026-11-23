@@ -51,5 +51,10 @@ def models_by_group(raw: Path, group: str) -> list[dict]:
     ``raw`` is ``STS2_RAW`` — a gdex export root, which holds ``models.json``
     beside the mirrored ``res/`` tree.
     """
-    data = read_json(Path(raw) / "models.json")
+    with (Path(raw) / "models.json").open(encoding="utf-8") as fh:
+        # The game assembly can log to stdout before gdex emits its JSON.
+        first = fh.readline()
+        while first.startswith("SentryGodotInitializer: "):
+            first = fh.readline()
+        data = json.loads(first + fh.read())
     return data.get("groups", {}).get(group, {}).get("models", [])

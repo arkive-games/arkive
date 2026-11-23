@@ -36,5 +36,6 @@ export function dataUrl(path: string): string {
 
 /** URL of a resource-artifact icon (basename without extension). */
 export function iconUrl(icon: string): string {
-  return `${RES_BASE}/icons/${icon}.webp`
+  const url = `${RES_BASE}/icons/${icon}.webp`
+  return dataVersion ? `${url}?v=${dataVersion}` : url
 }

@@ -2,14 +2,16 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ArkiveAccountControl } from '@gamemap/auth'
-import { SiteFooter } from '@gamemap/ui'
-import { ArkiveContentPage, ArkiveMobileHeader, getArkiveBrandName } from '@gamemap/map-shell'
+import { ArkiveContentPage, ArkiveMobileHeader, ArkiveSiteFooter, getArkiveBrandName } from '@gamemap/map-shell'
 import { TopNav, type NavKey } from './TopNav'
 import { SITE_VERSION } from '../lib/siteVersion'
 import { ARKIVE_HOME_URL } from '../lib/brand'
 import { useSettingsConfig } from '../lib/settings'
 import { useSessionScroll, type SessionScrollContext } from '@gamemap/state-memory'
 import { referenceScrollRecord } from '../features/cards/memory'
+import { EncyclopediaLayout } from './EncyclopediaLayout'
+import { isReferenceRoute } from './encyclopediaNavigation'
+import { SiteInfoDialog } from './SiteInfo'
 
 export interface ContentPageProps {
   active: NavKey
@@ -29,6 +31,7 @@ export function ContentPage({ active, title, heading = false, wide = false, brow
   const brandName = getArkiveBrandName(lng, t('brand'))
   const settings = useSettingsConfig()
   const scrollRestoration = useSessionScroll(referenceScrollRecord, browsing)
+  const reference = isReferenceRoute(active)
 
   return (
     <ArkiveContentPage
@@ -44,21 +47,24 @@ export function ContentPage({ active, title, heading = false, wide = false, brow
         />
       }
       footer={
-        <SiteFooter
+        <ArkiveSiteFooter
+          locale={lng}
+          settings={settings}
           className="pb-[calc(env(safe-area-inset-bottom)+1rem)] md:pb-4"
           homeUrl={ARKIVE_HOME_URL}
           githubUrl={import.meta.env.VITE_GITHUB_URL}
           icpBeian={import.meta.env.VITE_ICP_BEIAN}
           versionLink={<Link to="/changelog">v{SITE_VERSION}</Link>}
+          navigation={<SiteInfoDialog />}
         />
       }
       title={title}
-      heading={heading}
-      width={wide ? 'wide' : 'standard'}
+      heading={heading && !reference}
+      width={wide || reference ? 'wide' : 'standard'}
       resultsKey={browsing?.resultsKey}
       scrollRestoration={scrollRestoration}
     >
-      {children}
+      {reference ? <EncyclopediaLayout active={active}>{children}</EncyclopediaLayout> : children}
     </ArkiveContentPage>
   )
 }

@@ -42,5 +42,5 @@ test('Chinese About copy uses the unified heading and linked Arkive name', async
   await page.getByTestId('site-info-open').click()
   const panel = page.getByTestId('site-info-panel')
   await expect(panel).toContainText('\u5173\u4e8e\u672c\u7ad9')
-  await expect(panel.getByRole('link', { name: '\u85cf\u821f\u653b\u7565\u7f51' })).toHaveAttribute('href', /.+/)
+  await expect(panel.getByRole('link', { name: '\u85cf\u821f\u653b\u7565\u7f51', exact: true })).toHaveAttribute('href', /.+/)
 })
