@@ -6,7 +6,7 @@ import content from '../locales/zh-CN.json'
 import { clampStat } from '../lib/buildState'
 import { qualityColor, qualityLabel } from '../lib/quality'
 import { resourceUrl } from '../lib/urls'
-import { itemQualityFrame, itemRankLabel, itemPartArt } from '../lib/buildItemArt'
+import { itemQualityFrame, itemRankArt, itemRankLabel, itemPartArt } from '../lib/buildItemArt'
 
 const m = content.builds.manual
 const SelectionContext = createContext<{ active: string | null; setActive: (id: string | null) => void } | null>(null)
@@ -36,9 +36,10 @@ export function Block({ icon, title, area, wide, children, actions }: { icon: Re
 export function ItemIcon({ icon, quality, empty, rank, framed, part }: { icon?: string; quality?: number; empty?: boolean; rank?: number; framed?: boolean; part?: number }) {
   const frame = framed && !empty ? itemQualityFrame(quality) : undefined
   const rankLabel = rank ? itemRankLabel(rank) : undefined
+  const rankArt = rank ? itemRankArt(rank) : undefined
   return <span className={cn('bm-ico', frame && 'bm-native-item')} style={{ ...(quality ? { '--q': qualityColor(quality) } : {}), ...(frame ? { backgroundImage: `url("${frame}")` } : {}) } as CSSProperties}>
     {icon ? <img className="bm-item-image" src={resourceUrl(icon)} alt="" loading="lazy" /> : empty ? <Plus aria-hidden="true" /> : null}
-    {rankLabel ? <span className="bm-rank">{rankLabel}</span> : null}
+    {rankArt ? <span className="bm-rank" aria-label={rankLabel} role="img">{rankArt.map((src, index) => <img key={index} src={src} alt="" />)}</span> : null}
     {itemPartArt(part) ? <span className="bm-item-part" aria-hidden="true"><img src={itemPartArt(part)} alt="" /></span> : null}
   </span>
 }

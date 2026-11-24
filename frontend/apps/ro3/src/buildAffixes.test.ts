@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { equipmentLines, normalAffixLimit, soulSubOptions, type ManualData } from './lib/buildView'
+import { affixOptions, equipmentLines, normalAffixLimit, specialAffixLimit, soulSubOptions, type ManualData } from './lib/buildView'
 import { emptyPlanner, migratePlanner } from './lib/plannerModel'
 import type { EquipmentRecord } from './wikiData'
 
@@ -27,6 +27,40 @@ describe('build affix data', () => {
     expect(lines[0].text).not.toMatch(/2/)
     expect(lines[1].text).toContain('#999')
     expect(lines[2].text).toContain('#888')
+  })
+  it('keeps fixed equipment entries locked and exposes random special groups', () => {
+    const attrs = {
+      ...data.equipment!.attrs,
+      attributes: [{ iID: 1, name: { 'zh-CN': 'Strength' } }],
+      specialGroups: [{ iID: 1, iGroup: 70101, iSpecialID: 77 }],
+      specialEffects: [{ iID: 77, name: { 'zh-CN': 'Special power' } }],
+    }
+    const record: EquipmentRecord = { iID: 2, iEntries: 10, kFixedEntries: [[1, 7]], kFixedSpecialAttribute: [77], kSpecial: [[70101, 1000]], item: { iID: 2, iQuality: 5 } }
+    const options = affixOptions({ ...data, equipment: { attrs } } as unknown as ManualData, record)
+    expect(options.fixedNormal).toEqual([{ id: 1, label: 'Strength', detail: '固定等级 7' }])
+    expect(options.fixedSpecial).toEqual([{ id: 77, label: 'Special power' }])
+    expect(options.special).toEqual([{ id: 77, label: 'Special power' }])
+    expect(options.unavailableSpecial).toBe(0)
+  })
+  it('does not offer raw special-attribute ids as editable choices', () => {
+    const attrs = {
+      ...data.equipment!.attrs,
+      specialGroups: [{ iID: 1, iGroup: 70101, iSpecialID: 10010505 }],
+      specialEffects: [],
+    }
+    const options = affixOptions({ ...data, equipment: { attrs } } as unknown as ManualData, { ...equipment, kSpecial: [[70101, 1000]] })
+    expect(options.special).toEqual([])
+    expect(options.unavailableSpecial).toBe(1)
+  })
+  it('uses the authored special-group count as the editable limit', () => {
+    expect(specialAffixLimit({ ...equipment, kSpecial: [[70101, 1000], [70103, 1000]] })).toBe(2)
+    expect(specialAffixLimit(equipment)).toBeUndefined()
+  })
+  it('renders fixed entries before editable entries', () => {
+    const record: EquipmentRecord = { ...equipment, kFixedEntries: [[1, 7]], kFixedSpecialAttribute: [888] }
+    const lines = equipmentLines(data, record, [], [])
+    expect(lines.map(line => line.text)).toEqual(['Strength · 固定等级 7', '#888 · 原配置资料暂不可用'])
+    expect(lines[1].special).toBe(true)
   })
   it('keeps roll identities and distinguishes known, zero and unknown values', () => {
     const rows = soulSubOptions(data, { iID: 2, subAttributes: [

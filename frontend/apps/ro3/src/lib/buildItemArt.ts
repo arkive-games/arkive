@@ -11,3 +11,11 @@ export function itemPartArt(part?: number): string | undefined {
 export function itemRankLabel(rank: number): string | undefined {
   return Number.isSafeInteger(rank) && rank > 0 ? `T${rank}` : undefined
 }
+
+/** The game's own T-rank glyphs: a T sprite followed by one sprite per digit. */
+export function itemRankArt(rank: number): string[] | undefined {
+  if (!itemRankLabel(rank)) return
+  const paths = ['../assets/native-ui/item-frames/common_equip_num_t.webp', ...String(rank).split('').map(d => `../assets/native-ui/item-frames/common_equip_num_${d}.webp`)]
+  const images = paths.map(path => art[path])
+  return images.every(Boolean) ? images as string[] : undefined
+}
