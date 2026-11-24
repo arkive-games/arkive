@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.6.2",
+      "date": "2026-11-24",
+      "commit": "ada1908fa44076d81246cee2bcd3953ce90edab3",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Card details now show Timeline requirements, score thresholds, and special acquisition sources.",
+            "zh-CN": "卡牌详情现在显示时间线解锁条件、积分门槛及特殊获取来源。",
+            "zh-TW": "卡牌詳情現在顯示時間線解鎖條件、積分門檻及特殊取得來源。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.6.1",
       "date": "2026-11-24",
       "commit": "4b2317c83492acab908d1548abc01be2bac798a0",
