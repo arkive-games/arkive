@@ -95,7 +95,7 @@ export default function CharacterDetailPage() {
                   <CardTile
                     key={c.id}
                     card={c}
-                    name={bundle.cardText[c.id]?.name ?? c.id}
+                    bundle={bundle}
                     poolColor={character.color}
                   />
                 ))}

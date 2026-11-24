@@ -8,7 +8,7 @@ import {
 } from '@gamemap/ui'
 import { energyCost, X_COST, type Bundle, type Card, type Character } from '../../lib/data'
 import { iconUrl } from '../../lib/urls'
-import { CardText } from '../../lib/cardText'
+import { CardText, hasUpgrade } from '../../lib/cardText'
 import type { CardFilter } from './useFilteredCards'
 
 export const cardGridClass = 'grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'
@@ -34,13 +34,19 @@ export function useCardLabels(bundle: Bundle | null) {
   }
 }
 
-export function CostBadge({ cost, className }: { cost: number; className?: string }) {
+export function CostBadge({ cost, className, highlight = false, star = false }: {
+  cost: number; className?: string; highlight?: boolean; star?: boolean;
+}) {
   const { t } = useTranslation()
   const label = useCardLabels(null).cost(cost)
+  const title = `${t(star ? 'card.starCost' : 'card.cost')}: ${label}`
   return <span className={cn(
-    'inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-card text-sm font-bold tabular-nums',
+    'spire-cost inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-full border px-1 text-sm font-bold tabular-nums',
     className,
-  )} title={`${t('card.cost')}: ${label}`}>{label}</span>
+  )} title={title} aria-label={title} data-spire-color={highlight ? 'green' : undefined}>
+    {star && <img className="spire-card-symbol" src={iconUrl('star_icon')} alt="" />}
+    {label}
+  </span>
 }
 
 export function CardArt({ card, className }: { card: Card; className?: string }) {
@@ -54,31 +60,80 @@ export function CardArt({ card, className }: { card: Card; className?: string })
     onError={() => setFailedIcon(card.icon)} className={cn('object-contain', className)} />
 }
 
-export function CardTile({ card, name, poolColor, deck }: { card: Card; name: string; poolColor?: string; deck?: string }) {
+export function CardTile({ card, bundle, poolColor, deck }: { card: Card; bundle: Bundle; poolColor?: string; deck?: string }) {
   const { category } = useCardLabels(null)
+  const { t } = useTranslation()
+  const name = bundle.cardText[card.id]?.name ?? card.id
+  const preview = canPreviewUpgrade(card)
+  const face = (upgraded: boolean) => {
+    const color = upgraded ? 'green' : undefined
+    const upgrade = upgraded ? card.upgrade : undefined
+    const cost = upgrade?.cost ?? energyCost(card)
+    const stars = upgrade?.starCost ?? card.starCost ?? -1
+    return <>
+      <span className="absolute top-2 left-2 flex flex-wrap gap-1">
+        <CostBadge cost={cost} highlight={cost !== energyCost(card)} />
+        {stars !== -1 && <CostBadge star cost={stars} highlight={stars !== card.starCost} />}
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <span className="px-3 pt-2 text-sm leading-5 font-semibold break-words" data-spire-color={color}>
+          {name}{upgraded ? '+' : ''}
+          {upgraded && <span className="sr-only"> {t('card.upgraded')}</span>}
+        </span>
+        <CardDescription card={card} bundle={bundle} upgraded={upgraded} className="px-3 py-2 text-xs" />
+      </div>
+    </>
+  }
   return (
     <Link to="/cards/$id" params={{ id: card.id }} search={{ deck }} data-testid="card-tile"
-      className="group min-w-0 overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring">
+      className="spire-tile group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring">
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {poolColor && <div aria-hidden className="absolute inset-0 opacity-20" style={{ backgroundColor: poolColor }} />}
         <CardArt card={card} className="relative h-full w-full p-2" />
-        <CostBadge cost={energyCost(card)} className="absolute top-2 left-2" />
       </div>
-      <div className="space-y-1 border-t border-border px-3 py-2" style={poolColor ? { borderTopColor: poolColor } : undefined}>
-        <span className="line-clamp-2 min-h-10 text-sm leading-5 font-semibold group-hover:underline">{name}</span>
-        <span className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-          <span>{category(card.type)}</span>
-          <span className="break-words">{category(card.rarity)}</span>
-        </span>
+      <div className="spire-effect grid flex-1 border-t" data-preview={preview || undefined}
+        style={poolColor ? { borderTopColor: poolColor } : undefined}>
+        <div data-card-face="base">{face(false)}</div>
+        {preview && <div data-card-face="upgrade">{face(true)}</div>}
       </div>
+      <span className="flex flex-wrap gap-x-1.5 px-3 py-2 text-xs text-muted-foreground">
+        <span>{category(card.type)}</span>
+        <span className="break-words">{category(card.rarity)}</span>
+      </span>
     </Link>
   )
 }
 
-export function CardDescription({ card, bundle, upgraded = false }: { card: Card; bundle: Bundle; upgraded?: boolean }) {
+export function canPreviewUpgrade(card: Card) {
+  return !!card.upgrade || hasUpgrade(card.vars)
+}
+
+const beforeEffect = ['Ethereal', 'Sly', 'Retain', 'Innate', 'Unplayable'].reverse()
+const afterEffect = ['Exhaust', 'Eternal']
+
+export function CardDescription({ card, bundle, upgraded = false, className }: {
+  card: Card; bundle: Bundle; upgraded?: boolean; className?: string;
+}) {
+  const { t } = useTranslation()
   const description = bundle.cardText[card.id]?.description
-  return description ? <p className="text-sm leading-relaxed">
-    <CardText text={description} vars={card.vars} upgraded={upgraded} keyPrefix={card.id} />
+  const upgrade = upgraded ? card.upgrade : undefined
+  const keywords = upgrade?.keywords ?? card.keywords ?? []
+  const replay = upgrade?.replay ?? card.replay
+  const period = bundle.keywordText.PERIOD?.name ?? '.'
+  const keywordLines = (order: string[]) => order.filter(word => keywords.includes(word)).map(word =>
+    `[gold]${bundle.keywordText[word.toUpperCase()]?.name ?? word}[/gold]${period}`)
+  const replayText = replay && bundle.keywordText.REPLAY?.name
+  const lines = [...keywordLines(beforeEffect), description, replayText || undefined, ...keywordLines(afterEffect)]
+    .filter(Boolean)
+  const vars = upgrade ? Object.fromEntries(Object.entries(upgrade.vars).map(([key, value]) => [key, {
+    base: value.value,
+    ...(value.highlight ? { upgraded: value.value } : {}),
+  }])) : { ...card.vars }
+  if (replay) vars.Times = { base: replay }
+  return lines.length ? <p className={cn('leading-snug break-words', className ?? 'text-sm')}>
+    <CardText text={lines.join('\n')} vars={vars} upgraded={upgraded} keyPrefix={card.id}
+      args={{ target: card.target, gainsBlock: upgrade?.gainsBlock ?? card.gainsBlock, energyPool: card.pool,
+        energyLabel: t('card.energy'), starLabel: t('card.star') }} />
   </p> : null
 }
 

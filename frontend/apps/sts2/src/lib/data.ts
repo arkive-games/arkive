@@ -6,12 +6,25 @@ export interface CardVar {
   upgraded?: number
 }
 
+export interface CardUpgrade {
+  cost: number
+  starCost: number
+  gainsBlock: boolean
+  replay: number
+  keywords: string[]
+  vars: Record<string, { value: number; highlight: boolean }>
+}
+
 export interface Card {
   id: string
   type: string
   rarity: string
   cost: number
   costsX?: boolean
+  starCost?: number
+  gainsBlock?: boolean
+  replay?: number
+  upgrade?: CardUpgrade
   target: string
   /** Character deck this card belongs to, e.g. `ironclad`; absent for a few unreleased cards. */
   pool?: string

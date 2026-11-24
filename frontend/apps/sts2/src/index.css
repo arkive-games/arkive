@@ -6,13 +6,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --sts2-keyword: #AB6400;
+/* The game's StsColors palette stays on a dark card surface in either theme. */
+.spire-effect, .spire-cost {
+  color: #fff6e2;
+  background-color: #241f1a;
+  border-color: #4d4a43;
 }
 
-.dark {
-  --sts2-keyword: #FFCA16;
+[data-spire-color] { font-weight: 600; }
+[data-spire-color="gold"] { color: #efc851; }
+[data-spire-color="green"] { color: #7fff00; }
+[data-spire-color="red"] { color: #ff5555; }
+[data-spire-color="blue"] { color: #87ceeb; }
+[data-spire-color="aqua"] { color: #2aebbe; }
+[data-spire-color="orange"] { color: #ffa518; }
+[data-spire-color="pink"] { color: #ff78a0; }
+[data-spire-color="purple"] { color: #ee82ee; }
+
+.spire-card-symbol {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+  vertical-align: -.12em;
 }
 
-/* Game-authored keyword text keeps a semantic amber treatment. */
-.card-keyword { color: var(--sts2-keyword); font-weight: 600; }
+.spire-tile [data-card-face] { grid-area: 1 / 1; min-width: 0; }
+.spire-tile [data-card-face="upgrade"] { visibility: hidden; }
+.spire-tile:focus-visible [data-preview] [data-card-face="base"] { visibility: hidden; }
+.spire-tile:focus-visible [data-card-face="upgrade"] { visibility: visible; }
+
+@media (hover: hover) {
+  .spire-tile:hover [data-preview] [data-card-face="base"] { visibility: hidden; }
+  .spire-tile:hover [data-card-face="upgrade"] { visibility: visible; }
+}

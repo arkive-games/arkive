@@ -57,7 +57,7 @@ export default function CardListPage() {
       ) : (
         <div className={cardGridClass}>
           {cards.map(card => (
-            <CardTile key={card.id} card={card} name={bundle.cardText[card.id]?.name ?? card.id} deck={linkedDeck}
+            <CardTile key={card.id} card={card} bundle={bundle} deck={linkedDeck}
               poolColor={card.pool ? colors[card.pool] : undefined} />
           ))}
         </div>

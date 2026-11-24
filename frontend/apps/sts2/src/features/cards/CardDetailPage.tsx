@@ -4,8 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { ContentPage } from '../../components/ContentPage'
 import { energyCost } from '../../lib/data'
 import { useBundle } from '../../lib/useBundle'
-import { hasUpgrade } from '../../lib/cardText'
-import { CardArt, CardDescription, CharacterBadge, CostBadge, NotFound, PageLoading, useCardLabels, usePoolColors } from './components'
+import { canPreviewUpgrade, CardArt, CardDescription, CharacterBadge, CostBadge, NotFound, PageLoading, useCardLabels, usePoolColors } from './components'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-b-0">
@@ -25,7 +24,7 @@ export default function CardDetailPage() {
   const labels = useCardLabels(bundle)
   const character = bundle?.characters.find(c => c.playable && c.pool && c.pool === card?.pool)
   const color = card?.pool ? colors[card.pool] : undefined
-  const upgradable = hasUpgrade(card?.vars)
+  const upgradable = card && canPreviewUpgrade(card)
 
   return (
     <ContentPage active="/cards" title={name} browsing={{ scope: `card:${id}`, ready: !!card }}>
@@ -38,6 +37,7 @@ export default function CardDetailPage() {
         <article>
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <CostBadge cost={energyCost(card)} className="size-9 text-base" />
+            {card.starCost !== undefined && card.starCost !== -1 && <CostBadge star cost={card.starCost} />}
             <h1 className="min-w-0 break-words text-2xl font-bold md:text-3xl">{name}</h1>
           </div>
           <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -46,16 +46,18 @@ export default function CardDetailPage() {
               <CardArt card={card} className="relative h-full w-full p-4" />
             </div>
             <div className="min-w-0 space-y-6">
-              {bundle.cardText[id]?.description && (
+              {(bundle.cardText[id]?.description || !!card.keywords?.length) && (
                 <section className="space-y-3 border-b border-border pb-5">
                   <h2 className="text-lg font-semibold">{t('card.description')}</h2>
-                  <div className={upgradable ? 'grid gap-4 sm:grid-cols-2' : undefined}>
-                    <div className="space-y-1">
-                      {upgradable && <h3 className="text-xs font-semibold text-muted-foreground">{t('card.base')}</h3>}
+                  <div className={upgradable ? 'grid gap-3 sm:grid-cols-2' : undefined}>
+                    <div className="spire-effect space-y-2 rounded-lg border p-3">
+                      {upgradable && <h3 className="text-xs font-semibold">{t('card.base')}</h3>}
                       <CardDescription card={card} bundle={bundle} />
                     </div>
-                    {upgradable && <div className="space-y-1 border-l-2 border-primary pl-3">
-                      <h3 className="text-xs font-semibold text-muted-foreground">{t('card.upgraded')}</h3>
+                    {upgradable && <div className="spire-effect space-y-2 rounded-lg border p-3">
+                      <h3 className="text-xs font-semibold" data-spire-color="green">{t('card.upgraded')}</h3>
+                      {card.upgrade && card.upgrade.cost !== energyCost(card) &&
+                        <CostBadge cost={card.upgrade.cost} highlight />}
                       <CardDescription card={card} bundle={bundle} upgraded />
                     </div>}
                   </div>

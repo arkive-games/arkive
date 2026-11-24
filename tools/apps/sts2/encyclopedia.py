@@ -129,6 +129,16 @@ def _string_list(value) -> list[str]:
 
 
 def build_cards(raw: Path, art: dict[str, tuple[str, Path]]) -> list[dict]:
+    previews = {}
+    preview_path = raw / "card-previews.json"
+    if preview_path.is_file():
+        document = read_json(preview_path)
+        game = read_json(raw / "meta.json")["game"]
+        if (document["gameVersion"], document["gameCommit"]) != (game["version"], game["commit"]):
+            raise ValueError("Card previews do not match the exported game build")
+        if document["failures"]:
+            raise ValueError(f"Card preview export is incomplete: {document['failures']}")
+        previews = document["cards"]
     cards: list[dict] = []
 
     for model in models_by_group(raw, "Cards"):
@@ -157,6 +167,17 @@ def build_cards(raw: Path, art: dict[str, tuple[str, Path]]) -> list[dict]:
         }
         if model.get("ShouldShowInCardLibrary") is False:
             entry["hiddenInLibrary"] = True
+
+        if preview_path.is_file():
+            preview = previews[card_id]
+            base = preview["base"]
+            entry["vars"] = {name: {"base": var["value"]} for name, var in base["vars"].items()}
+            entry["keywords"] = base["keywords"]
+            entry["starCost"] = base["starCost"]
+            entry["gainsBlock"] = base["gainsBlock"]
+            entry["replay"] = base["replay"]
+            if preview["upgraded"] is not None:
+                entry["upgrade"] = preview["upgraded"]
 
         cards.append(entry)
 
@@ -266,6 +287,11 @@ def emit_locales(raw: Path, data_out: Path, card_ids: set[str], char_ids: set[st
             for kid, fields in _split_keyed(keywords_table, ("title", "description")).items()
             if "title" in fields
         }
+        hover_tips = src / "static_hover_tips.json"
+        if hover_tips.is_file() and (replay := read_json(hover_tips).get("REPLAY.extraText")):
+            keywords_loc["REPLAY"] = {"name": replay}
+        if isinstance(period := keywords_table.get("PERIOD"), str):
+            keywords_loc["PERIOD"] = {"name": period}
 
         write_json(data_out / "locales" / tag / "cards.json", cards_loc)
         write_json(data_out / "locales" / tag / "characters.json", chars_loc)
@@ -312,6 +338,10 @@ def emit_icons(raw: Path, res_out: Path, cards: list[dict], characters: list[dic
             character["icon"] = f"character_{character['id'].lower()}"
         elif (icons / f"character_{character['id'].lower()}.webp").exists():
             character["icon"] = f"character_{character['id'].lower()}"
+
+    sprites = Path(raw) / "res" / "images" / "packed" / "sprite_fonts"
+    for stem in ("star_icon", *(f"{pool}_energy_icon" for pool in (*CHARACTER_POOLS, "colorless"))):
+        copied += copy(sprites / f"{stem}.webp", icons / f"{stem}.webp")
 
     return copied
 

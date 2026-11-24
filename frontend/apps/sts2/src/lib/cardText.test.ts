@@ -27,7 +27,25 @@ describe('resolvePlaceholders', () => {
   it('reveals upgrade-only fragments only on the upgraded rendering', () => {
     const text = '{Damage:show: [gold]Upgraded[/gold]}'
     expect(resolvePlaceholders(text, vars)).toBe('')
-    expect(resolvePlaceholders(text, vars, true)).toBe('[gold]Upgraded[/gold]')
+    expect(resolvePlaceholders(text, vars, true)).toBe(' [gold]Upgraded[/gold]')
+  })
+
+  it('renders nested upgrade branches, preserving spacing and in-game highlights', () => {
+    const template = 'Add {Cards:plural:{IfUpgraded:show: a [gold]Shiv+[/gold]| a [gold]Shiv[/gold]}| Shivs}.'
+    expect(resolvePlaceholders(template, vars)).toBe('Add  a [gold]Shiv[/gold].')
+    expect(resolvePlaceholders(template, vars, true, {}, true)).toBe('Add [green] a [gold]Shiv+[/gold][/green].')
+    expect(resolvePlaceholders('{Damage:diff()} / {Cards:diff()}', vars, true, {}, true))
+      .toBe('[green]9[/green] / 1')
+  })
+
+  it('hides combat-only branches and uses the game icons outside combat', () => {
+    const template = '{InCombat:{Other:diff()}|}Gain {energyPrefix:energyIcons(1)} and {Stars:starIcons()}.'
+    expect(resolvePlaceholders(template, { Stars: { base: 2 } }, false, { energyPool: 'regent' }, true))
+      .toBe('Gain [energy_regent/] and [star/][star/].')
+  })
+
+  it('selects the game locale plural branch', () => {
+    expect(resolvePlaceholders('{Accelerant:plural(ru):one|few|many}', vars)).toBe('few')
   })
 
   it('leaves an unknown placeholder visible rather than dropping it', () => {
