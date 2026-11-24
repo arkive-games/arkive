@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.26.6",
+      "date": "2026-11-25",
+      "commit": "003d13b209050508d9686cb737c1f67d59a9f919",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Require a job selection before opening equipment candidates.",
+            "zh-CN": "选择职业后才可打开装备候选，避免空列表。",
+            "zh-TW": "選擇職業後才能開啟裝備候選，避免顯示空列表。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.5",
       "date": "2026-11-25",
       "commit": "c1c4bb5da993275e41f182dc35b84c9f8c0d725e",
