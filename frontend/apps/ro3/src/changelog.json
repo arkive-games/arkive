@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.26.5",
+      "date": "2026-11-25",
+      "commit": "c1c4bb5da993275e41f182dc35b84c9f8c0d725e",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Use native equipment rank badges and correct fixed and random affix configuration.",
+            "zh-CN": "使用游戏原生装备阶级徽章，并修正固定与随机词条配置。",
+            "zh-TW": "使用遊戲原生裝備階級徽章，並修正固定與隨機詞條配置。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.4",
       "date": "2026-11-25",
       "commit": "1244de33a11ce8dcf6a115af41fb7dd6fe63a05c",
