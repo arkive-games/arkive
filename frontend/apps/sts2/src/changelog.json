@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.6.1",
+      "date": "2026-11-24",
+      "commit": "4b2317c83492acab908d1548abc01be2bac798a0",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Read card effects in the library and preview upgrades with the game's colors and resource icons.",
+            "zh-CN": "卡面直接显示效果；悬停可按游戏原色预览升级数值、费用和关键词。",
+            "zh-TW": "卡面直接顯示效果；懸停可按遊戲原色預覽升級數值、費用和關鍵詞。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.6.0",
       "date": "2026-11-23",
       "commit": "64256a26f4e017c839cd84397bf6c3f73a65f914",
