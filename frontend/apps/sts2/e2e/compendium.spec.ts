@@ -78,3 +78,18 @@ test('a card shows its effect and previews changes without resizing', async ({ p
   await armaments.hover()
   await expect(armaments.locator('[data-card-face="upgrade"]')).toContainText('ALL cards')
 })
+
+test('card details distinguish timeline rewards from starting and special cards', async ({ page }) => {
+  const examples = [
+    ['MOLTEN_FIST', /Beat Act 1 with the Ironclad/],
+    ['AUTOMATION', /Earn 200 points at this step/],
+    ['ACROBATICS', /Play a run with the Ironclad/],
+    ['BASH', /Available from the start/],
+    ['ABUNDANCE', /Obtained from special encounters or rewards/],
+  ] as const
+  for (const [card, requirement] of examples) {
+    await page.goto(`/cards/${card}`)
+    await expect(page.getByRole('heading', { name: 'How to unlock' })).toBeVisible()
+    await expect(page.getByText(requirement)).toBeVisible()
+  }
+})

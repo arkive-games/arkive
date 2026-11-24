@@ -37,7 +37,8 @@ export function resolvePlaceholders(
   styled = false,
 ): string {
   const conditions: Record<string, boolean> = {
-    InCombat: false, OnTable: false, IsTargeting: false, IsOstyAlive: false, HasRider: false, GainsBlock: !!gainsBlock,
+    InCombat: false, OnTable: false, IsTargeting: false, IsOstyAlive: false, HasRider: false, IsRevealed: false,
+    GainsBlock: !!gainsBlock,
   }
   const valueOf = (name: string) => name === 'IfUpgraded' ? Number(upgraded)
     : upgraded ? vars?.[name]?.upgraded ?? vars?.[name]?.base : vars?.[name]?.base

@@ -15,7 +15,8 @@ portraits from separate artifact hosts in production; configure
 3. From the worktree root, run the .NET 10 card preview extractor against the
    same installation and export:
    `dotnet run --project tools/apps/sts2/card_preview/CardPreview.csproj --artifacts-path .local/sts2/card-preview-build -- "<game installation>" "<gdex export>"`.
-   It runs the game's upgrade logic on fresh card models outside of combat.
+   It runs the game's upgrade logic on fresh card models outside of combat
+   and exports Timeline card rewards and their score thresholds.
 4. From `tools/`, set `STS2_RAW` to the resulting export and
    `STS2_DATA_OUT` / `STS2_RES_OUT` to fresh directories. Run
    `uv run --locked python -m sts2.encyclopedia` and check that the new

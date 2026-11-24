@@ -29,7 +29,8 @@ context.Resolving += (loadContext, name) =>
 };
 var assembly = context.LoadFromAssemblyPath(assemblyPath);
 var cardModel = assembly.GetType("MegaCrit.Sts2.Core.Models.CardModel", throwOnError: true)!;
-var cardTypes = assembly.GetTypes().Where(t => !t.IsAbstract && t.IsSubclassOf(cardModel)
+var types = assembly.GetTypes();
+var cardTypes = types.Where(t => !t.IsAbstract && t.IsSubclassOf(cardModel)
     && !t.Name.StartsWith("Mock", StringComparison.Ordinal)
     && !t.Name.StartsWith("Deprecated", StringComparison.Ordinal)).ToArray();
 var modelDb = assembly.GetType("MegaCrit.Sts2.Core.Models.ModelDb", throwOnError: true)!;
@@ -70,12 +71,32 @@ var json = JsonSerializer.Serialize(new { gameVersion = version, gameCommit = co
 File.WriteAllText(Path.Combine(export, "card-previews.json"), json);
 Console.WriteLine($"Card previews: {cards.Count} records, {cards.Values.Count(card => card.Upgraded != null)} upgrades, {failures.Count} unavailable.");
 foreach (var (id, error) in failures) Console.Error.WriteLine($"{id}: {error}");
+if (failures.Count > 0) return 1;
+
+var epochModel = assembly.GetType("MegaCrit.Sts2.Core.Timeline.EpochModel", throwOnError: true)!;
+var thresholds = ((IEnumerable)epochModel.GetProperty("AgnosticUnlocks")!.GetValue(null)!).Cast<object>()
+    .ToDictionary(unlock => (string)Read(unlock, "EpochId"), unlock => (int)Read(unlock, "ScoreThreshold"));
+var unlocks = new SortedDictionary<string, EpochUnlock>(StringComparer.Ordinal);
+foreach (Type epoch in (IEnumerable)epochModel.GetProperty("AllEpochs")!.GetValue(null)!)
+{
+    var rewards = epoch.GetProperty("Cards", BindingFlags.Static | BindingFlags.Public);
+    if (rewards is null) continue;
+    var id = (string)Read(Activator.CreateInstance(epoch)!, "Id");
+    var cardIds = ((IEnumerable)rewards.GetValue(null)!).Cast<object>().Select(CardId).ToArray();
+    unlocks.Add(id, new(cardIds, thresholds.TryGetValue(id, out var score) ? score : null));
+}
+var unlockJson = JsonSerializer.Serialize(new { gameVersion = version, gameCommit = commit, epochs = unlocks },
+    new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true });
+File.WriteAllText(Path.Combine(export, "card-unlocks.json"), unlockJson);
+Console.WriteLine($"Card unlocks: {unlocks.Count} epochs, {unlocks.Values.Sum(epoch => epoch.Cards.Length)} rewards.");
 return 0;
 
 static object Read(object target, string property) =>
     target.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(target)!;
 
 static object? Call(object target, string method) => target.GetType().GetMethod(method, Type.EmptyTypes)!.Invoke(target, null);
+
+static string CardId(object card) => (string)Read(Read(card, "Id"), "Entry");
 
 static CardFace Snapshot(object card)
 {
@@ -93,3 +114,4 @@ static CardFace Snapshot(object card)
 record Variable(decimal Value, bool Highlight);
 record CardFace(int Cost, int StarCost, bool GainsBlock, int Replay, string[] Keywords, SortedDictionary<string, Variable> Vars);
 record CardPreview(CardFace Base, CardFace? Upgraded);
+record EpochUnlock(string[] Cards, int? Score);

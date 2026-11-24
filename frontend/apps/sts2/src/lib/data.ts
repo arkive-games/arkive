@@ -15,6 +15,10 @@ export interface CardUpgrade {
   vars: Record<string, { value: number; highlight: boolean }>
 }
 
+export type CardUnlock =
+  | { kind: 'timeline' | 'character'; epoch: { id: string; score?: number } }
+  | { kind: 'default' | 'event' | 'quest' | 'curse' | 'status' | 'token' }
+
 export interface Card {
   id: string
   type: string
@@ -25,6 +29,7 @@ export interface Card {
   gainsBlock?: boolean
   replay?: number
   upgrade?: CardUpgrade
+  unlock?: CardUnlock
   target: string
   /** Character deck this card belongs to, e.g. `ironclad`; absent for a few unreleased cards. */
   pool?: string
@@ -63,6 +68,10 @@ export interface TextEntry {
   description?: string
 }
 
+export interface CardTextEntry extends TextEntry {
+  unlock?: TextEntry
+}
+
 export interface CharacterText extends TextEntry {
   cardsModifierTitle?: string
   cardsModifierDescription?: string
@@ -74,7 +83,7 @@ export interface Bundle {
   filters: CardFilters
   characters: Character[]
   charactersById: Map<string, Character>
-  cardText: Record<string, TextEntry>
+  cardText: Record<string, CardTextEntry>
   characterText: Record<string, CharacterText>
   keywordText: Record<string, TextEntry>
 }
@@ -91,7 +100,7 @@ async function fetchBundle(lng: string): Promise<Bundle> {
   const [cardsFile, charactersFile, cardText, characterText, keywordText] = await Promise.all([
     j<{ cards: Card[]; filters: CardFilters }>(dataUrl('cards.json')),
     j<{ characters: Character[] }>(dataUrl('characters.json')),
-    j<Record<string, TextEntry>>(dataUrl(`locales/${lng}/cards.json`)),
+    j<Record<string, CardTextEntry>>(dataUrl(`locales/${lng}/cards.json`)),
     j<Record<string, CharacterText>>(dataUrl(`locales/${lng}/characters.json`)),
     j<Record<string, TextEntry>>(dataUrl(`locales/${lng}/keywords.json`)),
   ])

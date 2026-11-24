@@ -62,6 +62,8 @@ EXCLUDED_PREFIXES = ("Mock", "Deprecated")
 
 # Pools that are decks a character draws from, in the order the game lists them.
 CHARACTER_POOLS = ("ironclad", "silent", "defect", "necrobinder", "regent")
+CHARACTER_EPOCHS = {pool: f"{pool.upper()}1_EPOCH" for pool in CHARACTER_POOLS if pool != "ironclad"}
+SPECIAL_CARD_POOLS = {"event", "quest", "curse", "status", "token"}
 X_COST = -2
 
 
@@ -185,6 +187,35 @@ def build_cards(raw: Path, art: dict[str, tuple[str, Path]]) -> list[dict]:
     return cards
 
 
+def add_card_unlocks(raw: Path, cards: list[dict]) -> None:
+    path = raw / "card-unlocks.json"
+    if not path.is_file():
+        return
+    document = read_json(path)
+    game = read_json(raw / "meta.json")["game"]
+    if (document["gameVersion"], document["gameCommit"]) != (game["version"], game["commit"]):
+        raise ValueError("Card unlocks do not match the exported game build")
+
+    by_id = {card["id"]: card for card in cards}
+    rewards: dict[str, dict] = {}
+    for epoch, reward in document["epochs"].items():
+        for card_id in reward["cards"]:
+            if card_id not in by_id or card_id in rewards:
+                raise ValueError(f"Unknown or duplicate card reward: {card_id} ({epoch})")
+            rewards[card_id] = {"id": epoch, **({"score": reward["score"]} if reward["score"] is not None else {})}
+
+    for card in cards:
+        pool = card.get("pool")
+        if card["id"] in rewards:
+            card["unlock"] = {"kind": "timeline", "epoch": rewards[card["id"]]}
+        elif pool in CHARACTER_EPOCHS:
+            card["unlock"] = {"kind": "character", "epoch": {"id": CHARACTER_EPOCHS[pool]}}
+        elif pool in {"ironclad", "colorless"}:
+            card["unlock"] = {"kind": "default"}
+        elif pool in SPECIAL_CARD_POOLS:
+            card["unlock"] = {"kind": pool}
+
+
 def build_characters(raw: Path, cards: list[dict]) -> list[dict]:
     """Playable characters, joined to their card pool's theme colour."""
     pools = {}
@@ -249,9 +280,13 @@ def _split_keyed(table: dict, suffixes: tuple[str, ...]) -> dict[str, dict]:
     return out
 
 
-def emit_locales(raw: Path, data_out: Path, card_ids: set[str], char_ids: set[str]) -> int:
+def emit_locales(raw: Path, data_out: Path, cards: list[dict], char_ids: set[str]) -> int:
     """Write one locale directory per shipped language. Returns the count."""
     written = 0
+    card_ids = {card["id"] for card in cards}
+    card_epochs = {card["id"]: epoch["id"] for card in cards if (epoch := card.get("unlock", {}).get("epoch"))}
+    fallback_path = _locale_dir(raw, "eng") / "epochs.json"
+    fallback_epochs = read_json(fallback_path) if card_epochs and fallback_path.is_file() else {}
 
     for folder, tag in LANG_TAGS.items():
         src = _locale_dir(raw, folder)
@@ -269,6 +304,15 @@ def emit_locales(raw: Path, data_out: Path, card_ids: set[str], char_ids: set[st
             for cid, fields in _split_keyed(cards_table, ("title", "description")).items()
             if cid in card_ids and "title" in fields
         }
+        if card_epochs:
+            epoch_path = src / "epochs.json"
+            epochs = {**fallback_epochs, **(read_json(epoch_path) if epoch_path.is_file() else {})}
+            for card_id, epoch in card_epochs.items():
+                if card_id in cards_loc and (title := epochs.get(f"{epoch}.title")):
+                    entry = {"name": title}
+                    if requirement := epochs.get(f"{epoch}.unlockInfo"):
+                        entry["description"] = requirement
+                    cards_loc[card_id]["unlock"] = entry
 
         chars_loc = {}
         for cid, fields in _split_keyed(
@@ -369,6 +413,7 @@ def run_encyclopedia(raw: Path, data_out: Path, res_out: Path) -> dict:
 
     art = _card_art_index(raw)
     cards = build_cards(raw, art)
+    add_card_unlocks(raw, cards)
     characters = build_characters(raw, cards)
 
     copied = emit_icons(raw, res_out, cards, characters)
@@ -377,7 +422,7 @@ def run_encyclopedia(raw: Path, data_out: Path, res_out: Path) -> dict:
     write_json(data_out / "characters.json", {"characters": characters})
 
     langs = emit_locales(
-        raw, data_out, {c["id"] for c in cards}, {c["id"] for c in characters}
+        raw, data_out, cards, {c["id"] for c in characters}
     )
 
     print(

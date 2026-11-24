@@ -2,6 +2,7 @@ import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
 import { ContentPage } from '../../components/ContentPage'
+import { cardTextToPlain } from '../../lib/cardText'
 import { energyCost } from '../../lib/data'
 import { useBundle } from '../../lib/useBundle'
 import { canPreviewUpgrade, CardArt, CardDescription, CharacterBadge, CostBadge, NotFound, PageLoading, useCardLabels, usePoolColors } from './components'
@@ -14,7 +15,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default function CardDetailPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { id } = useParams({ from: '/cards/$id' })
   const { deck } = useSearch({ from: '/cards/$id' })
   const { bundle, loadError } = useBundle()
@@ -25,6 +26,10 @@ export default function CardDetailPage() {
   const character = bundle?.characters.find(c => c.playable && c.pool && c.pool === card?.pool)
   const color = card?.pool ? colors[card.pool] : undefined
   const upgradable = card && canPreviewUpgrade(card)
+  const unlock = card?.unlock
+  const timelineUnlock = unlock && 'epoch' in unlock ? unlock : undefined
+  const epochText = bundle?.cardText[id]?.unlock
+  const score = timelineUnlock?.epoch.score?.toLocaleString(i18n.resolvedLanguage)
 
   return (
     <ContentPage active="/cards" title={name} browsing={{ scope: `card:${id}`, ready: !!card }}>
@@ -63,6 +68,17 @@ export default function CardDetailPage() {
                   </div>
                 </section>
               )}
+              <section className="space-y-2 border-b border-border pb-5">
+                <h2 className="text-lg font-semibold">{t('card.unlock.title')}</h2>
+                {timelineUnlock && epochText && (
+                  <p className="text-sm font-semibold">{t(`card.unlock.${timelineUnlock.kind}`, { name: epochText.name })}</p>
+                )}
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {score !== undefined ? t('card.unlock.score', { score })
+                    : epochText?.description ? cardTextToPlain(epochText.description, undefined)
+                      : !unlock || timelineUnlock ? t('card.unlock.unknown') : t(`card.unlock.${unlock.kind}`)}
+                </p>
+              </section>
               <section>
                 <h2 className="text-lg font-semibold">{t('card.values')}</h2>
                 <dl>
