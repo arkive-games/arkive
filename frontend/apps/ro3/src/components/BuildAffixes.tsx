@@ -1,16 +1,23 @@
 import { useState } from 'react'
+import { LockKeyhole } from 'lucide-react'
 import content from '../locales/zh-CN.json'
 import type { SoulSubOption } from '../lib/buildView'
 import { InlinePicker, type Candidate } from './BuildBlocks'
 
 const m = content.builds.manual
 
-export function AffixEditor({ title, selected, options, limit, onChange }: {
-  title: string; selected: number[]; options: Candidate[]; limit?: number; onChange: (ids: number[]) => void
+export function AffixEditor({ title, selected, options, fixed, limit, onChange }: {
+  title: string; selected: number[]; options: Candidate[]; fixed?: Candidate[]; limit?: number; onChange: (ids: number[]) => void
 }) {
   const full = limit !== undefined && selected.length >= limit
   return <section className="bm-affixes">
     <header><b>{title}</b><span>{selected.length}{limit === undefined ? ` · ${m.limitUnknown}` : `/${limit}`}</span></header>
+    {fixed?.length ? <div className="bm-fixed-affixes" aria-label={m.fixedAffix}>
+      {fixed.map((option, index) => <div className="bm-affix-row fixed" key={`${option.id}-${index}`}>
+        <span>{option.label}{option.detail ? <small>{option.detail}</small> : null}</span>
+        <span className="bm-affix-lock"><LockKeyhole aria-hidden="true" />{m.fixedAffix}</span>
+      </div>)}
+    </div> : null}
     {limit !== undefined && selected.length > limit ? <p className="bm-error">{m.overLimit}</p> : null}
     {selected.map((id, index) => {
       const option = options.find(o => o.id === id)

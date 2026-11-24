@@ -92,35 +92,71 @@ export function rangeValue(row: number[]): string {
 }
 
 /** The equipment's base attributes, followed by the affixes the build chose. */
+function specialEffectLabel(data: ManualData | null, id: number): string | undefined {
+  const effect = data?.equipment?.attrs.specialEffects.find(e => e.iID === id)
+  const label = effect?.name?.['zh-CN'] || effect?.desc?.['zh-CN']
+  return label ? stripGameMarkup(label) : undefined
+}
+
+function specialLabel(data: ManualData | null, id: number): string {
+  return specialEffectLabel(data, id) ?? `#${id} · ${content.builds.editor.unknown}`
+}
+
 export function equipmentLines(data: ManualData | null, record: EquipmentRecord, normal: number[], special: number[]): Array<{ text: string; special?: boolean }> {
   const attrs = data?.equipment?.attrs
   const attributeName = (id?: number) => attrs?.attributes.find(a => a.iID === id)?.name?.['zh-CN'] ?? `#${id ?? '-'}`
   const lines: Array<{ text: string; special?: boolean }> = (record.kBasicAttribute ?? []).map(row => ({ text: `${attributeName(row[0])} ${rangeValue(row)}` }))
+  for (const [id, level] of record.kFixedEntries ?? []) {
+    lines.push({ text: `${attributeName(id)} · ${content.builds.manual.fixedLevel.replace('{level}', String(level))}` })
+  }
   for (const id of normal) {
     const entry = attrs?.entryGroups.find(e => e.iID === id)
     lines.push({ text: entry ? `${attributeName(entry.iAttriID)} · ${content.builds.manual.valueUnknown}` : `#${id} · ${content.builds.editor.unknown}` })
   }
+  for (const id of record.kFixedSpecialAttribute ?? []) lines.push({ text: specialLabel(data, id), special: true })
   for (const id of special) {
-    const effect = attrs?.specialEffects.find(e => e.iID === id)
-    const label = effect?.name?.['zh-CN'] || effect?.desc?.['zh-CN']
-    lines.push({ text: label ? stripGameMarkup(label) : `#${id} · ${content.builds.editor.unknown}`, special: true })
+    lines.push({ text: specialLabel(data, id), special: true })
   }
   return lines
 }
 
-export function affixOptions(data: ManualData | null, record: EquipmentRecord): { normal: Array<{ id: number; label: string }>; special: Array<{ id: number; label: string }> } {
+export interface EquipmentAffixOption { id: number; label: string; detail?: string }
+export interface EquipmentAffixOptions {
+  normal: EquipmentAffixOption[]
+  special: EquipmentAffixOption[]
+  fixedNormal: EquipmentAffixOption[]
+  fixedSpecial: EquipmentAffixOption[]
+  unavailableSpecial: number
+}
+
+export function affixOptions(data: ManualData | null, record: EquipmentRecord): EquipmentAffixOptions {
   const attrs = data?.equipment?.attrs
-  if (!attrs) return { normal: [], special: [] }
+  if (!attrs) return { normal: [], special: [], fixedNormal: [], fixedSpecial: [], unavailableSpecial: 0 }
   const normal = attrs.entryGroups.filter(e => e.iGroup === record.iEntries).map(e => ({
     id: e.iID,
     label: attrs.attributes.find(a => a.iID === e.iAttriID)?.name?.['zh-CN'] ?? `#${e.iAttriID ?? '-'}`,
   }))
-  const groups = record.kSpecial?.map(v => v[0]) ?? []
-  const special = attrs.specialEffects
-    .filter(e => attrs.specialGroups.some(g => groups.includes(g.iGroup ?? -1) && g.iSpecialID === e.iID))
-    .map(e => ({ id: e.iID, label: stripGameMarkup(e.name?.['zh-CN'] || e.desc?.['zh-CN'] || '') }))
-    .filter(e => e.label)
-  return { normal, special }
+  const fixedNormal = (record.kFixedEntries ?? []).map(([id, level]) => ({
+    id,
+    label: attrs.attributes.find(a => a.iID === id)?.name?.['zh-CN'] ?? `#${id}`,
+    detail: content.builds.manual.fixedLevel.replace('{level}', String(level)),
+  }))
+  const fixedSpecial = (record.kFixedSpecialAttribute ?? []).map(id => ({ id, label: specialLabel(data, id) }))
+  const groups = new Set((record.kSpecial ?? []).map(v => v[0]))
+  const specialIds = [...new Set(attrs.specialGroups
+    .filter(group => groups.has(group.iGroup ?? -1) && group.iSpecialID !== undefined)
+    .map(group => group.iSpecialID!))]
+  const special = specialIds.flatMap(id => {
+    const label = specialEffectLabel(data, id)
+    return label ? [{ id, label }] : []
+  })
+  return { normal, special, fixedNormal, fixedSpecial, unavailableSpecial: specialIds.length - special.length }
+}
+
+/** Each authored special group contributes one selectable special-affix slot. */
+export function specialAffixLimit(record: EquipmentRecord): number | undefined {
+  const count = record.kSpecial?.length ?? 0
+  return count > 0 ? count : undefined
 }
 
 /** What a card does at its highest tier, in one line. */

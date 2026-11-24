@@ -88,7 +88,7 @@ export function BuildDetail({ build, data, faved, section, onBack, onFav, onTemp
           const ids = build.cardSlots[slot.key] ?? []
           const sockets = Math.max(socketCount(data, slot.key), ids.length)
           return <div key={slot.key} className={cn('bm-item', !record && 'none')} style={{ '--q': qualityColor(record?.item?.iQuality) } as CSSProperties}>
-            <ItemIcon icon={record?.icon} quality={record?.item?.iQuality} />
+            <ItemIcon icon={record?.icon} quality={record?.item?.iQuality} rank={record?.iRank} framed />
             <div className="bm-itx">
               <em>{t.slots[slot.label]}{record?.iRank ? ` · T${record.iRank}` : ''}</em>
               <b>{record?.name?.['zh-CN'] ?? m.unset}</b>
