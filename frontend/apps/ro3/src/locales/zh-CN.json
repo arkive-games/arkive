@@ -126,7 +126,6 @@
       "affixPanel": "当前装备词条",
       "selectEquipmentFirst": "选择装备后，在这里配置词条。",
       "selectJobFirst": "请先选择职业，技能候选会在这里显示。",
-      "selectEquipmentJobFirst": "请先选择职业，装备候选会在这里显示。",
       "noEditableAffixes": "这件装备没有可选词条。",
       "specialUnavailable": "有 {count} 个特殊词条只有原始 ID，当前数据没有可读配置。",
       "fixedAffix": "固定",

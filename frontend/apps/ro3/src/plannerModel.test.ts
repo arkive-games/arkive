@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyPlanner, migratePlanner, readPlannerStorage, savePlannerBuilds } from './lib/plannerModel'
 import { BUILD_SLOTS, equipmentAllowed, slotAllows, type BuildJob, type BuildRulesDocument } from './lib/buildRules'
+import { allowedEquipment } from './lib/buildView'
 import { BUILD_STORAGE_KEY } from './lib/buildState'
 import type { EquipmentRecord } from './wikiData'
 
@@ -18,9 +19,17 @@ describe('canonical build mappings', () => {
     expect(BUILD_SLOTS.slice(-2).map(s => [s.grid, [...s.positions], s.cardPart])).toEqual([[6, [7], 6], [7, [7], 6]])
     expect(slotAllows(records[1], 'main', job)).toBe(true)
     expect(slotAllows(records[1], 'off', job)).toBe(false)
+    expect(slotAllows(records[1], 'off')).toBe(true)
     expect(slotAllows(records[1], 'off', { ...job, weaponForms: [3] })).toBe(true)
     expect(equipmentAllowed(records[1], job)).toBe(true)
     expect(equipmentAllowed(records[1], { ...job, id: 3400 })).toBe(false)
+  })
+
+  it('previews slot-compatible equipment before a job is selected', () => {
+    const named = records.map(record => ({ ...record, name: { 'zh-CN': `Equipment ${record.iID}` } }))
+    expect(allowedEquipment(named, [], 'main').map(record => record.iID)).toEqual([10, 11])
+    expect(allowedEquipment(named, [], 'off').map(record => record.iID)).toEqual([11, 12])
+    expect(allowedEquipment(named, [job], 'main').map(record => record.iID)).toEqual([10, 11])
   })
 })
 

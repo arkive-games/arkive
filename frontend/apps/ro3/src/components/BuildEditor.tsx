@@ -70,7 +70,7 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
   /** Switch job and branch; anything the new job cannot use moves to the recovery record. */
   const changeJob = (jobId: number, branchId: number) => {
     if (jobId === draft.jobId && branchId === draft.branchId) return
-    if (!draft.jobId || !rules) { onChange({ jobId, branchId }); return }
+    if (!rules) { onChange({ jobId, branchId }); return }
     const nextLineage = careerJobs(rules, jobId)
     const recovery = [...draft.recovery]
     const nextEquipment = draft.equipment.map(c => {
@@ -152,7 +152,7 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
       framed: true,
       empty: !record,
       onRemove: slotConfig(slot.key).id ? () => chooseEquipment(slot.key, 0) : undefined,
-      disabled: !job || slot.key === 'off' && twoHanded,
+      disabled: slot.key === 'off' && twoHanded,
     }
   })
   const soulTiles: TileSpec[] = Array.from({ length: 5 }, (_, i) => {
@@ -219,7 +219,6 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
       </div>
       <div className="bm-editor-row bm-row-items">
       <Block icon={<Shield />} title={m.equipment}>
-        {!job ? <p className="bm-note bm-slot-disabled">{m.selectEquipmentJobFirst}</p> : null}
         <TileBlock className="bm-gear-tiles" key={draft.id} tiles={gearTiles} renderInfo={i => {
           const slot = BUILD_SLOTS[i]
           const config = slotConfig(slot.key)

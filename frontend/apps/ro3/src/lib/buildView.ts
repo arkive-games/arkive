@@ -77,8 +77,9 @@ export function isPlaceholderEquipment(record: EquipmentRecord): boolean {
 }
 
 export function allowedEquipment(equipment: EquipmentRecord[], lineage: BuildJob[], key: BuildSlotKey): EquipmentRecord[] {
-  if (!lineage.length) return []
-  return equipment.filter(e => e.name?.['zh-CN'] && !isPlaceholderEquipment(e) && lineage.some(j => equipmentAllowed(e, j) && slotAllows(e, key, j)))
+  const named = equipment.filter(e => e.name?.['zh-CN'] && !isPlaceholderEquipment(e))
+  if (!lineage.length) return named.filter(e => slotAllows(e, key))
+  return named.filter(e => lineage.some(j => equipmentAllowed(e, j) && slotAllows(e, key, j)))
 }
 
 export function socketCount(data: ManualData | null, key: BuildSlotKey): number {

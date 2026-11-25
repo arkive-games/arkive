@@ -41,7 +41,7 @@ export function equipmentAllowed(record: EquipmentRecord, job: BuildJob): boolea
 export function slotAllows(record: EquipmentRecord, slot: BuildSlotKey, job?: BuildJob): boolean {
   const part = record.item?.iEquipPart
   if (part === undefined) return false
-  if (slot === 'off' && part === 2 && job?.weaponForms.includes(3)) return true
+  if (slot === 'off' && part === 2 && (!job || job.weaponForms.includes(3))) return true
   return BUILD_SLOTS.find((s) => s.key === slot)?.positions.some((p) => p === part) ?? false
 }
 
