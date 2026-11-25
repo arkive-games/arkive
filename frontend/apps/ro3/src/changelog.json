@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.26.7",
+      "date": "2026-11-25",
+      "commit": "9c73f1b8c3c6d4492260a94d73623046279e850d",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Show equipment candidates before choosing a job.",
+            "zh-CN": "恢复未选择职业时的装备候选展示，并在选职后按职业过滤。",
+            "zh-TW": "恢復未選擇職業時的裝備候選展示，並在選擇職業後按職業篩選。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.6",
       "date": "2026-11-25",
       "commit": "003d13b209050508d9686cb737c1f67d59a9f919",
