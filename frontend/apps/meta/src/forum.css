@@ -3396,6 +3396,31 @@
   font-weight: 600;
 }
 
+.forum-detail-byline:has(> .forum-report-trigger) {
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+}
+
+.forum-detail-byline > .forum-report-trigger,
+.forum-comment-list header .forum-report-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: pointer;
+}
+
+.forum-report-trigger:is(:hover, :focus-visible) {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
 .forum-detail-body {
   max-width: none;
   padding: 1.15rem 1rem;

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { scrollToResults } from './scrollToResults'
 import { PlatformUpdatesDialog } from './PlatformUpdatesDialog'
+import { ForumReportAction } from './ForumReportAction'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@gamemap/auth'
 import {
@@ -806,6 +807,8 @@ export function ForumPage({
           )}
           {selectedPost ? (
             <ForumPostDetail
+              reportClient={client}
+              reportViewer={viewerUid}
               post={selectedPost}
               comments={thread.comments}
               commentTotal={thread.commentTotal}
@@ -2149,6 +2152,8 @@ function ForumPostCard({
 }
 
 function ForumPostDetail({
+  reportClient,
+  reportViewer,
   post,
   comments,
   commentTotal,
@@ -2170,6 +2175,8 @@ function ForumPostDetail({
   onSavePost,
   signedIn,
 }: {
+  reportClient: ApiClient['client'] | null
+  reportViewer: number | null
   post: ForumPost
   comments: ForumComment[]
   commentTotal: number
@@ -2213,6 +2220,9 @@ function ForumPostDetail({
   const numberFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   const formatCount = (count: number) => numberFormatter.format(count)
   const discussionId = `forum-discussion-${post.postNo}`
+  const reportAction = (target: { postNo: number } | { commentId: string }) => (
+    <ForumReportAction key={`${reportViewer}:${'postNo' in target ? target.postNo : target.commentId}`} client={reportClient} signedIn={signedIn} target={target} onAuthRequired={onAuthRequired} />
+  )
   const runAuthenticated = (action: () => void) => {
     if (!signedIn) {
       onAuthRequired()
@@ -2299,6 +2309,7 @@ function ForumPostDetail({
               {t(followed ? 'forum.users.following' : 'forum.users.follow')}
             </button>
           )}
+          {!post.own && reportAction({ postNo: post.postNo })}
         </header>
 
         <div className="forum-detail-body">
@@ -2454,6 +2465,7 @@ function ForumPostDetail({
                         <span className="forum-comment-floor">{t('forum.detailExtra.floor', { no: comment.commentNo })}</span>
                       )}
                       <time dateTime={comment.createdAt}>{comment.time}</time>
+                      {!comment.own && reportAction({ commentId: comment.id })}
                     </header>
                     <p>{comment.body}</p>
                     <footer>
@@ -2485,6 +2497,7 @@ function ForumPostDetail({
                             )}
                             <span>{t('forum.detail.replyingTo', { name: comment.author })}</span>
                             <time dateTime={reply.createdAt}>{reply.time}</time>
+                            {!reply.own && reportAction({ commentId: reply.id })}
                           </header>
                           <p>{reply.body}</p>
                           <footer>
