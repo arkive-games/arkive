@@ -1,6 +1,32 @@
 {
   "entries": [
     {
+      "date": "2026-11-30",
+      "commit": "a9b3807fe65f5fac8065c4571fbb50b91127ec15",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "ro3",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Send private site feedback from Contact and track its status.",
+            "zh-CN": "可在联系我们中提交站内反馈并查看处理状态。",
+            "zh-TW": "可在聯絡我們中提交站內回饋並查看處理狀態。",
+            "ja-JP": "お問い合わせからサイトへの意見を送り、対応状況を確認できます。",
+            "ko-KR": "문의에서 사이트 의견을 보내고 처리 상태를 확인할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-11-27",
       "commit": "5fa3c91457a725f4e75f34bce5779b998e68872d",
       "targets": [
