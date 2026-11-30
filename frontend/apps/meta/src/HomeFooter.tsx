@@ -15,6 +15,7 @@ import { ARKIVE_FEEDBACK_QQ_GROUP, Dialog, DialogContent, DialogDescription, Dia
 import { FEATURES } from './featureCatalog'
 import { IS_TOY, VISIBLE_SITES, siteHref } from './sites'
 import { FooterShore } from './FooterShore'
+import { SiteFeedback } from './SiteFeedback'
 import { PlatformUpdatesDialog } from './PlatformUpdatesDialog'
 
 // Identity and contact details are the same in every language, so they are
@@ -377,6 +378,7 @@ export function ContactDialog({ open, onOpenChange }: {
           <DialogDescription>{t('footerDialogs.contact.description')}</DialogDescription>
         </DialogHeader>
 
+        {open && <SiteFeedback />}
         <div className="footer-pass">
           <div className="footer-pass-main">
             <div className="footer-pass-kicker">

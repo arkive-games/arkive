@@ -233,6 +233,15 @@ type CoreRoleGrant struct {
 	CreatedAt time.Time
 }
 
+type CoreSiteFeedback struct {
+	ID        uuid.UUID
+	AuthorID  uuid.UUID
+	Message   string
+	Status    string
+	HandledBy *uuid.UUID
+	CreatedAt time.Time
+}
+
 type CoreUser struct {
 	ID             uuid.UUID
 	Name           string

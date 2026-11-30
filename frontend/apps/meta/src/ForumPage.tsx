@@ -9,6 +9,7 @@ import {
 import { scrollToResults } from './scrollToResults'
 import { PlatformUpdatesDialog } from './PlatformUpdatesDialog'
 import { ForumReportAction } from './ForumReportAction'
+import { ContactDialog } from './HomeFooter'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@gamemap/auth'
 import {
@@ -192,6 +193,7 @@ export function ForumPage({
   const { t } = useTranslation()
   const auth = useAuth()
   const { status, user, enabled: apiEnabled } = auth
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   /**
    * What is left of the local user system on this page.
    *
@@ -782,7 +784,8 @@ export function ForumPage({
             <PlatformUpdatesDialog>
               <IconHistory className="size-5" stroke={1.8} aria-hidden="true" />{t('forum.redesign.changelog')}
             </PlatformUpdatesDialog>
-            <button type="button" onClick={onComingSoon}><IconMessageReport className="size-5" stroke={1.8} aria-hidden="true" />{t('forum.redesign.feedback')}</button>
+            <button type="button" onClick={() => setFeedbackOpen(true)}><IconMessageReport className="size-5" stroke={1.8} aria-hidden="true" />{t('forum.redesign.feedback')}</button>
+            <ContactDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
             <button type="button" onClick={onComingSoon}><IconInfoCircle className="size-5" stroke={1.8} aria-hidden="true" />{t('forum.redesign.guidelines')}</button>
           </nav>
         </aside>

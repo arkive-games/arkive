@@ -127,6 +127,10 @@ export type CreateCommentBody = {
     parentId?: string;
 };
 
+export type CreateFeedbackInputBody = {
+    message: string;
+};
+
 export type CreateMarkerCommentBody = {
     /**
      * Raw markdown
@@ -284,6 +288,44 @@ export type EnvelopeEmpty = {
      * The payload
      */
     data: Empty;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeFeedbackPage = {
+    /**
+     * The payload
+     */
+    data: FeedbackPage;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeFeedbackTicket = {
+    /**
+     * The payload
+     */
+    data: FeedbackTicket;
     /**
      * Always "Success" on a 2xx response
      */
@@ -809,6 +851,18 @@ export type Error = {
      * How the client should surface this error
      */
     showType: number;
+};
+
+export type FeedbackPage = {
+    hasMore: boolean;
+    items: Array<FeedbackTicket> | null;
+};
+
+export type FeedbackTicket = {
+    createdAt: string;
+    id: string;
+    message: string;
+    status: 'open' | 'resolved';
 };
 
 export type FollowRead = {
@@ -2033,6 +2087,161 @@ export type VerifyUserResponses = {
 };
 
 export type VerifyUserResponse = VerifyUserResponses[keyof VerifyUserResponses];
+
+export type CreateSiteFeedbackData = {
+    body: CreateFeedbackInputBody;
+    path?: never;
+    query?: never;
+    url: '/feedback';
+};
+
+export type CreateSiteFeedbackErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Too Many Requests
+     */
+    429: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type CreateSiteFeedbackError = CreateSiteFeedbackErrors[keyof CreateSiteFeedbackErrors];
+
+export type CreateSiteFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeFeedbackTicket;
+};
+
+export type CreateSiteFeedbackResponse = CreateSiteFeedbackResponses[keyof CreateSiteFeedbackResponses];
+
+export type ListSiteFeedbackQueueData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        status?: 'open' | 'resolved';
+    };
+    url: '/feedback/admin';
+};
+
+export type ListSiteFeedbackQueueErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ListSiteFeedbackQueueError = ListSiteFeedbackQueueErrors[keyof ListSiteFeedbackQueueErrors];
+
+export type ListSiteFeedbackQueueResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeFeedbackPage;
+};
+
+export type ListSiteFeedbackQueueResponse = ListSiteFeedbackQueueResponses[keyof ListSiteFeedbackQueueResponses];
+
+export type ResolveSiteFeedbackData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/feedback/admin/{id}/resolve';
+};
+
+export type ResolveSiteFeedbackErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ResolveSiteFeedbackError = ResolveSiteFeedbackErrors[keyof ResolveSiteFeedbackErrors];
+
+export type ResolveSiteFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeFeedbackTicket;
+};
+
+export type ResolveSiteFeedbackResponse = ResolveSiteFeedbackResponses[keyof ResolveSiteFeedbackResponses];
+
+export type ListMySiteFeedbackData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+    };
+    url: '/feedback/me';
+};
+
+export type ListMySiteFeedbackErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ListMySiteFeedbackError = ListMySiteFeedbackErrors[keyof ListMySiteFeedbackErrors];
+
+export type ListMySiteFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeFeedbackPage;
+};
+
+export type ListMySiteFeedbackResponse = ListMySiteFeedbackResponses[keyof ListMySiteFeedbackResponses];
 
 export type DeleteForumCommentData = {
     body?: never;

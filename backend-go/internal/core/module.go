@@ -254,6 +254,7 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	handlers.RegisterModerationRoutes(a)
 	handlers.RegisterPolicyRoutes(a)
 	handlers.RegisterPrivacyRoutes(a)
+	handlers.RegisterFeedbackRoutes(a, queries)
 	handlers.RegisterNotificationRoutes(a)
 	handlers.RegisterPostImageRoutes(a)
 	handlers.RegisterMarkerCommentRoutes(a)

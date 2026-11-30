@@ -8,7 +8,8 @@ Design: `docs/superpowers/specs/2026-08-08-go-backend-architecture-design.md`.
 
 Status: the `core` module implements accounts, authentication, the forum, map
 comments, and reviewed player images. The `gmzz` module implements saved Lord of
-Mysteries score-page characters. Progress, feedback and the aion2 abyss-artifact
+Mysteries score-page characters. Private site feedback supports submission, owner
+history and an administrator resolution queue. Progress and the aion2 abyss-artifact
 module are not yet implemented. Avatars, forum images and map images use
 S3-compatible storage: MinIO locally and Tencent COS in production. See
 [persistent map contributions](../docs/map-community.md) for visibility and rollout.
