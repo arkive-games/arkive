@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
+	"html"
 	"log/slog"
 	"mime"
 	"net"
@@ -85,18 +86,9 @@ func (m *SMTPMailer) sendPasswordReset(
 	return m.send(ctx, email, msg.Subject, msg.Text, msg.HTML)
 }
 
-// SendVerification is not implemented yet; the flow exists but no verification
-// campaign is planned, and a half-written message is worse than an obvious gap.
 func (m *SMTPMailer) SendVerification(ctx context.Context, email, displayName, token string) error {
-	// The token is deliberately NOT logged. /auth/request-verify-token is
-	// unauthenticated, so logging it let any visitor write a working credential
-	// into the operator's log on demand, where it outlives its own expiry. The
-	// same line was removed from the Tencent path in 86db192a and missed here;
-	// module.go selects this mailer whenever SMTP is configured, so it was the
-	// live path for those deployments.
-	m.logger.WarnContext(ctx, "verification mail is not implemented; no message was sent",
-		slog.String("email", email))
-	return nil
+	const intro = "Paste this verification code in your Arkive account profile:"
+	return m.send(ctx, email, "Arkive email verification", intro+"\n\n"+token, "<p>"+intro+"</p><p><code>"+html.EscapeString(token)+"</code></p>")
 }
 
 func (m *SMTPMailer) send(ctx context.Context, to, subject, text, html string) error {

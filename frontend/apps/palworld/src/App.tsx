@@ -194,7 +194,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapParam])
   // Per-map completed-marker ids (effigies/bosses), restored as durable progress.
-  const { completed, toggleCompleted, clearCompleted } = useCompletedMarkers(mapId)
+  const { completed, toggleCompleted, clearCompleted, progressError, retryProgress } = useCompletedMarkers(mapId)
   // Per-map view (center/zoom) + selected marker, persisted across reloads.
   const { initialView, saveView, saveMarker } = useMapViewMemory(mapViewStore, mapId)
 
@@ -961,6 +961,8 @@ export default function App() {
   // stylesheet arrives with the chunk) so there is no flash of a
   // differently-coloured panel.
   const mapView = (
+    <>
+    {progressError && <ProgressWarning retry={retryProgress} />}
     <Suspense
       fallback={
         <div className="gmgl-map-root flex-1" role="status" aria-label={t('catalogLoading')} />
@@ -968,6 +970,7 @@ export default function App() {
     >
       <GameMapView {...mapProps} mapRef={glMapRef} />
     </Suspense>
+    </>
   )
   const markerDetail = isMobile && searchResultIds.length === 0 && selectedMarker
     ? <MarkerDetailBridge marker={selectedMarker} render={renderMarkerDetail} />
@@ -1065,3 +1068,4 @@ export default function App() {
     </>
   )
 }
+import { ProgressWarning } from '@gamemap/map-community'

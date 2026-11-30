@@ -158,12 +158,13 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 			ResetURLTemplate: d.Config.Auth.ResetURLTemplate,
 		}
 		sesCfg := auth.SESConfig{
-			SecretID:        d.Config.Auth.SESSecretID,
-			SecretKey:       d.Config.Auth.SESSecretKey,
-			Region:          d.Config.Auth.SESRegion,
-			From:            d.Config.Auth.SESFrom,
-			FromName:        d.Config.Auth.SESFromName,
-			ResetTemplateID: d.Config.Auth.SESResetTemplate,
+			SecretID:         d.Config.Auth.SESSecretID,
+			SecretKey:        d.Config.Auth.SESSecretKey,
+			Region:           d.Config.Auth.SESRegion,
+			From:             d.Config.Auth.SESFrom,
+			FromName:         d.Config.Auth.SESFromName,
+			ResetTemplateID:  d.Config.Auth.SESResetTemplate,
+			VerifyTemplateID: d.Config.Auth.SESVerifyTemplate,
 		}
 
 		switch {
@@ -255,6 +256,7 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	handlers.RegisterPolicyRoutes(a)
 	handlers.RegisterPrivacyRoutes(a)
 	handlers.RegisterFeedbackRoutes(a, queries)
+	handlers.RegisterProgressRoutes(a, queries)
 	handlers.RegisterNotificationRoutes(a)
 	handlers.RegisterPostImageRoutes(a)
 	handlers.RegisterMarkerCommentRoutes(a)

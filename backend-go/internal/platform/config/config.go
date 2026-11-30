@@ -158,12 +158,13 @@ type Auth struct {
 	// cannot use SMTP at all, and the API refuses freeform content on that
 	// tier, so the body lives in an approved template and only variables are
 	// sent. Preferred over SMTP whenever configured.
-	SESSecretID      string
-	SESSecretKey     string
-	SESRegion        string
-	SESFrom          string
-	SESFromName      string
-	SESResetTemplate int64
+	SESSecretID       string
+	SESSecretKey      string
+	SESRegion         string
+	SESFrom           string
+	SESFromName       string
+	SESResetTemplate  int64
+	SESVerifyTemplate int64
 	// Forum write limits, per account rather than per address: the caller is
 	// signed in, so throttling by address would penalise everyone behind one NAT
 	// while doing nothing about a single account in a loop. Posting is tighter
@@ -291,6 +292,7 @@ func Load() (Config, error) {
 			SESFrom:                envString("SES_FROM", ""),
 			SESFromName:            envString("SES_FROM_NAME", "藏舟 Arkive"),
 			SESResetTemplate:       int64(envInt("SES_RESET_TEMPLATE_ID", 0)),
+			SESVerifyTemplate:      int64(envInt("SES_VERIFY_TEMPLATE_ID", 0)),
 			ForumPostsPerMinute:    envInt("FORUM_POSTS_PER_MINUTE", 2),
 			ForumCommentsPerMinute: envInt("FORUM_COMMENTS_PER_MINUTE", 10),
 

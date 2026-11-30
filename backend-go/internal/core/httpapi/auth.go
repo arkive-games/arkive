@@ -374,6 +374,7 @@ func (h *Handlers) RegisterAuthRoutes(a huma.API) {
 
 	huma.Register(a, huma.Operation{
 		OperationID:   "requestVerifyToken",
+		Middlewares:   huma.Middlewares{h.rateLimitVerification},
 		Method:        http.MethodPost,
 		Path:          "/auth/request-verify-token",
 		Summary:       "Request an address-verification link",
@@ -381,6 +382,9 @@ func (h *Handlers) RegisterAuthRoutes(a huma.API) {
 		Tags:          []string{"auth"},
 		DefaultStatus: http.StatusAccepted,
 	}, func(ctx context.Context, in *emailInput) (*api.Response[api.Empty], error) {
+		if !h.limits.Allow(ctx, ratelimit.Key("verify", "email", strings.ToLower(strings.TrimSpace(in.Body.Email))), ratelimit.Rule{Limit: 3, Window: time.Hour}).Allowed {
+			return api.OKEmpty(), nil
+		}
 		if err := h.users.RequestVerify(ctx, in.Body.Email); err != nil {
 			return nil, err
 		}
@@ -443,6 +447,18 @@ func orDefault(configured, fallback int) int {
 }
 
 // rateLimitForgotPassword throttles reset requests per client IP.
+func (h *Handlers) rateLimitVerification(ctx huma.Context, next func(huma.Context)) {
+	ip := auth.ClientIP(ctx.RemoteAddr(), ctx.Header("X-Forwarded-For"))
+	if !h.limits.Allow(ctx.Context(), ratelimit.Key("verify", "ip", ip), ratelimit.Rule{Limit: 20, Window: time.Hour}).Allowed {
+		err := apierr.New(apierr.RateLimitExceeded, "too many verification requests")
+		ctx.SetStatus(err.GetStatus())
+		ctx.SetHeader("Content-Type", "application/json")
+		writeJSON(ctx, err)
+		return
+	}
+	next(ctx)
+}
+
 func (h *Handlers) rateLimitForgotPassword(ctx huma.Context, next func(huma.Context)) {
 	ip := auth.ClientIP(ctx.RemoteAddr(), ctx.Header("X-Forwarded-For"))
 	rule := ratelimit.Rule{Limit: orDefault(h.cfg.ForgotPerHourPerIP, defaultForgotPerHourPerIP), Window: time.Hour}

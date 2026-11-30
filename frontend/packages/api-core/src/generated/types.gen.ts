@@ -701,6 +701,25 @@ export type EnvelopeMarkerImageRead = {
     showType: number;
 };
 
+export type EnvelopeMarkerProgressState = {
+    /**
+     * The payload
+     */
+    data: MarkerProgressState;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopePostRead = {
     /**
      * The payload
@@ -1245,6 +1264,10 @@ export type MarkerImageRead = {
     width: number;
 };
 
+export type MarkerProgressState = {
+    completed: Array<string> | null;
+};
+
 export type ModerationDecisionInputBody = {
     classification: 'quality' | 'ordinary' | 'serious';
     decision: 'approve' | 'reject';
@@ -1396,6 +1419,11 @@ export type PrivacyBody = {
      * Who may see your profile
      */
     profileVisibility?: 'public' | 'followers' | 'private';
+};
+
+export type ProgressChangeBody = {
+    completed: boolean;
+    marker: string;
 };
 
 export type Read = {
@@ -4249,6 +4277,99 @@ export type ListPendingMarkerImagesResponses = {
 };
 
 export type ListPendingMarkerImagesResponse = ListPendingMarkerImagesResponses[keyof ListPendingMarkerImagesResponses];
+
+export type ClearMapProgressData = {
+    body?: never;
+    path: {
+        /**
+         * A game the platform serves
+         */
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith';
+        map: string;
+    };
+    query?: never;
+    url: '/map-progress/{game}/{map}';
+};
+
+export type ClearMapProgressErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type ClearMapProgressError = ClearMapProgressErrors[keyof ClearMapProgressErrors];
+
+export type ClearMapProgressResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEmpty;
+};
+
+export type ClearMapProgressResponse = ClearMapProgressResponses[keyof ClearMapProgressResponses];
+
+export type GetMapProgressData = {
+    body?: never;
+    path: {
+        /**
+         * A game the platform serves
+         */
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith';
+        map: string;
+    };
+    query?: never;
+    url: '/map-progress/{game}/{map}';
+};
+
+export type GetMapProgressErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetMapProgressError = GetMapProgressErrors[keyof GetMapProgressErrors];
+
+export type GetMapProgressResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeMarkerProgressState;
+};
+
+export type GetMapProgressResponse = GetMapProgressResponses[keyof GetMapProgressResponses];
+
+export type SetMapMarkerProgressData = {
+    body: ProgressChangeBody;
+    path: {
+        /**
+         * A game the platform serves
+         */
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith';
+        map: string;
+    };
+    query?: never;
+    url: '/map-progress/{game}/{map}';
+};
+
+export type SetMapMarkerProgressErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type SetMapMarkerProgressError = SetMapMarkerProgressErrors[keyof SetMapMarkerProgressErrors];
+
+export type SetMapMarkerProgressResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEmpty;
+};
+
+export type SetMapMarkerProgressResponse = SetMapMarkerProgressResponses[keyof SetMapMarkerProgressResponses];
 
 export type ListModerationUnitsData = {
     body?: never;

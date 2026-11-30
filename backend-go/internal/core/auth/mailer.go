@@ -40,12 +40,8 @@ func (m *LogMailer) SendPasswordReset(ctx context.Context, email, displayName, t
 	return nil
 }
 
-// SendVerification logs the verification token.
+// Never log a usable verification credential when no transport is configured.
 func (m *LogMailer) SendVerification(ctx context.Context, email, displayName, token string) error {
-	m.logger.WarnContext(ctx, "email verification requested but no mailer is configured; token logged instead",
-		slog.String("email", email),
-		slog.String("name", displayName),
-		slog.String("token", token),
-	)
+	m.logger.WarnContext(ctx, "email verification unavailable: no mail transport")
 	return nil
 }

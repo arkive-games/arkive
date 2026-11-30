@@ -145,9 +145,17 @@ export const MarkersProvider = ({children}: MarkersProviderProps) => {
   // const [completedSet, setCompletedSet] = useState<Set<string>>(
   //   () => new Set(),
   // );
-  const [completedBySubtype, setCompletedBySubtype] = useState<
+  const cloud = useMapProgress('aion2', selectedMap?.name ?? '');
+  const { guest, run } = cloud;
+  const [guestBySubtype, setCompletedBySubtype] = useState<
     Record<string, Set<number>>
   >({});
+  const completedBySubtype = useMemo(() => {
+    if (cloud.guest) return guestBySubtype;
+    const result: Record<string, Set<number>> = {};
+    for (const m of baseMarkers) if (cloud.completed.has(m.id)) (result[m.subtype] ??= new Set()).add(m.indexInSubtype);
+    return result;
+  }, [cloud.guest, cloud.completed, guestBySubtype, baseMarkers]);
 
 
   // --- Helper: build a completion key (no mapId inside, since we store per-map) ---
@@ -337,6 +345,7 @@ export const MarkersProvider = ({children}: MarkersProviderProps) => {
   const toggleMarkerCompleted = useCallback(
     (marker: MarkerInstance) => {
       if (!selectedMap) return;
+      if (!guest) { run(marker.id); return; }
       const mapName = selectedMap.name;
 
       const { subtype, indexInSubtype } = marker;
@@ -354,11 +363,12 @@ export const MarkersProvider = ({children}: MarkersProviderProps) => {
         return next;
       });
     },
-    [selectedMap]
+    [selectedMap, guest, run]
   );
 
   const clearMarkerCompleted = useCallback(() => {
     if (!selectedMap) return;
+    if (!guest) { run(null); return; }
     const mapName = selectedMap.name;
     clearV1(mapName);
     setCompletedBySubtype((prev) => {
@@ -369,7 +379,7 @@ export const MarkersProvider = ({children}: MarkersProviderProps) => {
       }
       return next;
     });
-  }, [selectedMap]);
+  }, [selectedMap, guest, run]);
 
 
   return (
@@ -388,6 +398,7 @@ export const MarkersProvider = ({children}: MarkersProviderProps) => {
       clearMarkerCompleted,
     }}>
       {children}
+      {cloud.error && <ProgressWarning retry={cloud.run} />}
     </MarkersContext.Provider>
   );
 }
@@ -399,3 +410,4 @@ export function useMarkers(): MarkersContextValue {
   }
   return ctx;
 }
+import { useMapProgress, ProgressWarning } from '@gamemap/map-community';

@@ -347,7 +347,9 @@ export function GlimmithTutorialPrototype() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [visible, setVisible] = useState<Set<string>>(() => new Set([...subtypes, 'note']))
   const [visibleRegions, setVisibleRegions] = useState(() => new Set(regionIds))
-  const [completed, setCompleted] = useState(() => new Set(browserMemory.read(completedRecord, progressScope)))
+  const cloud = useMapProgress('glimmith','intro')
+  const [guestCompleted, setCompleted] = useState(() => new Set(browserMemory.read(completedRecord, progressScope)))
+  const completed = cloud.guest ? guestCompleted : cloud.completed
   const mapMarkers = useMemo(() => markers
     .filter((marker) => {
       const region = markerRegions.get(marker.id)
@@ -367,6 +369,7 @@ export function GlimmithTutorialPrototype() {
   }), [visible, visibleRegions])
   const completedCount = [...completed].filter((id) => puzzles.has(id)).length
   const toggleCompleted = (id: string) => {
+    if (!cloud.guest) { cloud.run(id); return }
     const next = new Set(completed)
     if (next.has(id)) next.delete(id)
     else next.add(id)
@@ -572,6 +575,7 @@ export function GlimmithTutorialPrototype() {
       </ShellSidebar>
     }>
       <main ref={mapViewport} className="relative flex min-h-0 flex-1 flex-col bg-[#243e4c]" aria-label={copy.map}>
+        {cloud.error && <ProgressWarning retry={cloud.run} />}
         <GameMapView map={map} markers={mapMarkers} regions={[]} visibleSubtypes={visible}
           initialView={mobile ? undefined : desktopView}
           onViewChange={({ zoom }) => setPinSize(zoom < -1.2 ? overviewPuzzleScale : zoom < 0.25 ? 0.66 : 0.9)}
@@ -592,3 +596,4 @@ export function GlimmithTutorialPrototype() {
     </ShellLayout>
   )
 }
+import { useMapProgress, ProgressWarning } from '@gamemap/map-community'

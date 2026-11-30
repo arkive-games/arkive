@@ -26,7 +26,8 @@ type SESConfig struct {
 	From     string
 	FromName string
 	// ResetTemplateID is an approved template taking {name} and {token}.
-	ResetTemplateID int64
+	ResetTemplateID  int64
+	VerifyTemplateID int64
 }
 
 // Configured reports whether enough is set to send.
@@ -68,6 +69,10 @@ func NewSESMailer(cfg SESConfig, logger *slog.Logger) *SESMailer {
 
 // SendPasswordReset delivers the reset link for one account.
 func (m *SESMailer) SendPasswordReset(ctx context.Context, email, displayName, token string) error {
+	return m.sendTemplate(ctx, email, displayName, token, passwordResetCopy[LocaleZhCN].Subject, m.cfg.ResetTemplateID)
+}
+
+func (m *SESMailer) sendTemplate(ctx context.Context, email, displayName, token, subject string, templateID int64) error {
 	if displayName == "" {
 		// The template greets the recipient by name; falling back to the local
 		// part avoids printing the full address into the body.
@@ -88,9 +93,9 @@ func (m *SESMailer) SendPasswordReset(ctx context.Context, email, displayName, t
 	payload := map[string]any{
 		"FromEmailAddress": m.fromHeader(),
 		"Destination":      []string{email},
-		"Subject":          passwordResetCopy[LocaleZhCN].Subject,
+		"Subject":          subject,
 		"Template": map[string]any{
-			"TemplateID":   m.cfg.ResetTemplateID,
+			"TemplateID":   templateID,
 			"TemplateData": string(data),
 		},
 	}
@@ -102,22 +107,16 @@ func (m *SESMailer) SendPasswordReset(ctx context.Context, email, displayName, t
 	// Logged because SES accepting a message is not the same as delivering it;
 	// the id is what GetSendEmailStatus is queried with when someone reports a
 	// missing email.
-	m.logger.InfoContext(ctx, "password reset mail accepted by ses",
+	m.logger.InfoContext(ctx, "account mail accepted by ses",
 		slog.String("message_id", messageID))
 	return nil
 }
 
-// SendVerification is not implemented: it needs its own approved template, and
-// no verification campaign is planned.
-//
-// The token is deliberately NOT logged. /auth/request-verify-token is a live
-// endpoint any visitor can trigger, so logging it would write a working
-// credential into the production log on demand. LogMailer may print one because
-// it only runs where no mail is configured at all; this path is production.
 func (m *SESMailer) SendVerification(ctx context.Context, email, displayName, token string) error {
-	m.logger.WarnContext(ctx, "verification mail requested but no approved template exists; nothing sent",
-		slog.String("email", email))
-	return nil
+	if m.cfg.VerifyTemplateID <= 0 || m.cfg.VerifyTemplateID == m.cfg.ResetTemplateID {
+		return fmt.Errorf("configure a distinct approved verification template")
+	}
+	return m.sendTemplate(ctx, email, displayName, token, "Arkive email verification", m.cfg.VerifyTemplateID)
 }
 
 func (m *SESMailer) fromHeader() string {

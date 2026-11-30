@@ -108,7 +108,7 @@ export default function MapPage() {
     setMountedFor(mountKey)
     setMountView(readMapView(mapViewStore, mapId).view)
   }
-  const { completed, toggleCompleted, clearCompleted } = useCompletedMarkers(mapId)
+  const { completed, toggleCompleted, clearCompleted, progressError, retryProgress } = useCompletedMarkers(mapId)
 
   useEffect(() => {
     if (!map) return
@@ -438,9 +438,12 @@ export default function MapPage() {
   }
 
   const mapView = (
+    <>
+    {progressError && <ProgressWarning retry={retryProgress} />}
     <Suspense fallback={<div className="gmgl-map-root flex-1" role="status" aria-label={t('loading')} />}>
       <GameMapView key={map.id} {...mapProps} mapRef={glMapRef} />
     </Suspense>
+    </>
   )
 
   if (isMobile) {
@@ -509,3 +512,4 @@ export default function MapPage() {
     </>
   )
 }
+import { ProgressWarning } from '@gamemap/map-community'

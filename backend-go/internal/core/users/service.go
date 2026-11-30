@@ -909,8 +909,10 @@ func (s *Service) Verify(ctx context.Context, token string) (UserRead, error) {
 		return UserRead{}, apierr.New(apierr.UserAlreadyVerified, "this address is already verified")
 	}
 
-	verified := true
-	updated, err := s.q.UpdateUser(ctx, coredb.UpdateUserParams{ID: id, IsVerified: &verified})
+	updated, err := s.q.ConfirmCurrentEmail(ctx, coredb.ConfirmCurrentEmailParams{ID: id, Email: email})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserRead{}, invalid
+	}
 	if err != nil {
 		return UserRead{}, fmt.Errorf("mark verified: %w", err)
 	}

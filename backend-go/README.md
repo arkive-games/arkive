@@ -9,8 +9,8 @@ Design: `docs/superpowers/specs/2026-08-08-go-backend-architecture-design.md`.
 Status: the `core` module implements accounts, authentication, the forum, map
 comments, and reviewed player images. The `gmzz` module implements saved Lord of
 Mysteries score-page characters. Private site feedback supports submission, owner
-history and an administrator resolution queue. Progress and the aion2 abyss-artifact
-module are not yet implemented. Avatars, forum images and map images use
+history and an administrator resolution queue. Connected maps support private
+account progress. Avatars, forum images and map images use
 S3-compatible storage: MinIO locally and Tencent COS in production. See
 [persistent map contributions](../docs/map-community.md) for visibility and rollout.
 
@@ -184,6 +184,6 @@ Behaviour deliberately changed:
 - **The response envelope is applied consistently.** `fastapi-users`' generated routes
   returned bare objects while hand-written routes returned an envelope.
 
-Not implemented, and explicit about it: **mail is not sent.** `auth.Mailer` has only a
-logging implementation, matching the Python service, which printed reset and verification
-tokens to stdout.
+SMTP and Tencent SES support password resets and email verification. Verification
+requires a separate approved template on SES. See the
+[mail and progress deployment notes](../docs/account-mail-and-map-progress.md).

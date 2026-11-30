@@ -1266,6 +1266,38 @@
         ],
         "type": "object"
       },
+      "EnvelopeMarkerProgressState": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MarkerProgressState",
+            "description": "The payload"
+          },
+          "errorCode": {
+            "description": "Always \"Success\" on a 2xx response",
+            "examples": [
+              "Success"
+            ],
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "Always empty on a 2xx response",
+            "type": "string"
+          },
+          "showType": {
+            "description": "How the client should surface this result",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errorCode",
+          "errorMessage",
+          "showType",
+          "data"
+        ],
+        "type": "object"
+      },
       "EnvelopePostRead": {
         "additionalProperties": false,
         "properties": {
@@ -2355,6 +2387,24 @@
         ],
         "type": "object"
       },
+      "MarkerProgressState": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "completed"
+        ],
+        "type": "object"
+      },
       "ModerationDecisionInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2646,6 +2696,24 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ProgressChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "marker": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "marker",
+          "completed"
+        ],
         "type": "object"
       },
       "Read": {
@@ -8340,6 +8408,204 @@
         "summary": "Player images awaiting your review",
         "tags": [
           "moderation"
+        ]
+      }
+    },
+    "/map-progress/{game}/{map}": {
+      "delete": {
+        "operationId": "clearMapProgress",
+        "parameters": [
+          {
+            "description": "A game the platform serves",
+            "in": "path",
+            "name": "game",
+            "required": true,
+            "schema": {
+              "description": "A game the platform serves",
+              "enum": [
+                "aion2",
+                "gmzz",
+                "palworld",
+                "vrising",
+                "sts2",
+                "ro3",
+                "pbz",
+                "oss",
+                "glimmith"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeEmpty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clear your completions on one map",
+        "tags": [
+          "progress"
+        ]
+      },
+      "get": {
+        "operationId": "getMapProgress",
+        "parameters": [
+          {
+            "description": "A game the platform serves",
+            "in": "path",
+            "name": "game",
+            "required": true,
+            "schema": {
+              "description": "A game the platform serves",
+              "enum": [
+                "aion2",
+                "gmzz",
+                "palworld",
+                "vrising",
+                "sts2",
+                "ro3",
+                "pbz",
+                "oss",
+                "glimmith"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeMarkerProgressState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read your map completions",
+        "tags": [
+          "progress"
+        ]
+      },
+      "put": {
+        "operationId": "setMapMarkerProgress",
+        "parameters": [
+          {
+            "description": "A game the platform serves",
+            "in": "path",
+            "name": "game",
+            "required": true,
+            "schema": {
+              "description": "A game the platform serves",
+              "enum": [
+                "aion2",
+                "gmzz",
+                "palworld",
+                "vrising",
+                "sts2",
+                "ro3",
+                "pbz",
+                "oss",
+                "glimmith"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeEmpty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set one marker without replacing other completions",
+        "tags": [
+          "progress"
         ]
       }
     },

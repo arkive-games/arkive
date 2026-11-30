@@ -30,6 +30,36 @@ func testSESMailer(t *testing.T, handler http.RoundTripper) *SESMailer {
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
+func TestVerificationRequiresSeparateSESTemplate(t *testing.T) {
+	calls := 0
+	m := testSESMailer(t, roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		var p struct {
+			Template struct {
+				TemplateID   int64
+				TemplateData string
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+			t.Fatal(err)
+		}
+		if p.Template.TemplateID != 19 || !strings.Contains(p.Template.TemplateData, "test-code") {
+			t.Fatal("wrong verification payload")
+		}
+		return jsonResponse(200, `{"Response":{"MessageId":"1","RequestId":"2"}}`), nil
+	}))
+	for _, v := range []int64{0, m.cfg.ResetTemplateID} {
+		m.cfg.VerifyTemplateID = v
+		if m.SendVerification(context.Background(), "reader@example.test", "reader", "test-code") == nil {
+			t.Fatal("missing verification template accepted")
+		}
+	}
+	m.cfg.VerifyTemplateID = 19
+	if err := m.SendVerification(context.Background(), "reader@example.test", "reader", "test-code"); err != nil || calls != 1 {
+		t.Fatalf("send: %v, calls %d", err, calls)
+	}
+}
+
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func jsonResponse(status int, body string) *http.Response {

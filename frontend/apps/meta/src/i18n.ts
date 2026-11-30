@@ -674,6 +674,7 @@ const resources = {
         badge: '即将上线',
       },
       siteFeedback: {"title":"站内反馈","login":"登录后可提交反馈、查看处理状态，也可以使用下方 QQ 群。","message":"遇到了什么问题，或有什么建议？","submit":"提交反馈","mine":"我的反馈","list":"反馈列表","queue":"管理员：待处理","archive":"管理员：已处理","open":"待处理","resolved":"已处理","resolve":"标记为已处理","refresh":"刷新","empty":"暂无反馈","prev":"上一页","next":"下一页","sent":"反馈已收到。","handled":"已标记为已处理。","failed":"操作失败，请稍后重试。","loadFailed":"未能读取反馈，请刷新重试。"},
+      emailVerify: {"title":"验证邮箱","request":"发送验证邮件","code":"邮件中的完整验证码","confirm":"确认验证","requested":"已申请，请检查收件箱和垃圾邮件。","failed":"未能完成操作，请检查验证码或稍后重试。"},
       footerDialogs: FOOTER_DIALOG_COPY['zh-CN'],
       landing: LANDING_COPY['zh-CN'],
       footer: {
@@ -804,6 +805,7 @@ const resources = {
         badge: '即將上線',
       },
       siteFeedback: {"title":"站內回饋","login":"登入後可提交回饋、查看處理狀態，也可使用下方 QQ 群。","message":"遇到了什麼問題，或有什麼建議？","submit":"提交回饋","mine":"我的回饋","list":"回饋清單","queue":"管理員：待處理","archive":"管理員：已處理","open":"待處理","resolved":"已處理","resolve":"標記為已處理","refresh":"重新整理","empty":"目前沒有回饋","prev":"上一頁","next":"下一頁","sent":"已收到回饋。","handled":"已標記為已處理。","failed":"操作失敗，請稍後再試。","loadFailed":"無法讀取回饋，請重新整理。"},
+      emailVerify: {"title":"驗證信箱","request":"寄送驗證郵件","code":"郵件中的完整驗證碼","confirm":"確認驗證","requested":"已申請，請查看收件匣和垃圾郵件。","failed":"操作失敗，請檢查驗證碼或稍後再試。"},
       footerDialogs: FOOTER_DIALOG_COPY['zh-TW'],
       landing: LANDING_COPY['zh-TW'],
       footer: {
@@ -923,6 +925,7 @@ const resources = {
         badge: 'Coming soon',
       },
       siteFeedback: {"title":"Site feedback","login":"Sign in to send feedback and check its status, or use the QQ group below.","message":"What went wrong or could be improved?","submit":"Send feedback","mine":"My feedback","list":"Feedback list","queue":"Admin: open tickets","archive":"Admin: resolved tickets","open":"Open","resolved":"Resolved","resolve":"Mark resolved","refresh":"Refresh","empty":"No feedback here yet.","prev":"Previous","next":"Next","sent":"Feedback received.","handled":"Marked as resolved.","failed":"Action failed. Please try again.","loadFailed":"Unable to load feedback. Please refresh."},
+      emailVerify: {"title":"Verify email","request":"Send verification email","code":"Full code from the email","confirm":"Verify","requested":"Request received. Check your inbox and spam folder.","failed":"Could not complete verification. Check the code or try again later."},
       footerDialogs: FOOTER_DIALOG_COPY['en-US'],
       landing: LANDING_COPY['en-US'],
       footer: {
@@ -1035,6 +1038,7 @@ const resources = {
       },
       comingSoon: { title: 'さらに多くのゲームを制作中', badge: '近日公開' },
       siteFeedback: {"title":"サイトへのご意見","login":"ログインすると送信と状況の確認ができます。下記のQQグループも利用できます。","message":"不具合や改善のご提案","submit":"送信","mine":"自分の履歴","list":"一覧","queue":"管理者：未対応","archive":"管理者：対応済み","open":"未対応","resolved":"対応済み","resolve":"対応済みにする","refresh":"更新","empty":"該当する項目はありません。","prev":"前へ","next":"次へ","sent":"受け付けました。","handled":"対応済みにしました。","failed":"操作に失敗しました。もう一度お試しください。","loadFailed":"読み込めませんでした。更新してください。"},
+      emailVerify: {"title":"メールアドレスの確認","request":"確認メールを送信","code":"メールに記載された確認コード","confirm":"確認する","requested":"受信箱と迷惑メールを確認してください。","failed":"コードを確認して再試行してください。"},
       footerDialogs: FOOTER_DIALOG_COPY['ja-JP'],
       landing: LANDING_COPY['ja-JP'],
       footer: {
@@ -1147,6 +1151,7 @@ const resources = {
       },
       comingSoon: { title: '더 많은 게임을 제작하고 있어요', badge: '출시 예정' },
       siteFeedback: {"title":"사이트 의견","login":"로그인하면 의견을 보내고 처리 상태를 확인할 수 있습니다. 아래 QQ 그룹도 이용할 수 있습니다.","message":"어떤 문제나 제안이 있나요?","submit":"의견 보내기","mine":"내 의견","list":"의견 목록","queue":"관리자: 미처리","archive":"관리자: 처리 완료","open":"미처리","resolved":"처리 완료","resolve":"처리 완료로 표시","refresh":"새로 고침","empty":"아직 의견이 없습니다.","prev":"이전","next":"다음","sent":"의견이 접수되었습니다.","handled":"처리 완료로 표시했습니다.","failed":"작업에 실패했습니다. 다시 시도하세요.","loadFailed":"의견을 불러오지 못했습니다. 새로 고침하세요."},
+      emailVerify: {"title":"이메일 인증","request":"인증 메일 보내기","code":"메일에 있는 전체 인증 코드","confirm":"인증","requested":"받은편지함과 스팸함을 확인하세요.","failed":"코드를 확인한 후 다시 시도하세요."},
       footerDialogs: FOOTER_DIALOG_COPY['ko-KR'],
       landing: LANDING_COPY['ko-KR'],
       footer: {

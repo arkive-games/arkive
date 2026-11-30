@@ -575,6 +575,7 @@ export function AccountCenterPage({
             }}
             onAvatarChange={saveAvatar}
           />
+          {section === 'edit' && !user.isVerified && <EmailVerification key={user.id + user.email} />}
         </section>
       </div>
     </main>
@@ -1652,3 +1653,4 @@ function SwitchControl({
 function SpeakerIcon() {
   return <IconSpeakerphone className="size-5" stroke={1.8} aria-hidden="true" />
 }
+import { EmailVerification } from './EmailVerification'

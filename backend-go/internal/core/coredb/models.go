@@ -159,6 +159,14 @@ type CoreMarkerImage struct {
 	CreatedAt  time.Time
 }
 
+type CoreMarkerProgress struct {
+	UserID          uuid.UUID
+	Game            string
+	MapKey          string
+	IdentityVersion int32
+	MarkerID        string
+}
+
 type CoreModerationCredit struct {
 	ID         uuid.UUID
 	UnitID     uuid.UUID

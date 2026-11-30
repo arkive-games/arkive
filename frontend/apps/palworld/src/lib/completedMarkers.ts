@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useMapProgress } from '@gamemap/map-community'
 import { browserMemory, defineMemoryRecord, memoryPolicy, parseJson } from '@gamemap/state-memory'
 
 // Completed marker ids per map (marker ids are the tools' stable
@@ -49,13 +50,16 @@ export function clearCompletedIds(mapId: string): Set<string> {
 
 /** Per-map completed-marker set + actions, reloading when the map switches. */
 export function useCompletedMarkers(mapId: string) {
+  const { guest, completed: remote, run, error } = useMapProgress('palworld',mapId)
   const [completed, setCompleted] = useState<Set<string>>(() => readCompleted(mapId))
   useEffect(() => { setCompleted(readCompleted(mapId)) }, [mapId])
   const toggleCompleted = useCallback((id: string) => {
+    if (!guest) { run(id); return }
     setCompleted((prev) => toggleCompletedId(mapId, prev, id))
-  }, [mapId])
+  }, [mapId, guest, run])
   const clearCompleted = useCallback(() => {
+    if (!guest) { run(null); return }
     setCompleted(clearCompletedIds(mapId))
-  }, [mapId])
-  return { completed, toggleCompleted, clearCompleted }
+  }, [mapId, guest, run])
+  return { completed: guest ? completed : remote, toggleCompleted, clearCompleted, progressError: error, retryProgress: run }
 }
