@@ -2,7 +2,29 @@
   "entries": [
     {
       "date": "2026-11-30",
-      "commit": "a9b3807fe65f5fac8065c4571fbb50b91127ec15",
+      "commit": "0d075d5b2fe452bfd705da86bfec0b787c78a07e",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "palworld",
+        "pbz"
+      ],
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Verify your email in the account profile and sync map completions across devices when signed in.",
+            "zh-CN": "可在账号资料中验证邮箱，登录后可在不同设备间同步地图点位完成进度。",
+            "zh-TW": "可在帳號資料中驗證信箱，登入後可跨裝置同步地圖點位完成進度。",
+            "ja-JP": "プロフィールからメールアドレスを確認し、ログイン中は地図の進捗を端末間で同期できます。",
+            "ko-KR": "계정 프로필에서 이메일을 인증하고 로그인하면 기기 간 지도 진행 상태가 동기화됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "commit": "5bb9d086c2bd63dc7985fdb87ffeffc756d06d56",
       "targets": [
         "aion2",
         "glimmith",
