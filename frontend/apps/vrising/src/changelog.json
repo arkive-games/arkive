@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.13.0",
+      "date": "2026-12-01",
+      "commit": "b72bf0a7009930210aceb50018762e8cdc355324",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Sync defeated V Blood bosses across devices when signed in.",
+            "zh-CN": "登录后可跨设备同步 V 型血首领的击败记录。",
+            "zh-TW": "登入後可跨裝置同步 V 型血首領的擊敗紀錄。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.12.1",
       "date": "2026-11-22",
       "commit": "dca21ee97bf8d0185415af81f64eeff8cf015efd",
