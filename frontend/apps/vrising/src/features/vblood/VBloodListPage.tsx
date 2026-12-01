@@ -104,7 +104,7 @@ export default function VBloodListPage() {
   const [query, setQuery] = useMemoryState(queryRecord, { debounceMs: 200 })
   const [activeAct, setActiveAct] = useMemoryState(actRecord)
   const [hideCompleted, setHideCompleted] = useMemoryState(hideCompletedRecord)
-  const { completed, toggleCompleted } = useCompletedVBlood()
+  const { completed, toggleCompleted, error, retry } = useCompletedVBlood()
 
   useEffect(() => {
     let cancelled = false
@@ -137,6 +137,7 @@ export default function VBloodListPage() {
   return (
     <ContentPage active="/vblood" title={t('vblood.title')} heading wide
       browsing={{ scope: 'vblood', ready: bosses !== null, resultsKey: JSON.stringify([query, activeAct, hideCompleted]) }}>
+      {error && <ProgressWarning retry={retry} />}
       <div className="mb-5 rounded-xl border border-primary/15 bg-gradient-to-r from-primary/10 via-card to-card p-4 md:flex md:items-center md:justify-between md:gap-6 lg:hidden">
         <div>
           <p className="text-sm font-semibold text-primary">{t('vblood.eyebrow')}</p>
@@ -212,3 +213,4 @@ export default function VBloodListPage() {
     </ContentPage>
   )
 }
+import { ProgressWarning } from '@gamemap/map-community'

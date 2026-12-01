@@ -97,7 +97,7 @@ export default function VBloodDetailPage() {
   const lng = i18n.resolvedLanguage ?? 'en-US'
   const [boss, setBoss] = useState<VBloodBoss | null | undefined>(undefined)
   const [rewards, setRewards] = useState<VBloodRewardRecord | null | undefined>(undefined)
-  const { completed, toggleCompleted } = useCompletedVBlood()
+  const { completed, toggleCompleted, error, retry } = useCompletedVBlood()
 
   useEffect(() => {
     let cancelled = false
@@ -136,6 +136,7 @@ export default function VBloodDetailPage() {
   const isCompleted = completed.has(boss.id)
   return (
     <ContentPage active="/vblood" title={boss.name} wide browsing={{ scope: `vblood:${boss.id}`, ready: true }}>
+      {error && <ProgressWarning retry={retry} />}
       <Link to="/vblood" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition hover:text-primary">
         <ChevronLeft className="size-4" />
         {t('vblood.backToList')}
@@ -191,3 +192,4 @@ export default function VBloodDetailPage() {
     </ContentPage>
   )
 }
+import { ProgressWarning } from '@gamemap/map-community'

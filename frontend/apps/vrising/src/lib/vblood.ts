@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { useMapProgress } from '@gamemap/map-community'
 import { loadMarkers, type MarkerRow } from './data'
 import { markerImageUrl } from './assets'
 import { dataUrl } from './urls'
@@ -166,17 +167,22 @@ export function readCompletedVBlood(): Set<string> {
 }
 
 export function useCompletedVBlood() {
+  const { guest, completed: accountCompleted, run, error } = useMapProgress('vrising', 'vblood-v1')
   const [completedIds, setCompletedIds] = useMemoryState(completedRecord)
   const completed = useMemo(() => new Set(completedIds), [completedIds])
 
   const toggleCompleted = useCallback((id: string) => {
+    if (!guest) {
+      run(id)
+      return
+    }
     setCompletedIds((previous) => {
       const next = new Set(previous)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return [...next]
     })
-  }, [setCompletedIds])
+  }, [guest, run, setCompletedIds])
 
-  return { completed, toggleCompleted }
+  return { completed: guest ? completed : accountCompleted, toggleCompleted, error, retry: run }
 }
