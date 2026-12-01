@@ -575,7 +575,7 @@ export function AccountCenterPage({
             }}
             onAvatarChange={saveAvatar}
           />
-          {section === 'edit' && !user.isVerified && <EmailVerification key={user.id + user.email} />}
+          {section === 'edit' && <EmailVerification key={user.id + user.email} />}
         </section>
       </div>
     </main>

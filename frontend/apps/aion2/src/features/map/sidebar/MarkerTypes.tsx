@@ -1,4 +1,5 @@
 import { useMapSession } from '@gamemap/state-memory';
+import { CloudClearNotice } from '@gamemap/map-community';
 import { aionMapSession } from '../mapSession';
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -183,6 +184,7 @@ export default function MarkerTypes() {
                 "common:menu.clearMarkerCompletedBody",
                 "Do you want to clear all completed marker in this map?",
               )}
+              <CloudClearNotice />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

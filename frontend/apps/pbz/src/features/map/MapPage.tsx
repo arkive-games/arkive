@@ -383,7 +383,7 @@ export default function MapPage() {
             <Eraser aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>{t('map.clearCompleted')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('map.clearCompletedBody')}</AlertDialogDescription>
+          <AlertDialogDescription>{t('map.clearCompletedBody')}<CloudClearNotice /></AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('map.cancel')}</AlertDialogCancel>
@@ -512,4 +512,4 @@ export default function MapPage() {
     </>
   )
 }
-import { ProgressWarning } from '@gamemap/map-community'
+import { CloudClearNotice, ProgressWarning } from '@gamemap/map-community'
