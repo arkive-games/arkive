@@ -14,8 +14,9 @@ it no longer fabricates successful local comments or uploads.
 The Glimmith map uses the same drawer and API under the `glimmith` game key
 and the `intro` map key. The release migration also registers this game for
 forum tags and game-scoped moderation without changing existing marker targets.
-Puzzle headers retain the standard details and comments tabs. Completion is
-browser-local, not game-save progress.
+Puzzle headers retain the standard details and comments tabs. Guest completion
+stays in the browser; signed-in completion syncs as private guide progress,
+not game-save progress.
 
 Signed-in accounts can publish, edit, delete, reply, like and report marker
 comments. Text is public immediately. Targets include the game, artifact map

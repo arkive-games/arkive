@@ -13,6 +13,8 @@ history and an administrator resolution queue. Connected maps support private
 account progress. Avatars, forum images and map images use
 S3-compatible storage: MinIO locally and Tencent COS in production. See
 [persistent map contributions](../docs/map-community.md) for visibility and rollout.
+See the [backend capability handoff](../docs/backend-capability-handoff.md) for
+remaining backend contracts and the account, feedback and progress release gates.
 
 Site-wide public-content and trust rules are owned by the
 [content-moderation specification](../docs/ARKIVE_CONTENT_MODERATION_SPEC.yaml).

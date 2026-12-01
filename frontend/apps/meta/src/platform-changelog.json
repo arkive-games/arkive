@@ -1,6 +1,27 @@
 {
   "entries": [
     {
+      "date": "2026-12-01",
+      "commit": "9eca83ddf5808178171a65a51b17e298ef41c558",
+      "targets": [
+        "aion2",
+        "palworld",
+        "pbz"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "See when you can resend a verification email and when clearing map progress affects other devices.",
+            "zh-CN": "可查看验证邮件重发倒计时，清空地图进度前会提示是否影响其他设备。",
+            "zh-TW": "可查看驗證郵件重寄倒數，清除地圖進度前會提示是否影響其他裝置。",
+            "ja-JP": "確認メールの再送までの時間と、進捗の消去が他の端末に反映される場合の案内を表示します。",
+            "ko-KR": "인증 메일 재전송 대기 시간과 지도 진행 상태 삭제가 다른 기기에도 적용되는지 확인할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-11-30",
       "commit": "0d075d5b2fe452bfd705da86bfec0b787c78a07e",
       "targets": [
