@@ -1,6 +1,66 @@
 {
   "entries": [
     {
+      "version": "0.26.8",
+      "date": "2026-12-02",
+      "commit": "7b1b73ad3e1ae6ee05055329f818c96bf80ee77d",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Show equipment stat names and resolved special affix descriptions; keep job-specific choices filtered when rules are unavailable.",
+            "zh-CN": "装备详情显示属性名称和已知的特殊词条数值；职业规则缺失时不再列出不适用的装备。",
+            "zh-TW": "裝備詳情顯示屬性名稱與已知的特殊詞條數值；職業規則缺失時不再列出不適用的裝備。"
+          }
+        }
+      ]
+    },
+    {
+      "version": "0.26.7",
+      "date": "2026-11-25",
+      "commit": "0f5a21e3504c5e89ae7bcbdd27fc5262a7227df8",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Show equipment candidates before choosing a job.",
+            "zh-CN": "恢复未选择职业时的装备候选展示，并在选职后按职业过滤。",
+            "zh-TW": "恢復未選擇職業時的裝備候選展示，並在選擇職業後按職業篩選。"
+          }
+        }
+      ]
+    },
+    {
+      "version": "0.26.6",
+      "date": "2026-11-25",
+      "commit": "4da088669495bf16455ffff0fc53f08e777a5fd1",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Require a job selection before opening equipment candidates.",
+            "zh-CN": "选择职业后才可打开装备候选，避免空列表。",
+            "zh-TW": "選擇職業後才能開啟裝備候選，避免顯示空列表。"
+          }
+        }
+      ]
+    },
+    {
+      "version": "0.26.5",
+      "date": "2026-11-25",
+      "commit": "4d00e9644276064d7e8d578d6700a5cbaef2239f",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Use native equipment rank badges and correct fixed and random affix configuration.",
+            "zh-CN": "使用游戏原生装备阶级徽章，并修正固定与随机词条配置。",
+            "zh-TW": "使用遊戲原生裝備階級徽章，並修正固定與隨機詞條配置。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.4",
       "date": "2026-11-25",
       "commit": "1244de33a11ce8dcf6a115af41fb7dd6fe63a05c",

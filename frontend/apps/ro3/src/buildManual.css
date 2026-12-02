@@ -305,6 +305,11 @@
 .bm-affix-row { display: flex; align-items: center; gap: .75rem; padding-block: .35rem; border-bottom: 1px solid var(--border); }
 .bm-affix-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bm-affix-row small { display: block; font-size: .75rem; color: var(--muted-foreground); }
+.bm-fixed-affixes { display: flex; flex-direction: column; padding: .35rem .6rem; border-radius: .55rem; background: color-mix(in srgb, var(--bm-mist) 58%, transparent); }
+.bm-affix-row.fixed { border-bottom-color: color-mix(in srgb, var(--bm-deep) 14%, transparent); }
+.bm-affix-row.fixed:last-child { border-bottom: 0; }
+.bm-affix-lock { display: inline-flex; align-items: center; justify-content: flex-end; gap: .25rem; flex: none !important; color: var(--muted-foreground); font-size: .75rem; font-weight: 700; }
+.bm-affix-lock svg { width: .8rem; height: .8rem; }
 .bm-affix-add { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .bm-affix-add label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .875rem; }
 .bm-affix-add select { max-width: 100%; min-height: 2.75rem; padding: .5rem; background: var(--background); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--arkive-radius-standard); }

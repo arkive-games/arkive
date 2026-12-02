@@ -5,7 +5,7 @@ import content from '../locales/zh-CN.json'
 import { localizedText } from '../cardCatalog'
 import { buildCardArt } from '../lib/buildCardArt'
 import { BUILD_SLOTS, careerJobs, careerRoot, careerTalentEffects, equipmentAllowed, slotAllows, type BuildSlotKey } from '../lib/buildRules'
-import { affixOptions, allowedEquipment, cardEffect, jobEmblem, rootBranches, rootEmblem, rootTint, ROOTS, ruleSet, skillPool, socketCount, soulSubOptions, normalAffixLimit, talentChoices, talentInfo, type ManualData } from '../lib/buildView'
+import { affixOptions, allowedEquipment, cardEffect, jobEmblem, rootBranches, rootEmblem, rootTint, ROOTS, ruleSet, skillPool, socketCount, soulSubOptions, normalAffixLimit, specialAffixLimit, talentChoices, talentInfo, type ManualData } from '../lib/buildView'
 import type { PlannerBuild, PlannerEquipment } from '../lib/plannerModel'
 import { qualityLabel } from '../lib/quality'
 import { Block, InfoHead, Picker, SelectionScope, Stats, TileBlock, type TileSpec } from './BuildBlocks'
@@ -70,7 +70,7 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
   /** Switch job and branch; anything the new job cannot use moves to the recovery record. */
   const changeJob = (jobId: number, branchId: number) => {
     if (jobId === draft.jobId && branchId === draft.branchId) return
-    if (!draft.jobId || !rules) { onChange({ jobId, branchId }); return }
+    if (!rules) { onChange({ jobId, branchId }); return }
     const nextLineage = careerJobs(rules, jobId)
     const recovery = [...draft.recovery]
     const nextEquipment = draft.equipment.map(c => {
@@ -223,16 +223,22 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
           const slot = BUILD_SLOTS[i]
           const config = slotConfig(slot.key)
           const record = equipmentMap.get(config.id)
-          const items = allowedEquipment(equipment, lineage, slot.key).map(e => ({ id: e.iID, label: `${e.name?.['zh-CN'] ?? ''} T${e.iRank ?? '-'}`, icon: e.icon, quality: e.item?.iQuality, rank: e.iRank, framed: true }))
-          const affixes = record ? affixOptions(data, record) : { normal: [], special: [] }
+          const items = allowedEquipment(equipment, draft.jobId ? lineage : null, slot.key).map(e => ({ id: e.iID, label: `${e.name?.['zh-CN'] ?? ''} T${e.iRank ?? '-'}`, icon: e.icon, quality: e.item?.iQuality, rank: e.iRank, framed: true }))
+          const affixes = record ? affixOptions(data, record) : { normal: [], special: [], fixedNormal: [], fixedSpecial: [], unavailableSpecial: 0 }
           return <div key={`${draft.id}-${slot.key}`} className="bm-equip-workspace">
             <Picker what={t.slots[slot.label]} items={items} onPick={id => chooseEquipment(slot.key, id)} />
             <aside className="bm-equipped-affixes" aria-label={m.affixPanel}>
               <h3>{m.affixPanel}</h3>
               {record ? <>
                 <InfoHead name={record.name?.['zh-CN'] ?? t.unknown} quality={record.item?.iQuality} tag={`${qualityLabel(record.item?.iQuality)}${record.iRank ? ` T${record.iRank}` : ''}`} />
-                {(['normal', 'special'] as const).map(kind => affixes[kind].length || config[kind].length ? <AffixEditor key={`${config.id}-${kind}`} title={t[kind]} selected={config[kind]} options={affixes[kind]} limit={kind === 'normal' ? normalAffixLimit(data, record) : undefined} onChange={ids => setSlot(slot.key, { [kind]: ids })} /> : null)}
-                {!affixes.normal.length && !affixes.special.length ? <p className="bm-note">{m.noEditableAffixes}</p> : null}
+                {(['normal', 'special'] as const).map(kind => {
+                  const fixed = kind === 'normal' ? affixes.fixedNormal : affixes.fixedSpecial
+                  return affixes[kind].length || fixed.length || config[kind].length
+                    ? <AffixEditor key={`${config.id}-${kind}`} title={t[kind]} selected={config[kind]} options={affixes[kind]} fixed={fixed} limit={kind === 'normal' ? normalAffixLimit(data, record) : specialAffixLimit(record)} onChange={ids => setSlot(slot.key, { [kind]: ids })} />
+                    : null
+                })}
+                {affixes.unavailableSpecial ? <p className="bm-note">{m.specialUnavailable.replace('{count}', String(affixes.unavailableSpecial))}</p> : null}
+                {!affixes.normal.length && !affixes.special.length && !affixes.fixedNormal.length && !affixes.fixedSpecial.length && !affixes.unavailableSpecial ? <p className="bm-note">{m.noEditableAffixes}</p> : null}
               </> : <p className="bm-note">{m.selectEquipmentFirst}</p>}
             </aside>
           </div>
