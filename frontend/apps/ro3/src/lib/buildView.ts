@@ -76,9 +76,9 @@ export function isPlaceholderEquipment(record: EquipmentRecord): boolean {
   return record.icon === 'icons/equipment/item_null.webp' || record.item?.kIcon === 'item_null.png' || record.name?.['zh-CN'] === '待定'
 }
 
-export function allowedEquipment(equipment: EquipmentRecord[], lineage: BuildJob[], key: BuildSlotKey): EquipmentRecord[] {
+export function allowedEquipment(equipment: EquipmentRecord[], lineage: BuildJob[] | null, key: BuildSlotKey): EquipmentRecord[] {
   const named = equipment.filter(e => e.name?.['zh-CN'] && !isPlaceholderEquipment(e))
-  if (!lineage.length) return named.filter(e => slotAllows(e, key))
+  if (lineage === null) return named.filter(e => slotAllows(e, key))
   return named.filter(e => lineage.some(j => equipmentAllowed(e, j) && slotAllows(e, key, j)))
 }
 
@@ -92,11 +92,11 @@ export function rangeValue(row: number[]): string {
   return row.length > 2 && row[1] !== row[2] ? `${row[1]}–${row[2]}` : String(row[1] ?? '-')
 }
 
-/** The equipment's base attributes, followed by the affixes the build chose. */
 function specialEffectLabel(data: ManualData | null, id: number): string | undefined {
   const effect = data?.equipment?.attrs.specialEffects.find(e => e.iID === id)
-  const label = effect?.name?.['zh-CN'] || effect?.desc?.['zh-CN']
-  return label ? stripGameMarkup(label) : undefined
+  return [effect?.name?.['zh-CN'], effect?.desc?.['zh-CN']]
+    .map(text => stripGameMarkup(text ?? '').trim())
+    .find(text => text && !/\$\{\d+\}/.test(text))
 }
 
 function specialLabel(data: ManualData | null, id: number): string {
@@ -105,7 +105,7 @@ function specialLabel(data: ManualData | null, id: number): string {
 
 export function equipmentLines(data: ManualData | null, record: EquipmentRecord, normal: number[], special: number[]): Array<{ text: string; special?: boolean }> {
   const attrs = data?.equipment?.attrs
-  const attributeName = (id?: number) => attrs?.attributes.find(a => a.iID === id)?.name?.['zh-CN'] ?? `#${id ?? '-'}`
+  const attributeName = (id?: number) => data?.equipment?.equipment?.attributes.find(a => a.iID === id)?.name?.['zh-CN'] || attrs?.attributes.find(a => a.iID === id)?.name?.['zh-CN'] || `#${id ?? '-'}`
   const lines: Array<{ text: string; special?: boolean }> = (record.kBasicAttribute ?? []).map(row => ({ text: `${attributeName(row[0])} ${rangeValue(row)}` }))
   for (const [id, level] of record.kFixedEntries ?? []) {
     lines.push({ text: `${attributeName(id)} · ${content.builds.manual.fixedLevel.replace('{level}', String(level))}` })

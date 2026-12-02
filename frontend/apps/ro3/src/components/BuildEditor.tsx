@@ -223,7 +223,7 @@ export function BuildEditor({ draft, data, plans, error, onChange, onSave, onOpe
           const slot = BUILD_SLOTS[i]
           const config = slotConfig(slot.key)
           const record = equipmentMap.get(config.id)
-          const items = allowedEquipment(equipment, lineage, slot.key).map(e => ({ id: e.iID, label: `${e.name?.['zh-CN'] ?? ''} T${e.iRank ?? '-'}`, icon: e.icon, quality: e.item?.iQuality, rank: e.iRank, framed: true }))
+          const items = allowedEquipment(equipment, draft.jobId ? lineage : null, slot.key).map(e => ({ id: e.iID, label: `${e.name?.['zh-CN'] ?? ''} T${e.iRank ?? '-'}`, icon: e.icon, quality: e.item?.iQuality, rank: e.iRank, framed: true }))
           const affixes = record ? affixOptions(data, record) : { normal: [], special: [], fixedNormal: [], fixedSpecial: [], unavailableSpecial: 0 }
           return <div key={`${draft.id}-${slot.key}`} className="bm-equip-workspace">
             <Picker what={t.slots[slot.label]} items={items} onPick={id => chooseEquipment(slot.key, id)} />
