@@ -42,6 +42,14 @@ describe('build affix data', () => {
     expect(options.special).toEqual([{ id: 77, label: 'Special power' }])
     expect(options.unavailableSpecial).toBe(0)
   })
+  it('uses equipment attribute names and resolved special descriptions in details', () => {
+    const catalog = { equipment: { attributes: [{ iID: 101, name: { 'zh-CN': 'Damage' } }] }, attrs: {
+      ...data.equipment!.attrs,
+      specialEffects: [{ iID: 3, name: { 'zh-CN': 'Agility +${1}' }, desc: { 'zh-CN': '<color=#abc>Agility +10</color>' } }],
+    } }
+    expect(equipmentLines({ equipment: catalog } as unknown as ManualData, { ...equipment, kBasicAttribute: [[101, 20]] }, [], [3])
+      .map(line => line.text)).toEqual(['Damage 20', 'Agility +10'])
+  })
   it('does not offer raw special-attribute ids as editable choices', () => {
     const attrs = {
       ...data.equipment!.attrs,

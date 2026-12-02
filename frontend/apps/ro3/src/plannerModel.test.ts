@@ -27,8 +27,9 @@ describe('canonical build mappings', () => {
 
   it('previews slot-compatible equipment before a job is selected', () => {
     const named = records.map(record => ({ ...record, name: { 'zh-CN': `Equipment ${record.iID}` } }))
-    expect(allowedEquipment(named, [], 'main').map(record => record.iID)).toEqual([10, 11])
-    expect(allowedEquipment(named, [], 'off').map(record => record.iID)).toEqual([11, 12])
+    expect(allowedEquipment(named, null, 'main').map(record => record.iID)).toEqual([10, 11])
+    expect(allowedEquipment(named, null, 'off').map(record => record.iID)).toEqual([11, 12])
+    expect(allowedEquipment(named, [], 'main')).toEqual([])
     expect(allowedEquipment(named, [job], 'main').map(record => record.iID)).toEqual([10, 11])
   })
 })
