@@ -1,9 +1,24 @@
 {
   "entries": [
     {
+      "version": "0.26.8",
+      "date": "2026-12-02",
+      "commit": "bcdf88a8353e8dbe4558ab8a5d4cbea01fc9b8ae",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Show equipment stat names and resolved special affix descriptions; keep job-specific choices filtered when rules are unavailable.",
+            "zh-CN": "装备详情显示属性名称和已知的特殊词条数值；职业规则缺失时不再列出不适用的装备。",
+            "zh-TW": "裝備詳情顯示屬性名稱與已知的特殊詞條數值；職業規則缺失時不再列出不適用的裝備。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.7",
       "date": "2026-11-25",
-      "commit": "9c73f1b8c3c6d4492260a94d73623046279e850d",
+      "commit": "de35f827644c6bc35f4f0fa540832e9e164474c7",
       "changes": [
         {
           "kind": "fix",
@@ -18,7 +33,7 @@
     {
       "version": "0.26.6",
       "date": "2026-11-25",
-      "commit": "003d13b209050508d9686cb737c1f67d59a9f919",
+      "commit": "98e75cb5a4acee8b73942ca181a80f7197e4f03b",
       "changes": [
         {
           "kind": "fix",
@@ -33,7 +48,7 @@
     {
       "version": "0.26.5",
       "date": "2026-11-25",
-      "commit": "c1c4bb5da993275e41f182dc35b84c9f8c0d725e",
+      "commit": "318f264f11c1b9b5c97a7258144c37d527590469",
       "changes": [
         {
           "kind": "fix",
