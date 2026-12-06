@@ -10,7 +10,7 @@ import { languages, type Section } from './data'
 import { applyLanguage, changeLanguage } from './i18n'
 
 const homeUrl = resolveArkiveHomeUrl({ envUrl: import.meta.env.VITE_HOME_URL, dev: import.meta.env.DEV, toy: false })
-const gameIcon = '/assets/store-icon/game-icon.jpg'
+const gameIcon = import.meta.env.BASE_URL + 'assets/store-icon/game-icon.jpg'
 const sections = [{ key: 'neighbors', Icon: Users }, { key: 'recipes', Icon: ChefHat }, { key: 'plants', Icon: Sprout }, { key: 'creatures', Icon: Fish }] as const
 
 export function Shell({ section, route, children }: { section: Section; route: string; children: ReactNode }) {

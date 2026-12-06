@@ -16,7 +16,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('recipes', language, '', '')).toHaveLength(49)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
-    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length - 6)
+    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length)
     expect(new Set(recipes.map(r => r.id)).size).toBe(recipes.length)
     for (const n of neighbors) {
       expect(locale.profiles[n.key]).toBeTruthy()
@@ -198,7 +198,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipeIcons.slushie.url).toBe('/assets/recipes/slushie.png')
     expect(recipeIcons.mushroomSoup.url).toBe('/assets/recipes/mushroomSoup.png')
     for (const key of ['porkEgg', 'vegMash', 'pineappleRice', 'floralMilk', 'pineappleJuice', 'fruitSeafood'] as const) {
-      expect(recipeIcons[key].url).toBe('')
+      expect(recipeIcons[key].url).toBe(`/assets/recipes/${key}.png`)
       expect(recipeIcons[key].source).toMatch(/^https:\/\/xbgd\.pid\.im\/cooking\/\d+\/$/)
     }
     expect(Object.keys(neighborPortraits)).toHaveLength(neighbors.length)

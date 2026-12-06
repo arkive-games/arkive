@@ -1,0 +1,32 @@
+# Petit Planet guide artwork
+
+The site owner selected in-game artwork to identify items in this guide.
+These are third-party downloads, not captures made by Arkive. This display
+decision is not a publisher license and is not a grant to redistribute an art
+pack. No official endorsement is claimed.
+
+Neighbor, ingredient and other recipe source pages are recorded in
+`src/artwork.ts`. Creature rows retain their source URLs in
+`src/creature-records.json`. The header uses the game's app icon as shown in
+its [App Store listing](https://apps.apple.com/cn/app/id6776623426), not an
+Apple badge. All displayed images are served by the guide itself.
+
+## Six recipe icons
+
+The published file is the downloaded 128-pixel PNG, not a screenshot of the
+source website. The recipe page displays the same dish at 256 pixels. Both
+images were compared for each row: the same subjects, dishes and garnishes
+are present, with no visible watermark, caption, site logo or third-party UI.
+
+| Local file under `public/assets/recipes/` | Recipe record | Downloaded PNG | Recipe page illustration |
+| --- | --- | --- | --- |
+| porkEgg.png | [2110091](https://xbgd.pid.im/cooking/2110091/) | [91009](https://xbgd.pid.im/assets/standalone/91009.png) | [729](https://xbgd.pid.im/assets/standalone/729.png) |
+| vegMash.png | [2110093](https://xbgd.pid.im/cooking/2110093/) | [31422](https://xbgd.pid.im/assets/standalone/31422.png) | [94454](https://xbgd.pid.im/assets/standalone/94454.png) |
+| pineappleRice.png | [2110074](https://xbgd.pid.im/cooking/2110074/) | [48354](https://xbgd.pid.im/assets/standalone/48354.png) | [57044](https://xbgd.pid.im/assets/standalone/57044.png) |
+| floralMilk.png | [2110112](https://xbgd.pid.im/cooking/2110112/) | [17222](https://xbgd.pid.im/assets/standalone/17222.png) | [38006](https://xbgd.pid.im/assets/standalone/38006.png) |
+| pineappleJuice.png | [2110114](https://xbgd.pid.im/cooking/2110114/) | [2326](https://xbgd.pid.im/assets/standalone/2326.png) | [64506](https://xbgd.pid.im/assets/standalone/64506.png) |
+| fruitSeafood.png | [2110096](https://xbgd.pid.im/cooking/2110096/) | [56649](https://xbgd.pid.im/assets/standalone/56649.png) | [70833](https://xbgd.pid.im/assets/standalone/70833.png) |
+
+The potato slot in 2110093 and pineapple slot in 2110074 require purple
+ingredients. That is distinct from the blue **finished dish** quality on
+2110091, 2110096, 2110112 and 2110114.

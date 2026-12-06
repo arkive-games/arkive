@@ -35,7 +35,7 @@ function CatalogImage({ src, icon: Icon, large = false }: { src: string; icon: L
   const [failed, setFailed] = useState(false)
   return <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden text-muted-foreground ${large ? 'size-24 rounded-lg border border-border/70 bg-[radial-gradient(circle_at_50%_45%,var(--arkive-filter-active)_0%,var(--card)_78%)] p-2' : 'handbook-art'}`}>
     {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
-      : <img src={src} alt=""
+      : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
           className="size-full rounded-sm object-contain"
           referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
   </span>
@@ -376,7 +376,7 @@ export function App() {
   useEffect(() => {
     if (requestedRoute !== route) history.replaceState(null, '', '#' + route)
   }, [requestedRoute, route])
-  useEffect(() => { trackPageview('/' + route) }, [route])
+  useEffect(() => { trackPageview(import.meta.env.BASE_URL + route) }, [route])
   return <Shell section={section} route={route}>
     {id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language}/>)
       : <CatalogList section={section} language={language} filter={filters[filterKey] ?? initialFilter}

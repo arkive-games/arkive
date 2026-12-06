@@ -56,13 +56,12 @@ export const recipeIcons = {
   cloudCookies: { url: "/assets/recipes/cloudCookies.png", source: "https://petitplanet.wiki/Cloudlet_Cookies" },
   disanxian: { url: "/assets/recipes/disanxian.png", source: "https://petitplanet.wiki/Di_San_Xian" },
   mushroomBbq: { url: "/assets/recipes/mushroomBbq.png", source: "https://petitplanet.wiki/BBQ_Meatshrooms" },
-  // Keep provenance links, but withhold artwork until reuse permission exists.
-  porkEgg: { url: "", source: "https://xbgd.pid.im/cooking/2110091/" },
-  vegMash: { url: "", source: "https://xbgd.pid.im/cooking/2110093/" },
-  pineappleRice: { url: "", source: "https://xbgd.pid.im/cooking/2110074/" },
-  floralMilk: { url: "", source: "https://xbgd.pid.im/cooking/2110112/" },
-  pineappleJuice: { url: "", source: "https://xbgd.pid.im/cooking/2110114/" },
-  fruitSeafood: { url: "", source: "https://xbgd.pid.im/cooking/2110096/" },
+  porkEgg: { url: "/assets/recipes/porkEgg.png", source: "https://xbgd.pid.im/cooking/2110091/" },
+  vegMash: { url: "/assets/recipes/vegMash.png", source: "https://xbgd.pid.im/cooking/2110093/" },
+  pineappleRice: { url: "/assets/recipes/pineappleRice.png", source: "https://xbgd.pid.im/cooking/2110074/" },
+  floralMilk: { url: "/assets/recipes/floralMilk.png", source: "https://xbgd.pid.im/cooking/2110112/" },
+  pineappleJuice: { url: "/assets/recipes/pineappleJuice.png", source: "https://xbgd.pid.im/cooking/2110114/" },
+  fruitSeafood: { url: "/assets/recipes/fruitSeafood.png", source: "https://xbgd.pid.im/cooking/2110096/" },
 }
 
 const ingredientAssetNames: Record<string, string> = {

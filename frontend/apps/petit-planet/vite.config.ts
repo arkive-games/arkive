@@ -4,8 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { arkiveFontAssets } from '../../vite/arkive-font-assets.ts'
 import { arkiveFavicons } from '../../vite/arkive-favicons.ts'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/petit-planet/' : '/',
   server: { host: '127.0.0.1', port: 15182, strictPort: true, allowedHosts: ['localhost', '127.0.0.1'] },
   preview: { host: '127.0.0.1', port: 15182, strictPort: true, allowedHosts: ['localhost', '127.0.0.1'] },
-  plugins: [arkiveFavicons(), arkiveFontAssets(), react(), tailwindcss()],
-})
+  plugins: [arkiveFavicons(), arkiveFontAssets({ hostsFonts: true }), react(), tailwindcss()],
+}))

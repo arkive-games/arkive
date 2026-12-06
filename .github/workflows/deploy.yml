@@ -31,6 +31,7 @@ permissions:
 
 jobs:
   build-deploy:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     strategy:
       # Separate sites on separate domains deserve separate fates: one app's
@@ -195,6 +196,16 @@ jobs:
             echo "no $src — ${{ matrix.app }} needs no host rules"
           fi
 
+      # The guide is a hash-routed static site under the existing portal host;
+      # uploading it with meta avoids creating a new project, DNS record or token.
+      - name: Bundle the Petit Planet guide into the portal
+        if: matrix.app == 'meta'
+        working-directory: frontend
+        run: |
+          pnpm --filter petit-planet build
+          test ! -e apps/meta/dist/petit-planet
+          cp -R apps/petit-planet/dist apps/meta/dist/petit-planet
+
       - name: Prerender the sitemap pages
         # Crawlers that run no JavaScript (Baidu, mostly) read an empty #root
         # otherwise. Snapshots every sitemap page into dist and rewrites the
@@ -296,4 +307,21 @@ jobs:
             sleep 20
           done
           echo "::error::$url or ${shell_url:-the shell} does not serve this build as expected"
+          exit 1
+
+      - name: Verify the Petit Planet entry and a recipe image
+        if: matrix.app == 'meta'
+        working-directory: frontend/apps/meta/dist/petit-planet
+        run: |
+          origin="https://${{ matrix.domain }}/petit-planet"
+          entry=$(sed -n 's/.*<script[^>]*type="module"[^>]*src="\([^"]*\)".*/\1/p' index.html | head -1)
+          [[ "$entry" == /petit-planet/assets/*.js ]]
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 "$origin/" | grep -Fq "$entry" &&
+               curl -fsS --max-time 20 "$origin/assets/recipes/porkEgg.png" | cmp -s assets/recipes/porkEgg.png -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Petit Planet entry or recipe image does not match this upload"
           exit 1
