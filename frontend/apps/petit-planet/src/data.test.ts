@@ -76,17 +76,18 @@ describe('Petit Planet encyclopedia', () => {
     expect(stamDesc[0]).toBe('grandmas-rice')
     expect(stamDesc.slice(-6)).toEqual(unconfirmedIds)
 
-    // Dish quality sorting (distinct from ingredient quality!): ascending & descending, 6 unconfirmed always last
+    // Dish quality sorting (distinct from ingredient quality!): ascending & descending, unconfirmed always last
     const beetle = recipes.find(r => r.id === 'beetle-bun')!
     expect(beetle.quality).toEqual({ 0: 'purple' })
     expect(beetle.dishQuality).toBeUndefined()
+    const unconfirmedQualityIds = recipes.filter(r => r.dishQuality === undefined).map(r => r.id)
     const qualAsc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityAsc' }).map(r => r.id)
     const qualDesc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityDesc' }).map(r => r.id)
     expect(qualAsc[0]).toBe('mushroom-soup')
-    expect(qualAsc[qualAsc.length - 7]).toBe('grandmas-rice')
-    expect(qualAsc.slice(-6)).toEqual(unconfirmedIds)
+    expect(qualAsc[qualAsc.length - unconfirmedQualityIds.length - 1]).toBe('grandmas-rice')
+    expect(qualAsc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
     expect(qualDesc[0]).toBe('grandmas-rice')
-    expect(qualDesc.slice(-6)).toEqual(unconfirmedIds)
+    expect(qualDesc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
   })
 
   it.each(languages)('keeps plant entries linked and retains non-plant recipe ingredient data in %s', language => {
@@ -113,7 +114,7 @@ describe('Petit Planet encyclopedia', () => {
     for (const [kind, count] of [['water',103],['land',49],['coast',53]] as const)
       expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)
     for (const c of creatures) {
-      expect(c.icon).toMatch(/^https:\/\/cdn\.petitplanet\.wiki\//)
+      expect(c.icon).toMatch(/^\/assets\/creatures\//)
       const values: Record<string,string> = catalogText[language].creatureTerms
       for (const key of [c.id,c.group,c.region,c.habitat,c.season,c.activeTime,c.weather]) {
         expect(values[key]).toBeTruthy()
@@ -140,6 +141,15 @@ describe('Petit Planet encyclopedia', () => {
 
   it('uses the recorded pot and ingredient slots for the slushie', () => {
     expect(recipes[0]).toMatchObject({ cookware: 'pot', ingredients: ['shoot', 'fruit'], quality: { 1: 'purple' }, unlock: 'friend' })
+  })
+
+  it('keeps recipe quality separate from ingredient thresholds for cross-checked dishes', () => {
+    expect(recipes.find(r => r.id === 'pork-egg-custard')).toMatchObject({ dishQuality: 'blue' })
+    expect(recipes.find(r => r.id === 'fruit-seafood')).toMatchObject({ dishQuality: 'blue' })
+    expect(recipes.find(r => r.id === 'floral-milk')).toMatchObject({ dishQuality: 'blue' })
+    expect(recipes.find(r => r.id === 'pineapple-carrot-juice')).toMatchObject({ dishQuality: 'blue' })
+    expect(recipes.find(r => r.id === 'vegetable-mash')).toMatchObject({ difficulty: 'simple', quality: { 0: 'purple' } })
+    expect(recipes.find(r => r.id === 'pineapple-rice')).toMatchObject({ difficulty: 'simple', quality: { 0: 'purple' } })
   })
 
   it.each(languages)('keeps gift sentiment, labels and backlinks distinct in %s', language => {
@@ -184,9 +194,9 @@ describe('Petit Planet encyclopedia', () => {
   })
 
   it('uses the matching wiki portraits and a dish icon for each entry', () => {
-    expect(neighborPortraits.yunguo.url).toContain('Yunguo_Icon.png')
-    expect(recipeIcons.slushie.url).toContain('Bamboo_Apple_Slushie_Icon.png')
-    expect(recipeIcons.mushroomSoup.url).toContain('Mushroom_Soup_Icon.png')
+    expect(neighborPortraits.yunguo.url).toBe('/assets/neighbors/yunguo.png')
+    expect(recipeIcons.slushie.url).toBe('/assets/recipes/slushie.png')
+    expect(recipeIcons.mushroomSoup.url).toBe('/assets/recipes/mushroomSoup.png')
     for (const key of ['porkEgg', 'vegMash', 'pineappleRice', 'floralMilk', 'pineappleJuice', 'fruitSeafood'] as const) {
       expect(recipeIcons[key].url).toBe('')
       expect(recipeIcons[key].source).toMatch(/^https:\/\/xbgd\.pid\.im\/cooking\/\d+\/$/)

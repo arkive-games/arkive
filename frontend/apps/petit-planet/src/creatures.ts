@@ -3,8 +3,10 @@ import en from './locales/en-US.json'
 import zh from './locales/zh-CN.json'
 import type { Language } from './data'
 
-export const creatures = records
-export type Creature = typeof records[number]
+// Keep the source URL in each record for provenance, but render the archived
+// image from the app's own static asset tree.
+export const creatures = records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` }))
+export type Creature = typeof creatures[number]
 export const creatureById = new Map(creatures.map(c => [c.id, c]))
 export const conditionFields = ['region', 'habitat', 'season', 'activeTime', 'weather'] as const
 export type Condition = typeof conditionFields[number]
