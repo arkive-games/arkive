@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-07",
+      "commit": "b50f1c7df34ae7a58c9e897d90bbb5bcdcc2c63f",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Browse neighbors, recipes, plants and creatures, with matching artwork for all 49 dishes.",
+            "zh-CN": "查阅友邻、食谱、植物和生物图鉴，49 道菜品均配有对应图片。",
+            "zh-TW": "查閱友鄰、食譜、植物和生物圖鑑，49 道菜品均附有對應圖片。"
+          }
+        }
+      ]
+    }
+  ]
+}
