@@ -180,6 +180,7 @@ export function creatureName(language: Language, creature: Creature) {
 export function resolvePublicRoute(rawRoute: string): string {
   const clean = rawRoute.replace(/^\/+/, '').replace(/\/+$/, '')
   if (!clean) return 'neighbors'
+  if (clean === 'changelog') return clean
   const [head, id] = clean.split('/')
   if (head === 'guides') return 'neighbors'
   if (head === 'ingredients') {

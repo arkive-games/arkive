@@ -1,4 +1,23 @@
 {
+  "history": {
+    "title": "Guide updates",
+    "aboutTitle": "About this guide",
+    "introTemplate": "{arkive} publishes this independent guide to {game}.",
+    "disclaimerTemplate": "Game artwork belongs to its respective owners. This is not an official site.",
+    "versionTitle": "Version history",
+    "viewVersionTemplate": "Guide updates · v{version}",
+    "feedbackTitle": "Feedback",
+    "group": "QQ group",
+    "copy": "Copy",
+    "copied": "Copied",
+    "current": "Current",
+    "kinds": {
+      "feature": "Feature",
+      "fix": "Fix",
+      "improvement": "Improvement",
+      "data": "Data"
+    }
+  },
   "site": "Petit Planet",
   "brand": "Arkive",
   "languageNames": {

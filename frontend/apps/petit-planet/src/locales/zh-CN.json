@@ -1,4 +1,23 @@
 {
+  "history": {
+    "title": "攻略站更新日志",
+    "aboutTitle": "关于攻略站",
+    "introTemplate": "{arkive} 为《{game}》玩家整理本攻略。",
+    "disclaimerTemplate": "游戏素材归相应权利人所有，本站不是官方网站。",
+    "versionTitle": "版本历史",
+    "viewVersionTemplate": "攻略站更新日志 · v{version}",
+    "feedbackTitle": "反馈",
+    "group": "QQ 群",
+    "copy": "复制",
+    "copied": "已复制",
+    "current": "当前版本",
+    "kinds": {
+      "feature": "新功能",
+      "fix": "修复",
+      "improvement": "改进",
+      "data": "资料"
+    }
+  },
   "creatureNumber": "编号",
   "creatureQuality": "品质",
   "creatureSize": "体长",

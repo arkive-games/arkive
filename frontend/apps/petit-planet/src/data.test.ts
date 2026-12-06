@@ -3,6 +3,11 @@ import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 
 describe('Petit Planet encyclopedia', () => {
+  it('preserves direct links to game history independently of encyclopedia aliases', () => {
+    expect(resolvePublicRoute('changelog')).toBe('changelog')
+    expect(resolvePublicRoute('/changelog/')).toBe('changelog')
+    expect(resolvePublicRoute('unknown')).toBe('neighbors')
+  })
   it.each(languages)('finds a gift, opens its recipe and derives the recipient in %s', language => {
     const recipe = recipes[0]
     const label = nameOf(language, recipe.key)!

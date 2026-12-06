@@ -5,6 +5,7 @@ import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearch
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
 import { Shell } from './Shell'
 import { conditionFields, creatureById, optionsFor, term, type Conditions } from './creatures'
@@ -365,20 +366,20 @@ export function App() {
   const requestedRoute = useSyncExternalStore(listen, readRoute)
   const route = resolvePublicRoute(requestedRoute)
   const [raw, id] = route.split('/')
-  const section = raw as Section
+  const section = raw as Section | 'changelog'
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage as Language
   const [filters, setFilters] = useState<Record<string, Filter>>({})
   const filterKey = language + ':' + section
-  const entry = id && catalogRows(section,language,'','').find(e=>e.id===id)
-  const title = entry ? entry.title : t('sections.' + section)
+  const entry = section !== 'changelog' && id && catalogRows(section,language,'','').find(e=>e.id===id)
+  const title = section === 'changelog' ? t('history.title') : entry ? entry.title : t('sections.' + section)
   useDocumentTitle(title + ' · ' + t('site'))
   useEffect(() => {
     if (requestedRoute !== route) history.replaceState(null, '', '#' + route)
   }, [requestedRoute, route])
   useEffect(() => { trackPageview(import.meta.env.BASE_URL + route) }, [route])
   return <Shell section={section} route={route}>
-    {id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language}/>)
+    {section === 'changelog' ? <ChangelogPage language={language} /> : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language}/>)
       : <CatalogList section={section} language={language} filter={filters[filterKey] ?? initialFilter}
         onChange={filter => setFilters(f => ({ ...f, [filterKey]: filter }))} />}
   </Shell>

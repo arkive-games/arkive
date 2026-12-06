@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Plugin } from 'vite'
+import type { Plugin, ViteDevServer } from 'vite'
 
 const FONT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -36,8 +36,8 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-function localFontMiddleware(): Plugin['configureServer'] {
-  return (server) => {
+function localFontMiddleware() {
+  return (server: Pick<ViteDevServer, 'middlewares'>) => {
     server.middlewares.use((req, res, next) => {
       if (!req.url || !req.url.startsWith('/fonts/')) return next()
 
@@ -54,6 +54,8 @@ function localFontMiddleware(): Plugin['configureServer'] {
 }
 
 export interface ArkiveFontAssetsOptions {
+  /** A portal subdirectory built without its own copy of the portal fonts. */
+  previewPortalFonts?: boolean
   /**
    * True for the app that SHIPS the font files in its own output -- the portal.
    *
@@ -71,6 +73,7 @@ export function arkiveFontAssets(options: ArkiveFontAssetsOptions = {}): Plugin 
   return {
     name: 'arkive-font-assets',
     configureServer: localFontMiddleware(),
+    configurePreviewServer: options.previewPortalFonts ? localFontMiddleware() : undefined,
     transformIndexHtml: {
       order: 'post',
       handler(_html, context) {

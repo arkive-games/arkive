@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChefHat, Menu, Users, Sprout, Fish } from 'lucide-react'
+import { ChefHat, Menu, Users, Sprout, Fish, History } from 'lucide-react'
 import { ArkiveAccountControl } from '@gamemap/auth'
 import {
   ArkiveContentPage, ArkiveEncyclopediaWorkspace, ArkiveMapTopBar, ArkiveMobileHeader,
@@ -8,12 +8,13 @@ import {
 } from '@gamemap/map-shell'
 import { languages, type Section } from './data'
 import { applyLanguage, changeLanguage } from './i18n'
+import history from './changelog.json'
 
 const homeUrl = resolveArkiveHomeUrl({ envUrl: import.meta.env.VITE_HOME_URL, dev: import.meta.env.DEV, toy: false })
 const gameIcon = import.meta.env.BASE_URL + 'assets/store-icon/game-icon.jpg'
 const sections = [{ key: 'neighbors', Icon: Users }, { key: 'recipes', Icon: ChefHat }, { key: 'plants', Icon: Sprout }, { key: 'creatures', Icon: Fish }] as const
 
-export function Shell({ section, route, children }: { section: Section; route: string; children: ReactNode }) {
+export function Shell({ section, route, children }: { section: Section | 'changelog'; route: string; children: ReactNode }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage!
   const positions = useRef(new Map<string, number>())
@@ -46,13 +47,15 @@ export function Shell({ section, route, children }: { section: Section; route: s
     mobileHeader={<ArkiveMobileHeader {...shared} pageTitle={name}
       accountControl={<ArkiveAccountControl variant="mobileHeader" language={locale} settings={settings} homeUrl={homeUrl} />} />}
     footer={<ArkiveSiteFooter locale={locale} settings={settings} homeUrl={homeUrl}
+      versionLink={<a href="#changelog" aria-label={t('history.title')}>v{history.entries[0].version}</a>}
       icpBeian={import.meta.env.DEV ? null : import.meta.env.VITE_ICP_BEIAN} />}
     bottomNav={<ShellBottomNav pathname={route} tabs={entries}
+      footer={<a href="#changelog">{t('history.title')}</a>}
       renderTab={(entry, className) => <a className={className} href={'#' + entry.key}>{entry.icon}<span>{entry.label}</span></a>}
       more={{ label: t('more'), title: t('more'), icon: <Menu className="size-5" /> }}
       language={{ ...languageMenu, rowLabel: t('language'), backLabel: t('back') }}
       theme={{ options: themeOptions, rowLabel: t('theme') }} settings={{ config: settings, backLabel: t('back') }} />} >
-    <ArkiveEncyclopediaWorkspace railClassName="handbook-rail" groups={[{ key: 'wiki', label: t('encyclopedia'), entries }]} label={t('encyclopedia')}
+    <ArkiveEncyclopediaWorkspace railClassName="handbook-rail" groups={[{ key: 'wiki', label: t('encyclopedia'), entries }, { key: 'about', label: t('history.aboutTitle'), entries: [{ key: 'changelog', label: t('history.title'), icon: <History className="size-5" aria-hidden /> }] }]} label={t('encyclopedia')}
       active={section} collapsed={collapsed} onCollapsedChange={setCollapsed} collapseLabel={t('collapse')} expandLabel={t('expand')}
       renderLink={(entry, className, content) => <a href={'#' + entry.key} className={className} aria-current={entry.key === section ? 'page' : undefined}>{content}</a>}>
       {children}
