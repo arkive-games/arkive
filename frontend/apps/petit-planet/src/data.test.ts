@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
+import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+
+describe('Petit Planet encyclopedia', () => {
+  it.each(languages)('finds a gift, opens its recipe and derives the recipient in %s', language => {
+    const recipe = recipes[0]
+    const label = nameOf(language, recipe.key)!
+    expect(catalogRows('neighbors', language, label, '').map(n => n.id)).toEqual(['neighbor-yunguo'])
+    expect(neighbors[0].gifts.find(g => g.key === recipe.key)?.recipe).toBe(recipe.id)
+    expect(likedBy(recipe).map(n => n.id)).toEqual([neighbors[0].id])
+  })
+  it.each(languages)('localizes all entries, profiles and referenced gifts in %s', language => {
+    const locale = catalogText[language]
+    expect(catalogRows('neighbors', language, '', '')).toHaveLength(10)
+    expect(catalogRows('recipes', language, '', '')).toHaveLength(49)
+    expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
+    expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
+    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length - 6)
+    expect(new Set(recipes.map(r => r.id)).size).toBe(recipes.length)
+    for (const n of neighbors) {
+      expect(locale.profiles[n.key]).toBeTruthy()
+      for (const gift of n.gifts) {
+        expect(nameOf(language, gift.key)).toBeTruthy()
+        if (gift.recipe) expect(recipes.find(r => r.id === gift.recipe)?.key).toBe(gift.key)
+      }
+    }
+    for (const recipe of recipes) {
+      expect(nameOf(language, recipe.key)).toBeTruthy()
+      expect(recipe.ingredients.every(ingredient => !!nameOf(language, ingredient))).toBe(true)
+    }
+    expect(catalogRows('neighbors', language, nameOf(language, 'donut'), 'taffehT31').map(r => r.id)).toEqual(['neighbor-tika'])
+  })
+  it.each(languages)('groups neighbors by verified encounter location while keeping Yunguo unzoned in %s', language => {
+    expect(catalogRows('neighbors', language, '', '').map(n => n.id)).toHaveLength(10)
+    expect(catalogRows('neighbors', language, '', 'taffehT31').map(n => n.id)).toEqual(['neighbor-msafiri', 'neighbor-tika', 'neighbor-harpeno'])
+    expect(catalogRows('neighbors', language, '', 'hexiaH83').map(n => n.id)).toEqual(['neighbor-isaki', 'neighbor-duojielang', 'neighbor-maman'])
+    expect(catalogRows('neighbors', language, '', 'hexiaH84').map(n => n.id)).toEqual(['neighbor-medowlyn', 'neighbor-heyu', 'neighbor-rebella'])
+    expect(neighbors.find(n => n.key === 'yunguo')?.encounterZone).toBeUndefined()
+  })
+  it.each(languages)('matches ingredients within the selected recipe type in %s', language => {
+    const query = nameOf(language, 'mushroom')!
+    expect(catalogRows('recipes', language, query, 'soup').map(r => r.id)).toContain('mushroom-soup')
+    expect(catalogRows('recipes', language, query, 'dessert')).toEqual([])
+  })
+  it.each(languages)('exposes eight unmerged recipe categories without dropping any dish in %s', language => {
+    const categories = ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'] as const
+    const ids = categories.flatMap(facet => catalogRows('recipes', language, '', facet).map(row => row.id))
+    expect(ids.sort()).toEqual(recipes.map(row => row.id).sort())
+    expect(catalogRows('recipes', language, '', 'fried').map(r => r.id)).toEqual(['mushroom-bbq'])
+    expect(catalogRows('recipes', language, '', 'dessert').map(r => r.id)).toEqual(['bamboo-apple-ice', 'beetle-bun', 'fruit-doughnut', 'cloud-cookies', 'citrus-peach-bun', 'crimson-tassel-peach-bun'])
+  })
+
+  it.each(languages)('filters recipes by cookware, difficulty, effect toggle and sorts with unknowns last in %s', language => {
+    expect(catalogRows('recipes', language, '', '', {}, { hasEffect: true })).toHaveLength(16)
+    expect(catalogRows('recipes', language, '', '', {}, { cookware: 'oven' }).map(r => r.id)).toEqual(['beetle-bun', 'fruit-doughnut', 'cloud-cookies', 'crimson-tassel-peach-bun', 'campfire-grilled-fish'])
+    expect(catalogRows('recipes', language, '', '', {}, { difficulty: 'banquet' }).map(r => r.id)).toEqual(['grandmas-rice'])
+    expect(catalogRows('recipes', language, '', '', {}, { difficulty: 'signature' }).map(r => r.id)).toEqual(['rainbow-salad'])
+    // Special/secret recipes are not forced into simple/signature/banquet
+    const standardDiffIds = (['simple', 'signature', 'banquet'] as const).flatMap(d =>
+      catalogRows('recipes', language, '', '', {}, { difficulty: d }).map(r => r.id))
+    expect(standardDiffIds).not.toContain('bamboo-apple-ice')
+    expect(standardDiffIds).not.toContain('mushroom-bbq')
+    // Combined filter: pot + simple + hasEffect
+    const combo = catalogRows('recipes', language, '', 'soup', {}, { cookware: 'pot', difficulty: 'simple', hasEffect: true })
+    expect(combo.map(r => r.id)).toEqual(['tomato-lobster-soup', 'four-seasons-soup'])
+
+    // Stamina sorting: ascending & descending, 6 unconfirmed always last
+    const unconfirmedIds = recipes.filter(r => r.stamina === undefined).map(r => r.id)
+    expect(unconfirmedIds).toHaveLength(6)
+    const stamAsc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaAsc' }).map(r => r.id)
+    const stamDesc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaDesc' }).map(r => r.id)
+    expect(stamAsc[0]).toBe('mushroom-soup')
+    expect(stamAsc[stamAsc.length - 7]).toBe('grandmas-rice')
+    expect(stamAsc.slice(-6)).toEqual(unconfirmedIds)
+    expect(stamDesc[0]).toBe('grandmas-rice')
+    expect(stamDesc.slice(-6)).toEqual(unconfirmedIds)
+
+    // Dish quality sorting (distinct from ingredient quality!): ascending & descending, 6 unconfirmed always last
+    const beetle = recipes.find(r => r.id === 'beetle-bun')!
+    expect(beetle.quality).toEqual({ 0: 'purple' })
+    expect(beetle.dishQuality).toBeUndefined()
+    const qualAsc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityAsc' }).map(r => r.id)
+    const qualDesc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityDesc' }).map(r => r.id)
+    expect(qualAsc[0]).toBe('mushroom-soup')
+    expect(qualAsc[qualAsc.length - 7]).toBe('grandmas-rice')
+    expect(qualAsc.slice(-6)).toEqual(unconfirmedIds)
+    expect(qualDesc[0]).toBe('grandmas-rice')
+    expect(qualDesc.slice(-6)).toEqual(unconfirmedIds)
+  })
+
+  it.each(languages)('keeps plant entries linked and retains non-plant recipe ingredient data in %s', language => {
+    const select = (section: 'plants' | 'creatures', kind: string) =>
+      catalogRows(section, language, '', kind).map(row => row.id)
+    expect(ingredients.filter(i => i.kind === 'item')).toHaveLength(10)
+    expect(ingredients.filter(i => i.kind === 'group').map(i => i.id)).toEqual(['fruit'])
+    expect(Object.keys(ingredientIcons)).toHaveLength(11)
+    expect(select('plants', 'crop')).toHaveLength(9)
+    expect(select('plants', 'forage')).toEqual(['shoot'])
+    expect(select('plants', 'scenery')).toEqual([])
+    expect(select('plants', 'flowers')).toEqual([])
+    for (const item of ingredients) {
+      expect(item.recipes.length).toBeGreaterThan(0)
+      expect(item.recipes).toEqual(recipes.filter(r => r.ingredients.some(slot => slot === item.id)).map(r => r.id))
+      expect(Boolean(plantEntryOf(item.id))).toBe(Boolean(item.plant))
+    }
+    expect(ingredients.filter(i => i.obtain).map(i => i.id)).toEqual(['rice'])
+  })
+
+  it.each(languages)('lists only matched creatures with bilingual names and catch conditions in %s', language => {
+    const all = catalogRows('creatures',language,'','')
+    expect(new Set(all.map(c => c.id)).size).toBe(205)
+    for (const [kind, count] of [['water',103],['land',49],['coast',53]] as const)
+      expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)
+    for (const c of creatures) {
+      expect(c.icon).toMatch(/^https:\/\/cdn\.petitplanet\.wiki\//)
+      const values: Record<string,string> = catalogText[language].creatureTerms
+      for (const key of [c.id,c.group,c.region,c.habitat,c.season,c.activeTime,c.weather]) {
+        expect(values[key]).toBeTruthy()
+        if(language==='en-US') expect(values[key]).not.toMatch(/[\u3400-\u9fff]/)
+      }
+    }
+    const filters = {region:'hexia', habitat:'river', season:'winter', activeTime:'nighttime', weather:'rainy'}
+    expect(catalogRows('creatures',language,'Grass Carp','water',filters)).toHaveLength(1)
+    expect(catalogRows('creatures',language,'Grass Carp','water',{...filters,habitat:'mountainlake'})).toHaveLength(0)
+    expect(catalogRows('creatures',language,'Silver Arowana','')).toHaveLength(0)
+  })
+
+  it('safely redirects legacy ingredient routes to plant entries or live catalogs', () => {
+    expect(resolvePublicRoute('ingredients')).toBe('plants')
+    expect(resolvePublicRoute('ingredients/')).toBe('plants')
+    expect(resolvePublicRoute('ingredients/shoot')).toBe('plants/shoot')
+    expect(resolvePublicRoute('ingredients/rice')).toBe('plants/rice')
+    expect(resolvePublicRoute('ingredients/fruit')).toBe('recipes')
+    expect(resolvePublicRoute('ingredients/unknown')).toBe('plants')
+    expect(resolvePublicRoute('guides')).toBe('neighbors')
+    expect(resolvePublicRoute('plants/tomato')).toBe('plants/tomato')
+    expect(resolvePublicRoute('creatures')).toBe('creatures')
+  })
+
+  it('uses the recorded pot and ingredient slots for the slushie', () => {
+    expect(recipes[0]).toMatchObject({ cookware: 'pot', ingredients: ['shoot', 'fruit'], quality: { 1: 'purple' }, unlock: 'friend' })
+  })
+
+  it.each(languages)('keeps gift sentiment, labels and backlinks distinct in %s', language => {
+    for (const n of neighbors) {
+      const notes = preferenceNotes[n.key]
+      expect(n.gifts.length).toBeGreaterThan(0)
+      expect(notes.positive.length).toBeGreaterThan(0)
+      expect(notes.negative.length + (notes.avoid?.length ?? 0)).toBeGreaterThan(0)
+      for (const tag of [...notes.positive, ...notes.negative]) expect(catalogText[language].prefTags[tag]).toBeTruthy()
+      for (const gift of notes.avoid ?? []) expect(n.gifts.some(g => g.key === gift.key)).toBe(false)
+    }
+    const salad = recipes.find(r => r.id === 'rainbow-salad')!
+    expect(likedBy(salad)).toEqual([])
+    expect(dislikedBy(salad).map(n => n.key)).toEqual(['msafiri'])
+    expect(catalogRows('neighbors', language, catalogText[language].prefTags.farm, '').map(n => n.id)).toContain('neighbor-yunguo')
+  })
+
+  it('keeps event donors separate from recipients and story rewards', () => {
+    const p04 = {
+      carapulcra: 'harpeno', mushroomBbq: 'rebella', slushie: 'yunguo',
+      citrusBun: 'maman', crimsonBun: 'maman', campFish: 'msafiri', cloudCookies: 'medowlyn', donut: 'tika',
+    }
+    for (const [key, eventNeighbor] of Object.entries(p04)) {
+      const recipe = recipes.find(r => r.key === key)!
+      expect(recipe).toMatchObject({ unlock: 'friend', eventNeighbor })
+      expect(neighbors.find(n => n.key === eventNeighbor)).toBeDefined()
+    }
+    expect(recipes.find(r => r.key === 'waffleTea')).toMatchObject({ unlock: 'story' })
+    expect(recipes.find(r => r.key === 'waffleTea')?.eventNeighbor).toBeUndefined()
+    expect(likedBy(recipes.find(r => r.key === 'campFish')!)).toEqual([])
+  })
+  it('preserves sourced birthdays and size precision without inventing missing ranges', () => {
+    expect(neighbors.every(n => n.birthday.length === 2)).toBe(true)
+    expect(neighbors[0].birthday).toEqual([9, 19])
+    expect(preferenceNotes.yunguo.positive.slice(0, 2)).toEqual(['farm', 'green'])
+    expect(creatures.filter(c => c.lengthLi)).toHaveLength(171)
+    expect(creatures[0].lengthLi).toBe('36.00–72.00')
+    for (const c of creatures.filter(c => c.lengthLi)) {
+      const [min, max] = c.lengthLi!.split('–').map(Number)
+      expect(max).toBeGreaterThanOrEqual(min)
+    }
+  })
+
+  it('uses the matching wiki portraits and a dish icon for each entry', () => {
+    expect(neighborPortraits.yunguo.url).toContain('Yunguo_Icon.png')
+    expect(recipeIcons.slushie.url).toContain('Bamboo_Apple_Slushie_Icon.png')
+    expect(recipeIcons.mushroomSoup.url).toContain('Mushroom_Soup_Icon.png')
+    for (const key of ['porkEgg', 'vegMash', 'pineappleRice', 'floralMilk', 'pineappleJuice', 'fruitSeafood'] as const) {
+      expect(recipeIcons[key].url).toBe('')
+      expect(recipeIcons[key].source).toMatch(/^https:\/\/xbgd\.pid\.im\/cooking\/\d+\/$/)
+    }
+    expect(Object.keys(neighborPortraits)).toHaveLength(neighbors.length)
+    expect(Object.keys(recipeIcons)).toHaveLength(recipes.length)
+  })
+})

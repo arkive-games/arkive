@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "@gamemap/map-shell/arkive-map-theme.css";
+@source "../../../packages/ui/src";
+@source "../../../packages/map-shell/src";
+@source "../../../packages/auth/src";
+@custom-variant dark (&:is(.dark *));
+
+.handbook-card {
+  @apply grid h-full min-w-0 overflow-hidden rounded-lg border bg-card text-foreground;
+  grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+  --ink: var(--color-emerald-700);
+  border-color: color-mix(in srgb, var(--ink) 27%, var(--border));
+}
+.handbook-card[data-catalog="creatures"] { --ink: var(--color-sky-700); }
+.handbook-card[data-catalog="plants"] { --ink: var(--color-lime-700); }
+.handbook-card:focus-within, .handbook-card:hover { border-color: var(--ink); }
+.handbook-plate {
+  @apply relative flex min-w-0 flex-col items-center justify-center gap-1.5 border-r border-dashed px-2 py-4 text-center;
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--card));
+  background-color: color-mix(in srgb, var(--ink) 11%, var(--card));
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 19%, transparent) 0.05rem, transparent 0.06rem);
+  background-size: 0.55rem 0.55rem;
+}
+.plate-star { @apply absolute left-2 top-2 size-3; color: var(--ink); }
+.handbook-art { @apply aspect-square w-full; max-width: 5.25rem; }
+.handbook-art img { @apply min-h-0 min-w-0 rounded-none; }
+.birthday, .plate-number { @apply inline-flex items-center justify-center gap-1 rounded-sm bg-card px-1 text-xs font-semibold text-foreground; }
+.handbook-copy { @apply min-w-0 px-3 pb-3 pt-2.5; overflow-wrap: anywhere; }
+.handbook-title { @apply max-w-full text-base font-bold leading-tight; overflow-wrap: anywhere; text-wrap: balance; }
+.handbook-title a::after { content: ""; position: absolute; inset: 0; }
+.handbook-plate:focus-within { outline: 2px solid var(--ring); outline-offset: -3px; }
+.birthday { @apply font-medium; }
+.handbook-title a:hover { @apply underline underline-offset-2; }
+.entry-facts { @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1.5 text-xs; }
+.formula { @apply flex flex-wrap gap-x-3 gap-y-1 text-sm font-normal text-foreground; }
+.formula-slot { @apply inline-flex min-w-0 max-w-full items-baseline gap-1; }
+.formula-slot > :first-child { overflow-wrap: anywhere; }
+.formula-count { @apply shrink-0 text-sm font-semibold tabular-nums; }
+.preference-list { @apply grid min-w-0 gap-1.5; }
+.preference { @apply grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-2 leading-snug; }
+.preference dt { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1 py-0.5 text-xs font-semibold; }
+.preference dt svg { @apply size-3.5 shrink-0; }
+.preference dd { @apply min-w-0 text-xs text-foreground; }
+.love dt { @apply bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200; }
+.like dt { @apply bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200; }
+.dislike dt { @apply bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200; }
+.dark .handbook-plate { background-color: color-mix(in srgb, var(--ink) 22%, var(--card)); }
+
+.handbook-tools, .handbook-rail, .recipe-sort-menu, .recipe-card {
+  --section-ink: var(--color-emerald-600);
+  --binding: color-mix(in srgb, var(--section-ink) 36%, var(--border));
+  --paper: color-mix(in srgb, var(--section-ink) 8%, var(--card));
+  --tab: color-mix(in srgb, var(--section-ink) 21%, var(--card));
+}
+.recipe-tools, .recipe-sort-menu, .recipe-card, .handbook-rail:has(a[aria-current][href="#recipes"]) { --section-ink: var(--color-amber-600); }
+.handbook-tools:has([data-testid="creature-filter-category"]), .handbook-rail:has(a[aria-current][href="#creatures"]) { --section-ink: var(--color-sky-600); }
+[data-encyclopedia-workspace]:has(.handbook-rail a[aria-current][href="#plants"]) .handbook-tools,
+.handbook-rail:has(a[aria-current][href="#plants"]) { --section-ink: var(--color-lime-600); }
+.handbook-rail nav { @apply border-l border-dashed pl-2; border-color: var(--binding); }
+.handbook-rail nav a { @apply my-1 rounded-lg border border-transparent; }
+.handbook-rail nav a:hover, .handbook-rail nav a[aria-current="page"] {
+  border-color: var(--binding); background: var(--paper); color: var(--foreground);
+}
+.handbook-rail nav a[aria-current="page"] > span:first-child {
+  @apply rounded-md; background: var(--tab);
+}
+.handbook-tools .handbook-track {
+  @apply rounded-lg border; border-color: var(--binding); background: var(--paper);
+}
+.handbook-tools .catalog-search {
+  --card: var(--paper-tone);
+  --border: var(--paper-edge);
+  --arkive-warm-search: var(--paper-tab);
+  --arkive-warm-search-foreground: var(--foreground);
+}
+.handbook-tools {
+  --paper-tone: var(--paper);
+  --paper-edge: var(--binding);
+  --paper-tab: var(--tab);
+}
+.handbook-tools .handbook-track button[aria-pressed="true"] {
+  border-color: var(--binding); background: var(--tab); color: var(--foreground);
+}
+.handbook-rail nav a[aria-current="page"]::after {
+  content: ""; position: absolute; inset: .18rem; border: 1px dashed var(--binding); border-radius: inherit; pointer-events: none;
+}
+.handbook-rail nav a[aria-current="page"] { position: relative; }
+.recipe-tools { @apply mb-4 min-w-0 space-y-2; }
+.recipe-toolbar-row { @apply flex min-w-0 items-center gap-2; }
+.recipe-facets {
+  @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border;
+  border-color: var(--binding); background: var(--paper);
+  scrollbar-width: thin;
+}
+.recipe-facets > button { @apply shrink-0 whitespace-nowrap; }
+.recipe-sort {
+  @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold;
+  min-height: var(--arkive-catalog-control-height); border-color: var(--binding); background: var(--paper);
+}
+.recipe-sort svg { @apply size-4; }
+.recipe-sort:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+.recipe-sort:hover, .recipe-sort[data-state="open"] { background: var(--tab); }
+.recipe-sort-menu { @apply min-w-40 rounded-lg border p-1; border-color: var(--binding); }
+.recipe-sort-menu [role="menuitemradio"] { @apply min-h-10 text-sm; }
+.recipe-sort-menu [aria-checked="true"] { @apply font-semibold; background: var(--paper); }
+.recipe-sort-menu [data-highlighted] { background: var(--tab); color: var(--foreground); }
+.recipe-sort-menu [role="menuitemradio"]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.recipe-toolbar-row .catalog-search { @apply ml-auto min-w-0; width: min(29%, 19rem); }
+@media (max-width: 36rem) {
+  .recipe-toolbar-row { @apply gap-1; }
+  .recipe-sort span { @apply sr-only; }
+  .recipe-sort { @apply w-11 px-0; }
+  .recipe-toolbar-row .catalog-search { flex: 0 0 39%; }
+  .recipe-toolbar-row .catalog-search:focus-within,
+  .recipe-toolbar-row .catalog-search:has(input:not(:placeholder-shown)) { flex-basis: 60%; }
+}
+
+.recipe-grid { @apply grid items-stretch gap-2; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.75rem), 1fr)); }
+.recipe-card {
+  @apply min-w-0 rounded-lg border bg-card p-2.5 text-sm leading-snug text-foreground;
+  border-color: var(--binding); overflow-wrap: anywhere;
+}
+.recipe-heading { @apply grid items-center gap-2; grid-template-columns: 2.5rem minmax(0, 1fr); }
+.recipe-art { @apply block rounded-md; background: var(--paper); }
+.recipe-heading h2 { @apply text-lg font-bold leading-tight; }
+.recipe-heading h2 a:hover { @apply underline underline-offset-2; }
+.recipe-card a:focus-visible { @apply rounded-sm outline-2 outline-ring; }
+.recipe-heading small { @apply inline-block text-sm font-normal text-muted-foreground; }
+.recipe-label, .recipe-facts dt { @apply mr-1 font-medium text-muted-foreground; }
+.recipe-formula { @apply mt-1; }
+.recipe-formula .formula { display: inline; line-height: inherit; }
+.recipe-formula .formula-slot { @apply mr-1.5; }
+.recipe-facts { @apply mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-border/70 pt-1.5; }
+.recipe-facts > div { @apply min-w-0 max-w-full; }
+.recipe-facts :is(dt,dd) { display: inline; }
+.recipe-facts .quality-blue { @apply text-sky-700 dark:text-sky-300; }
+.recipe-facts .quality-purple { @apply text-violet-700 dark:text-violet-300; }
+.recipe-facts .quality-gold { @apply text-amber-800 dark:text-amber-300; }
+@media (pointer: coarse) {
+  .recipe-sort-menu [role="menuitemradio"] { @apply min-h-11; }
+}
