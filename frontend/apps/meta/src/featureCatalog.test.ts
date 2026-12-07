@@ -60,6 +60,12 @@ describe('feature catalog', () => {
       return
     }
     const app = feature.gameId
+    if (!EDGEONE[app] && feature.path === '/') {
+      // A static entry page needs no EdgeOne rewrite, including subdirectory mounts.
+      const entries = import.meta.glob('../../*/index.html', { query: '?url' })
+      expect(Object.keys(entries)).toContain(`../../${app}/index.html`)
+      return
+    }
     expect(EDGEONE[app], `apps/${app}/edgeone.json is missing`).toBeDefined()
     expect(isServed(app, feature.path), `add ${feature.path} to apps/${app}/edgeone.json`).toBe(true)
   })

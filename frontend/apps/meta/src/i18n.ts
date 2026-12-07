@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import ossLocale from './ossLocale.json'
+import petitPlanetLocale from './petitPlanetSiteLocale.json'
 import glimmithSiteLocale from './glimmithSiteLocale.json'
 import moderationLocale from './moderationLocale.json'
 import contentModerationLocale from './contentModerationLocale.json'
@@ -1194,6 +1195,15 @@ for (const code of LANGUAGES) {
   i18n.addResourceBundle(code, 'translation', { catalogStatus: catalogLocale[code] }, true, true)
   const copy = ossLocale[code as keyof typeof ossLocale] ?? ossLocale['en-US']
   const glimmith = glimmithSiteLocale[code as keyof typeof glimmithSiteLocale] ?? glimmithSiteLocale['en-US']
+  const { genre, ...petitPlanet } = petitPlanetLocale[code]
+  i18n.addResourceBundle(code, 'translation', {
+    site: { 'petit-planet': petitPlanet },
+    catalog: {
+      alias: { 'petit-planet': [petitPlanetLocale['en-US'].name, petitPlanetLocale['zh-CN'].name, 'xbgd'].join(' ') },
+      genre: { lifeSim: genre },
+    },
+    forum: { games: { 'petit-planet': petitPlanet.name } },
+  }, true, true)
   i18n.addResourceBundle(code, 'translation', { site: { oss: copy, glimmith }, forum: { games: { glimmith: glimmith.name } } }, true, true)
 }
 

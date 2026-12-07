@@ -4,12 +4,14 @@ export const GAME_CATEGORIES = [
   'singlePlayer',
   'survivalAdventure',
   'cardStrategy',
+  'lifeSim',
 ] as const
 
 export type GameCategory = (typeof GAME_CATEGORIES)[number]
 export type SpecificGameCategory = Exclude<GameCategory, 'all'>
 
 const GAME_CATEGORY_MAP: Record<string, readonly SpecificGameCategory[]> = {
+  'petit-planet': ['lifeSim'],
   aion2: ['mmorpg'],
   gmzz: ['mmorpg'],
   palworld: ['survivalAdventure'],

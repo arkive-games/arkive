@@ -1,0 +1,7 @@
+{
+  "en-US": { "name": "Petit Planet", "desc": "Look up neighbors, recipes, and creatures", "feature": "Planet handbook", "genre": "Life simulation" },
+  "zh-CN": { "name": "星布谷地", "desc": "查询邻居喜好、食谱与生物", "feature": "星球手册", "genre": "生活模拟" },
+  "zh-TW": { "name": "星布谷地", "desc": "查詢鄰居喜好、食譜與生物", "feature": "星球手冊", "genre": "生活模擬" },
+  "ja-JP": { "name": "Petit Planet", "desc": "住民の好み、レシピ、生き物を調べる", "feature": "惑星ハンドブック", "genre": "ライフシミュレーション" },
+  "ko-KR": { "name": "Petit Planet", "desc": "이웃의 취향, 레시피, 생물 찾아보기", "feature": "행성 가이드", "genre": "생활 시뮬레이션" }
+}

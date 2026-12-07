@@ -25,6 +25,8 @@ import ro3Icon from './assets/ro3-icon.webp'
 import glimmithCover from './assets/glimmith-steam-header.jpg'
 import glimmithIcon from './assets/glimmith-launcher.png'
 import ossIcon from './assets/oss-launcher.png'
+import petitPlanetIcon from '../../petit-planet/public/assets/store-icon/game-icon.jpg'
+import petitPlanetCover from './assets/petit-planet-catalog.jpg'
 import glimmithCatalog from './assets/glimmith-catalog.webp'
 import ossCatalog from './assets/oss-catalog.webp'
 import palworldCatalog from './assets/palworld-catalog.webp'
@@ -110,6 +112,18 @@ function resolveSiteUrl(envUrl: string | undefined, devUrl: string, productionUr
 }
 
 export const SITES: SiteCard[] = [
+  {
+    id: 'petit-planet',
+    kind: 'online',
+    url: resolveSiteUrl(import.meta.env.VITE_PETIT_PLANET_URL, 'http://localhost:15182', '/petit-planet/'),
+    bg: petitPlanetCover,
+    icon: petitPlanetIcon,
+    catalogCover: { src: petitPlanetCover, position: '51% 50%' },
+    catalogHover: { light: '#e1ebfc', dark: '#192e50' },
+    nameKey: 'site.petit-planet.name',
+    descKey: 'site.petit-planet.desc',
+    featureKey: 'site.petit-planet.feature',
+  },
   {
     id: 'glimmith',
     guideLanguage: 'zh-CN',
@@ -290,6 +304,7 @@ export const SITES: SiteCard[] = [
  * coverage.
  */
 export const GAME_LOGOS: Record<string, string> = {
+  'petit-planet': petitPlanetIcon,
   aion2: aion2Logo,
   gmzz: gmzzThumb,
   palworld: palworldLogo,

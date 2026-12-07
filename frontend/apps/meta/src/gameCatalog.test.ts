@@ -62,6 +62,7 @@ describe('game catalog helpers', () => {
       singlePlayer: 2,
       survivalAdventure: 1,
       cardStrategy: 1,
+      lifeSim: 0,
     })
   })
 

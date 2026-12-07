@@ -61,6 +61,7 @@ jobs:
             project: arkive-meta
             domain: arkive.games
             smoke_path: /
+            portal_games: [petit-planet]
           - app: aion2
             project: arkive-aion2
             domain: aion2.arkive.games
@@ -198,13 +199,17 @@ jobs:
 
       # The guide is a hash-routed static site under the existing portal host;
       # uploading it with meta avoids creating a new project, DNS record or token.
-      - name: Bundle the Petit Planet guide into the portal
+      - name: Bundle the same-origin guides into the portal
         if: matrix.app == 'meta'
         working-directory: frontend
+        env:
+          PORTAL_GAMES: ${{ join(matrix.portal_games, ' ') }}
         run: |
-          pnpm --filter petit-planet build
-          test ! -e apps/meta/dist/petit-planet
-          cp -R apps/petit-planet/dist apps/meta/dist/petit-planet
+          for game in $PORTAL_GAMES; do
+            pnpm --filter "$game" --fail-if-no-match build
+            test ! -e "apps/meta/dist/$game"
+            cp -R "apps/$game/dist" "apps/meta/dist/$game"
+          done
 
       - name: Prerender the sitemap pages
         # Crawlers that run no JavaScript (Baidu, mostly) read an empty #root

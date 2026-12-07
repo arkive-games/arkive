@@ -11,6 +11,10 @@ Neighbor, ingredient and other recipe source pages are recorded in
 its [App Store listing](https://apps.apple.com/cn/app/id6776623426), not an
 Apple badge. All displayed images are served by the guide itself.
 
+The portal directory reuses this app icon. Its separate catalog cover,
+`apps/meta/src/assets/petit-planet-catalog.jpg`, is the first promotional
+image (KV-1) from the same [publisher-supplied store listing](https://apps.apple.com/cn/app/id6776623426).
+
 ## Six recipe icons
 
 The published file is the downloaded 128-pixel PNG, not a screenshot of the

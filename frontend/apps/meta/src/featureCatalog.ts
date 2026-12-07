@@ -1,4 +1,5 @@
 import { GLIMMITH_MAP_PATH, IS_TOY, siteHref, type GameId, type SiteCard } from './sites'
+import planetCopy from './petitPlanetSiteLocale.json'
 
 /**
  * Every page a visitor can land on inside a game site, as the portal lists it.
@@ -52,6 +53,10 @@ export const HOME_TOOL_IDS = new Set([
 ])
 
 export const FEATURES: readonly GameFeature[] = [
+  {
+    id: 'petit-planet-handbook', gameId: 'petit-planet', kind: 'wiki', path: '/',
+    name: text(planetCopy['en-US'].feature, planetCopy['zh-CN'].feature, planetCopy['zh-TW'].feature, planetCopy['ja-JP'].feature, planetCopy['ko-KR'].feature),
+  },
   { id: 'glimmith-map', gameId: 'glimmith', kind: 'map', path: GLIMMITH_MAP_PATH, name: text('Interactive Map', '\u4e92\u52a8\u5730\u56fe', '\u4e92\u52d5\u5730\u5716', 'インタラクティブマップ', '인터랙티브 지도') },
   { id: 'oss-map', gameId: 'oss', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖', 'インタラクティブマップ', '인터랙티브 지도') },
   // Palworld
@@ -163,6 +168,7 @@ export function featureHref(feature: GameFeature, site: SiteCard | undefined): s
   if (!site) return undefined
   const root = siteHref(site)
   if (!root || IS_TOY || feature.path === root) return root
+  if (feature.path === '/' && root.endsWith('/')) return root
   return new URL(feature.path, root.endsWith('/') ? root : `${root}/`).toString()
 }
 

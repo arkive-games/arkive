@@ -289,7 +289,8 @@
               "ro3",
               "pbz",
               "oss",
-              "glimmith"
+              "glimmith",
+              "petit-planet"
             ],
             "type": "string"
           },
@@ -347,7 +348,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             },
@@ -3275,7 +3277,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             },
@@ -7121,7 +7124,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -8009,7 +8013,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -8431,7 +8436,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -8493,7 +8499,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -8555,7 +8562,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -9313,7 +9321,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -9388,7 +9397,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
@@ -9508,7 +9518,8 @@
                 "ro3",
                 "pbz",
                 "oss",
-                "glimmith"
+                "glimmith",
+                "petit-planet"
               ],
               "type": "string"
             }
