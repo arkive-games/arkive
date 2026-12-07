@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpDown, CakeSlice, ChevronLeft, CookingPot, Fish, Gift, Heart, HeartCrack, Leaf, Sparkle, Sprout, Users, type LucideIcon } from 'lucide-react'
-import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, useDocumentTitle } from '@gamemap/ui'
+import { ArrowDown, ArrowUp, ArrowUpDown, CakeSlice, ChevronLeft, CookingPot, Fish, Gift, Heart, HeartCrack, Leaf, Sprout, Users, type LucideIcon } from 'lucide-react'
+import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
@@ -24,8 +24,8 @@ const facetKeys = {
   plants: ['crop','flowers','scenery','forage'], creatures: ['water','land','coast'],
 } as const
 const recipeCookwares = ['blender', 'oven', 'pot'] as const
-const recipeDifficulties = ['simple', 'signature', 'banquet'] as const
-const recipeSorts: RecipeSort[] = ['default', 'qualityAsc', 'qualityDesc', 'staminaAsc', 'staminaDesc']
+const recipeDifficulties = ['simple', 'signature', 'banquet', 'special'] as const
+const sortFields = ['default', 'quality', 'stamina'] as const
 const cookingMethod = { pot: 'methodPot', oven: 'methodOven', blender: 'methodBlender' } as const
 const conditionLabel = { region: 'creatureRegion', habitat: 'creatureHabitat', season: 'creatureSeason', activeTime: 'creatureTime', weather: 'creatureWeather' } as const
 const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEffect: false, sort: 'default' }
@@ -68,6 +68,8 @@ function CatalogList({ section, language, filter, onChange }: {
     }),
   ] : []
   const recipeSort = filter.recipe.sort ?? 'default'
+  const SortIcon = recipeSort === 'default' ? ArrowUpDown : recipeSort.endsWith('Asc') ? ArrowUp : ArrowDown
+  const sortField = sortFields.find(field => recipeSort.startsWith(field)) ?? 'default'
   const recipeChoices = section === 'recipes' ? [
     ...(filter.kind ? [{
       key: `kind-${filter.kind}`,
@@ -97,8 +99,8 @@ function CatalogList({ section, language, filter, onChange }: {
   return <>
     <h1 className="mb-4 text-2xl font-bold lg:sr-only">{t('sections.' + section)}</h1>
     {section === 'creatures' ? <div className="handbook-tools mb-4 space-y-3" data-testid="creature-filter-toolbar">
-      <div className="flex flex-col items-start gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-        <CatalogFacetTrack className="handbook-track">
+      <div className="recipe-toolbar-row">
+        <CatalogFacetTrack className="handbook-track"><CatalogFacetOption inline active={!filter.kind && !hasConditions} label={t('all')} onClick={() => onChange({ ...filter, kind: '', conditions: {} })} />
           <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.kind))} testId="creature-filter-category">
             {facetKeys.creatures.map(key => <CatalogFacetOption key={key} active={filter.kind === key}
               testId={`creature-category-${key}`} label={t('kinds.' + key)}
@@ -113,13 +115,15 @@ function CatalogList({ section, language, filter, onChange }: {
             </CatalogFacetGroup>
           })}
         </CatalogFacetTrack>
-        <div className="w-full min-w-0 lg:ml-auto lg:w-auto">{searchControl}</div>
+        {searchControl}
       </div>
       <CatalogSelectedFilters label={t('category')} clearLabel={t('reset')} choices={creatureChoices}
         onClear={() => onChange({ ...filter, kind: '', conditions: {} })} />
     </div> : section === 'recipes' ? <div className="handbook-tools recipe-tools" data-testid="recipe-filter-toolbar">
       <div className="recipe-toolbar-row">
-        <CatalogFacetTrack className="recipe-facets">
+        <CatalogFacetTrack className="handbook-track">
+          <CatalogFacetOption inline active={!hasRecipeFilters} label={t('all')} testId="recipe-filter-all"
+            onClick={() => onChange({ ...filter, kind: '', recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
           {[
             { id: 'category', label: t('category'), options: facetKeys.recipes.map(key => ({ key, label: t('kinds.' + key), active: filter.kind === key,
               toggle: () => onChange({ ...filter, kind: filter.kind === key ? '' : key }) })) },
@@ -138,24 +142,26 @@ function CatalogList({ section, language, filter, onChange }: {
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild><button type="button" className="recipe-sort" data-testid="recipe-result-sort"
             aria-label={t('sortLabel') + ': ' + t('sorts.' + recipeSort)} title={t('sortLabel') + ': ' + t('sorts.' + recipeSort)}>
-            <ArrowUpDown aria-hidden /><span>{recipeSort === 'default' ? t('sortLabel') : t('sorts.' + recipeSort)}</span>
+            <SortIcon aria-hidden /><span>{sortField === 'default' ? t('sortLabel') : t('sortFields.' + sortField)}</span>
           </button></DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="recipe-sort-menu" aria-label={t('sortLabel')}>
-            <DropdownMenuRadioGroup value={recipeSort} onValueChange={sort => onChange({ ...filter, recipe: { ...filter.recipe, sort: sort as RecipeSort } })}>
-              {recipeSorts.map(key => <DropdownMenuRadioItem key={key} value={key}>{t('sorts.' + key)}</DropdownMenuRadioItem>)}
-            </DropdownMenuRadioGroup>
+            {sortFields.map(field => {
+              const next: RecipeSort = field === 'default' ? 'default' : recipeSort === field + 'Asc' ? `${field}Desc` : `${field}Asc`
+              return <DropdownMenuItem key={field} data-current={sortField === field} aria-label={t('sorts.' + next)}
+                onSelect={() => onChange({ ...filter, recipe: { ...filter.recipe, sort: next } })}>
+                {t('sortFields.' + field)}{sortField === field && field !== 'default' && <SortIcon aria-hidden />}
+              </DropdownMenuItem>
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
         {searchControl}
       </div>
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={recipeChoices}
         onClear={() => onChange({ ...filter, kind: '', recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
-    </div> : <div className="handbook-tools mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label={t(section === 'neighbors' ? 'encounterLocation' : 'category')}>
+    </div> : <div className="handbook-tools recipe-toolbar-row mb-4" role="group" aria-label={t(section === 'neighbors' ? 'encounterLocation' : 'category')}>
         <CatalogFacetTrack className="handbook-track">{['', ...facetKeys[section]].map(key =>
           <CatalogFacetOption key={key} inline active={filter.kind === key} label={key ? t('kinds.' + key) : t('all')}
             onClick={() => onChange({ ...filter, kind: key === filter.kind ? '' : key })} />)}</CatalogFacetTrack>
-      </div>
       {searchControl}
     </div>}
     {!rows.length && (hasQuery || hasConditions || hasRecipeFilters) && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -165,7 +171,7 @@ function CatalogList({ section, language, filter, onChange }: {
         {multiChoices.length || !allRows.length || !filter.kind ? t('clearSearch') : t('reset')}
       </button>}
     </div>}
-    <ul className={section === 'recipes' ? 'recipe-grid' : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-stretch gap-3'}>{rows.map(row => {
+    <ul className={section === 'recipes' ? 'recipe-grid' : 'handbook-grid'}>{rows.map(row => {
       const n = section === 'neighbors' && neighbors.find(x => x.id === row.id)
       const r = section === 'recipes' && recipes.find(x => x.id === row.id)
       const c = section === 'creatures' && creatureById.get(row.id)
@@ -174,11 +180,9 @@ function CatalogList({ section, language, filter, onChange }: {
       if (r) return <RecipeCard key={r.id} recipe={r} language={language} image={row.image} title={row.title} />
       return <li key={row.id} data-record={row.id} data-catalog={section} className="handbook-card">
         <div className="handbook-plate">
-          <Sparkle aria-hidden className="plate-star" />
           <CatalogImage src={row.image} icon={n ? Users : c ? Fish : Sprout} />
           <h2 className="handbook-title"><a href={url}>{row.title}</a></h2>
           {n && <Birthday neighbor={n} language={language} />}
-          {c && c.number && <span className="plate-number">#{c.number}</span>}
         </div>
         <div className="handbook-copy">
         <dl className={n ? 'preference-list' : 'entry-facts'}>
@@ -354,7 +358,7 @@ function CreaturePage({ id, language }: { id: string; language: Language }) {
     <div className="flex items-center gap-4">
       <CatalogImage src={creature.icon ?? ''} icon={Fish} large />
       <div className="min-w-0"><h1 className="text-2xl font-bold">{creatureName(language, creature)}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + creature.category)}{creature.number ? ` #${creature.number}` : ''}</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + creature.category)}</p></div>
     </div>
     <dl className="mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
       {facts.map(([label, value]) => <div key={label} className="grid grid-cols-[6rem_1fr] gap-4 py-3"><dt className="font-semibold">{label}</dt><dd>{value}</dd></div>)}

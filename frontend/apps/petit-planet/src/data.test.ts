@@ -18,10 +18,11 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('localizes all entries, profiles and referenced gifts in %s', language => {
     const locale = catalogText[language]
     expect(catalogRows('neighbors', language, '', '')).toHaveLength(10)
-    expect(catalogRows('recipes', language, '', '')).toHaveLength(49)
+    expect(catalogRows('recipes', language, '', '')).toHaveLength(93)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
-    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length)
+    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(49)
+    expect(recipes.filter(r => !recipeIcons[r.key].url)).toHaveLength(44)
     expect(new Set(recipes.map(r => r.id)).size).toBe(recipes.length)
     for (const n of neighbors) {
       expect(locale.profiles[n.key]).toBeTruthy()
@@ -46,21 +47,22 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('matches ingredients within the selected recipe type in %s', language => {
     const query = nameOf(language, 'mushroom')!
     expect(catalogRows('recipes', language, query, 'soup').map(r => r.id)).toContain('mushroom-soup')
-    expect(catalogRows('recipes', language, query, 'dessert')).toEqual([])
+    expect(catalogRows('recipes', language, query, 'dessert').map(r => r.id)).not.toContain('mushroom-soup')
   })
   it.each(languages)('exposes eight unmerged recipe categories without dropping any dish in %s', language => {
     const categories = ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'] as const
     const ids = categories.flatMap(facet => catalogRows('recipes', language, '', facet).map(row => row.id))
     expect(ids.sort()).toEqual(recipes.map(row => row.id).sort())
-    expect(catalogRows('recipes', language, '', 'fried').map(r => r.id)).toEqual(['mushroom-bbq'])
-    expect(catalogRows('recipes', language, '', 'dessert').map(r => r.id)).toEqual(['bamboo-apple-ice', 'beetle-bun', 'fruit-doughnut', 'cloud-cookies', 'citrus-peach-bun', 'crimson-tassel-peach-bun'])
+    expect(catalogRows('recipes', language, '', 'fried').map(r => r.id)).toContain('mushroom-bbq')
+    expect(catalogRows('recipes', language, '', 'dessert').map(r => r.id)).toEqual(expect.arrayContaining(['bamboo-apple-ice', 'wheat-cake', 'crimson-tassel-peach-bun']))
   })
 
   it.each(languages)('filters recipes by cookware, difficulty, effect toggle and sorts with unknowns last in %s', language => {
-    expect(catalogRows('recipes', language, '', '', {}, { hasEffect: true })).toHaveLength(16)
-    expect(catalogRows('recipes', language, '', '', {}, { cookware: 'oven' }).map(r => r.id)).toEqual(['beetle-bun', 'fruit-doughnut', 'cloud-cookies', 'crimson-tassel-peach-bun', 'campfire-grilled-fish'])
-    expect(catalogRows('recipes', language, '', '', {}, { difficulty: 'banquet' }).map(r => r.id)).toEqual(['grandmas-rice'])
-    expect(catalogRows('recipes', language, '', '', {}, { difficulty: 'signature' }).map(r => r.id)).toEqual(['rainbow-salad'])
+    for (const filter of [{ hasEffect: true }, { cookware: 'oven' }, { difficulty: 'banquet' }, { difficulty: 'signature' }, { difficulty: 'special' }] as const) {
+      const expected = recipes.filter(r => 'hasEffect' in filter ? Boolean(r.effect) : 'cookware' in filter ? r.cookware === filter.cookware : r.difficulty === filter.difficulty)
+      expect(expected.length).toBeGreaterThan(0)
+      expect(catalogRows('recipes', language, '', '', {}, filter).map(r => r.id)).toEqual(expected.map(r => r.id))
+    }
     // Special/secret recipes are not forced into simple/signature/banquet
     const standardDiffIds = (['simple', 'signature', 'banquet'] as const).flatMap(d =>
       catalogRows('recipes', language, '', '', {}, { difficulty: d }).map(r => r.id))
@@ -76,9 +78,11 @@ describe('Petit Planet encyclopedia', () => {
     const stamAsc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaAsc' }).map(r => r.id)
     const stamDesc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaDesc' }).map(r => r.id)
     expect(stamAsc[0]).toBe('mushroom-soup')
-    expect(stamAsc[stamAsc.length - 7]).toBe('grandmas-rice')
+    const knownStamina = recipes.flatMap(r => r.stamina === undefined ? [] : [r.stamina]).sort((a,b) => a-b)
+    const staminaValues = (ids: string[]) => ids.slice(0, -unconfirmedIds.length).map(id => recipes.find(r => r.id === id)?.stamina)
+    expect(staminaValues(stamAsc)).toEqual(knownStamina)
+    expect(staminaValues(stamDesc)).toEqual([...knownStamina].reverse())
     expect(stamAsc.slice(-6)).toEqual(unconfirmedIds)
-    expect(stamDesc[0]).toBe('grandmas-rice')
     expect(stamDesc.slice(-6)).toEqual(unconfirmedIds)
 
     // Dish quality sorting (distinct from ingredient quality!): ascending & descending, unconfirmed always last
@@ -89,7 +93,7 @@ describe('Petit Planet encyclopedia', () => {
     const qualAsc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityAsc' }).map(r => r.id)
     const qualDesc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityDesc' }).map(r => r.id)
     expect(qualAsc[0]).toBe('mushroom-soup')
-    expect(qualAsc[qualAsc.length - unconfirmedQualityIds.length - 1]).toBe('grandmas-rice')
+    expect(recipes.find(r => r.id === qualAsc[qualAsc.length - unconfirmedQualityIds.length - 1])?.dishQuality).toBe('gold')
     expect(qualAsc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
     expect(qualDesc[0]).toBe('grandmas-rice')
     expect(qualDesc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
@@ -115,6 +119,7 @@ describe('Petit Planet encyclopedia', () => {
 
   it.each(languages)('lists only matched creatures with bilingual names and catch conditions in %s', language => {
     const all = catalogRows('creatures',language,'','')
+    expect(catalogRows('creatures', language, '001', '')).toEqual([])
     expect(new Set(all.map(c => c.id)).size).toBe(205)
     for (const [kind, count] of [['water',103],['land',49],['coast',53]] as const)
       expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)

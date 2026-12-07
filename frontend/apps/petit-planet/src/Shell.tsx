@@ -55,7 +55,7 @@ export function Shell({ section, route, children }: { section: Section | 'change
       more={{ label: t('more'), title: t('more'), icon: <Menu className="size-5" /> }}
       language={{ ...languageMenu, rowLabel: t('language'), backLabel: t('back') }}
       theme={{ options: themeOptions, rowLabel: t('theme') }} settings={{ config: settings, backLabel: t('back') }} />} >
-    <ArkiveEncyclopediaWorkspace railClassName="handbook-rail" groups={[{ key: 'wiki', label: t('encyclopedia'), entries }, { key: 'about', label: t('history.aboutTitle'), entries: [{ key: 'changelog', label: t('history.title'), icon: <History className="size-5" aria-hidden /> }] }]} label={t('encyclopedia')}
+    <ArkiveEncyclopediaWorkspace railClassName="handbook-rail" groups={[{ key: 'wiki', label: t('encyclopedia'), entries: [...entries, { key: 'changelog', label: t('history.title'), icon: <History className="size-5" aria-hidden /> }] }]} label={t('encyclopedia')}
       active={section} collapsed={collapsed} onCollapsedChange={setCollapsed} collapseLabel={t('collapse')} expandLabel={t('expand')}
       renderLink={(entry, className, content) => <a href={'#' + entry.key} className={className} aria-current={entry.key === section ? 'page' : undefined}>{content}</a>}>
       {children}

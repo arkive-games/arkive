@@ -42,7 +42,7 @@ export type RecipeSort = keyof typeof zh.sorts
 export type RecipeCategory = 'main' | 'soup' | 'stirFry' | 'stew' | 'fried' | 'bbq' | 'dessert' | 'drink'
 export interface RecipeFilters {
   cookware?: Recipe['cookware'] | ''
-  difficulty?: 'simple' | 'signature' | 'banquet' | ''
+  difficulty?: RecipeDifficulty | ''
   hasEffect?: boolean
   sort?: RecipeSort
 }
@@ -151,6 +151,50 @@ export const recipes: Recipe[] = [
   { id: 'crimson-tassel-peach-bun', key: 'crimsonBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 80, effect: 'sow1', ingredients: ['wheat', 'redFruit'], quality: { 0: 'purple' }, unlock: 'friend', eventNeighbor: 'maman' },
   { id: 'campfire-grilled-fish', key: 'campFish', kind: 'bbq', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 90, effect: 'fish2', ingredients: ['fish', 'fish'], quality: { 0: 'purple' }, unlock: 'friend', eventNeighbor: 'msafiri' },
   { id: 'waffle-fruit-tea', key: 'waffleTea', kind: 'drink', cookware: 'pot', difficulty: 'special', dishQuality: 'blue', stamina: 35, ingredients: ['wheat', 'fruit'], quality: { 0: 'blue' }, unlock: 'story' },
+  { id: "chromabloom-melon-tea", key: "dish2110025", kind: "drink", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["melon", "flower", "melon"], quality: {"1": "purple"}, effect: "powerSow" },
+  { id: "seabreeze-lobster-stew", key: "dish2110031", kind: "stew", cookware: "pot", difficulty: "banquet", dishQuality: "purple", stamina: 120, ingredients: ["lobster", "freshwaterFish", "shellfish", "mushroom"], quality: {"0": "purple"}, effect: "fishingPower" },
+  { id: "jumbo-fish-temaki", key: "dish2110035", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 90, ingredients: ["saltwaterFish", "vegetable", "rice"], quality: {"2": "purple"}, effect: "quickTilling" },
+  { id: "dreamy-coast-seafood-feast", key: "dish2110038", kind: "stirFry", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["shrimp", "fish", "vegetable", "mushroom"], quality: {"0": "gold"}, effect: "lightSneak" },
+  { id: "urchin-shell-steamed-egg", key: "dish2110040", kind: "stirFry", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["urchin", "crab", "egg"], quality: {"0": "purple"}, effect: "lightSneak" },
+  { id: "hearty-mixed-stew", key: "dish2110043", kind: "stirFry", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["mushroom", "corn", "vegetable"], quality: {"1": "purple"}, effect: "quickTilling" },
+  { id: "rainbow-fruit-rice-bowl", key: "dish2110044", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "purple", stamina: 110, ingredients: ["yellowFruit", "greenFruit", "redFruit", "grain"], quality: {"3": "purple"}, effect: "spreadJoy" },
+  { id: "crystal-fish-rice", key: "dish2110045", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 90, ingredients: ["freshwaterFish", "rice", "vegetable"], quality: {"0": "purple"}, effect: "fishingPower" },
+  { id: "dreamy-garden-s-bounty-feast", key: "dish2110047", kind: "stirFry", cookware: "pot", difficulty: "signature", dishQuality: "gold", stamina: 140, ingredients: ["shoot", "vegetable", "flower"], quality: {"1": "gold"}, effect: "quickTilling" },
+  { id: "simmered-fish-and-bamboo-soup", key: "dish2110052", kind: "soup", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["shoot", "vegetable", "fish"], quality: {"2": "purple"}, effect: "fishingPower" },
+  { id: "shrimp-fish-tempura", key: "dish2110053", kind: "fried", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["fish", "grain", "shrimp"], quality: {"2": "purple"}, effect: "fishingPower" },
+  { id: "rare-crab-spring-bamboo-broth", key: "dish2110054", kind: "soup", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["crab", "shoot", "shoot"], quality: {"0": "purple"}, effect: "mightyStrike" },
+  { id: "dreamy-fish-trio", key: "dish2110055", kind: "fried", cookware: "pot", difficulty: "signature", dishQuality: "gold", stamina: 130, ingredients: ["saltwaterFish", "mushroom", "tomato"], quality: {"0": "gold"}, effect: "fishingPower" },
+  { id: "tomato-bamboo-shoot-borscht", key: "dish2110061", kind: "stew", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["tomato", "shoot", "potato"], quality: {"0": "purple"}, effect: "quickTilling" },
+  { id: "dreamy-fresh-catch-sushi", key: "dish2110063", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["fish", "rice", "rice", "vegetable"], quality: {"0": "gold"}, effect: "fishingPower" },
+  { id: "dreamy-golden-fried-rice", key: "dish2110084", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["meat", "egg", "vegetable", "rice"], quality: {"3": "gold"}, effect: "quickTilling" },
+  { id: "fruity-wheat-milk", key: "dish2110101", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "purple", stamina: 60, ingredients: ["fruit", "wheat", "milk"], quality: {"0": "purple"}, effect: "spreadJoy" },
+  { id: "hexian-rice-wheat-milk", key: "dish2110105", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "blue", stamina: 45, ingredients: ["wheat", "rice", "milk"] },
+  { id: "prime-veggie-wheat-blend", key: "dish2110106", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["wheat", "vegetable", "wheat"], quality: {"1": "purple"}, effect: "powerSow" },
+  { id: "hexian-fruity-rice-drink", key: "dish2110107", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["rice", "apple", "plum"] },
+  { id: "vibrant-veggie-juice", key: "dish2110109", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["redFruit", "greenVegetable", "yellowFruit"] },
+  { id: "taffean-fruit-blend", key: "dish2110119", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "blue", stamina: 40, ingredients: ["cactusFruit", "avocado", "mango"] },
+  { id: "seared-seafood-platter", key: "dish2110301", kind: "bbq", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["saltwaterFish", "shrimp", "shellfish"], quality: {"0": "purple"}, effect: "fishingPower" },
+  { id: "pineapple-fish-skewers", key: "dish2110302", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 45, ingredients: ["fish", "pineapple"] },
+  { id: "fried-fish-tomato-pizza", key: "dish2110303", kind: "main", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 60, ingredients: ["tomato", "fish", "wheat"], effect: "fishingPower" },
+  { id: "fish-baked-clay-pot-rice", key: "dish2110304", kind: "main", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 45, ingredients: ["fish", "grain"] },
+  { id: "grilled-fish-veggies", key: "dish2110305", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 45, ingredients: ["freshwaterFish", "vegetable"] },
+  { id: "seaside-skewers", key: "dish2110307", kind: "bbq", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["seafood", "fruit", "meat"], quality: {"0": "purple"}, effect: "lightSneak" },
+  { id: "ocean-breeze-pizza", key: "dish2110308", kind: "main", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 110, ingredients: ["seafood", "vegetable", "wheat"], quality: {"2": "purple"}, effect: "quickTilling" },
+  { id: "seafood-clay-pot-rice", key: "dish2110309", kind: "main", cookware: "oven", difficulty: "simple", dishQuality: "purple", stamina: 70, ingredients: ["seafood", "grain"], quality: {"0": "purple"}, effect: "lightSneak" },
+  { id: "sizzling-mixed-fruit-skewers", key: "dish2110311", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 30, ingredients: ["fruit", "fruit"] },
+  { id: "strawberry-shortcake", key: "dish2110312", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["milk", "wheat", "strawberry"], effect: "spreadJoy" },
+  { id: "fruity-rice-cake-trio", key: "dish2110313", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "purple", stamina: 100, ingredients: ["rice", "greenFruit", "redFruit", "yellowFruit"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "wheat-cake", key: "dish2110315", kind: "dessert", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 35, ingredients: ["grain", "egg"] },
+  { id: "steamed-rice-cake", key: "dish2110316", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["grain", "rice", "milk"], effect: "spreadJoy" },
+  { id: "garden-fresh-pizza", key: "dish2110317", kind: "main", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 60, ingredients: ["mushroom", "wheat", "cucumber"], effect: "quickTilling" },
+  { id: "tricolor-veggie-rice-bake", key: "dish2110319", kind: "main", cookware: "oven", difficulty: "banquet", dishQuality: "purple", stamina: 110, ingredients: ["grain", "greenVegetable", "redVegetable", "yellowVegetable"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "seasonal-veggie-bbq-party", key: "dish2110320", kind: "bbq", cookware: "oven", difficulty: "banquet", dishQuality: "purple", stamina: 100, ingredients: ["potato", "tomato", "carrot", "cucumber"], quality: {"0": "purple", "1": "purple", "2": "purple", "3": "purple"}, effect: "quickTilling" },
+  { id: "dreamy-stargazy-blueberry-pie", key: "dish2110334", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["fish", "wheat", "shellfish", "blueberry"], quality: {"3": "gold"}, effect: "mightyStrike" },
+  { id: "cream-cheese-garlic-bun", key: "dish2110336", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 50, ingredients: ["garlic", "grain", "milk"], quality: {"0": "purple"}, effect: "quickTilling" },
+  { id: "hearty-fish-veggie-ramen", key: "dish2110500", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 90, ingredients: ["fish", "vegetable", "wheat"], quality: {"2": "purple"}, effect: "quickTilling" },
+  { id: "spicy-lobster-soup", key: "dish2110502", kind: "stew", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 90, ingredients: ["fruit", "pepper", "lobster"], quality: {"2": "purple"}, effect: "lightSneak" },
+  { id: "rice-cake-noodles-with-veggies-mushrooms", key: "dish2110506", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "blue", stamina: 80, ingredients: ["wheat", "rice", "mushroom", "vegetable"], effect: "mightyStrike" },
+  { id: "dreamy-tomato-noodle-soup", key: "dish2110508", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 190, ingredients: ["garlic", "wheat", "milk", "tomato"], quality: {"3": "gold"}, effect: "quickTilling" },
 ]
 
 export const ingredients: Ingredient[] = (Object.keys(ingredientIcons) as Ingredient['id'][]).map(id => ({
@@ -234,7 +278,7 @@ export function catalogRows(section: Section, language: Language, query: string,
     })) : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
       id: creature.id,
       title: creatureName(language, creature),
-      tags: [creature.id, creature.group, creature.region, creature.habitat, creature.season, creature.activeTime, creature.weather].flatMap(k => languages.map(l => term(l, k))).concat(creature.number),
+      tags: [creature.id, creature.group, creature.region, creature.habitat, creature.season, creature.activeTime, creature.weather].flatMap(k => languages.map(l => term(l, k))),
       kinds: [creature.category],
       image: creature.icon ?? '',
       creature,

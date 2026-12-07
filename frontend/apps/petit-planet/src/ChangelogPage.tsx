@@ -7,7 +7,7 @@ export function ChangelogPage({ language }: { language: Language }) {
   const { history: text, brand, site } = catalogText[language]
   return <article className="max-w-3xl">
     <h1 className="mb-6 text-2xl font-bold">{text.title}</h1>
-    <VersionHistory entries={resolveChangelog(history as ChangelogFile, language)} labels={text} />
+    <VersionHistory className="handbook-history" entries={resolveChangelog(history as ChangelogFile, language)} labels={text} />
     <ArkiveSiteInfo className="mt-8 border-t border-border pt-6" strings={text}
       arkiveName={brand} gameName={site} developerName="HoYoverse"
       arkiveHomeUrl={resolveArkiveHomeUrl({ envUrl: import.meta.env.VITE_HOME_URL, dev: import.meta.env.DEV, toy: false })}
