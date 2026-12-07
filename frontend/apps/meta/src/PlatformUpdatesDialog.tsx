@@ -18,6 +18,7 @@ const TARGET_KEYS: Record<PlatformTarget, string> = {
   glimmith: 'site.glimmith.name',
   palworld: 'site.palworld.name',
   pbz: 'site.pbz.name',
+  'petit-planet': 'site.petit-planet.name',
   ro3: 'site.ro3.name',
   sts2: 'site.sts2.name',
   vrising: 'site.vrising.name',
