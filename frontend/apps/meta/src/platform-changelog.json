@@ -1,6 +1,25 @@
 {
   "entries": [
     {
+      "date": "2026-12-07",
+      "commit": "cb9fb8c477d656e7e7389865ab9777337ed5e6be",
+      "targets": [
+        "petit-planet"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Find Petit Planet in All Games and open its handbook by searching its English or Chinese name.",
+            "zh-CN": "在全部游戏中搜索星布谷地或 Petit Planet，即可打开星球手册。",
+            "zh-TW": "在全部遊戲中搜尋星布谷地或 Petit Planet，即可開啟星球手冊。",
+            "ja-JP": "すべてのゲームで英語名または中国語名を検索して、Petit Planet のハンドブックを開けます。",
+            "ko-KR": "전체 게임에서 영어 또는 중국어 이름으로 검색해 Petit Planet 가이드를 열 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-01",
       "commit": "9eca83ddf5808178171a65a51b17e298ef41c558",
       "targets": [
