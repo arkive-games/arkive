@@ -21,8 +21,10 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('recipes', language, '', '')).toHaveLength(93)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
-    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(49)
-    expect(recipes.filter(r => !recipeIcons[r.key].url)).toHaveLength(44)
+    expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length)
+    for (const { key } of recipes.filter(r => /^dish\d+$/.test(r.key))) {
+      expect(recipeIcons[key]).toEqual({ url: `/assets/recipes/${key}.png`, source: `https://xbgd.pid.im/cooking/${key.slice(4)}/` })
+    }
     expect(new Set(recipes.map(r => r.id)).size).toBe(recipes.length)
     for (const n of neighbors) {
       expect(locale.profiles[n.key]).toBeTruthy()
