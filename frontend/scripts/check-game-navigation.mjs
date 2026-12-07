@@ -1,11 +1,17 @@
 // Run against CI's builds, never against a developer's servers or the live sites.
 import assert from 'node:assert/strict'
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { createServer, preview } from 'vite'
 
 const apps = fileURLToPath(new URL('../apps/', import.meta.url))
+const { parse } = createRequire(path.join(apps, 'aion2/package.json'))('yaml')
+const deploy = parse(await readFile(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8'))
+const portalGames = deploy.jobs['build-deploy'].strategy.matrix.include.find(row => row.app === 'meta').portal_games
 const catalog = await createServer({
   root: path.join(apps, 'meta'), configFile: false, logLevel: 'error', server: { middlewareMode: true },
 })
@@ -41,9 +47,22 @@ function fixture(url) {
 }
 
 const browser = await chromium.launch()
+let portalBuild
 try {
+  // Mirror the deployment without modifying the original builds. A bundled guide
+  // must load its scripts and artwork below its mount, not from the portal root.
+  portalBuild = await mkdtemp(path.join(tmpdir(), 'arkive-portal-nav-'))
+  const metaDist = path.join(apps, 'meta/dist')
+  await cp(metaDist, portalBuild, {
+    recursive: true, filter: src => !portalGames.includes(path.relative(metaDist, src)),
+  })
+  for (const game of portalGames) {
+    await cp(path.join(apps, game, 'dist'), path.join(portalBuild, game), { recursive: true })
+  }
   for (const { id, app, route, expected } of entries) {
-    const server = await preview({ root: path.join(apps, app), configFile: false, logLevel: 'error',
+    const mount = portalGames.includes(id) ? '/' + id + '/' : undefined
+    const server = await preview({ root: path.join(apps, mount ? 'meta' : app), configFile: false, logLevel: 'error',
+      ...(mount && { build: { outDir: portalBuild } }),
       preview: { host: '127.0.0.1', port: 0, open: false } })
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`
     const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 900 } })
@@ -56,7 +75,14 @@ try {
       })
       const url = new URL(route, origin)
       url.searchParams.set('lng', 'zh-CN')
-      await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+      if (mount) {
+        await page.goto(origin + '/?lng=zh-CN', { waitUntil: 'domcontentloaded' })
+        await page.locator('header a[href="#games"]:visible').click()
+        await page.locator('.catalog-game-link').filter({ hasText: expected }).click()
+        assert.equal(new URL(page.url()).pathname, mount, 'published guide mount')
+      } else {
+        await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+      }
       const chip = page.locator('header.arkive-map-topbar [data-testid="game-chip"]')
       await chip.waitFor({ state: 'visible', timeout: 10000 })
       const name = await chip.innerText()
@@ -68,7 +94,7 @@ try {
       assert.ok(await icon.evaluate(img => img.naturalWidth > 0), 'game icon is empty')
       console.log(`game-navigation: ${id} OK`)
     } catch (cause) {
-      throw new Error(`game-navigation: ${id} at ${route}: ${cause.message}`, { cause })
+      throw new Error(`game-navigation: ${id} at ${mount ?? route}: ${cause.message}`, { cause })
     } finally {
       await page.close()
       await server.close()
@@ -76,4 +102,5 @@ try {
   }
 } finally {
   await browser.close()
+  if (portalBuild) await rm(portalBuild, { recursive: true, force: true })
 }
