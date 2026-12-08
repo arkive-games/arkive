@@ -5,62 +5,348 @@
 @source "../../../packages/auth/src";
 @custom-variant dark (&:is(.dark *));
 
-.handbook-grid { @apply grid items-start gap-2; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
-.handbook-card {
-  @apply grid min-w-0 overflow-hidden rounded-lg border bg-card text-foreground;
-  grid-template-columns: minmax(5rem, 25%) minmax(0, 1fr);
-  --ink: var(--color-emerald-700);
-  border-color: color-mix(in srgb, var(--ink) 27%, var(--border));
-}
-.handbook-card[data-catalog="creatures"] { --ink: var(--color-sky-700); }
-.handbook-card[data-catalog="plants"] { --ink: var(--color-lime-700); }
-.handbook-card[data-catalog="neighbors"] { grid-template-columns: minmax(6.25rem, 26%) minmax(0, 1fr); }
-.handbook-card:focus-within, .handbook-card:hover { border-color: var(--ink); }
-.handbook-plate {
-  @apply relative flex min-w-0 flex-col items-center justify-center gap-0.5 border-r border-dashed px-1 py-1.5 text-center;
-  border-color: color-mix(in srgb, var(--ink) 35%, var(--card));
-  background-color: color-mix(in srgb, var(--ink) 11%, var(--card));
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 19%, transparent) 0.05rem, transparent 0.06rem);
-  background-size: 0.55rem 0.55rem;
-}
-.handbook-art { @apply aspect-square w-full; max-width: 3rem; }
-.handbook-art img { @apply min-h-0 min-w-0 rounded-none; }
-.birthday { @apply inline-flex items-center justify-center gap-1 rounded-sm bg-card px-1 text-xs text-foreground; }
-.handbook-copy { @apply min-w-0 px-2.5 py-2; overflow-wrap: anywhere; }
-.handbook-title { @apply max-w-full text-base font-bold leading-tight; overflow-wrap: anywhere; text-wrap: balance; }
-.handbook-title a::after { content: ""; position: absolute; inset: 0; }
-.handbook-plate:focus-within { outline: 2px solid var(--ring); outline-offset: -3px; }
-.birthday { @apply font-medium; }
-.handbook-title a:hover { @apply underline underline-offset-2; }
-.entry-facts { @apply flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs; }
-.entry-facts > div { @apply inline-flex max-w-full items-baseline gap-1; }
-.entry-facts dt { @apply shrink-0; }
-.formula { @apply flex flex-wrap gap-x-3 gap-y-1 text-sm font-normal text-foreground; }
-.formula-slot { @apply inline-flex min-w-0 max-w-full items-baseline gap-1; }
-.formula-slot > :first-child { overflow-wrap: anywhere; }
-.formula-count { @apply shrink-0 text-sm font-semibold tabular-nums; }
-.preference-list { @apply grid min-w-0 gap-1.5; }
-.preference { @apply block min-w-0 leading-snug; }
-.preference-list .preference dt { @apply mr-1 align-baseline; }
-.preference-list .preference dd { display: inline; }
-.preference dt { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1 py-0.5 text-xs font-semibold; }
-.preference dt svg { @apply size-3.5 shrink-0; }
-.preference dd { @apply min-w-0 text-xs text-foreground; }
-.love dt { @apply bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200; }
-.like dt { @apply bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200; }
-.dislike dt { @apply bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200; }
-.dark .handbook-plate { background-color: color-mix(in srgb, var(--ink) 22%, var(--card)); }
-
-.handbook-tools, .handbook-rail, .recipe-sort-menu, .recipe-card {
+/* Shared section accent tokens inherited by cards, detail lists, toolbar, and rail. */
+.handbook-grid,
+.handbook-detail,
+.handbook-detail-fields,
+.handbook-tools,
+.handbook-rail,
+.recipe-sort-menu {
   --section-ink: var(--color-emerald-600);
   --binding: color-mix(in srgb, var(--section-ink) 36%, var(--border));
   --paper: color-mix(in srgb, var(--section-ink) 8%, var(--card));
   --tab: color-mix(in srgb, var(--section-ink) 21%, var(--card));
 }
-.recipe-tools, .recipe-sort-menu, .recipe-card, .handbook-rail:has(a[aria-current][href="#recipes"]) { --section-ink: var(--color-amber-600); }
-.handbook-tools:has([data-testid="creature-filter-category"]), .handbook-rail:has(a[aria-current][href="#creatures"]) { --section-ink: var(--color-sky-600); }
+.handbook-grid[data-section="recipes"],
+.handbook-card[data-catalog="recipes"],
+.recipe-tools,
+.recipe-sort-menu,
+.handbook-rail:has(a[aria-current][href="#recipes"]) {
+  --section-ink: var(--color-amber-600);
+}
+.handbook-grid[data-section="creatures"],
+.handbook-card[data-catalog="creatures"],
+.handbook-tools:has([data-testid="creature-filter-category"]),
+.handbook-rail:has(a[aria-current][href="#creatures"]) {
+  --section-ink: var(--color-sky-600);
+}
+.handbook-grid[data-section="plants"],
+.handbook-card[data-catalog="plants"],
 [data-encyclopedia-workspace]:has(.handbook-rail a[aria-current][href="#plants"]) .handbook-tools,
-.handbook-rail:has(a[aria-current][href="#plants"]) { --section-ink: var(--color-lime-600); }
+.handbook-rail:has(a[aria-current][href="#plants"]) {
+  --section-ink: var(--color-lime-600);
+}
+
+/* Unified responsive grid; recipes & plants stretch per row for aligned edges. */
+.handbook-grid {
+  @apply grid items-start gap-3 md:gap-4;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr));
+  --plate-col: 6.5rem;
+  --label-col: 3.5rem;
+}
+.handbook-grid[data-section="recipes"],
+.handbook-grid[data-section="plants"] {
+  align-items: stretch;
+}
+.handbook-grid:lang(en) {
+  --plate-col: 7.35rem;
+  --label-col: 4.75rem;
+}
+.handbook-grid[data-section="recipes"]:lang(en),
+.handbook-card[data-catalog="recipes"]:lang(en) { --label-col: 5.65rem; }
+.handbook-grid[data-section="plants"],
+.handbook-card[data-catalog="plants"] { --label-col: 3.5rem; }
+.handbook-grid[data-section="plants"]:lang(en),
+.handbook-card[data-catalog="plants"]:lang(en) { --label-col: 4.85rem; }
+.handbook-card[data-catalog="plants"]:has(.handbook-field:nth-child(2)) { --label-col: 4.8rem; }
+.handbook-card[data-catalog="plants"]:lang(en):has(.handbook-field:nth-child(2)) { --label-col: 6.7rem; }
+.handbook-grid[data-section="creatures"],
+.handbook-card[data-catalog="creatures"] { --label-col: 4.8rem; }
+.handbook-grid[data-section="creatures"]:lang(en),
+.handbook-card[data-catalog="creatures"]:lang(en) { --label-col: 5.35rem; }
+
+@media (max-width: 47.99rem) {
+  .handbook-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 36rem) {
+  .handbook-grid { --plate-col: 6.1rem; }
+  .handbook-grid[data-section="creatures"] { --plate-col: 5.85rem; }
+  .handbook-grid:lang(en) { --plate-col: 6.55rem; }
+  .handbook-grid[data-section="recipes"]:lang(en),
+  .handbook-card[data-catalog="recipes"]:lang(en) { --label-col: 5.5rem; }
+  .handbook-card .handbook-copy { @apply px-2.5; }
+  .handbook-birthday { @apply px-1.5; }
+}
+
+.handbook-contribute-slot { align-self: stretch; }
+
+/* Card container: tactile Arkive surface with unified left identity rail + right fact ledger. */
+.handbook-card {
+  @apply grid min-w-0 overflow-hidden border text-foreground transition-[border-color,box-shadow];
+  border-radius: var(--arkive-radius-media);
+  grid-template-columns: var(--plate-col) minmax(0, 1fr);
+  background: color-mix(in srgb, #ffffff 78%, var(--card));
+  border-color: color-mix(in srgb, var(--section-ink) 20%, var(--border));
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--section-ink) 45%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+.dark .handbook-card {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--section-ink) 55%, transparent);
+}
+.handbook-card:hover,
+.handbook-card:focus-within {
+  border-color: color-mix(in srgb, var(--section-ink) 62%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--section-ink),
+    0 6px 16px -10px color-mix(in srgb, var(--section-ink) 42%, transparent);
+}
+
+/* Left identity rail: top adaptive framed artwork bay (with docked bottom-right category stamp) over grounded nameplate. */
+.handbook-plate {
+  @apply relative flex min-w-0 flex-col items-stretch justify-start gap-1.5 border-r text-center;
+  padding: 0.5625rem 0.5rem 0.5625rem 0.625rem;
+  border-color: color-mix(in srgb, var(--section-ink) 14%, var(--border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--section-ink) 8%, var(--card)) 0%,
+    color-mix(in srgb, var(--section-ink) 3%, var(--card)) 100%
+  );
+}
+.dark .handbook-plate {
+  border-color: color-mix(in srgb, var(--section-ink) 22%, var(--border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--section-ink) 16%, var(--card)) 0%,
+    color-mix(in srgb, var(--section-ink) 9%, var(--card)) 100%
+  );
+}
+.handbook-plate:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+  border-top-left-radius: var(--arkive-radius-media);
+  border-bottom-left-radius: var(--arkive-radius-media);
+}
+.handbook-foot {
+  @apply flex min-w-0 flex-none flex-col items-center gap-1;
+}
+
+/* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row. */
+.handbook-art {
+  @apply relative grid w-full overflow-hidden border text-muted-foreground;
+  flex: 1 0 auto;
+  min-height: 3.75rem;
+  grid-template-rows: minmax(0, 1fr);
+  border-radius: var(--arkive-radius-standard);
+  border-color: color-mix(in srgb, var(--section-ink) 18%, var(--border));
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--section-ink) 9%, var(--background)) 0%,
+    var(--background) 84%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+.handbook-art[data-has-badge="true"] {
+  min-height: 4.15rem;
+  grid-template-rows: minmax(2.75rem, 1fr) auto;
+}
+.dark .handbook-art {
+  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--section-ink) 22%, var(--card)) 0%,
+    color-mix(in srgb, var(--card) 90%, var(--background)) 84%
+  );
+  box-shadow: none;
+}
+.handbook-art-stage {
+  @apply grid min-h-0 w-full place-items-center p-1.5;
+}
+.handbook-art[data-has-badge="true"] .handbook-art-stage {
+  padding: 0.25rem 0.3rem 0.125rem;
+}
+.handbook-art-stage img {
+  @apply size-full min-h-0 min-w-0 object-contain;
+  max-width: 5rem;
+  max-height: 5rem;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.08));
+}
+.handbook-card[data-catalog="creatures"] .handbook-art-stage img {
+  max-width: 3.5rem;
+  max-height: 3.5rem;
+}
+
+/* Category corner stamp docked cleanly at the bottom-right of the artwork bay without covering the subject. */
+.handbook-corner-badge {
+  @apply justify-self-end self-end max-w-full border-t border-l px-1.5 py-0.5 text-right text-xs font-medium leading-tight;
+  border-top-left-radius: var(--arkive-radius-compact);
+  border-color: color-mix(in srgb, var(--section-ink) 20%, var(--border));
+  background: color-mix(in srgb, var(--section-ink) 12%, var(--background));
+  color: color-mix(in srgb, var(--section-ink) 76%, var(--foreground));
+  white-space: nowrap;
+}
+.handbook-corner-badge:lang(en) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.dark .handbook-corner-badge {
+  border-color: color-mix(in srgb, var(--section-ink) 32%, var(--border));
+  background: color-mix(in srgb, var(--section-ink) 24%, var(--card));
+  color: color-mix(in srgb, var(--section-ink) 28%, var(--foreground));
+}
+
+/* Title & independent neighbor birthday hierarchy. */
+.handbook-title {
+  @apply max-w-full text-base font-bold leading-snug text-foreground;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.handbook-plate .handbook-title a {
+  @apply transition-colors;
+}
+.handbook-plate .handbook-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.handbook-plate:hover .handbook-title a,
+.handbook-title a:hover {
+  color: var(--arkive-nav-active);
+  @apply underline decoration-current/45 underline-offset-2;
+}
+
+.handbook-birthday {
+  @apply inline-flex max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-tight;
+  border-color: color-mix(in srgb, var(--section-ink) 18%, var(--border));
+  background: color-mix(in srgb, var(--section-ink) 8%, var(--background));
+  color: var(--muted-foreground);
+}
+.handbook-birthday svg {
+  color: color-mix(in srgb, var(--section-ink) 72%, var(--muted-foreground));
+}
+.dark .handbook-birthday {
+  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
+  background: color-mix(in srgb, var(--section-ink) 16%, var(--card));
+}
+.handbook-detail .handbook-birthday {
+  @apply mt-1;
+}
+
+/* Right fact ledger: top-aligned with the artwork stage and strict per-section label rail. */
+.handbook-card .handbook-copy {
+  @apply min-w-0 px-3 py-2.5;
+}
+.handbook-fields {
+  @apply grid min-w-0 content-start gap-0;
+}
+.handbook-detail-fields {
+  --label-col: 4.1rem;
+}
+.handbook-detail-fields:lang(en) {
+  --label-col: 5.25rem;
+}
+.handbook-field {
+  @apply grid min-w-0 items-start gap-x-1.5;
+  grid-template-columns: var(--label-col) minmax(0, 1fr);
+}
+.handbook-field + .handbook-field {
+  @apply mt-1.5 border-t pt-1.5;
+  border-color: color-mix(in srgb, var(--border) 55%, transparent);
+}
+.dark .handbook-field + .handbook-field {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+/* Field label badge: exact 1.25rem height matching dd's leading-5 first line center. */
+.handbook-field dt {
+  @apply inline-flex items-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold leading-none;
+  height: 1.25rem;
+  padding-inline: 0.3125rem;
+  border-radius: var(--arkive-radius-compact);
+}
+.handbook-field dt svg {
+  @apply size-3.5 shrink-0;
+}
+.handbook-field dd {
+  @apply min-w-0 text-sm leading-5 text-foreground;
+  overflow-wrap: break-word;
+}
+
+/* Label tones: restrained section accent + quiet neutral metadata + semantic neighbor sentiments. */
+.handbook-field[data-tone="accent"] dt {
+  background: color-mix(in srgb, var(--section-ink) 12%, var(--background));
+  color: color-mix(in srgb, var(--section-ink) 78%, var(--foreground));
+}
+.dark .handbook-field[data-tone="accent"] dt {
+  background: color-mix(in srgb, var(--section-ink) 24%, var(--card));
+  color: color-mix(in srgb, var(--section-ink) 30%, var(--foreground));
+}
+.handbook-field[data-tone="muted"] dt {
+  background: color-mix(in srgb, var(--muted) 72%, transparent);
+  color: var(--muted-foreground);
+}
+.handbook-field[data-tone="effect"] dt {
+  @apply bg-violet-100/80 text-violet-900 dark:bg-violet-950/80 dark:text-violet-200;
+}
+.handbook-field[data-tone="rose"] dt {
+  @apply bg-rose-100/85 text-rose-900 dark:bg-rose-950/85 dark:text-rose-200;
+}
+.handbook-field[data-tone="teal"] dt {
+  @apply bg-emerald-100/85 text-emerald-900 dark:bg-emerald-950/85 dark:text-emerald-200;
+}
+.handbook-field[data-tone="violet"] dt {
+  @apply bg-violet-100/85 text-violet-900 dark:bg-violet-950/85 dark:text-violet-200;
+}
+
+/* Clean wrapping: keep CJK items/phrases whole with trailing separators; let English flow naturally. */
+.handbook-item,
+.handbook-phrase,
+.formula-slot {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
+}
+:lang(en) .handbook-item,
+:lang(en) .handbook-phrase,
+:lang(en) .formula-slot {
+  display: inline;
+}
+.handbook-sep,
+.handbook-dot {
+  color: var(--muted-foreground);
+}
+.handbook-stat {
+  @apply font-semibold tabular-nums;
+}
+
+.formula {
+  @apply inline text-sm font-normal text-foreground;
+}
+.formula-grade {
+  @apply mr-1.5 text-xs font-medium text-muted-foreground;
+}
+.formula-slot:not(:last-child) {
+  margin-inline-end: 0.35rem;
+}
+:lang(en) .formula-slot:not(:last-child) {
+  margin-inline-end: 0;
+}
+.formula-count {
+  @apply shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums;
+}
+
+.recipe-source-trigger {
+  @apply inline-flex items-center gap-0.5 whitespace-nowrap rounded-sm bg-muted/90 px-1.5 text-xs font-medium leading-none text-foreground align-baseline transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring;
+  height: 1.25rem;
+}
+.recipe-source-trigger svg {
+  @apply size-3 shrink-0 text-muted-foreground;
+}
+
+/* Encyclopedia rail & toolbar chrome (preserved section accents). */
 .handbook-rail nav { @apply border-l border-dashed pl-2; border-color: var(--binding); }
 .handbook-rail nav a { @apply my-1 rounded-lg border border-transparent; }
 .handbook-rail nav a:hover, .handbook-rail nav a[aria-current="page"] {
@@ -73,9 +359,32 @@
   @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border; border-color: var(--binding); background: var(--paper);
   scrollbar-width: thin;
 }
-.handbook-track > button { @apply shrink-0 whitespace-nowrap; }
-.handbook-track > button:not([aria-pressed="true"]):not(:has(span + span)) { @apply font-medium text-muted-foreground; }
-.handbook-track > button:has(span + span) { @apply font-semibold; }
+.handbook-track > button { @apply shrink-0 whitespace-nowrap; max-width: none; }
+.handbook-track > button:not([aria-pressed="true"]):not(:has(> span + span)) { @apply font-medium text-muted-foreground; }
+.handbook-track > button:has(> span + span) { @apply font-semibold; }
+.handbook-facet-label {
+  @apply inline-flex max-w-full items-center gap-1.5;
+}
+.handbook-facet-text {
+  @apply min-w-0;
+  overflow-wrap: break-word;
+}
+.handbook-facet-count {
+  @apply inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  opacity: 0.85;
+}
+.handbook-facet-label[data-zero="true"] .handbook-facet-text {
+  opacity: 0.74;
+}
+.handbook-facet-label[data-zero="true"] .handbook-facet-count {
+  opacity: 0.62;
+}
+button[aria-pressed="true"] .handbook-facet-count,
+button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-facet-text,
+button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-facet-count {
+  opacity: 0.92;
+}
 .handbook-tools .catalog-search {
   --card: var(--paper-tone);
   --border: var(--paper-edge);
@@ -111,36 +420,106 @@
 .recipe-toolbar-row .catalog-search { @apply ml-auto min-w-0; width: min(29%, 19rem); }
 @media (max-width: 36rem) {
   .recipe-toolbar-row { @apply gap-1; }
+  .handbook-track > button { @apply px-2.5; }
+  .handbook-facet-label { @apply gap-1; }
   .recipe-sort span { @apply sr-only; }
   .recipe-sort { @apply w-11 px-0; }
-  .recipe-toolbar-row .catalog-search { flex: 0 0 28%; }
-  .recipe-toolbar-row .catalog-search:focus-within { flex-basis: 39%; }
+  .recipe-toolbar-row .catalog-search { flex: 0 0 max(39%, 8.25rem); padding-inline-start: .5rem; gap: .25rem; }
+  .recipe-toolbar-row .catalog-search:focus-within,
+  .recipe-toolbar-row .catalog-search:has(input:not(:placeholder-shown)) { flex-basis: max(48%, 10rem); }
 }
 
-.recipe-grid { @apply grid items-start gap-2; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.75rem), 1fr)); }
-.recipe-card {
-  @apply min-w-0 rounded-lg border bg-card p-2.5 text-sm leading-snug text-foreground;
-  border-color: var(--binding); overflow-wrap: anywhere;
-}
-.recipe-heading { @apply grid items-center gap-2; grid-template-columns: 2.5rem minmax(0, 1fr); }
-.recipe-art { @apply block rounded-md; background: var(--paper); }
-.recipe-heading h2 { @apply text-lg font-bold leading-tight; }
-.recipe-heading h2 a:hover { @apply underline underline-offset-2; }
-.recipe-card a:focus-visible { @apply rounded-sm outline-2 outline-ring; }
-.recipe-heading small { @apply inline-block text-sm font-normal text-muted-foreground; }
-.recipe-label, .recipe-facts dt { @apply mr-1 font-medium text-muted-foreground; }
-.recipe-formula { @apply mt-1; }
-.recipe-formula .formula { display: inline; line-height: inherit; }
-.recipe-formula .formula-slot { @apply mr-1.5; }
-.recipe-facts { @apply mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-border/70 pt-1.5; }
-.recipe-facts > div { @apply min-w-0 max-w-full; }
-.recipe-facts :is(dt,dd) { display: inline; }
-.recipe-facts .quality-blue { @apply text-sky-700 dark:text-sky-300; }
-.recipe-facts .quality-purple { @apply text-violet-700 dark:text-violet-300; }
-.recipe-facts .quality-gold { @apply text-amber-800 dark:text-amber-300; }
 @media (pointer: coarse) {
   .recipe-sort-menu [role="menuitem"] { @apply min-h-11; }
 }
 .handbook-history [data-testid="changelog-entry"] > div { @apply mb-2; }
 .handbook-history time { @apply order-first font-medium tabular-nums text-foreground; }
 .handbook-history [data-testid="changelog-entry"] > ul { @apply border-l border-border pl-3; }
+
+/* Recipe same-row balance: keep top facts grouped and anchor stamina along the row baseline. */
+.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-art[data-has-badge="true"] {
+  min-height: 3.75rem;
+  grid-template-rows: minmax(2.4rem, 1fr) auto;
+}
+.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-art-stage img {
+  max-width: 3.75rem;
+  max-height: 3.75rem;
+}
+.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-fields {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.375rem;
+}
+.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-field + .handbook-field {
+  margin-top: 0;
+}
+.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-field[data-slot="stamina"] {
+  margin-top: auto;
+}
+
+/* Dedicated compact plants layout tailored for 1-2 short fields per plant entry. */
+.handbook-grid[data-section="plants"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  --plate-col: 5.1rem;
+}
+.handbook-grid[data-section="plants"]:lang(en) {
+  --plate-col: 6.35rem;
+}
+@media (max-width: 35.99rem) {
+  .handbook-grid[data-section="plants"] {
+    grid-template-columns: minmax(0, 1fr);
+    --plate-col: 5rem;
+  }
+  .handbook-grid[data-section="plants"]:lang(en) {
+    --plate-col: 5.75rem;
+  }
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] {
+  grid-template-columns: var(--plate-col) minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  text-align: center;
+  border-right: 1px solid color-mix(in srgb, var(--section-ink) 14%, var(--border));
+  border-bottom: 0;
+  padding: 0.4375rem 0.4375rem 0.4375rem 0.5625rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art {
+  flex: 1 0 auto;
+  min-height: 3.35rem;
+  height: auto;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art[data-has-badge="true"] {
+  min-height: 3.55rem;
+  grid-template-rows: minmax(2.2rem, 1fr) auto;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art-stage {
+  padding: 0.175rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art-stage img {
+  max-width: 2.35rem;
+  max-height: 2.35rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-foot {
+  @apply items-center gap-0.5 text-center;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-title {
+  @apply text-base font-bold leading-snug;
+  text-wrap: balance;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-copy {
+  padding: 0.5rem 0.625rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-field {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.2rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-field + .handbook-field {
+  @apply mt-1.5 pt-1.5;
+}

@@ -353,7 +353,7 @@
   "recipeLabel": "Recipe",
   "chooseImage": "Choose image",
   "category": "Category",
-  "usedIn": "Used in",
+  "usedIn": "Recipes",
   "obtain": "How to obtain",
   "creatureNumber": "No.",
   "creatureQuality": "Quality",
@@ -706,5 +706,6 @@
   "unitLi": "li",
   "lengthUnknown": "Unknown",
   "eventSource": "Stove event · chance to receive",
+  "stoveEvent": "Stove event",
   "storySource": "Main story reward"
 }

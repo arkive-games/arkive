@@ -362,7 +362,7 @@
   "recipeLabel": "配方",
   "chooseImage": "选择图片",
   "category": "分类",
-  "usedIn": "用于食谱",
+  "usedIn": "食谱",
   "obtain": "获取方式",
   "farmRice": "播种稻米种子，成熟后收获。",
   "backCatalog": "返回{{section}}",
@@ -706,5 +706,6 @@
   "unitLi": "厘",
   "lengthUnknown": "未知",
   "eventSource": "灶台事件 · 有机会获得",
+  "stoveEvent": "灶台事件",
   "storySource": "主线剧情解锁"
 }

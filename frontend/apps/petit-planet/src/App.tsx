@@ -1,7 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, CakeSlice, ChevronLeft, CookingPot, Fish, Gift, Heart, HeartCrack, Leaf, Sprout, Users, type LucideIcon } from 'lucide-react'
-import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, useDocumentTitle } from '@gamemap/ui'
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Gift, Heart, HeartCrack, Leaf, MapPin, Ruler, Soup, Sparkles, Sprout, Users, type LucideIcon } from 'lucide-react'
+import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
@@ -17,7 +17,7 @@ function listen(fn: () => void) {
 const readRoute = () => location.hash.slice(1).replace(/^\//, '') || 'neighbors'
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
 const subheading = 'mb-3 text-base font-semibold'
-const metaPill = 'inline-flex items-center rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium leading-snug text-secondary-foreground ring-1 ring-inset ring-border/60'
+type CardTone = 'rose' | 'teal' | 'violet' | 'accent' | 'muted' | 'effect'
 const facetKeys = {
   neighbors: ['taffehT31', 'hexiaH83', 'hexiaH84'],
   recipes: ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'],
@@ -32,14 +32,43 @@ const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEf
 const initialFilter = { query: '', kind: '', conditions: {} as Conditions, recipe: initialRecipeFilter }
 type Filter = typeof initialFilter
 
-function CatalogImage({ src, icon: Icon, large = false }: { src: string; icon: LucideIcon; large?: boolean }) {
+function CatalogImage({ src, icon: Icon, large = false, badge }: { src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode }) {
   const [failed, setFailed] = useState(false)
-  return <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden text-muted-foreground ${large ? 'size-24 rounded-lg border border-border/70 bg-[radial-gradient(circle_at_50%_45%,var(--arkive-filter-active)_0%,var(--card)_78%)] p-2' : 'handbook-art'}`}>
-    {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
-      : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
-          className="size-full rounded-sm object-contain"
-          referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
-  </span>
+  if (large) {
+    return <span aria-hidden className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/70 bg-[radial-gradient(circle_at_50%_45%,var(--arkive-filter-active)_0%,var(--card)_78%)] p-2 text-muted-foreground">
+      {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
+        : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
+            className="size-full object-contain"
+            referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
+    </span>
+  }
+  return <div className="handbook-art" data-has-badge={badge ? 'true' : undefined}>
+    <span aria-hidden className="handbook-art-stage">
+      {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
+        : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
+            className="size-full object-contain"
+            referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
+    </span>
+    {badge}
+  </div>
+}
+
+function PhraseList({ items }: { items: (string | false | undefined)[] }) {
+  const parts = items.filter((item): item is string => Boolean(item))
+  return <>{parts.map((part, index) => (
+    <span key={`${index}-${part}`} className="handbook-phrase">
+      {part}{index < parts.length - 1 && <span className="handbook-dot" aria-hidden>{'\u00a0· '}</span>}
+    </span>
+  ))}</>
+}
+
+function FacetLabel({ label, count }: { label: string; count: number }) {
+  return (
+    <span className="handbook-facet-label" data-zero={count === 0 ? 'true' : undefined}>
+      <span className="handbook-facet-text">{label}</span>
+      <span className="handbook-facet-count" data-facet-count={count}>{count}</span>
+    </span>
+  )
 }
 
 function CatalogList({ section, language, filter, onChange }: {
@@ -51,6 +80,50 @@ function CatalogList({ section, language, filter, onChange }: {
   const hasConditions = section === 'creatures' && Object.values(filter.conditions).some(Boolean)
   const hasRecipeFilters = section === 'recipes' && Boolean(filter.kind || filter.recipe.cookware || filter.recipe.difficulty || filter.recipe.hasEffect)
   const hasQuery = filter.query.trim().length > 0
+  const recipeSort = filter.recipe.sort ?? 'default'
+
+  // Disjunctive cross-facet counts: every option shows the exact number of matching entries
+  // under the current search query and all other active facet dimensions.
+  const facetCounts = useMemo(() => {
+    const queryAll = catalogRows(section, language, filter.query, '', {}, { ...initialRecipeFilter, sort: recipeSort }).length
+    if (section === 'creatures') {
+      const kind: Record<string, number> = {}
+      for (const key of facetKeys.creatures) {
+        kind[key] = catalogRows('creatures', language, filter.query, key, filter.conditions).length
+      }
+      const conditions: Record<string, Record<string, number>> = {}
+      for (const field of conditionFields) {
+        const counts: Record<string, number> = {}
+        for (const key of optionsFor(field)) {
+          counts[key] = catalogRows('creatures', language, filter.query, filter.kind, { ...filter.conditions, [field]: key }).length
+        }
+        conditions[field] = counts
+      }
+      return { all: queryAll, kind, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions }
+    }
+    if (section === 'recipes') {
+      const kind: Record<string, number> = {}
+      for (const key of facetKeys.recipes) {
+        kind[key] = catalogRows('recipes', language, filter.query, key, {}, filter.recipe).length
+      }
+      const cookware: Record<string, number> = {}
+      for (const key of recipeCookwares) {
+        cookware[key] = catalogRows('recipes', language, filter.query, filter.kind, {}, { ...filter.recipe, cookware: key }).length
+      }
+      const difficulty: Record<string, number> = {}
+      for (const key of recipeDifficulties) {
+        difficulty[key] = catalogRows('recipes', language, filter.query, filter.kind, {}, { ...filter.recipe, difficulty: key }).length
+      }
+      const hasEffect = catalogRows('recipes', language, filter.query, filter.kind, {}, { ...filter.recipe, hasEffect: true }).length
+      return { all: queryAll, kind, cookware, difficulty, hasEffect, conditions: {} as Record<string, Record<string, number>> }
+    }
+    const kind: Record<string, number> = {}
+    for (const key of facetKeys[section]) {
+      kind[key] = catalogRows(section, language, filter.query, key).length
+    }
+    return { all: queryAll, kind, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions: {} as Record<string, Record<string, number>> }
+  }, [section, language, filter.query, filter.kind, filter.conditions, filter.recipe, recipeSort])
+
   const creatureChoices = section === 'creatures' ? [
     ...(filter.kind ? [{
       key: `kind-${filter.kind}`,
@@ -67,7 +140,6 @@ function CatalogList({ section, language, filter, onChange }: {
       }]
     }),
   ] : []
-  const recipeSort = filter.recipe.sort ?? 'default'
   const SortIcon = recipeSort === 'default' ? ArrowUpDown : recipeSort.endsWith('Asc') ? ArrowUp : ArrowDown
   const sortField = sortFields.find(field => recipeSort.startsWith(field)) ?? 'default'
   const recipeChoices = section === 'recipes' ? [
@@ -100,17 +172,20 @@ function CatalogList({ section, language, filter, onChange }: {
     <h1 className="mb-4 text-2xl font-bold lg:sr-only">{t('sections.' + section)}</h1>
     {section === 'creatures' ? <div className="handbook-tools mb-4 space-y-3" data-testid="creature-filter-toolbar">
       <div className="recipe-toolbar-row">
-        <CatalogFacetTrack className="handbook-track"><CatalogFacetOption inline active={!filter.kind && !hasConditions} label={t('all')} onClick={() => onChange({ ...filter, kind: '', conditions: {} })} />
+        <CatalogFacetTrack className="handbook-track">
+          <CatalogFacetOption inline active={!filter.kind && !hasConditions} testId="creature-filter-all"
+            label={<FacetLabel label={t('all')} count={facetCounts.all} />}
+            onClick={() => onChange({ ...filter, kind: '', conditions: {} })} />
           <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.kind))} testId="creature-filter-category">
             {facetKeys.creatures.map(key => <CatalogFacetOption key={key} active={filter.kind === key}
-              testId={`creature-category-${key}`} label={t('kinds.' + key)}
+              testId={`creature-category-${key}`} label={<FacetLabel label={t('kinds.' + key)} count={facetCounts.kind[key] ?? 0} />}
               onClick={() => onChange({ ...filter, kind: filter.kind === key ? '' : key })} />)}
           </CatalogFacetGroup>
           {conditionFields.map(field => {
             const activeValue = filter.conditions[field] ?? ''
             return <CatalogFacetGroup key={field} label={t(conditionLabel[field])} count={Number(Boolean(activeValue))} testId={`creature-filter-${field}`}>
               {optionsFor(field).map(key => <CatalogFacetOption key={key} active={activeValue === key}
-                testId={`creature-${field}-${key}`} label={term(language, key)}
+                testId={`creature-${field}-${key}`} label={<FacetLabel label={term(language, key)} count={facetCounts.conditions[field]?.[key] ?? 0} />}
                 onClick={() => onChange({ ...filter, conditions: { ...filter.conditions, [field]: activeValue === key ? '' : key } })} />)}
             </CatalogFacetGroup>
           })}
@@ -122,21 +197,24 @@ function CatalogList({ section, language, filter, onChange }: {
     </div> : section === 'recipes' ? <div className="handbook-tools recipe-tools" data-testid="recipe-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
-          <CatalogFacetOption inline active={!hasRecipeFilters} label={t('all')} testId="recipe-filter-all"
+          <CatalogFacetOption inline active={!hasRecipeFilters} testId="recipe-filter-all"
+            label={<FacetLabel label={t('all')} count={facetCounts.all} />}
             onClick={() => onChange({ ...filter, kind: '', recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
           {[
-            { id: 'category', label: t('category'), options: facetKeys.recipes.map(key => ({ key, label: t('kinds.' + key), active: filter.kind === key,
+            { id: 'category', label: t('category'), options: facetKeys.recipes.map(key => ({ key, label: t('kinds.' + key), count: facetCounts.kind[key] ?? 0, active: filter.kind === key,
               toggle: () => onChange({ ...filter, kind: filter.kind === key ? '' : key }) })) },
-            { id: 'cookware', label: t('cookware'), options: recipeCookwares.map(key => ({ key, label: nameOf(language, key), active: filter.recipe.cookware === key,
+            { id: 'cookware', label: t('cookware'), options: recipeCookwares.map(key => ({ key, label: nameOf(language, key), count: facetCounts.cookware[key] ?? 0, active: filter.recipe.cookware === key,
               toggle: () => onChange({ ...filter, recipe: { ...filter.recipe, cookware: filter.recipe.cookware === key ? '' : key } }) })) },
-            { id: 'difficulty', label: t('difficultyLabel'), options: recipeDifficulties.map(key => ({ key, label: t('difficulties.' + key), active: filter.recipe.difficulty === key,
+            { id: 'difficulty', label: t('difficultyLabel'), options: recipeDifficulties.map(key => ({ key, label: t('difficulties.' + key), count: facetCounts.difficulty[key] ?? 0, active: filter.recipe.difficulty === key,
               toggle: () => onChange({ ...filter, recipe: { ...filter.recipe, difficulty: filter.recipe.difficulty === key ? '' : key } }) })) },
           ].map(group => <CatalogFacetGroup key={group.id} label={group.label} testId={`recipe-filter-${group.id}`}
             count={Number(group.options.some(option => option.active))}>
-            {group.options.map(option => <CatalogFacetOption key={option.key} active={option.active} label={option.label}
+            {group.options.map(option => <CatalogFacetOption key={option.key} active={option.active}
+              label={<FacetLabel label={option.label} count={option.count} />}
               testId={`recipe-${group.id}-${option.key}`} onClick={option.toggle} />)}
           </CatalogFacetGroup>)}
-          <CatalogFacetOption inline active={Boolean(filter.recipe.hasEffect)} label={t('hasEffect')} testId="recipe-filter-effect"
+          <CatalogFacetOption inline active={Boolean(filter.recipe.hasEffect)} testId="recipe-filter-effect"
+            label={<FacetLabel label={t('hasEffect')} count={facetCounts.hasEffect} />}
             onClick={() => onChange({ ...filter, recipe: { ...filter.recipe, hasEffect: !filter.recipe.hasEffect } })} />
         </CatalogFacetTrack>
         <DropdownMenu modal={false}>
@@ -160,7 +238,9 @@ function CatalogList({ section, language, filter, onChange }: {
         onClear={() => onChange({ ...filter, kind: '', recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
     </div> : <div className="handbook-tools recipe-toolbar-row mb-4" role="group" aria-label={t(section === 'neighbors' ? 'encounterLocation' : 'category')}>
         <CatalogFacetTrack className="handbook-track">{['', ...facetKeys[section]].map(key =>
-          <CatalogFacetOption key={key} inline active={filter.kind === key} label={key ? t('kinds.' + key) : t('all')}
+          <CatalogFacetOption key={key} inline active={filter.kind === key}
+            testId={`${section}-filter-${key || 'all'}`}
+            label={<FacetLabel label={key ? t('kinds.' + key) : t('all')} count={key ? (facetCounts.kind[key] ?? 0) : facetCounts.all} />}
             onClick={() => onChange({ ...filter, kind: key === filter.kind ? '' : key })} />)}</CatalogFacetTrack>
       {searchControl}
     </div>}
@@ -171,62 +251,106 @@ function CatalogList({ section, language, filter, onChange }: {
         {multiChoices.length || !allRows.length || !filter.kind ? t('clearSearch') : t('reset')}
       </button>}
     </div>}
-    <ul className={section === 'recipes' ? 'recipe-grid' : 'handbook-grid'}>{rows.map(row => {
-      const n = section === 'neighbors' && neighbors.find(x => x.id === row.id)
-      const r = section === 'recipes' && recipes.find(x => x.id === row.id)
-      const c = section === 'creatures' && creatureById.get(row.id)
-      const plant = !n && !r && !c && plantEntryOf(row.id)
-      const url = '#' + section + '/' + row.id
-      if (r) return <RecipeCard key={r.id} recipe={r} language={language} image={row.image} title={row.title} />
-      return <li key={row.id} data-record={row.id} data-catalog={section} className="handbook-card">
-        <div className="handbook-plate">
-          <CatalogImage src={row.image} icon={n ? Users : c ? Fish : Sprout} />
-          <h2 className="handbook-title"><a href={url}>{row.title}</a></h2>
-          {n && <Birthday neighbor={n} language={language} />}
-        </div>
-        <div className="handbook-copy">
-        <dl className={n ? 'preference-list' : 'entry-facts'}>
-          {n && <PreferenceFacts neighbor={n} language={language} />}
-          {plant && <><Fact label={t('category')}><span className={metaPill}>{t('kinds.'+plant.plant)}</span></Fact>
-            {plant.obtain && <Fact label={t('obtain')} muted>{t(plant.obtain)}</Fact>}
-            <Fact label={t('usedIn')}>{plant.recipes.map((recipeId, i) => {
-              const recipe = recipes.find(value => value.id === recipeId)
-              if (!recipe) return null
-              return <span key={recipe.id}>{i > 0 && t('separator')}<a className={textLink} href={'#recipes/' + recipe.id}>{nameOf(language, recipe.key)}</a></span>
-            })}</Fact></>}
-          {c && <>
-            <Fact label={t('category')}>{t('kinds.' + c.category)}</Fact>
-            <Fact label={t('creatureSize')}><strong className="tabular-nums">{c.lengthLi ? c.lengthLi + ' ' + t('unitLi') : t('lengthUnknown')}</strong></Fact>
-            <Fact label={t('creatureHabitat')}>{term(language,c.habitat)} · {term(language,c.region)}</Fact>
-            <Fact label={t('creatureSeason')}>{term(language,c.season)}</Fact>
-            <Fact label={t('creatureTime')}>{term(language,c.activeTime)}</Fact>
-            <Fact label={t('creatureWeather')}>{term(language,c.weather)}</Fact>
-          </>}
-        </dl></div>
-      </li>
-    })}<li className="min-w-0"><Contribution section={section} categories={facetKeys[section]} current={filter.kind} entries={allRows}/></li></ul>
+    <ul className="handbook-grid" data-section={section}>{rows.map(row => renderCatalogCard(row, section, language))}<li className="handbook-contribute-slot min-w-0"><Contribution section={section} categories={facetKeys[section]} current={filter.kind} entries={allRows}/></li></ul>
   </>
 }
 
-function RecipeCard({recipe: r, language, title, image}: {recipe: Recipe; language: Language; title: string; image: string}) {
+function renderCatalogCard(row: ReturnType<typeof catalogRows>[number], section: Section, language: Language) {
+  return <CatalogCardEntry key={section + ':' + row.id} row={row} section={section} language={language} />
+}
+
+function CatalogCardEntry({ row, section, language }: {
+  row: ReturnType<typeof catalogRows>[number]; section: Section; language: Language
+}) {
   const { t } = useTranslation()
-  const url = '#recipes/' + r.id
-  return <li className="recipe-card" data-record={r.id} data-catalog="recipes">
-    <div className="recipe-heading">
-      <a href={url} className="recipe-art" aria-label={title} tabIndex={-1}><CatalogImage src={image} icon={CookingPot} /></a>
-      <h2><a href={url}>{title}</a> <small>{t('kinds.' + r.kind)}</small></h2>
+  const props = { row, section }
+  if (section === 'neighbors') {
+    const n = neighbors.find(x => x.id === row.id)!
+    return <HandbookCard {...props} icon={Users} submeta={<Birthday neighbor={n} language={language} />}>
+      <PreferenceFacts neighbor={n} language={language} />
+    </HandbookCard>
+  }
+  if (section === 'recipes') {
+    const r = recipes.find(x => x.id === row.id)!
+    return <HandbookCard {...props} icon={CookingPot} badge={<CardBadge>{t('kinds.' + r.kind)}</CardBadge>}>
+      <CardField tone="accent" icon={Soup} label={t('ingredients')}>{recipeIngredients(r, language, true)}</CardField>
+      <CardField tone="muted" icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
+        r.difficulty && t('difficulties.' + r.difficulty), r.dishQuality && t('dishQualities.' + r.dishQuality)]} /></CardField>
+      {r.unlock && <CardField slot="source" tone="muted" icon={BookOpen} label={t('cardSource')}><CardSource recipe={r} language={language} /></CardField>}
+      {r.effect && <CardField slot="effect" tone="effect" icon={Sparkles} label={t('effectLabel')}>{t('recipeEffects.' + r.effect)}</CardField>}
+      {r.stamina !== undefined && <CardField slot="stamina" tone="muted" icon={Heart} label={t('cardStamina')}><span className="handbook-stat">+{r.stamina}</span></CardField>}
+    </HandbookCard>
+  }
+  if (section === 'creatures') {
+    const c = creatureById.get(row.id)!
+    return <HandbookCard {...props} icon={Fish} badge={<CardBadge>{t('kinds.' + c.category)}</CardBadge>}>
+      <CardField tone="accent" icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
+      <CardField tone="muted" icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
+      <CardField tone="muted" icon={CloudSun} label={t('creatureWeather')}>{term(language, c.weather)}</CardField>
+      <CardField tone="muted" icon={Ruler} label={t('creatureSize')}><span className="tabular-nums">{c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown')}</span></CardField>
+    </HandbookCard>
+  }
+  const plant = plantEntryOf(row.id)!
+  return <HandbookCard {...props} icon={Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
+    <CardField tone="accent" icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
+    {plant.obtain && <CardField tone="muted" icon={Sprout} label={t('obtain')}>{t(plant.obtain)}</CardField>}
+  </HandbookCard>
+}
+
+function PlantRecipes({ids,language}: {ids: string[]; language: Language}) {
+  const { t } = useTranslation()
+  const matched = recipes.filter(r => ids.includes(r.id))
+  const preview = matched.slice(0, 3)
+  const rest = matched.slice(3)
+  const sep = t('separator')
+  const link = (r: Recipe) => <a className={textLink} href={'#recipes/' + r.id}>{nameOf(language, r.key)}</a>
+  return <>{preview.map((r, i) => (
+    <span key={r.id} className="handbook-item">
+      {link(r)}{i < preview.length - 1 && <span className="handbook-sep">{sep}</span>}
+    </span>
+  ))}{rest.length > 0 && <>{' '}<Popover>
+    <PopoverTrigger className="recipe-source-trigger" aria-label={t('usedIn') + ' (+' + rest.length + ')'}>+{rest.length}<ChevronDown aria-hidden /></PopoverTrigger>
+    <PopoverContent align="start" aria-label={t('usedIn')} className="max-h-[50dvh] max-w-[90vw] overflow-auto text-sm">
+      <ul className="grid gap-2">{rest.map(r => <li key={r.id}>{link(r)}</li>)}</ul>
+    </PopoverContent>
+  </Popover></>}</>
+}
+
+function HandbookCard({ row, section, icon, badge, submeta, children }: {
+  row: ReturnType<typeof catalogRows>[number]; section: Section; icon: LucideIcon
+  badge?: React.ReactNode; submeta?: React.ReactNode; children: React.ReactNode
+}) {
+  return <li data-record={row.id} data-catalog={section} className="handbook-card">
+    <div className="handbook-plate">
+      <CatalogImage src={row.image} icon={icon} badge={badge} />
+      <div className="handbook-foot">
+        <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
+        {submeta}
+      </div>
     </div>
-    <div className="recipe-formula"><span className="recipe-label">{t('recipeLabel')}</span>{recipeIngredients(r, language)}</div>
-    <dl className="recipe-facts">
-      <div><dt>{t('cookware')}</dt><dd>{nameOf(language, r.cookware)}
-        {r.difficulty && <> · {t('difficulties.' + r.difficulty)}</>}
-        {r.dishQuality && <> · <span className={`quality-${r.dishQuality}`}>{t('dishQualities.' + r.dishQuality)}</span></>}
-      </dd></div>
-      {r.stamina !== undefined && <div><dt>{t('cardStamina')}</dt><dd><b className="tabular-nums">+{r.stamina}</b></dd></div>}
-      {r.effect && <div><dt>{t('effectLabel')}</dt><dd>{t('recipeEffects.' + r.effect)}</dd></div>}
-      {r.unlock && <div><dt>{t('cardSource')}</dt><dd><RecipeSource recipe={r} language={language} /></dd></div>}
-    </dl>
+    <dl className="handbook-copy handbook-fields">{children}</dl>
   </li>
+}
+
+function CardBadge({ children }: { children: React.ReactNode }) {
+  return <span className="handbook-corner-badge">{children}</span>
+}
+
+function CardField({ tone, slot, icon: Icon, label, children }: {
+  tone: CardTone; slot?: 'stamina' | 'source' | 'effect'; icon: LucideIcon; label: string; children: React.ReactNode
+}) {
+  return <div className="handbook-field" data-tone={tone} data-slot={slot}><dt><Icon aria-hidden />{label}</dt><dd>{children}</dd></div>
+}
+
+function CardSource({ recipe, language }: { recipe: Recipe; language: Language }) {
+  const { t } = useTranslation()
+  const neighbor = neighbors.find(n => n.key === recipe.eventNeighbor)
+  const label = neighbor ? t('stoveEvent') : recipe.unlock === 'banquet' ? t('difficulties.banquet') : ''
+  if (!label) return <RecipeSource recipe={recipe} language={language} />
+  return <>{neighbor && <><a href={'#neighbors/' + neighbor.id} className={textLink}>{nameOf(language, neighbor.key)}</a>{' '}</>}
+    <Popover><PopoverTrigger className="recipe-source-trigger">{label}<ChevronDown aria-hidden /></PopoverTrigger>
+      <PopoverContent align="start" aria-label={t('cardSource')} className="max-w-[90vw] text-sm"><RecipeSource recipe={recipe} language={language} /></PopoverContent>
+    </Popover></>
 }
 
 function Fact({label,children,muted=false}:{label:string;children:React.ReactNode;muted?:boolean}) {
@@ -238,7 +362,7 @@ function Birthday({neighbor, language}: {neighbor: typeof neighbors[number]; lan
   const { t } = useTranslation()
   const [month, day] = neighbor.birthday
   const date = new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2000, month - 1, day))
-  return <span className="birthday"><CakeSlice aria-hidden className="size-3.5" /><span className="sr-only">{t('birthday')}: </span>{date}</span>
+  return <span className="handbook-birthday"><CakeSlice aria-hidden className="size-3 shrink-0" /><span className="sr-only">{t('birthday')}: </span><span className="tabular-nums">{date}</span></span>
 }
 function RecipeSource({recipe, language}: {recipe: Recipe; language: Language}) {
   const { t } = useTranslation()
@@ -249,14 +373,23 @@ function RecipeSource({recipe, language}: {recipe: Recipe; language: Language}) 
 function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[number]; language: Language }) {
   const { t } = useTranslation()
   const { positive, negative, avoid = [] } = preferenceNotes[neighbor.key]
-  const gifts = (items: typeof neighbor.gifts) => items.map((gift, i) => <span key={gift.key}>{i > 0 && t('separator')}{gift.recipe
-    ? <a className={textLink} href={'#recipes/' + gift.recipe}>{nameOf(language, gift.key)}</a>
-    : nameOf(language, gift.key)}</span>)
-  const tags = (keys: typeof positive) => keys.map(k => catalogText[language].prefTags[k]).join(t('separator'))
+  const sep = t('separator')
+  const gifts = (items: typeof neighbor.gifts, trailing = false) => items.map((gift, i) => (
+    <span key={gift.key} className="handbook-item">
+      {gift.recipe ? <a className={textLink} href={'#recipes/' + gift.recipe}>{nameOf(language, gift.key)}</a> : nameOf(language, gift.key)}
+      {(i < items.length - 1 || trailing) && <span className="handbook-sep">{sep}</span>}
+    </span>
+  ))
+  const tags = (keys: typeof positive) => keys.map((k, i) => (
+    <span key={k} className="handbook-item">
+      {catalogText[language].prefTags[k]}
+      {i < keys.length - 1 && <span className="handbook-sep">{sep}</span>}
+    </span>
+  ))
   return <>
-    <div className="preference love"><dt><Heart aria-hidden />{t('likedLabel')}</dt><dd>{gifts(neighbor.gifts)}</dd></div>
-    <div className="preference like"><dt><Leaf aria-hidden />{t('favorableLabel')}</dt><dd>{tags(positive)}</dd></div>
-    <div className="preference dislike"><dt><HeartCrack aria-hidden />{t('dislikedLabel')}</dt><dd>{gifts(avoid)}{avoid.length > 0 && negative.length > 0 && t('separator')}{tags(negative)}</dd></div>
+    <CardField tone="rose" icon={Heart} label={t('likedLabel')}>{gifts(neighbor.gifts)}</CardField>
+    <CardField tone="teal" icon={Leaf} label={t('favorableLabel')}>{tags(positive)}</CardField>
+    <CardField tone="violet" icon={HeartCrack} label={t('dislikedLabel')}>{gifts(avoid, negative.length > 0)}{tags(negative)}</CardField>
   </>
 }
 function Back({ section }: { section: Section }) {
@@ -271,7 +404,7 @@ function NeighborPage({ id, language }: { id: string; language: Language }) {
   const n = neighbors.find(v => v.id === id)
   if (!n || !nameOf(language, n.key)) return <><Back section="neighbors" /><h1>{t('missing')}</h1></>
   const profile = catalogText[language].profiles[n.key]
-  return <article><Back section="neighbors" />
+  return <article className="handbook-detail" data-section="neighbors"><Back section="neighbors" />
     <div className="flex items-center gap-4">
       <CatalogImage key={n.id} src={neighborPortraits[n.key].url} icon={Users} large />
       <div className="min-w-0"><h1 className="text-2xl font-bold">{nameOf(language, n.key)}</h1>
@@ -281,22 +414,27 @@ function NeighborPage({ id, language }: { id: string; language: Language }) {
     </div>
     <section className="mt-6 border-t border-border pt-4">
       <h2 className={subheading}><Gift aria-hidden className="mr-2 inline size-5" />{t('gifts')}</h2>
-      <dl className="preference-list max-w-2xl"><PreferenceFacts neighbor={n} language={language} /></dl>
+      <dl className="handbook-fields handbook-detail-fields max-w-2xl" data-section="neighbors"><PreferenceFacts neighbor={n} language={language} /></dl>
     </section></article>
 }
 
-function recipeIngredients(recipe: Recipe, language: Language, linked = true) {
+function recipeIngredients(recipe: Recipe, language: Language, compact = false) {
   const slots = new Map<string, {key: Recipe['ingredients'][number]; label:string; count:number}>()
+  const firstGrade = recipe.quality?.[0]
+  const commonGrade = compact && firstGrade && recipe.ingredients.length > 1 &&
+    recipe.ingredients.every((_, index) => recipe.quality?.[index] === firstGrade) ? firstGrade : undefined
   recipe.ingredients.forEach((key,i)=>{
     const q=recipe.quality?.[i], name=nameOf(language,key)
-    const label=q ? (language==='zh-CN' ? catalogText[language].quality[q]+name : catalogText[language].quality[q]+' '+name.toLowerCase()) : name
+    const grade = q && !commonGrade && catalogText[language].quality[q]
+    const label=grade ? (language==='zh-CN' ? grade+name : grade+' '+name.toLowerCase()) : name
     const prev=slots.get(label)
     if(prev) prev.count++; else slots.set(label,{key,label,count:1})
   })
-  return <span className="formula">{[...slots.values()].map(({key,label,count})=>{
-    const plant = linked ? plantEntryOf(key) : undefined
+  const entries = [...slots.values()]
+  return <span className="formula">{commonGrade && <><span className="formula-grade">{catalogText[language].quality[commonGrade]}:</span>{' '}</>}{entries.map(({key,label,count}, index)=>{
+    const plant = plantEntryOf(key)
     return <span className="formula-slot" key={key+label}>
-      {plant ? <a className={textLink} href={'#plants/'+plant.id}>{label}</a> : <span>{label}</span>}<b className="formula-count">×{count}</b>
+      {plant ? <a className={textLink} href={'#plants/'+plant.id}>{label}</a> : <span>{label}</span>}<b className="formula-count">{'\u00a0'}×{count}</b>{index < entries.length - 1 ? ' ' : ''}
     </span>
   })}</span>
 }
