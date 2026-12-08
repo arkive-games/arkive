@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "version": "0.2.0",
+      "date": "2026-12-09",
+      "commit": "8b20f26d0cc63fd1f61c94f08580fdfee69b37d4",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Added 44 verified recipes with matching dish icons.",
+            "zh-CN": "新增 44 道已核对配方的料理，并补全对应菜品图标。",
+            "zh-TW": "新增 44 道已核對配方的料理，並補全對應菜品圖示。"
+          }
+        },
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Filter recipes by category, cookware, difficulty, or effects and sort by quality or stamina; every catalog filter bar now shows live item counts.",
+            "zh-CN": "食谱支持按分类、厨具、难度与含效果筛选，并可按品质或体力升降序排列；四类图鉴筛选条实时显示各选项数量。",
+            "zh-TW": "食譜支援依分類、廚具、難度與含效果篩選，並可依品質或體力升降冪排列；四類圖鑑篩選條即時顯示各選項數量。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Refined catalog cards with aligned same-row recipe heights and a compact layout for plants.",
+            "zh-CN": "优化四类图鉴卡片排版，食谱同排等高对齐，植物采用更紧凑的专用短卡布局。",
+            "zh-TW": "最佳化四類圖鑑卡片排版，食譜同排等高對齊，植物採用更精簡的專用短卡版面。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "date": "2026-12-07",
       "commit": "b50f1c7df34ae7a58c9e897d90bbb5bcdcc2c63f",
