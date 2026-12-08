@@ -216,4 +216,18 @@ describe('Petit Planet encyclopedia', () => {
     expect(Object.keys(neighborPortraits)).toHaveLength(neighbors.length)
     expect(Object.keys(recipeIcons)).toHaveLength(recipes.length)
   })
+
+  it('keeps complete bilingual source labels and unlock copy for every unlockable recipe', () => {
+    const withUnlock = recipes.filter(r => Boolean(r.unlock))
+    expect(withUnlock.filter(r => Boolean(r.eventNeighbor))).toHaveLength(11)
+    expect(withUnlock.filter(r => r.unlock === 'banquet')).toHaveLength(1)
+    expect(withUnlock.filter(r => r.unlock === 'story')).toHaveLength(1)
+    for (const lang of languages) {
+      expect(catalogText[lang].stoveEvent.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].difficulties.banquet.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].eventSource.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].unlockBanquet.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].storySource.trim().length).toBeGreaterThan(0)
+    }
+  })
 })

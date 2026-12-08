@@ -30,3 +30,24 @@ test('standalone preview serves assets below the portal mount instead of the HTM
     await rm(outDir, { recursive: true, force: true })
   }
 })
+
+test('narrow mobile handbook layout stacks fields without clipping source triggers or shipping variant switchers', async () => {
+  const srcDir = fileURLToPath(new URL('../apps/petit-planet/src/', import.meta.url))
+  const [css, appTsx] = await Promise.all([
+    readFile(path.join(srcDir, 'index.css'), 'utf8'),
+    readFile(path.join(srcDir, 'App.tsx'), 'utf8'),
+  ])
+  expect(css.length).toBeGreaterThan(1000)
+
+  const narrowBlock = css.match(/@media\s*\(max-width:\s*23\.99rem\)\s*\{[\s\S]*?\r?\n\}/)
+  expect(narrowBlock?.[0]).toBeTruthy()
+  expect(narrowBlock?.[0]).toMatch(/\.handbook-card\s+\.handbook-field\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/)
+
+  const triggerBlock = css.match(/\.recipe-source-trigger\s*\{[^}]*\}/)
+  expect(triggerBlock?.[0]).toBeTruthy()
+  expect(triggerBlock?.[0]).toContain('max-w-full')
+  expect(triggerBlock?.[0]).not.toContain('whitespace-nowrap')
+
+  expect(appTsx).not.toMatch(/VariantHub|VariantSwitcher|cardVariants|design=/)
+  expect(css).not.toMatch(/variant-switcher|variant-hub|data-variant/)
+})
