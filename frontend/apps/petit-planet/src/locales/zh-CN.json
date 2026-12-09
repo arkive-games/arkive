@@ -28,6 +28,18 @@
   "creatureTime": "出没时间",
   "creatureWeather": "活动天气",
   "site": "星布谷地",
+  "breeding": {
+    "route": "杂交路线",
+    "step": "第 {{n}} 步",
+    "option": "路线 {{n}}",
+    "unknown": "这种花的杂交路线尚未确认。",
+    "offspring": "用这株花可以培育",
+    "methods": {
+      "digPlant": "挖取、种植",
+      "digPlantBreed": "挖取、种植、花朵杂交",
+      "unknown": "暂不清楚"
+    }
+  },
   "brand": "藏舟",
   "languageNames": {
     "zhCN": "简体中文",

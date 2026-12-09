@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+import { crosses, flowers, timelines } from './flowers'
 
 describe('Petit Planet encyclopedia', () => {
   it('preserves direct links to game history independently of encyclopedia aliases', () => {
@@ -110,7 +111,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(select('plants', 'crop')).toHaveLength(9)
     expect(select('plants', 'forage')).toEqual(['shoot'])
     expect(select('plants', 'scenery')).toEqual([])
-    expect(select('plants', 'flowers')).toEqual([])
+    expect(select('plants', 'flowers')).toHaveLength(95)
     for (const item of ingredients) {
       expect(item.recipes.length).toBeGreaterThan(0)
       expect(item.recipes).toEqual(recipes.filter(r => r.ingredients.some(slot => slot === item.id)).map(r => r.id))
@@ -149,6 +150,19 @@ describe('Petit Planet encyclopedia', () => {
     expect(resolvePublicRoute('guides')).toBe('neighbors')
     expect(resolvePublicRoute('plants/tomato')).toBe('plants/tomato')
     expect(resolvePublicRoute('creatures')).toBe('creatures')
+  })
+
+  it('resolves every cross within its species and keeps both equal parent slots', () => {
+    expect(crosses).toHaveLength(48)
+    expect(new Set([...flowers.values()].map(f => f.species)).size).toBe(15)
+    for (const c of crosses) {
+      expect(flowers.has(c.result)).toBe(true)
+      for (const p of c.parents) expect(flowers.get(p)?.species).toBe(flowers.get(c.result)?.species)
+      expect(timelines(c.result)[0].at(-1)).toEqual(c)
+    }
+    const choose = (id: string, a: string, b: string) => ({result: id, parents: [a, b] as [string, string]})
+    const alternatives = [choose('x','a','b'), choose('x','c','c'), choose('z','x','x')]
+    expect(timelines('z', alternatives)).toEqual([[alternatives[0],alternatives[2]], [alternatives[1],alternatives[2]]])
   })
 
   it('uses the recorded pot and ingredient slots for the slushie', () => {

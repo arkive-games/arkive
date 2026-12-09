@@ -1,0 +1,17 @@
+Petit Planet handbook additions, 2026-12-09
+
+The flower directory and route cards are separate sets:
+https://xbgd.pid.im/gardening/flowers/
+https://xbgd.pid.im/gardening/cultivation/#flower-routes
+The versioned directory (1.0.0-fd3d9de7db80) lists 95 flower records in 15
+species. The 48 accepted two-parent crosses cover 13 species. This is not an
+official collection denominator. Petunia and Zinnia have no accepted crosses.
+See the local evidence archive for each arrow and its supporting source.
+The three Daisy crosses are visible on page 1 of the public reference:
+https://www.douyin.com/note/7716607397027990799
+The following published charts were also checked during collection:
+https://www.miyoushe.com/dby/article/80074393
+https://www.miyoushe.com/dby/article/80085932
+https://www.miyoushe.com/dby/article/79212032
+No third-party diagrams, speculative alternatives or probabilities are bundled.
+Display names without a verified English equivalent retain the source name.

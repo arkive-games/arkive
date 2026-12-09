@@ -19,6 +19,18 @@
     }
   },
   "site": "Petit Planet",
+  "breeding": {
+    "route": "Breeding route",
+    "step": "Step {{n}}",
+    "option": "Route {{n}}",
+    "unknown": "No confirmed breeding route for this flower.",
+    "offspring": "Flowers you can grow with this one",
+    "methods": {
+      "digPlant": "Dig up or plant",
+      "digPlantBreed": "Dig up, plant, or crossbreed",
+      "unknown": "Not yet known"
+    }
+  },
   "brand": "Arkive",
   "languageNames": {
     "zhCN": "Simplified Chinese",

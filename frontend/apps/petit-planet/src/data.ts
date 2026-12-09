@@ -1,4 +1,5 @@
 import zh from './locales/zh-CN.json'
+import { flowers } from './flowers'
 import en from './locales/en-US.json'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { creatures, matchesConditions, term, type Conditions, type Creature } from './creatures'
@@ -272,10 +273,12 @@ export function catalogRows(section: Section, language: Language, query: string,
       tags: [name(r.cookware), ...new Set(r.ingredients.map(name)), ...(r.effect ? [catalogText[language].recipeEffects[r.effect]] : [])],
       kinds: [r.kind],
       image: recipeIcons[r.key].url,
-    })) : section === 'plants' ? ingredients.filter(i => i.plant).map(i => ({
+    })) : section === 'plants' ? [...ingredients.filter(i => i.plant).map(i => ({
       id: i.id, title: name(i.id), tags: i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)),
       kinds: [i.plant!], image: ingredientIcons[i.id].url,
-    })) : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
+    })), ...Array.from(flowers, ([id, flower]) => ({
+      id, title: flower.name, tags: [flower.species], kinds: ['flowers'], image: '',
+    }))] : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
       id: creature.id,
       title: creatureName(language, creature),
       tags: [creature.id, creature.group, creature.region, creature.habitat, creature.season, creature.activeTime, creature.weather].flatMap(k => languages.map(l => term(l, k))),

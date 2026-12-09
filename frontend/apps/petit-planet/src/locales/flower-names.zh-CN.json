@@ -1,0 +1,477 @@
+{
+  "50146": {
+    "name": "橙百日菊",
+    "species": "百日菊",
+    "method": "unknown"
+  },
+  "50148": {
+    "name": "白百日菊",
+    "species": "百日菊",
+    "method": "unknown"
+  },
+  "50194": {
+    "name": "白百合",
+    "species": "百合",
+    "method": "digPlant"
+  },
+  "50196": {
+    "name": "黄百合",
+    "species": "百合",
+    "method": "digPlant"
+  },
+  "50198": {
+    "name": "白雏菊",
+    "species": "雏菊",
+    "method": "digPlant"
+  },
+  "50200": {
+    "name": "粉月季",
+    "species": "月季",
+    "method": "digPlant"
+  },
+  "50202": {
+    "name": "黄雏菊",
+    "species": "雏菊",
+    "method": "digPlant"
+  },
+  "50204": {
+    "name": "蓝月季",
+    "species": "月季",
+    "method": "digPlant"
+  },
+  "50206": {
+    "name": "黄小丽花",
+    "species": "小丽花",
+    "method": "digPlant"
+  },
+  "50208": {
+    "name": "橙小丽花",
+    "species": "小丽花",
+    "method": "digPlant"
+  },
+  "50210": {
+    "name": "紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlant"
+  },
+  "50212": {
+    "name": "粉紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlant"
+  },
+  "50214": {
+    "name": "白风铃草",
+    "species": "风铃草",
+    "method": "digPlant"
+  },
+  "50216": {
+    "name": "青风铃草",
+    "species": "风铃草",
+    "method": "digPlant"
+  },
+  "50303": {
+    "name": "青百合",
+    "species": "百合",
+    "method": "digPlant"
+  },
+  "50305": {
+    "name": "青雏菊",
+    "species": "雏菊",
+    "method": "digPlant"
+  },
+  "50307": {
+    "name": "青月季",
+    "species": "月季",
+    "method": "digPlant"
+  },
+  "52000": {
+    "name": "红向日葵",
+    "species": "向日葵",
+    "method": "digPlant"
+  },
+  "52003": {
+    "name": "黄向日葵",
+    "species": "向日葵",
+    "method": "digPlant"
+  },
+  "52006": {
+    "name": "绿向日葵",
+    "species": "向日葵",
+    "method": "digPlant"
+  },
+  "52009": {
+    "name": "紫帝王花",
+    "species": "帝王花",
+    "method": "digPlant"
+  },
+  "52012": {
+    "name": "白帝王花",
+    "species": "帝王花",
+    "method": "digPlant"
+  },
+  "52015": {
+    "name": "红帝王花",
+    "species": "帝王花",
+    "method": "digPlant"
+  },
+  "52018": {
+    "name": "橘朱顶红",
+    "species": "朱顶红",
+    "method": "digPlant"
+  },
+  "52021": {
+    "name": "红朱顶红",
+    "species": "朱顶红",
+    "method": "digPlant"
+  },
+  "52024": {
+    "name": "白朱顶红",
+    "species": "朱顶红",
+    "method": "digPlant"
+  },
+  "52027": {
+    "name": "橙美人蕉",
+    "species": "美人蕉",
+    "method": "digPlant"
+  },
+  "52030": {
+    "name": "黄美人蕉",
+    "species": "美人蕉",
+    "method": "digPlant"
+  },
+  "52033": {
+    "name": "红美人蕉",
+    "species": "美人蕉",
+    "method": "digPlant"
+  },
+  "52036": {
+    "name": "白大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlant"
+  },
+  "52039": {
+    "name": "紫大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlant"
+  },
+  "52042": {
+    "name": "黄大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlant"
+  },
+  "52045": {
+    "name": "蓝百子莲",
+    "species": "百子莲",
+    "method": "digPlant"
+  },
+  "52048": {
+    "name": "紫百子莲",
+    "species": "百子莲",
+    "method": "digPlant"
+  },
+  "52051": {
+    "name": "白百子莲",
+    "species": "百子莲",
+    "method": "digPlant"
+  },
+  "52054": {
+    "name": "青小丽花",
+    "species": "小丽花",
+    "method": "digPlant"
+  },
+  "52057": {
+    "name": "青紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlant"
+  },
+  "52060": {
+    "name": "黄风铃草",
+    "species": "风铃草",
+    "method": "digPlant"
+  },
+  "52063": {
+    "name": "橙冰凌花",
+    "species": "冰凌花",
+    "method": "digPlant"
+  },
+  "52066": {
+    "name": "红冰凌花",
+    "species": "冰凌花",
+    "method": "digPlant"
+  },
+  "52069": {
+    "name": "白冰凌花",
+    "species": "冰凌花",
+    "method": "digPlant"
+  },
+  "52072": {
+    "name": "白矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlant"
+  },
+  "52075": {
+    "name": "红矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlant"
+  },
+  "52078": {
+    "name": "紫矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlant"
+  },
+  "56000": {
+    "name": "灿黄百合",
+    "species": "百合",
+    "method": "digPlantBreed"
+  },
+  "56001": {
+    "name": "紫霞百合",
+    "species": "百合",
+    "method": "digPlantBreed"
+  },
+  "56002": {
+    "name": "黑绒百合",
+    "species": "百合",
+    "method": "digPlantBreed"
+  },
+  "56003": {
+    "name": "淡粉雏菊",
+    "species": "雏菊",
+    "method": "digPlantBreed"
+  },
+  "56004": {
+    "name": "青夏雏菊",
+    "species": "雏菊",
+    "method": "digPlantBreed"
+  },
+  "56005": {
+    "name": "堇紫雏菊",
+    "species": "雏菊",
+    "method": "digPlantBreed"
+  },
+  "56006": {
+    "name": "紫霞月季",
+    "species": "月季",
+    "method": "digPlantBreed"
+  },
+  "56007": {
+    "name": "奶黄月季",
+    "species": "月季",
+    "method": "digPlantBreed"
+  },
+  "56008": {
+    "name": "黑绒月季",
+    "species": "月季",
+    "method": "digPlantBreed"
+  },
+  "56009": {
+    "name": "淡粉小丽花",
+    "species": "小丽花",
+    "method": "digPlantBreed"
+  },
+  "56010": {
+    "name": "奶黄小丽花",
+    "species": "小丽花",
+    "method": "digPlantBreed"
+  },
+  "56011": {
+    "name": "嫣紫小丽花",
+    "species": "小丽花",
+    "method": "digPlantBreed"
+  },
+  "56012": {
+    "name": "奶桃小丽花",
+    "species": "小丽花",
+    "method": "digPlantBreed"
+  },
+  "56013": {
+    "name": "浅粉风铃草",
+    "species": "风铃草",
+    "method": "digPlantBreed"
+  },
+  "56014": {
+    "name": "淡蓝风铃草",
+    "species": "风铃草",
+    "method": "digPlantBreed"
+  },
+  "56015": {
+    "name": "绯粉风铃草",
+    "species": "风铃草",
+    "method": "digPlantBreed"
+  },
+  "56016": {
+    "name": "星漫风铃草",
+    "species": "风铃草",
+    "method": "digPlantBreed"
+  },
+  "56017": {
+    "name": "嫣红紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlantBreed"
+  },
+  "56018": {
+    "name": "鹅黄紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlantBreed"
+  },
+  "56019": {
+    "name": "嫣夜紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlantBreed"
+  },
+  "56020": {
+    "name": "雾绒紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlantBreed"
+  },
+  "56021": {
+    "name": "星什紫罗兰",
+    "species": "紫罗兰",
+    "method": "digPlantBreed"
+  },
+  "56022": {
+    "name": "炽橙向日葵",
+    "species": "向日葵",
+    "method": "digPlantBreed"
+  },
+  "56023": {
+    "name": "奶黄向日葵",
+    "species": "向日葵",
+    "method": "digPlantBreed"
+  },
+  "56024": {
+    "name": "淡粉向日葵",
+    "species": "向日葵",
+    "method": "digPlantBreed"
+  },
+  "56025": {
+    "name": "奶桃帝王花",
+    "species": "帝王花",
+    "method": "digPlantBreed"
+  },
+  "56026": {
+    "name": "瑰茶帝王花",
+    "species": "帝王花",
+    "method": "digPlantBreed"
+  },
+  "56027": {
+    "name": "炽霞帝王花",
+    "species": "帝王花",
+    "method": "digPlantBreed"
+  },
+  "56028": {
+    "name": "雀黄朱顶红",
+    "species": "朱顶红",
+    "method": "digPlantBreed"
+  },
+  "56029": {
+    "name": "奶桃朱顶红",
+    "species": "朱顶红",
+    "method": "digPlantBreed"
+  },
+  "56030": {
+    "name": "青夏朱顶红",
+    "species": "朱顶红",
+    "method": "digPlantBreed"
+  },
+  "56031": {
+    "name": "蓝白百子莲",
+    "species": "百子莲",
+    "method": "digPlantBreed"
+  },
+  "56032": {
+    "name": "奶桃百子莲",
+    "species": "百子莲",
+    "method": "digPlantBreed"
+  },
+  "56033": {
+    "name": "摇蓝百子莲",
+    "species": "百子莲",
+    "method": "digPlantBreed"
+  },
+  "56034": {
+    "name": "黑绒百子莲",
+    "species": "百子莲",
+    "method": "digPlantBreed"
+  },
+  "56035": {
+    "name": "炽金美人蕉",
+    "species": "美人蕉",
+    "method": "digPlantBreed"
+  },
+  "56036": {
+    "name": "奶桃美人蕉",
+    "species": "美人蕉",
+    "method": "digPlantBreed"
+  },
+  "56037": {
+    "name": "玉金美人蕉",
+    "species": "美人蕉",
+    "method": "digPlantBreed"
+  },
+  "56038": {
+    "name": "香槟美人蕉",
+    "species": "美人蕉",
+    "method": "digPlantBreed"
+  },
+  "56039": {
+    "name": "嫣红大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlantBreed"
+  },
+  "56040": {
+    "name": "炽橙大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlantBreed"
+  },
+  "56041": {
+    "name": "奶桃大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlantBreed"
+  },
+  "56042": {
+    "name": "霞粉大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlantBreed"
+  },
+  "56043": {
+    "name": "绮霞大花马齿苋",
+    "species": "大花马齿苋",
+    "method": "digPlantBreed"
+  },
+  "56044": {
+    "name": "奶黄冰凌花",
+    "species": "冰凌花",
+    "method": "digPlantBreed"
+  },
+  "56045": {
+    "name": "奶桃冰凌花",
+    "species": "冰凌花",
+    "method": "digPlantBreed"
+  },
+  "56046": {
+    "name": "浅蓝冰凌花",
+    "species": "冰凌花",
+    "method": "digPlantBreed"
+  },
+  "56047": {
+    "name": "寒霜冰凌花",
+    "species": "冰凌花",
+    "method": "digPlantBreed"
+  },
+  "56048": {
+    "name": "浅紫矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlantBreed"
+  },
+  "56049": {
+    "name": "朝颜矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlantBreed"
+  },
+  "56050": {
+    "name": "浅蓝矮牵牛",
+    "species": "矮牵牛",
+    "method": "digPlantBreed"
+  }
+}

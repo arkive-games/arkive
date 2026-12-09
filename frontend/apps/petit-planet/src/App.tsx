@@ -8,6 +8,8 @@ import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
 import { Shell } from './Shell'
+import { Flower2 } from 'lucide-react'
+import { flowers, offspringOf, parentsOf, timelines } from './flowers'
 import { conditionFields, creatureById, optionsFor, term, type Conditions } from './creatures'
 
 function listen(fn: () => void) {
@@ -290,6 +292,16 @@ function CatalogCardEntry({ row, section, language }: {
       <CardField tone="muted" icon={Ruler} label={t('creatureSize')}><span className="tabular-nums">{c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown')}</span></CardField>
     </HandbookCard>
   }
+  const flower = flowers.get(row.id)
+  if (flower) {
+    const ways = parentsOf(row.id)
+    return <HandbookCard {...props} icon={Flower2} badge={<CardBadge>{t('kinds.flowers')}</CardBadge>}>
+      <CardField tone="accent" icon={Leaf} label={t('obtain')}>{t('breeding.methods.' + flower.method)}</CardField>
+      {ways.length > 0 && <CardField tone="muted" icon={Sprout} label={t('breeding.route')}>{ways.map(c =>
+        c.parents[0] === c.parents[1] ? flowers.get(c.parents[0])!.name + ' ×2' : c.parents.map(k => flowers.get(k)!.name).join(' + ')
+      ).join(' / ')}</CardField>}
+    </HandbookCard>
+  }
   const plant = plantEntryOf(row.id)!
   return <HandbookCard {...props} icon={Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
     <CardField tone="accent" icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
@@ -392,9 +404,9 @@ function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[nu
     <CardField tone="violet" icon={HeartCrack} label={t('dislikedLabel')}>{gifts(avoid, negative.length > 0)}{tags(negative)}</CardField>
   </>
 }
-function Back({ section }: { section: Section }) {
+function Back({ section, destination = section }: { section: Section; destination?: string }) {
   const { t } = useTranslation()
-  return <a href={'#' + section} className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+  return <a href={'#' + destination} className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
     <ChevronLeft className="size-4" aria-hidden />{t('backCatalog',{section:t('sections.'+section)})}
   </a>
 }
@@ -470,6 +482,30 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
 
 function PlantPage({id,language}:{id:string;language:Language}) {
   const {t}=useTranslation()
+  const flower = flowers.get(id)
+  if (flower) {
+    const plans = timelines(id)
+    const children = [...new Set(offspringOf(id).map(c => c.result))]
+    const link = (key: string) => <a href={'#plants/' + key} className={textLink}>{flowers.get(key)!.name}</a>
+    return <article className="max-w-2xl"><Back section="plants" destination="plants/flowers"/>
+      <h1 className="text-2xl font-bold">{flower.name}</h1>
+      <dl className="mt-4 text-sm"><Fact label={t('obtain')}>{t('breeding.methods.' + flower.method)}</Fact></dl>
+      <h2 className="mt-6 mb-3 text-lg font-semibold">{t('breeding.route')}</h2>
+      {plans.length ? plans.map((plan, index) => <section key={index}>
+        {plans.length > 1 && <h3>{t('breeding.option', { n: index + 1 })}</h3>}
+        <ol className="divide-y divide-border border-y border-border">{plan.map((cross, i) =>
+          <li key={cross.result} className="flex items-baseline gap-3 py-3 text-sm" data-breeding-step>
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{t('breeding.step', { n: i + 1 })}</span>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              {link(cross.parents[0])}{cross.parents[0] === cross.parents[1] ? <span>×2</span> : <><span>+</span>{link(cross.parents[1])}</>}
+              <span className="inline-flex items-baseline gap-2"><span>→</span><strong>{flowers.get(cross.result)!.name}</strong></span>
+            </div>
+          </li>)}</ol></section>)
+        : <p className="text-sm text-muted-foreground">{t('breeding.unknown')}</p>}
+      {children.length > 0 && <section className="mt-6"><h2 className={subheading}>{t('breeding.offspring')}</h2>
+        <ul className="space-y-2 text-sm">{children.map(k => <li key={k}>{link(k)}</li>)}</ul></section>}
+    </article>
+  }
   const item=plantEntryOf(id)
   if(!item) return <><Back section="plants"/><h1>{t('missing')}</h1></>
   return <article><Back section="plants"/><div className="flex items-center gap-4"><CatalogImage src={ingredientIcons[item.id].url} icon={Sprout} large/>
@@ -507,12 +543,22 @@ function CreaturePage({ id, language }: { id: string; language: Language }) {
 export function App() {
   const requestedRoute = useSyncExternalStore(listen, readRoute)
   const route = resolvePublicRoute(requestedRoute)
-  const [raw, id] = route.split('/')
+  const [raw, subroute] = route.split('/')
+  const flowerList = route === 'plants/flowers'
+  const id = flowerList ? undefined : subroute
   const section = raw as Section | 'changelog'
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage as Language
   const [filters, setFilters] = useState<Record<string, Filter>>({})
   const filterKey = language + ':' + section
+  const stored = filters[filterKey] ?? initialFilter
+  const filter = section === 'plants' ? { ...stored, kind: flowerList ? 'flowers' : stored.kind === 'flowers' ? '' : stored.kind } : stored
+  const updateFilter = (next: Filter) => {
+    setFilters(f => ({ ...f, [filterKey]: next }))
+    if (section === 'plants' && (next.kind === 'flowers') !== flowerList) {
+      location.hash = next.kind === 'flowers' ? 'plants/flowers' : 'plants'
+    }
+  }
   const entry = section !== 'changelog' && id && catalogRows(section,language,'','').find(e=>e.id===id)
   const title = section === 'changelog' ? t('history.title') : entry ? entry.title : t('sections.' + section)
   useDocumentTitle(title + ' · ' + t('site'))
@@ -522,7 +568,6 @@ export function App() {
   useEffect(() => { trackPageview(import.meta.env.BASE_URL + route) }, [route])
   return <Shell section={section} route={route}>
     {section === 'changelog' ? <ChangelogPage language={language} /> : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language}/>)
-      : <CatalogList section={section} language={language} filter={filters[filterKey] ?? initialFilter}
-        onChange={filter => setFilters(f => ({ ...f, [filterKey]: filter }))} />}
+      : <CatalogList section={section} language={language} filter={filter} onChange={updateFilter} />}
   </Shell>
 }
