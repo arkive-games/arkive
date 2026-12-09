@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-09",
+      "commit": "46823256253697e2742ebbbb02aab7c536a61543",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Search 95 flowers, check how to obtain them, and trace 48 breeding routes from the flower you want.",
+            "zh-CN": "在植物图鉴中搜索 95 种花色，查看获取方式，从目标花朵回溯 48 条杂交路线。",
+            "zh-TW": "在植物圖鑑中搜尋 95 種花色，查看取得方式，從目標花朵回溯 48 條雜交路線。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "date": "2026-12-09",
       "commit": "8dd3c1e9e2e12685d95543b77cfcbb97637d2f99",
