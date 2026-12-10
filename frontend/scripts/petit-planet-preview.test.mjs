@@ -57,3 +57,35 @@ test('narrow mobile handbook layout stacks fields without clipping source trigge
   expect(appTsx).not.toMatch(/VariantHub|VariantSwitcher|cardVariants|design=/)
   expect(css).not.toMatch(/variant-switcher|variant-hub|data-variant/)
 })
+
+test('every handbook catalog grid stretches cards per row with full-height inner columns', async () => {
+  const srcDir = fileURLToPath(new URL('../apps/petit-planet/src/', import.meta.url))
+  const css = await readFile(path.join(srcDir, 'index.css'), 'utf8')
+
+  const gridBlock = css.match(/^\.handbook-grid\s*\{[^}]*\}/m)
+  expect(gridBlock?.[0]).toBeTruthy()
+  expect(gridBlock?.[0]).toContain('items-stretch')
+  expect(gridBlock?.[0]).not.toMatch(/\bitems-start\b|align-items:\s*start/)
+
+  const cardBlock = css.match(/^\.handbook-card\s*\{[^}]*\}/m)
+  expect(cardBlock?.[0]).toBeTruthy()
+  expect(cardBlock?.[0]).toContain('h-full')
+  expect(cardBlock?.[0]).toContain('items-stretch')
+  expect(cardBlock?.[0]).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\)/)
+
+  const plateBlock = css.match(/^\.handbook-plate\s*\{[^}]*\}/m)
+  expect(plateBlock?.[0]).toBeTruthy()
+  expect(plateBlock?.[0]).toContain('h-full')
+
+  const copyBlock = css.match(/^\.handbook-card\s+\.handbook-copy\s*\{[^}]*\}/m)
+  expect(copyBlock?.[0]).toBeTruthy()
+  expect(copyBlock?.[0]).toContain('h-full')
+
+  const plantsCardBlock = css.match(/^\.handbook-grid\[data-section="plants"\]\s+\.handbook-card\[data-catalog="plants"\]\s*\{[^}]*\}/m)
+  expect(plantsCardBlock?.[0]).toBeTruthy()
+  expect(plantsCardBlock?.[0]).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\)/)
+
+  const flowerPlateOverride = css.match(/^\.handbook-grid\[data-section="plants"\]\s+\.handbook-card\[data-catalog="plants"\]\s+\.handbook-plate\[data-flower-plate\]\s*\{[^}]*\}/m)
+  expect(flowerPlateOverride?.[0]).toBeTruthy()
+  expect(flowerPlateOverride?.[0]).toMatch(/justify-content:\s*center/)
+})

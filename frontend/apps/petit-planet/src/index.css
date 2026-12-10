@@ -39,16 +39,12 @@
   --section-ink: var(--color-lime-600);
 }
 
-/* Unified responsive grid; recipes & plants stretch per row for aligned edges. */
+/* Unified responsive grid; every catalog row stretches for aligned top and bottom card edges. */
 .handbook-grid {
-  @apply grid items-start gap-3 md:gap-4;
+  @apply grid items-stretch gap-3 md:gap-4;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr));
   --plate-col: 6.5rem;
   --label-col: 3.5rem;
-}
-.handbook-grid[data-section="recipes"],
-.handbook-grid[data-section="plants"] {
-  align-items: stretch;
 }
 .handbook-grid:lang(en) {
   --plate-col: 7.35rem;
@@ -84,9 +80,10 @@
 
 /* Card container: tactile Arkive surface with unified left identity rail + right fact ledger. */
 .handbook-card {
-  @apply grid min-w-0 overflow-hidden border text-foreground transition-[border-color,box-shadow];
+  @apply grid h-full min-w-0 items-stretch overflow-hidden border text-foreground transition-[border-color,box-shadow];
   border-radius: var(--arkive-radius-media);
   grid-template-columns: var(--plate-col) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   background: color-mix(in srgb, #ffffff 78%, var(--card));
   border-color: color-mix(in srgb, var(--section-ink) 20%, var(--border));
   box-shadow:
@@ -108,7 +105,7 @@
 
 /* Left identity rail: top adaptive framed artwork bay (with docked bottom-right category stamp) over grounded nameplate. */
 .handbook-plate {
-  @apply relative flex min-w-0 flex-col items-stretch justify-start gap-1.5 border-r text-center;
+  @apply relative flex h-full min-w-0 flex-col items-stretch justify-start gap-1.5 border-r text-center;
   padding: 0.5625rem 0.5rem 0.5625rem 0.625rem;
   border-color: color-mix(in srgb, var(--section-ink) 14%, var(--border));
   background: linear-gradient(
@@ -242,7 +239,7 @@
 
 /* Right fact ledger: top-aligned with the artwork stage and strict per-section label rail. */
 .handbook-card .handbook-copy {
-  @apply min-w-0 px-3 py-2.5;
+  @apply h-full min-w-0 px-3 py-2.5;
 }
 .handbook-fields {
   @apply grid min-w-0 content-start gap-0;
@@ -504,7 +501,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] {
   grid-template-columns: var(--plate-col) minmax(0, 1fr);
-  grid-template-rows: auto;
+  grid-template-rows: minmax(0, 1fr);
 }
 .handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate {
   display: flex;
@@ -516,6 +513,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-right: 1px solid color-mix(in srgb, var(--section-ink) 14%, var(--border));
   border-bottom: 0;
   padding: 0.4375rem 0.4375rem 0.4375rem 0.5625rem;
+}
+.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate[data-flower-plate] {
+  justify-content: center;
 }
 .handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art {
   flex: 1 0 auto;
