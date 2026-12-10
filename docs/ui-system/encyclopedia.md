@@ -104,6 +104,16 @@ quiet appearance. Each game owns only its directory inventory, localized labels,
 artwork, and link renderer. A new game must use the quiet appearance and may use
 the framed appearance only after an explicit reviewed exception is added here.
 
+For a new game, mount one `ArkiveEncyclopediaWorkspace` inside
+`ArkiveContentPage`. Pass localized `groups`, the current route key as
+`active`, the desktop fold preference and its setter, localized accessible
+labels, and a `renderLink` that forwards the supplied class and children.
+Put the existing toolbar and results in the workspace children. Do not wrap
+the rail in a second width cap, set per-game edge padding, or center individual
+folded links. The shared `--arkive-encyclopedia-desktop-gutter` token applies
+only when the desktop rail is present. Embedded directories keep their host
+geometry; phones retain their existing navigation and document scroller.
+
 ## Details and returning
 
 Content schemas, graphs/tables/cards, detail page/panel/dialog and information

@@ -62,6 +62,7 @@
   --arkive-page-rail-width: 11.5rem;
   --arkive-encyclopedia-rail-expanded: var(--arkive-page-rail-width);
   --arkive-encyclopedia-rail-collapsed: 4rem;
+  --arkive-encyclopedia-desktop-gutter: clamp(1rem, 1.25vw, 1.5rem);
   /* Budget for the tallest desktop header, including its top inset. */
   --arkive-floating-header-bottom: 4.75rem;
   --arkive-page-rail-height: max(0rem, calc(100dvh - var(--arkive-floating-header-bottom) - 2 * var(--arkive-content-page-top-space)));
@@ -225,7 +226,7 @@ textarea {
 
   .arkive-content-column:has([data-encyclopedia-workspace]) {
     max-width: none;
-    padding-inline: max(clamp(1rem, 1.25vw, 1.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
+    padding-inline: max(var(--arkive-encyclopedia-desktop-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 

@@ -43,20 +43,23 @@ function DirectoryGroup({ group, collapsed, active, compactGroups, children }: {
   </section>
 }
 
-/** Category navigation only; the game continues to own its records and controls. */
-export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, onCollapsedChange, collapseLabel, expandLabel, renderLink, renderSubnavigation, railClassName, railFooter, appearance = 'quiet', children }: {
+export interface EncyclopediaWorkspaceProps {
   groups: readonly EncyclopediaGroup[]; active: string; label: string;
   collapsed: boolean; onCollapsedChange: (collapsed: boolean) => void;
   collapseLabel: string; expandLabel: string;
   renderLink: (entry: EncyclopediaEntry, className: string, children: ReactNode) => ReactNode;
   /** Keep game-owned subsection portals mounted while the directory folds. */
   renderSubnavigation?: (entry: EncyclopediaEntry) => ReactNode;
+  /** Game artwork hooks only. Do not override the shared guide, inset or rail width. */
   railClassName?: string;
   /** Optional game-owned reading history, hidden with the expanded labels. */
   railFooter?: ReactNode;
   appearance?: 'framed' | 'quiet';
   children: ReactNode;
-}) {
+}
+
+/** Compose inside ArkiveContentPage. The shell owns both rail states and their common leading edge. */
+export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, onCollapsedChange, collapseLabel, expandLabel, renderLink, renderSubnavigation, railClassName, railFooter, appearance = 'quiet', children }: EncyclopediaWorkspaceProps) {
   const navId = useId()
   const entryLink = (entry: EncyclopediaEntry, className: string, content: ReactNode, iconOnly: boolean) => {
     const link = renderLink(entry, className, content)
