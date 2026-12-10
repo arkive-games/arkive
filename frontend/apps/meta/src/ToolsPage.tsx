@@ -9,7 +9,9 @@ import {
 } from 'react'
 import {
   IconArrowRight,
+  IconArrowUpRight,
   IconBookmark,
+  IconChevronRight,
   IconSearch,
   IconTool,
   IconX,
@@ -261,24 +263,44 @@ function LibraryToolCard({
       : ''
   return (
     <article className="tools-card">
-      <a className="tools-card-body" href={tool.href} onClick={onOpen} aria-label={name}>
-        <span className="tools-card-heading">
-          <span className="tools-card-glyph"><ToolIcon stroke={1.65} aria-hidden="true" /></span>
-          <strong className="tools-card-name">{highlight(name, query)}</strong>
-          <IconArrowRight className="tools-card-arrow" stroke={1.7} aria-hidden="true" />
+      <a
+        className="tools-card-body"
+        href={tool.href}
+        onClick={onOpen}
+        aria-label={name}
+      >
+        <span className="tools-card-glyph" aria-hidden="true">
+          <ToolIcon stroke={1.75} />
         </span>
-        {tool.description && (
-          <span className="tools-card-desc">{highlight(localize(tool.description, language), query)}</span>
-        )}
-        <GuideLanguageNote site={tool.site} />
+        <span className="tools-card-copy">
+          <span className="tools-card-title-row">
+            <strong className="tools-card-name">{highlight(name, query)}</strong>
+            <span className="tools-card-open" aria-hidden="true">
+              <IconArrowUpRight className="tools-card-arrow" stroke={1.8} />
+            </span>
+          </span>
+          {tool.description && (
+            <span className="tools-card-desc">
+              {highlight(localize(tool.description, language), query)}
+            </span>
+          )}
+          <GuideLanguageNote site={tool.site} />
+        </span>
       </a>
       <div className="tools-card-foot">
         {gameName ? (
           <a className="tools-card-game" href={tool.gameHref ?? tool.href}>
             {tool.site && (
-              <img src={tool.site.icon ?? GAME_LOGOS[tool.site.id]} alt="" />
+              <span className="tools-card-game-icon" aria-hidden="true">
+                <img src={tool.site.icon ?? GAME_LOGOS[tool.site.id]} alt="" />
+              </span>
             )}
-            {gameName}
+            <span className="tools-card-game-label">{gameName}</span>
+            <IconChevronRight
+              className="tools-card-game-chevron"
+              stroke={1.9}
+              aria-hidden="true"
+            />
           </a>
         ) : (
           <span />
@@ -292,7 +314,7 @@ function LibraryToolCard({
           aria-label={t('catalogStatus.favorite', { name })}
           onClick={onFavorite}
         >
-          <IconBookmark className="size-5" aria-hidden="true" />
+          <IconBookmark className="size-4" stroke={1.8} aria-hidden="true" />
         </button>
         {failed && (
           <div className="tools-card-error" role="alert">
