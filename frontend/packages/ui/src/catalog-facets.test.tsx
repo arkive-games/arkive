@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, useCatalogFacetMenus } from './catalog-facets'
+import { CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, readCatalogFacetPreview, readInitialOpenFacet, useCatalogFacetMenus } from './catalog-facets'
 
 afterEach(cleanup)
 
@@ -37,4 +37,28 @@ it('keeps selection and search when switching panels, and restores focus without
   fireEvent.click(screen.getByRole('button', { name: 'Elements' }))
   expect((await screen.findByRole('button', { name: 'Fire' })).getAttribute('aria-pressed')).toBe('true')
   expect((screen.getByRole('textbox', { name: 'Search records' }) as HTMLInputElement).value).toBe('ore')
+})
+
+it('parses opt-in preview and initial open facet query parameters without changing defaults', async () => {
+  expect(readCatalogFacetPreview('')).toBeNull()
+  expect(readCatalogFacetPreview('?facetPreview=invalid')).toBeNull()
+  expect(readCatalogFacetPreview('?facetPreview=a')).toBe('A')
+  expect(readCatalogFacetPreview('?facetPreview=B')).toBe('B')
+  expect(readCatalogFacetPreview('?facetPreview=C')).toBe('C')
+  expect(readInitialOpenFacet('')).toBeNull()
+  expect(readInitialOpenFacet('?openFacet=elements')).toBe('elements')
+
+  window.history.replaceState({}, '', '/?facetPreview=B&openFacet=elements')
+  try {
+    render(<Catalog />)
+    const fire = await screen.findByRole('button', { name: 'Fire' })
+    const panel = fire.closest('[data-catalog-facet-panel]')
+    expect(panel?.getAttribute('data-facet-preview')).toBe('B')
+    fireEvent.click(fire)
+    expect(fire.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull())
+  } finally {
+    window.history.replaceState({}, '', '/')
+  }
 })

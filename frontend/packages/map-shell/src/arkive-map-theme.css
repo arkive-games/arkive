@@ -1,3 +1,5 @@
+@import "./catalog-facet-preview.css";
+
 :root {
   --radius: 0.5rem;
   --arkive-radius-compact: 0.375rem;

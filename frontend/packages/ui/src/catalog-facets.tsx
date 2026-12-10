@@ -5,6 +5,31 @@ import { FilterChip } from './filter-controls'
 import { cn } from './utils'
 import { balanceFacetRows } from './catalog-facet-layout'
 
+export type CatalogFacetPreviewVariant = 'A' | 'B' | 'C'
+
+/** Opt-in URL preview parameter; default popover behavior stays unchanged when absent. */
+export function readCatalogFacetPreview(search?: string): CatalogFacetPreviewVariant | null {
+  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
+  const value = new URLSearchParams(raw).get('facetPreview')?.trim().toUpperCase()
+  return value === 'A' || value === 'B' || value === 'C' ? value : null
+}
+
+/** Optional URL parameter to open a real facet menu on initial load for review. */
+export function readInitialOpenFacet(search?: string): string | null {
+  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
+  const value = new URLSearchParams(raw).get('openFacet')?.trim()
+  return value ? value : null
+}
+
+const PREVIEW_POPOVER_PROPS: Record<
+  CatalogFacetPreviewVariant,
+  Pick<ComponentProps<typeof PopoverContent>, 'align' | 'sideOffset' | 'collisionPadding'>
+> = {
+  A: { align: 'start', sideOffset: 6, collisionPadding: 12 },
+  B: { align: 'start', sideOffset: 4, collisionPadding: 12 },
+  C: { align: 'start', sideOffset: 8, collisionPadding: 16 },
+}
+
 /** Pointer hover opens without stealing input focus; keyboard and touch remain supported. */
 export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, popoverProps, children }: {
   label: string; count: number; testId: string; open: boolean;
@@ -14,13 +39,16 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
 }) {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hoverOpen = useRef(false)
+  const initialAutoOpen = useRef(open)
   const skipFocusOpen = useRef(false)
   const contentRef = useRef<HTMLDivElement>(null)
+  const preview = readCatalogFacetPreview()
   const cancelClose = () => { if (closeTimer.current) clearTimeout(closeTimer.current) }
   const leave = () => {
     cancelClose()
     if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChange(false), 160)
   }
+  useEffect(() => { if (!open) initialAutoOpen.current = false }, [open])
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
   return <Popover open={open} onOpenChange={onOpenChange}>
     <PopoverTrigger asChild>
@@ -45,9 +73,17 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         {count > 0 && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-xs tabular-nums text-background">{count}</span>}
       </button>
     </PopoverTrigger>
-    <PopoverContent ref={contentRef} data-catalog-facet-panel="" align="start" sideOffset={8} collisionPadding={16} {...popoverProps}
+    <PopoverContent ref={contentRef} data-catalog-facet-panel="" data-facet-preview={preview ?? undefined}
+      align="start" sideOffset={8} collisionPadding={16}
+      {...(preview ? PREVIEW_POPOVER_PROPS[preview] : undefined)} {...popoverProps}
       onPointerEnter={cancelClose} onPointerLeave={leave}
-      onOpenAutoFocus={event => { popoverProps?.onOpenAutoFocus?.(event); if (hoverOpen.current) event.preventDefault() }}
+      onOpenAutoFocus={event => {
+        popoverProps?.onOpenAutoFocus?.(event)
+        if (hoverOpen.current || initialAutoOpen.current) {
+          event.preventDefault()
+          initialAutoOpen.current = false
+        }
+      }}
       onCloseAutoFocus={event => {
         if (hoverOpen.current || !restoreFocus) event.preventDefault()
         else skipFocusOpen.current = true
@@ -72,7 +108,7 @@ export function CatalogFacetOption({ active, label, icon, onClick, testId, inlin
 
 /** One open selector across the whole track, including delayed pointer dismissal. */
 export function useCatalogFacetMenus() {
-  const [openFacet, setOpenFacet] = useState<string | null>(null)
+  const [openFacet, setOpenFacet] = useState<string | null>(() => readInitialOpenFacet())
   return (id: string) => ({ open: openFacet === id, restoreFocus: openFacet === null || openFacet === id, onOpenChange: (next: boolean) => {
     setOpenFacet(current => next ? id : current === id ? null : current)
   } })
@@ -140,11 +176,17 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       if (!active) return
       const panel = element.closest<HTMLElement>('[data-slot="popover-content"]')
       if (!panel) return
+      const preview = panel.dataset.facetPreview
+      if (preview === 'B') {
+        setLayout(previous => previous === null ? previous : null)
+        return
+      }
       const style = getComputedStyle(panel)
       const inset = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const budget = Math.max(1, Math.min(22 * rem, window.innerWidth - 2 * rem) - inset)
+      const capRem = preview === 'A' ? 20.5 : 22
+      const budget = Math.max(1, Math.min(capRem * rem, window.innerWidth - 2 * rem) - inset)
       element.style.setProperty('--facet-option-budget', `${budget}px`)
       const nodes = Array.from(element.children) as HTMLElement[]
       // Computed widths ignore the popover's opening scale animation.
@@ -169,11 +211,13 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
     document.fonts?.ready.then(measure)
     return () => { active = false; observer.disconnect(); window.removeEventListener('resize', measure) }
   }, [children])
-  return <div ref={root} data-catalog-facet-grid="" className="grid max-w-full items-center justify-items-start gap-y-2"
-    style={{ width: layout?.width }}>
+  const countTier = options.length <= 3 ? 'few' : options.length <= 8 ? 'medium' : 'many'
+  return <div ref={root} data-catalog-facet-grid="" data-option-count={options.length} data-option-tier={countTier}
+    className="grid max-w-full items-center justify-items-start gap-y-2"
+    style={layout ? { width: layout.width } : undefined}>
     {options.map((option, index) => <div key={(option as { key?: string }).key ?? index}
       className="flex w-max min-w-0 max-w-[var(--facet-option-budget)] [&>button]:max-w-full"
-      style={{ gridColumn: 1, gridRow: layout?.positions[index]?.row ?? index + 1, marginLeft: layout?.positions[index]?.left ?? 0 }}>
+      style={layout ? { gridColumn: 1, gridRow: layout.positions[index]?.row ?? index + 1, marginLeft: layout.positions[index]?.left ?? 0 } : undefined}>
       {option}
     </div>)}
   </div>
