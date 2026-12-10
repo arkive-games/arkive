@@ -1,5 +1,4 @@
-import { useCallback, useMemo } from 'react'
-import { isStringArray, memoryFor, useMemory, type MemoryClient } from '@gamemap/state-memory'
+import { isStringArray, memoryFor } from '@gamemap/state-memory'
 import { creatureName, type Language } from './data'
 import { creatureGroupOrder, creatures, term, type Creature } from './creatures'
 
@@ -55,38 +54,6 @@ export function markOwnedWaterId(ids: readonly string[], id: string): string[] {
   const sanitized = sanitizeOwnedWaterIds(ids)
   if (!waterCreatureIds.has(id) || sanitized.includes(id)) return sanitized
   return [...sanitized, id]
-}
-
-export function useOwnedWaterCreatures(client?: MemoryClient) {
-  const [rawOwnedIds, setRawOwnedIds, clearOwned] = useMemory(ownedFishMemory, client ? { client } : undefined)
-  const ownedIds = useMemo(() => sanitizeOwnedWaterIds(rawOwnedIds), [rawOwnedIds])
-  const ownedSet = useMemo(() => new Set(ownedIds), [ownedIds])
-
-  const isOwned = useCallback((id: string) => ownedSet.has(id), [ownedSet])
-
-  const toggleOwned = useCallback((id: string) => {
-    setRawOwnedIds(previous => toggleOwnedWaterId(previous, id))
-  }, [setRawOwnedIds])
-
-  const markOwned = useCallback((id: string) => {
-    setRawOwnedIds(previous => markOwnedWaterId(previous, id))
-  }, [setRawOwnedIds])
-
-  const resetOwned = useCallback(() => {
-    clearOwned()
-  }, [clearOwned])
-
-  return {
-    ownedIds,
-    ownedSet,
-    ownedCount: ownedIds.length,
-    totalCount: waterCreatures.length,
-    missingCount: waterCreatures.length - ownedIds.length,
-    isOwned,
-    toggleOwned,
-    markOwned,
-    resetOwned,
-  }
 }
 
 export interface MissingFishRegionGroup {

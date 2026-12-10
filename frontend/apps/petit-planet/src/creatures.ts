@@ -9,7 +9,12 @@ import type { Language } from './data'
 export const creatures = [
   ...records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
   ...supplement.map(record => ({ ...record, icon: '', lengthLi: undefined })),
-]
+].map(record => ({
+  ...record,
+  // The source's white/common aquatic tier conflicts with the in-game blue floor.
+  // A floor alone does not verify an individual fish's color.
+  quality: record.category === 'water' && record.quality === 'white' ? undefined : record.quality,
+}))
 export type Creature = typeof creatures[number]
 export const creatureById = new Map(creatures.map(c => [c.id, c]))
 export const creatureCategories = ['water', 'land', 'coast'] as const

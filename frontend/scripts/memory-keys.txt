@@ -93,8 +93,13 @@ arkive.memory.pbz.wiki-context.scroll	-	apps/pbz/src/features/wiki/memory.ts
 arkive.memory.petit-planet.creatures.coast-filters	-	apps/petit-planet/src/creature-filter-memory.ts
 arkive.memory.petit-planet.creatures.filters	-	apps/petit-planet/src/creature-filter-memory.ts
 arkive.memory.petit-planet.creatures.land-filters	-	apps/petit-planet/src/creature-filter-memory.ts
+arkive.memory.petit-planet.creatures.owned-coast	-	apps/petit-planet/src/collections.ts
+arkive.memory.petit-planet.creatures.owned-land	-	apps/petit-planet/src/collections.ts
 arkive.memory.petit-planet.creatures.owned-water	-	apps/petit-planet/src/fishCollection.ts
 arkive.memory.petit-planet.creatures.water-filters	-	apps/petit-planet/src/creature-filter-memory.ts
+arkive.memory.petit-planet.flowers.owned	-	apps/petit-planet/src/collections.ts
+arkive.memory.petit-planet.plants.owned	-	apps/petit-planet/src/collections.ts
+arkive.memory.petit-planet.recipes.owned	-	apps/petit-planet/src/collections.ts
 arkive.memory.ro3.builds.favorites	-	apps/ro3/src/lib/buildState.ts
 arkive.memory.ro3.encyclopedia.rail-collapsed	-	apps/ro3/src/components/SectionNav.tsx
 arkive.memory.ro3.wiki.scroll	-	apps/ro3/src/wikiMemory.ts

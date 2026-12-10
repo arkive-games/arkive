@@ -135,6 +135,7 @@ export function FishCollectionActions({ owned, total, canCopy, getCopyText, onRe
 }
 
 export function FishUnownedControl({
+  scopeLabel,
   active,
   label,
   owned,
@@ -145,6 +146,7 @@ export function FishUnownedControl({
   onReset,
 }: {
   active: boolean
+  scopeLabel: string
   label: ReactNode
   owned: number
   total: number
@@ -365,6 +367,7 @@ export function FishUnownedControl({
         }}
         className="fish-collection-popover z-[var(--arkive-layer-nested-overlay)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-72 max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-4"
       >
+        <p className="mb-2 text-sm font-semibold">{scopeLabel}</p>
         <FishCollectionActions
           owned={owned}
           total={total}

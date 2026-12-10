@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": { "dev": "vite", "build": "tsc -b && vite build", "lint": "eslint .", "preview": "vite preview" },
   "dependencies": {
+    "@gamemap/api-core": "workspace:*",
     "@gamemap/auth": "workspace:*",
     "@gamemap/state-memory": "workspace:*",
     "i18next": "^26.3.6",

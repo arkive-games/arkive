@@ -193,16 +193,7 @@
   border-color: var(--border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.24);
 }
-.handbook-card:hover,
-.handbook-card:focus-within {
-  border-color: color-mix(in srgb, var(--foreground) 42%, var(--border));
-  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.18);
-}
-.dark .handbook-card:hover,
-.dark .handbook-card:focus-within {
-  border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
-  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.55);
-}
+
 
 /* Left identity rail: top adaptive framed artwork bay (with docked bottom-right category stamp) over grounded nameplate. */
 .handbook-plate {
@@ -612,13 +603,6 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--border);
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--foreground) 22%, transparent);
 }
-.handbook-card[data-catalog="plants"]:hover,
-.handbook-card[data-catalog="plants"]:focus-within {
-  border-color: color-mix(in srgb, var(--foreground) 45%, var(--border));
-  box-shadow:
-    inset 3px 0 0 color-mix(in srgb, var(--foreground) 55%, transparent),
-    0 6px 16px -10px rgb(0 0 0 / 0.16);
-}
 .handbook-card[data-catalog="plants"] .handbook-plate {
   border-color: var(--border);
   background: color-mix(in srgb, var(--muted) 55%, var(--card));
@@ -698,26 +682,17 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   }
 }
 
-/* Aquatic creature ownership state and region-grouped missing fish checklist. */
-.handbook-card[data-catalog="creatures"][data-owned="true"] {
-  border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
-  box-shadow:
-    inset 3px 0 0 var(--foreground),
-    0 1px 2px rgb(0 0 0 / 0.04);
+/* Highlight focus and pointer intent without disturbing the card grid. */
+.handbook-card:has(:focus-visible) {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
 }
-.dark .handbook-card[data-catalog="creatures"][data-owned="true"] {
-  border-color: color-mix(in srgb, var(--foreground) 42%, var(--border));
-  box-shadow: inset 3px 0 0 var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .handbook-grid .handbook-card:hover {
+    border-color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--foreground), 0 5px 12px -5px color-mix(in srgb, var(--foreground) 38%, transparent);
+  }
 }
-.handbook-card[data-catalog="creatures"][data-owned="true"]:hover,
-.handbook-card[data-catalog="creatures"][data-owned="true"]:focus-within {
-  border-color: color-mix(in srgb, var(--foreground) 64%, var(--border));
-  box-shadow:
-    inset 3px 0 0 var(--foreground),
-    0 6px 16px -10px color-mix(in srgb, var(--foreground) 42%, transparent);
-}
-
-
 .fish-owned-toggle {
   @apply relative inline-flex min-h-7 w-full max-w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   z-index: 1;
@@ -734,24 +709,6 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   background: var(--accent);
   color: var(--foreground);
 }
-.fish-owned-toggle[data-owned="true"] {
-  @apply font-semibold;
-  border-color: color-mix(in srgb, var(--foreground) 46%, var(--border));
-  background: color-mix(in srgb, var(--foreground) 14%, var(--background));
-  color: var(--foreground);
-}
-.dark .fish-owned-toggle[data-owned="true"] {
-  border-color: color-mix(in srgb, var(--foreground) 46%, var(--border));
-  background: color-mix(in srgb, var(--foreground) 22%, var(--card));
-  color: var(--foreground);
-}
-.fish-owned-toggle[data-owned="true"]:hover {
-  border-color: var(--foreground);
-  background: color-mix(in srgb, var(--foreground) 20%, var(--background));
-}
-.dark .fish-owned-toggle[data-owned="true"]:hover {
-  background: color-mix(in srgb, var(--foreground) 30%, var(--card));
-}
 .fish-owned-toggle span {
   overflow-wrap: break-word;
   text-align: center;
@@ -767,16 +724,18 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--foreground);
   background: color-mix(in srgb, var(--foreground) 16%, var(--card));
 }
+.fish-owned-toggle[data-owned="true"],
 .fish-detail-owned-toggle[data-owned="true"] {
   @apply font-semibold;
-  border-color: color-mix(in srgb, var(--foreground) 50%, var(--border));
-  background: color-mix(in srgb, var(--foreground) 15%, var(--background));
-  color: var(--foreground);
+  color: #155736;
+  background: #dcf2e4;
+  border-color: #518260;
 }
+.dark .fish-owned-toggle[data-owned="true"],
 .dark .fish-detail-owned-toggle[data-owned="true"] {
-  border-color: color-mix(in srgb, var(--foreground) 50%, var(--border));
-  background: color-mix(in srgb, var(--foreground) 22%, var(--card));
-  color: var(--foreground);
+  color: #bcf4cc;
+  background: #193b2b;
+  border-color: #76ae89;
 }
 
 .handbook-tools .handbook-track .fish-unowned-trigger {
@@ -862,7 +821,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .fish-owned-toggle { @apply gap-0.5 px-1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fish-progress-fill {
+  .handbook-card, .fish-owned-toggle, .fish-detail-owned-toggle, .fish-progress-fill {
     transition: none;
   }
 }

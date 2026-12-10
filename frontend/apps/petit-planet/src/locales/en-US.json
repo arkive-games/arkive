@@ -1,4 +1,25 @@
 {
+  "collectionAllPlants": "All plants, including flowers",
+  "collectionNonFlowers": "Plants excluding flowers",
+  "gradeUnverified": "Unverified",
+  "correction": {
+    "title": "Report an error",
+    "type": "Error type",
+    "grade": "Quality",
+    "identity": "Name or category",
+    "details": "Entry details",
+    "image": "Artwork",
+    "other": "Other",
+    "description": "What needs correcting?",
+    "local": "Local preview only. Nothing will be sent.",
+    "privacy": "Reports go to Arkive. Please do not include personal information.",
+    "login": "Sign in to Arkive to submit a correction.",
+    "preview": "Check report locally",
+    "submit": "Submit correction",
+    "previewed": "Report checked locally. Nothing was sent.",
+    "sent": "Arkive received your correction.",
+    "failed": "Delivery could not be confirmed. Your text is still here."
+  },
   "history": {
     "title": "Changelog",
     "aboutTitle": "About this guide",
@@ -894,8 +915,8 @@
     "resetOwned": "Reset owned",
     "resetConfirm": "Confirm reset ({{count}})",
     "resetCancel": "Cancel",
-    "allCollectedTitle": "All aquatic creatures collected",
-    "filteredEmpty": "No unowned aquatic creatures match the current filters."
+    "allCollectedTitle": "All entries in this collection are owned.",
+    "filteredEmpty": "No unowned entries match the current filters."
   },
   "specimenNames": {
     "30214": "Small wheat",

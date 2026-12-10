@@ -1,4 +1,25 @@
 {
+  "collectionAllPlants": "全部植物（含花卉）",
+  "collectionNonFlowers": "植物（不含花卉）",
+  "gradeUnverified": "待核实",
+  "correction": {
+    "title": "反馈错误",
+    "type": "错误类型",
+    "grade": "品阶",
+    "identity": "名称或类别",
+    "details": "条目资料",
+    "image": "图片",
+    "other": "其他",
+    "description": "需要纠正什么？",
+    "local": "本地预览不会发送反馈。",
+    "privacy": "反馈由藏舟接收，请勿填写个人信息。",
+    "login": "请先登录藏舟，再提交纠错。",
+    "preview": "本地检查反馈",
+    "submit": "提交纠错",
+    "previewed": "反馈已在本地检查，未发送。",
+    "sent": "藏舟已收到这条纠错。",
+    "failed": "无法确认送达，已保留填写内容。"
+  },
   "history": {
     "title": "更新日志",
     "aboutTitle": "关于攻略站",
@@ -916,8 +937,8 @@
     "resetOwned": "重置已拥有",
     "resetConfirm": "确认清空 ({{count}})",
     "resetCancel": "取消",
-    "allCollectedTitle": "水生生物已全部收集",
-    "filteredEmpty": "当前筛选条件下没有未拥有的水生生物。"
+    "allCollectedTitle": "此收藏范围内的条目均已拥有。",
+    "filteredEmpty": "当前筛选下没有未拥有条目。"
   },
   "specimenNames": {
     "30214": "瘦小小麦",
