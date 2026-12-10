@@ -4,11 +4,13 @@ import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import { EntryCorrection } from './EntryCorrection'
+import { FishOwnedButton } from './FishCollectionView'
 import { collectionMemory, selectCollection } from './collections'
 import { ownedFishMemory } from './fishCollection'
 import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
-import { cropFamilies, specimenByRoute } from './specimens'
+import { cropFamilies, plantQuality, specimenByRoute } from './specimens'
+import { flowerFamilies } from './flowers'
 
 const send = vi.hoisted(() => vi.fn())
 const session = vi.hoisted(() => ({ enabled: true, user: { id: 'player' }, status: 'authenticated', client: { requestClient: {} } }))
@@ -126,7 +128,7 @@ it('only acknowledges a signed-in submission with a receipt and keeps failed tex
   }
 })
 
-it('renders visible card error-report buttons without sending in local preview', async () => {
+it('renders corner triangle error-report buttons without sending in local preview and omits unowned circles', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   vi.stubEnv('DEV', true)
   send.mockClear()
@@ -134,10 +136,18 @@ it('renders visible card error-report buttons without sending in local preview',
   document.body.append(host)
   const root = createRoot(host)
   try {
-    await act(() => root.render(<EntryCorrection section="plants" id="specimen-30222" name="Plump Tomato" variant="card" />))
+    await act(() => root.render(<>
+      <EntryCorrection section="plants" id="specimen-30222" name="Plump Tomato" variant="card-corner" />
+      <FishOwnedButton fishName="Plump Tomato" owned={false} onToggle={() => {}} testId="owned-unowned" />
+      <FishOwnedButton fishName="Plump Tomato" owned={true} onToggle={() => {}} testId="owned-checked" />
+    </>))
     const trigger = host.querySelector<HTMLButtonElement>('[data-testid="entry-correction-specimen-30222"]')!
     expect(trigger).toBeTruthy()
-    expect(trigger.textContent).toContain('correction.title')
+    expect(trigger.getAttribute('aria-label')).toBe('correction.entryAria')
+    expect(trigger.getAttribute('title')).toBe('correction.entryAria')
+    expect(trigger.querySelector('svg')).toBeTruthy()
+    expect(host.querySelector('[data-testid="owned-unowned"] svg')).toBeNull()
+    expect(host.querySelector('[data-testid="owned-checked"] svg')).toBeTruthy()
     const field = host.querySelector('textarea')!
     const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
     await act(() => {
@@ -150,4 +160,14 @@ it('renders visible card error-report buttons without sending in local preview',
   } finally {
     await act(() => root.unmount()); host.remove(); vi.unstubAllEnvs()
   }
+})
+
+it('groups all 95 verified flowers into 15 species families without assigning natural color as tier', () => {
+  expect(flowerFamilies).toHaveLength(15)
+  expect(flowerFamilies.reduce((sum, g) => sum + g.members.length, 0)).toBe(95)
+  expect(flowerFamilies.reduce((sum, g) => sum + g.crosses.length, 0)).toBe(48)
+  const zinnia = flowerFamilies.find(g => g.species === '百日菊')!
+  expect(zinnia.members).toHaveLength(2)
+  expect(zinnia.crosses).toHaveLength(0)
+  for (const m of zinnia.members) expect(plantQuality(m.id)).toBeUndefined()
 })

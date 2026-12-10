@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Circle, Copy, RotateCcw } from 'lucide-react'
+import { Check, Copy, RotateCcw } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger, useCatalogFacetTrackMenu } from '@gamemap/ui'
 
 async function copyPlainText(text: string): Promise<boolean> {
@@ -39,26 +39,39 @@ export function FishOwnedButton({
   fishName: string
   owned: boolean
   onToggle: () => void
-  variant?: 'card' | 'detail'
+  variant?: 'card' | 'detail' | 'slot'
   testId?: string
 }) {
   const { t } = useTranslation()
-  const label = owned ? t('fishCollection.owned') : t('fishCollection.markOwned')
+  const label = owned
+    ? variant === 'slot'
+      ? t('fishCollection.ownedShort')
+      : t('fishCollection.owned')
+    : variant === 'slot'
+      ? t('fishCollection.markOwnedShort')
+      : t('fishCollection.markOwned')
   const ariaLabel = t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
+  const className = variant === 'detail'
+    ? 'fish-detail-owned-toggle'
+    : variant === 'slot'
+      ? 'series-slot-owned-btn'
+      : 'fish-owned-toggle'
   return (
     <button
       type="button"
-      className={variant === 'detail' ? 'fish-detail-owned-toggle' : 'fish-owned-toggle'}
+      className={className}
       aria-pressed={owned}
       aria-label={ariaLabel}
+      title={ariaLabel}
       data-owned={owned ? 'true' : 'false'}
       data-testid={testId}
+      onPointerDown={event => event.stopPropagation()}
       onClick={event => {
         event.stopPropagation()
         onToggle()
       }}
     >
-      {owned ? <Check aria-hidden className="size-3.5 shrink-0" /> : <Circle aria-hidden className="size-3.5 shrink-0" />}
+      {owned && <Check aria-hidden className={variant === 'slot' ? 'size-2.5 shrink-0' : 'size-3.5 shrink-0'} />}
       <span>{label}</span>
     </button>
   )

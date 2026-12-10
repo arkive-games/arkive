@@ -255,7 +255,8 @@
   @apply flex min-w-0 flex-none flex-col items-center gap-1;
 }
 
-/* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row. */
+/* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row,
+ * with a micro top-left triangle report icon that never covers the centered subject or grows the card. */
 .handbook-art {
   @apply relative grid w-full overflow-hidden border text-muted-foreground;
   flex: 1 0 auto;
@@ -264,6 +265,34 @@
   border-radius: var(--arkive-radius-standard);
   border-color: var(--border);
   transition: border-color 180ms ease;
+}
+.handbook-art-report-btn {
+  @apply absolute inline-grid cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  top: 0.2rem;
+  left: 0.2rem;
+  z-index: 2;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--arkive-radius-compact);
+  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  color: var(--muted-foreground);
+}
+.handbook-art-report-btn::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem;
+}
+@media (pointer: coarse) {
+  .handbook-art-report-btn::before {
+    inset: -0.5rem;
+  }
+}
+.handbook-art-report-btn:hover,
+.handbook-art-report-btn:focus-visible {
+  border-color: var(--pp-honey-border);
+  background: var(--pp-honey-bg);
+  color: var(--pp-honey-ink);
 }
 .handbook-image {
   --image-ink: var(--muted);
@@ -368,33 +397,12 @@
   @apply mt-1;
 }
 
-/* Right fact ledger: top-aligned facts + bottom-aligned visible error-report entry. */
+/* Right fact ledger: top-aligned with the artwork stage and strict per-section label rail. */
 .handbook-card .handbook-copy {
-  @apply flex h-full min-w-0 flex-col justify-between gap-2 px-3 py-2.5;
+  @apply h-full min-w-0 px-3 py-2.5;
 }
 .handbook-fields {
   @apply grid min-w-0 content-start gap-0;
-}
-.handbook-card-actions {
-  @apply flex items-center justify-end border-t pt-1.5;
-  border-color: color-mix(in srgb, var(--border) 55%, transparent);
-}
-.handbook-card-report-btn {
-  @apply inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
-  background: color-mix(in srgb, var(--muted) 70%, var(--card));
-  color: var(--muted-foreground);
-}
-.handbook-card-report-btn svg {
-  @apply size-3 shrink-0;
-}
-.handbook-card-report-btn:hover {
-  border-color: var(--pp-accent-border);
-  background: var(--pp-accent-soft);
-  color: var(--pp-accent);
-}
-.handbook-card-report-btn:active {
-  background: var(--accent);
 }
 
 .handbook-detail-fields {
@@ -668,165 +676,218 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   grid-template-columns: var(--detail-label-col) minmax(0, 1fr);
 }
 
-/* Crop Family Grouping (modeled on real in-game crop codex shelves, unified with Arkive surfaces). */
-.crop-family-list {
-  @apply grid gap-4;
+/* Compact Crop & Flower Series Cards: 2-column desktop shelf with horizontal variant slots,
+ * bottom-left owned pill & bottom-right triangle report icon inside each image slot, and
+ * practical player details (summary, recipes, breeding routes) below. */
+.series-grid {
+  @apply grid items-start gap-3 md:gap-4;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
 }
-.crop-family-group {
-  @apply min-w-0 rounded-xl border p-3.5 md:p-4;
+.series-card {
+  @apply min-w-0 rounded-xl border p-3 transition-[border-color,box-shadow];
   border-color: var(--border);
   background: var(--card);
   box-shadow: 0 1px 2px rgb(24 34 26 / 0.04);
 }
-.dark .crop-family-group {
+.dark .series-card {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.28);
 }
-.crop-family-header {
-  @apply mb-3 flex flex-wrap items-center gap-2.5;
+.series-header {
+  @apply mb-2.5 flex flex-wrap items-center gap-2;
 }
-.crop-family-heading {
-  @apply flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5;
+.series-heading {
+  @apply flex flex-wrap items-baseline gap-x-2 gap-y-0.5;
 }
-.crop-family-title {
-  @apply text-base font-bold text-foreground;
+.series-title {
+  @apply text-base font-bold leading-snug text-foreground;
 }
-.crop-family-meta {
+.series-meta {
   @apply inline-flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground;
 }
-.crop-family-rule {
-  @apply hidden min-w-6 flex-1 sm:block;
+.series-rule {
+  @apply hidden min-w-4 flex-1 sm:block;
   border-bottom: 2px dotted color-mix(in srgb, var(--border) 95%, transparent);
 }
-.crop-family-progress {
-  @apply ml-auto inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:ml-0;
+.series-progress {
+  @apply ml-auto inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold sm:ml-0;
   border-color: var(--border);
   background: var(--muted);
   color: var(--muted-foreground);
 }
-.crop-family-progress[data-complete="true"] {
+.series-progress[data-complete="true"] {
   color: #155736;
   background: #dcf2e4;
   border-color: #518260;
 }
-.dark .crop-family-progress[data-complete="true"] {
+.dark .series-progress[data-complete="true"] {
   color: #bcf4cc;
   background: #193b2b;
   border-color: #76ae89;
 }
 
-.crop-slot-grid {
-  @apply grid gap-2.5 sm:gap-3;
+.series-slot-grid {
+  @apply grid min-w-0 gap-2;
+}
+.series-slot-grid[data-slot-layout="crop"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-@media (max-width: 63.99rem) {
-  .crop-slot-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.series-slot-grid[data-slot-layout="flowers"] {
+  gap: 0.375rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+@media (min-width: 48rem) {
+  .series-slot-grid[data-slot-layout="flowers"] {
+    grid-template-columns: repeat(auto-fill, minmax(4.85rem, 1fr));
   }
 }
-@media (max-width: 39.99rem) {
-  .crop-slot-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 35.99rem) {
+  .series-slot-grid[data-slot-layout="crop"] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(5.5rem, 1fr);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.25rem;
+    scrollbar-width: thin;
+  }
+  .series-slot-grid[data-slot-layout="crop"] > .series-slot {
+    scroll-snap-align: start;
   }
 }
 
-.crop-slot {
-  @apply flex min-w-0 flex-col justify-between gap-2 rounded-lg border p-2.5;
-  border-color: color-mix(in srgb, var(--border) 92%, transparent);
-  background: color-mix(in srgb, var(--background) 42%, var(--card));
-  transition: border-color 180ms ease, box-shadow 200ms ease, background-color 180ms ease;
+.series-slot {
+  @apply flex min-w-0 flex-col items-center gap-1 text-center;
 }
-.crop-slot[data-owned="true"] {
-  box-shadow: inset 0 3px 0 var(--pp-owned-stripe);
+.series-slot-frame {
+  @apply relative flex w-full flex-col overflow-hidden rounded-lg border;
+  border-color: color-mix(in srgb, var(--border) 88%, transparent);
+  transition: border-color 180ms ease, box-shadow 200ms ease;
 }
-.crop-slot:has(:focus-visible) {
+.series-slot[data-owned="true"] .series-slot-frame {
+  border-color: var(--pp-owned-stripe);
+  box-shadow: inset 0 0 0 1px var(--pp-owned-stripe);
+}
+.series-slot:has(:focus-visible) .series-slot-frame {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.crop-slot-top {
-  @apply flex items-center justify-between gap-1 text-xs;
+.series-slot-art-link {
+  @apply grid w-full place-items-center focus-visible:outline-none;
+  min-height: 4.5rem;
+  padding: 0.35rem 0.25rem 1.55rem;
 }
-.crop-slot-num {
-  @apply font-medium text-muted-foreground;
+.series-slot-art-link .handbook-art-stage {
+  @apply p-0;
 }
-.crop-slot-grade {
-  @apply inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none;
-  background: var(--muted);
+.series-slot-art-link img {
+  width: 2.75rem;
+  height: 2.75rem;
+  max-width: 2.75rem;
+  max-height: 2.75rem;
+}
+.series-slot-corner-bar {
+  @apply pointer-events-none absolute inset-x-0.5 bottom-0.5 flex items-center justify-between gap-0.5;
+  z-index: 2;
+}
+.series-slot-owned-btn {
+  @apply pointer-events-auto relative inline-flex cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full border px-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  height: 1.3rem;
+  border-color: color-mix(in srgb, var(--border) 95%, transparent);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  color: var(--foreground);
+}
+.series-slot-owned-btn::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+}
+.series-slot-owned-btn:hover {
+  border-color: var(--pp-accent-border);
+  background: var(--pp-accent-soft);
+}
+.series-slot-owned-btn[data-owned="true"] {
+  @apply font-semibold;
+  color: #155736;
+  background: #dcf2e4;
+  border-color: #518260;
+}
+.dark .series-slot-owned-btn[data-owned="true"] {
+  color: #bcf4cc;
+  background: #193b2b;
+  border-color: #76ae89;
+}
+.series-slot-report-btn {
+  @apply pointer-events-auto relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: var(--arkive-radius-compact);
+  border-color: color-mix(in srgb, var(--border) 95%, transparent);
+  background: color-mix(in srgb, var(--card) 90%, transparent);
   color: var(--muted-foreground);
 }
-.crop-slot-grade[data-quality="white"] {
-  background: #eceae3;
-  color: #4b4840;
+.series-slot-report-btn::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
 }
-.crop-slot-grade[data-quality="blue"] {
-  background: #dff0f6;
-  color: #165973;
+@media (pointer: coarse) {
+  .series-slot-owned-btn::before,
+  .series-slot-report-btn::before {
+    inset: -0.45rem;
+  }
 }
-.crop-slot-grade[data-quality="purple"] {
-  background: #efe5f4;
-  color: #5e3475;
-}
-.crop-slot-grade[data-quality="gold"] {
-  background: #faefd2;
-  color: #7c510a;
-}
-.dark .crop-slot-grade[data-quality="white"] {
-  background: #302e2a;
-  color: #dedad0;
-}
-.dark .crop-slot-grade[data-quality="blue"] {
-  background: #173440;
-  color: #9ed9ef;
-}
-.dark .crop-slot-grade[data-quality="purple"] {
-  background: #2f2038;
-  color: #dcc2eb;
-}
-.dark .crop-slot-grade[data-quality="gold"] {
-  background: #382c12;
-  color: #f3cf78;
+.series-slot-report-btn:hover,
+.series-slot-report-btn:focus-visible {
+  border-color: var(--pp-honey-border);
+  background: var(--pp-honey-bg);
+  color: var(--pp-honey-ink);
 }
 
-.crop-slot-link {
-  @apply flex min-w-0 flex-col items-center gap-2 text-center focus-visible:outline-none;
-}
-.crop-slot-stage {
-  @apply relative grid w-full place-items-center overflow-hidden rounded-lg border;
-  aspect-ratio: 4 / 3;
-  border-color: color-mix(in srgb, var(--border) 80%, transparent);
-}
-.crop-slot-stage .handbook-art-stage {
-  @apply p-2;
-}
-.crop-slot-stage img {
-  max-width: 3.75rem;
-  max-height: 3.75rem;
-}
-.crop-slot-name {
-  @apply max-w-full text-sm font-semibold leading-snug text-foreground transition-colors;
+.series-slot-name {
+  @apply max-w-full text-xs font-semibold leading-tight text-foreground transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
-.crop-slot-link:hover .crop-slot-name {
+.series-slot:hover .series-slot-name,
+.series-slot-name:hover {
   color: var(--arkive-nav-active);
   @apply underline decoration-current/45 underline-offset-2;
 }
 
-.crop-slot-actions {
-  @apply grid gap-1.5 pt-0.5;
+.series-facts {
+  @apply mt-2.5 grid gap-1.5 border-t pt-2.5 text-xs;
+  border-color: color-mix(in srgb, var(--border) 68%, transparent);
+  --series-label-col: 5.5rem;
 }
-.crop-slot-report-btn {
-  @apply inline-flex min-h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
-  background: var(--card);
-  color: var(--muted-foreground);
+.series-facts:lang(en) {
+  --series-label-col: 6.75rem;
 }
-.crop-slot-report-btn svg {
+.series-fact {
+  @apply grid min-w-0 items-start gap-x-2;
+  grid-template-columns: var(--series-label-col) minmax(0, 1fr);
+}
+.series-fact dt {
+  @apply inline-flex min-w-0 max-w-full items-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold;
+  min-height: 1.2rem;
+  line-height: 1rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--arkive-radius-compact);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.series-fact dt svg {
   @apply size-3 shrink-0;
-}
-.crop-slot-report-btn:hover {
-  border-color: var(--pp-accent-border);
-  background: var(--pp-accent-soft);
   color: var(--pp-accent);
+}
+.series-fact dd {
+  @apply min-w-0 text-xs leading-5 text-foreground;
+  overflow-wrap: break-word;
+}
+.series-cross-list {
+  @apply flex flex-col gap-1;
+}
+.series-cross-row {
+  @apply flex flex-wrap items-center gap-x-1 gap-y-0.5;
 }
 
 /* Crop Detail View (modeled on real in-game crop detail sheet). */
@@ -944,6 +1005,10 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.35rem;
   }
+  .series-fact {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.2rem;
+  }
 }
 
 /* Refined focus and fine-pointer hover states: zero layout shift, distinct sage hairline & soft depth. */
@@ -986,28 +1051,36 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
     );
   }
   .handbook-grid .handbook-card:hover .handbook-art-stage img,
-  .crop-slot:hover .crop-slot-stage img {
+  .series-slot:hover .series-slot-art-link img {
     transform: scale(1.04);
   }
-  .crop-slot:hover {
+  .series-card:hover {
     border-color: var(--pp-accent-border);
-    background: color-mix(in srgb, var(--pp-accent-soft) 55%, var(--card));
-    box-shadow: 0 5px 14px -8px rgb(47 102 66 / 0.24);
+    box-shadow:
+      0 6px 18px -8px rgb(47 102 66 / 0.18),
+      0 2px 5px -2px rgb(20 30 22 / 0.06);
   }
-  .crop-slot[data-owned="true"]:hover {
+  .dark .series-card:hover {
+    border-color: var(--pp-accent-border);
+    box-shadow:
+      inset 0 1px 0 rgb(136 201 152 / 0.12),
+      0 8px 20px -10px rgb(0 0 0 / 0.52);
+  }
+  .series-slot:hover .series-slot-frame {
+    border-color: var(--pp-accent-border);
+    box-shadow: 0 3px 10px -5px rgb(47 102 66 / 0.25);
+  }
+  .series-slot[data-owned="true"]:hover .series-slot-frame {
     border-color: var(--pp-owned-stripe);
     box-shadow:
-      inset 0 3px 0 var(--pp-owned-stripe),
-      0 5px 14px -8px rgb(46 125 82 / 0.26);
-  }
-  .dark .crop-slot:hover {
-    background: color-mix(in srgb, var(--pp-accent-soft) 72%, var(--card));
-    box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.55);
+      inset 0 0 0 1px var(--pp-owned-stripe),
+      0 3px 10px -5px rgb(46 125 82 / 0.26);
   }
 }
 
 .fish-owned-toggle {
-  @apply relative inline-flex min-h-7 w-full max-w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  @apply relative inline-flex w-full max-w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  height: 1.75rem;
   z-index: 1;
   margin-top: 0.125rem;
   border-color: color-mix(in srgb, var(--foreground) 22%, var(--border));
@@ -1132,18 +1205,17 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .handbook-plate,
   .handbook-art,
   .handbook-art-stage img,
-  .crop-slot,
-  .crop-slot-stage img,
+  .handbook-art-report-btn,
+  .series-card,
+  .series-slot-frame,
+  .series-slot-art-link img,
+  .series-slot-owned-btn,
+  .series-slot-report-btn,
   .crop-variant-pill,
-  .handbook-card-report-btn,
-  .crop-slot-report-btn,
   .fish-owned-toggle,
   .fish-detail-owned-toggle,
   .fish-progress-fill {
     transition: none;
     transform: none;
   }
-}
-@media (max-width: 23.99rem) {
-  .fish-owned-toggle[data-owned="false"] svg { display: none; }
 }

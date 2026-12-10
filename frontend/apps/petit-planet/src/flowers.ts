@@ -3,6 +3,7 @@ import names from './locales/flower-names.zh-CN.json'
 import aliases from './locales/flower-search-aliases.json'
 
 export type Cross = { result: string; parents: [string, string] }
+export type FlowerInfo = (typeof names)[keyof typeof names]
 export const flowers = new Map(Object.entries(names).map(([key, value]) => ['flower-' + key, value]))
 // Common species names are search terms, not translations of individual cultivars.
 const speciesAliases = new Map(Object.entries(aliases))
@@ -26,6 +27,53 @@ export const crosses = raw.map(([id, a, b]): Cross => ({
 }))
 export const parentsOf = (id: string) => crosses.filter(cross => cross.result === id)
 export const offspringOf = (id: string) => crosses.filter(cross => cross.parents.includes(id))
+
+export interface FlowerFamilyMember {
+  id: string
+  name: string
+  species: string
+  method: string
+}
+
+export interface FlowerFamilyGroup {
+  species: string
+  members: FlowerFamilyMember[]
+  crosses: Cross[]
+}
+
+// Verified species grouping preserving all 95 cultivars; unillustrated non-codex Zinnia trails illustrated families.
+const speciesOrder = [
+  '百合', '雏菊', '月季', '向日葵', '帝王花', '朱顶红', '矮牵牛',
+  '小丽花', '风铃草', '美人蕉', '百子莲', '冰凌花', '紫罗兰', '大花马齿苋', '百日菊',
+]
+
+export const flowerFamilies: FlowerFamilyGroup[] = (() => {
+  const map = new Map<string, FlowerFamilyMember[]>()
+  for (const [id, info] of flowers) {
+    const member: FlowerFamilyMember = { id, name: info.name, species: info.species, method: info.method }
+    const list = map.get(info.species)
+    if (list) list.push(member)
+    else map.set(info.species, [member])
+  }
+  const orderedSpecies = [
+    ...speciesOrder.filter(sp => map.has(sp)),
+    ...[...map.keys()].filter(sp => !speciesOrder.includes(sp)),
+  ]
+  return orderedSpecies.map(species => {
+    const members = map.get(species)!
+    const memberIds = new Set(members.map(m => m.id))
+    return {
+      species,
+      members,
+      crosses: crosses.filter(c => memberIds.has(c.result)),
+    }
+  })
+})()
+
+export function flowerSpeciesLabel(species: string, language: 'zh-CN' | 'en-US') {
+  if (language === 'zh-CN') return species
+  return flowerAliases(species)[0] ?? species
+}
 
 // One timeline per combination of compatible parent routes, prerequisites first.
 export function timelines(id: string, choices = crosses): Cross[][] {

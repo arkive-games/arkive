@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flag } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useAuth } from '@gamemap/auth'
 import { createSiteFeedback, result } from '@gamemap/api-core'
 import { Button, Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from '@gamemap/ui'
@@ -20,7 +20,7 @@ export function EntryCorrection({
   section: Section
   id: string
   name: string
-  variant?: 'detail' | 'card' | 'slot'
+  variant?: 'detail' | 'card-corner' | 'slot-corner'
 }) {
   const { t } = useTranslation()
   const auth = useAuth()
@@ -69,7 +69,6 @@ export function EntryCorrection({
     }
   }
 
-  const triggerLabel = variant === 'slot' ? t('correction.shortTitle') : t('correction.title')
   const ariaLabel = t('correction.entryAria', { name })
 
   return (
@@ -82,20 +81,20 @@ export function EntryCorrection({
             data-testid="entry-correction"
             aria-label={ariaLabel}
           >
-            <Flag aria-hidden />
-            {triggerLabel}
+            <TriangleAlert aria-hidden />
+            {t('correction.title')}
           </Button>
         ) : (
           <button
             type="button"
-            className={variant === 'slot' ? 'crop-slot-report-btn' : 'handbook-card-report-btn'}
+            className={variant === 'slot-corner' ? 'series-slot-report-btn' : 'handbook-art-report-btn'}
             data-testid={`entry-correction-${id}`}
             aria-label={ariaLabel}
+            title={ariaLabel}
             onClick={event => event.stopPropagation()}
             onPointerDown={event => event.stopPropagation()}
           >
-            <Flag aria-hidden />
-            <span>{triggerLabel}</span>
+            <TriangleAlert aria-hidden className="size-3.5" strokeWidth={2} />
           </button>
         )}
       </DialogTrigger>
