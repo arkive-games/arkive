@@ -1,6 +1,52 @@
 {
   "entries": [
     {
+      "version": "0.6.0",
+      "date": "2026-12-11",
+      "commit": "92d1e36dfeb5a9bcfa63fc69dd448261028a2c97",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Browse 90 more plants and 27 more creatures. Illustrated entries show verified grades in a game-style frame, with clearer field spacing.",
+            "zh-CN": "新增 90 条植物和 27 条生物记录，图鉴使用实机风格品阶框，字段标签与内容清晰分隔。",
+            "zh-TW": "新增 90 條植物和 27 條生物紀錄，圖鑑使用實機風格品階框，欄位標籤與內容清晰分隔。"
+          }
+        }
+      ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-11",
+      "commit": "603157c520922f9e03fefb94785930466b87520e",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Track aquatic creatures you own, copy a missing fish list and resume each creature catalog with its own filters.",
+            "zh-CN": "可标记已拥有的水生生物、复制未拥有清单；返回各类生物图鉴时保留各自的筛选。",
+            "zh-TW": "可標記已擁有的水生生物、複製未擁有清單；返回各類生物圖鑑時保留各自的篩選。"
+          }
+        },
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Browse five planet crew, six more coastal creatures, and the purple crop forms used in cooking.",
+            "zh-CN": "新增五位星球伙伴和六条海岸生物记录，可从紫色作物形态查看相关食谱。",
+            "zh-TW": "新增五位星球夥伴和六條海岸生物紀錄，可從紫色作物形態查看相關食譜。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Neutral catalog surfaces distinguish verified artwork grades from minimum ingredient grades.",
+            "zh-CN": "图鉴统一使用中性界面；图片区分已核实的品阶，食材最低品质单独标示。",
+            "zh-TW": "圖鑑統一使用中性介面；圖片區分已核實的品階，食材最低品質單獨標示。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.4.0",
       "date": "2026-12-10",
       "commit": "76046a5153e52cd61429ed6344325c09ebbe0e04",

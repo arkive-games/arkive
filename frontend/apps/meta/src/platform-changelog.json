@@ -2,6 +2,27 @@
   "entries": [
     {
       "date": "2026-12-11",
+      "commit": "4a237216b5bf7ee9e365ffa47bd277f8e957a418",
+      "targets": [
+        "petit-planet",
+        "ro3",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Find Petit Planet in the homepage carousel and third shortcut, followed by RO3; V Rising remains in All Games.",
+            "zh-CN": "星布谷地加入首页轮播和第三个快捷入口，RO3 紧随其后；夜族崛起仍在全部游戏中。",
+            "zh-TW": "星布谷地加入首頁輪播和第三個快捷入口，RO3 緊隨其後；夜族崛起仍在全部遊戲中。",
+            "ja-JP": "ホームのカルーセルと3番目にプチプラネット、4番目にRO3が表示されます。V Risingは全ゲーム一覧から開けます。",
+            "ko-KR": "홈 캐러셀과 세 번째 바로가기에 쁘띠 플래닛이 표시되며 그다음은 RO3입니다. V Rising은 전체 게임에서 열 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
       "commit": "7cba6feb0fafa74026e42f9990d468e7db2e0b84",
       "targets": [
         "palworld",
@@ -88,6 +109,15 @@
             "zh-TW": "桌面百科目錄與內容共同利用頁面寬度，兩側保留均衡的留白。",
             "ja-JP": "デスクトップ版の百科事典では、左右に均等な余白を残し、目次と本文が画面幅を活用します。",
             "ko-KR": "데스크톱 백과사전에서 목차와 본문이 화면 너비를 활용하고 양쪽에 같은 여백을 둡니다."
+=======
+          "kind": "feature",
+          "text": {
+            "en-US": "Find Petit Planet in the homepage carousel and third shortcut, followed by RO3; V Rising remains in All Games.",
+            "zh-CN": "星布谷地加入首页轮播和第三个快捷入口，RO3 紧随其后；夜族崛起仍在全部游戏中。",
+            "zh-TW": "星布谷地加入首頁輪播和第三個快捷入口，RO3 緊隨其後；夜族崛起仍在全部遊戲中。",
+            "ja-JP": "ホームのカルーセルと3番目にプチプラネット、4番目にRO3が表示されます。V Risingは全ゲーム一覧から開けます。",
+            "ko-KR": "홈 캐러셀과 세 번째 바로가기에 쁘띠 플래닛이 표시되며 그다음은 RO3입니다. V Rising은 전체 게임에서 열 수 있습니다."
+>>>>>>> 716d760f (chore(petit-planet): pin independent handbook and portal release notes)
           }
         }
       ]
