@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientLabel, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
-import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenName, type PlantCategory } from './specimens'
+import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenDropName, specimenName, type PlantCategory, type SpecimenDrop } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
 import { crewPortraits, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
@@ -546,7 +546,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
       {'place' in local && <CardField icon={MapPin} label={t('localPlace')}>{t('crewPlaces.' + local.place)}</CardField>}
     </HandbookCard>
     const n = neighbors.find(x => x.id === row.id)!
-    return <HandbookCard {...props} icon={Users} submeta={<Birthday neighbor={n} language={language} />}>
+    return <HandbookCard {...props} icon={Users} badge={n.encounterZone ? <CardBadge>{t('neighborZoneBadges.' + n.encounterZone)}</CardBadge> : undefined} submeta={<Birthday neighbor={n} language={language} />}>
       <PreferenceFacts neighbor={n} language={language} />
     </HandbookCard>
   }
@@ -600,6 +600,11 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     return <HandbookCard {...props} quality={specimen.grade} icon={Icon} badge={<CardBadge>{t('kinds.' + specimen.kind)}</CardBadge>}>
       <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
       {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
+      {specimen.drops && specimen.drops.length > 0 && (
+        <CardField icon={Package} label={t('plantDropsLabel')}>
+          <SpecimenDropList drops={specimen.drops} language={language} />
+        </CardField>
+      )}
       {specimen.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + specimen.origin)}</CardField>}
       {specimen.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
         <PhraseList items={[
@@ -623,6 +628,24 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     <CardField icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
     {plant.obtain && <CardField icon={Sprout} label={t('breeding.cardObtain')}>{t(plant.obtain)}</CardField>}
   </HandbookCard>
+}
+
+function SpecimenDropList({ drops, language }: { drops: SpecimenDrop[]; language: Language }) {
+  const { t } = useTranslation()
+  const sep = t('separator')
+  return (
+    <>
+      {drops.map((drop, i) => {
+        const label = specimenDropName(drop.key, language)
+        return (
+          <span key={drop.key} className="handbook-item">
+            {drop.route ? <a className={textLink} href={'#plants/' + drop.route}>{label}</a> : label}
+            {i < drops.length - 1 && <span className="handbook-sep">{sep}</span>}
+          </span>
+        )
+      })}
+    </>
+  )
 }
 
 function PlantRecipes({ids,language}: {ids: string[]; language: Language}) {
@@ -914,6 +937,12 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
         <div className="handbook-detail-row"><dt className="font-semibold">{t('category')}</dt><dd>{t('kinds.' + specimen.kind)}</dd></div>
         {specimen.grade && <div className="handbook-detail-row"><dt className="font-semibold">{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
+        {specimen.drops && specimen.drops.length > 0 && (
+          <div className="handbook-detail-row">
+            <dt className="font-semibold">{t('plantDropsLabel')}</dt>
+            <dd><SpecimenDropList drops={specimen.drops} language={language} /></dd>
+          </div>
+        )}
         {specimen.origin && <div className="handbook-detail-row"><dt className="font-semibold">{t('cropCatalog.origin')}</dt><dd>{t('cropCatalog.origins.' + specimen.origin)}</dd></div>}
         {specimen.days !== undefined && <div className="handbook-detail-row"><dt className="font-semibold">{t('specimenMaturity')}</dt><dd className="tabular-nums">{t('specimenDays', { count: specimen.days })}</dd></div>}
       </dl>

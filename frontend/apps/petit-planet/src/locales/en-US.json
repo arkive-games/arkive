@@ -158,6 +158,31 @@
     "hexiaH83": "Hexia Zone H83",
     "hexiaH84": "Hexia Zone H84 (Snowfall)"
   },
+  "neighborZoneBadges": {
+    "taffehT31": "Taffeh",
+    "hexiaH83": "Hexia",
+    "hexiaH84": "Snowfall"
+  },
+  "plantDropsLabel": "Drops",
+  "plantDrops": {
+    "brokenWood": "Broken Wood",
+    "ginkgoWood": "Ginkgo Wood",
+    "firWood": "Fir Wood",
+    "rawTimber": "Raw Timber",
+    "flamewood": "Flamewood",
+    "baobabWood": "Baobab Wood",
+    "dracaenaWood": "Dracaena Wood",
+    "frostpineWood": "Frostpine Wood",
+    "treeSap": "Tree Sap",
+    "bambooLog": "Bamboo Log",
+    "bambooShoot": "Bamboo Shoot",
+    "cactusFiber": "Cactus Fiber",
+    "cactusFruit": "Cactus Fruit",
+    "apple": "Apple",
+    "plum": "Plum",
+    "mango": "Mango",
+    "avocado": "Avocado"
+  },
   "encounterLocation": "Encounter location",
   "giftType": "Gift type",
   "dishType": "Dish type",

@@ -2950,7 +2950,8 @@
     "kind": "forage",
     "grade": "white",
     "origin": "allregions",
-    "source": "https://xbgd.pid.im/gathering/#gather-50000"
+    "source": "https://xbgd.pid.im/gathering/#gather-50000",
+    "image": "/assets/plants/50000.png"
   },
   {
     "id": 50130,
@@ -2976,7 +2977,8 @@
     "kind": "forage",
     "grade": "white",
     "origin": "allregions",
-    "source": "https://xbgd.pid.im/gathering/#gather-50132"
+    "source": "https://xbgd.pid.im/gathering/#gather-50132",
+    "image": "/assets/plants/50132.png"
   },
   {
     "id": 50134,
@@ -2986,7 +2988,18 @@
     "days": 3,
     "image": "/assets/plants/50134.png",
     "descZh": "成熟的银杏树，会跟随季节变化而变色。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50134"
+    "source": "https://xbgd.pid.im/gathering/#gather-50134",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "ginkgoWood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50135,
@@ -2996,7 +3009,18 @@
     "days": 3,
     "image": "/assets/plants/50135.png",
     "descZh": "成熟的杉树，耐寒能力很强。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50135"
+    "source": "https://xbgd.pid.im/gathering/#gather-50135",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "firWood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50193,
@@ -3006,7 +3030,21 @@
     "days": 3,
     "image": "/assets/plants/50193.png",
     "descZh": "成熟的苹果树，会结出成熟的苹果。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50193"
+    "source": "https://xbgd.pid.im/gathering/#gather-50193",
+    "drops": [
+      {
+        "key": "apple"
+      },
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "rawTimber"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50232,
@@ -3036,7 +3074,16 @@
     "days": 3,
     "image": "/assets/plants/50270.png",
     "descZh": "成熟的竹子，散发出了独特的清香。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50270"
+    "source": "https://xbgd.pid.im/gathering/#gather-50270",
+    "drops": [
+      {
+        "key": "bambooLog"
+      },
+      {
+        "key": "bambooShoot",
+        "route": "shoot"
+      }
+    ]
   },
   {
     "id": 50274,
@@ -3056,7 +3103,21 @@
     "days": 3,
     "image": "/assets/plants/50295.png",
     "descZh": "成熟的李树，会结出成熟的李子。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50295"
+    "source": "https://xbgd.pid.im/gathering/#gather-50295",
+    "drops": [
+      {
+        "key": "plum"
+      },
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "rawTimber"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50333,
@@ -3066,7 +3127,18 @@
     "days": 3,
     "image": "/assets/plants/50333.png",
     "descZh": "成熟的桃花树，禾夏星系的特产，桃花开时，星球中也下起了粉色的雨。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50333"
+    "source": "https://xbgd.pid.im/gathering/#gather-50333",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "rawTimber"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50337,
@@ -3076,7 +3148,18 @@
     "days": 3,
     "image": "/assets/plants/50337.png",
     "descZh": "成熟的火焰树，塔法星系的特产，火焰树盛放，星球就点燃了火热的焰火。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50337"
+    "source": "https://xbgd.pid.im/gathering/#gather-50337",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "flamewood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50341,
@@ -3086,7 +3169,18 @@
     "days": 3,
     "image": "/assets/plants/50341.png",
     "descZh": "成熟的猴面包树，猴面包树既是房屋，也提供水源和食物。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50341"
+    "source": "https://xbgd.pid.im/gathering/#gather-50341",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "baobabWood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50345,
@@ -3096,7 +3190,18 @@
     "days": 3,
     "image": "/assets/plants/50345.png",
     "descZh": "成熟的龙血树，龙血树的树盖，就像一把大伞。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50345"
+    "source": "https://xbgd.pid.im/gathering/#gather-50345",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "dracaenaWood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50349,
@@ -3106,7 +3211,21 @@
     "days": 3,
     "image": "/assets/plants/50349.png",
     "descZh": "成熟的芒果树，会结出成熟的芒果。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50349"
+    "source": "https://xbgd.pid.im/gathering/#gather-50349",
+    "drops": [
+      {
+        "key": "mango"
+      },
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "flamewood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50353,
@@ -3116,7 +3235,21 @@
     "days": 3,
     "image": "/assets/plants/50353.png",
     "descZh": "成熟的牛油果树，会结出成熟的牛油果。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50353"
+    "source": "https://xbgd.pid.im/gathering/#gather-50353",
+    "drops": [
+      {
+        "key": "avocado"
+      },
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "flamewood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 50362,
@@ -3126,7 +3259,15 @@
     "days": 3,
     "image": "/assets/plants/50362.png",
     "descZh": "成熟的仙人掌，储存了大量水分。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50362"
+    "source": "https://xbgd.pid.im/gathering/#gather-50362",
+    "drops": [
+      {
+        "key": "cactusFruit"
+      },
+      {
+        "key": "cactusFiber"
+      }
+    ]
   },
   {
     "id": 50366,
@@ -3135,7 +3276,18 @@
     "origin": "islets",
     "days": 3,
     "image": "/assets/plants/50366.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-50366"
+    "source": "https://xbgd.pid.im/gathering/#gather-50366",
+    "drops": [
+      {
+        "key": "brokenWood"
+      },
+      {
+        "key": "frostpineWood"
+      },
+      {
+        "key": "treeSap"
+      }
+    ]
   },
   {
     "id": 51002,

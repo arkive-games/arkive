@@ -16,6 +16,10 @@ import {
   flowerFamilies,
   flowers,
   flowerSpeciesLabel,
+  offspringOf,
+  timelines,
+  type FlowerFamilyGroup,
+  type FlowerFamilyMember,
 } from './flowers'
 import { cropLabels, cropProfile } from './cropForms'
 import type { useCatalogCollection } from './collections'
@@ -118,13 +122,13 @@ function SeriesRecipeLinks({
   )
 }
 
-function MiniFlowerChip({ id }: { id: string }) {
+function MiniFlowerChip({ id, onSelect }: { id: string; onSelect?: (id: string) => void }) {
   const art = flowerArt.get(id)
   const [failed, setFailed] = useState(false)
   const info = flowers.get(id)
   if (!info) return null
-  return (
-    <a href={'#plants/' + id} className={'inline-flex max-w-full items-center gap-1 align-middle ' + textLink} data-flower={id}>
+  const content = (
+    <>
       {art && !failed && (
         <img
           src={import.meta.env.BASE_URL + art.slice(1)}
@@ -136,6 +140,23 @@ function MiniFlowerChip({ id }: { id: string }) {
         />
       )}
       <span>{info.name}</span>
+    </>
+  )
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(id)}
+        className={'inline-flex max-w-full cursor-pointer items-center gap-1 border-0 bg-transparent p-0 align-middle ' + textLink}
+        data-flower={id}
+      >
+        {content}
+      </button>
+    )
+  }
+  return (
+    <a href={'#plants/' + id} className={'inline-flex max-w-full items-center gap-1 align-middle ' + textLink} data-flower={id}>
+      {content}
     </a>
   )
 }
@@ -169,7 +190,6 @@ function CropFamilyCard({
   const activeDesc = specimenDescription(activeMember, language)
   const activeStages = activeMember.stages ?? []
   const basePlant = plantEntryOf(group.key)
-  const purpleNote = cropProfile(group.key) ? cropLabels(group.key, language) : []
   const linkedRecipes = recipesUsingCrop(group.key)
 
   return (
@@ -294,18 +314,12 @@ function CropFamilyCard({
         )}
       </div>
 
-      {(basePlant?.obtain || purpleNote.length > 0 || linkedRecipes.length > 0) && (
+      {(basePlant?.obtain || linkedRecipes.length > 0) && (
         <dl className="series-facts">
           {basePlant?.obtain && (
             <div className="series-fact">
               <dt><Sprout aria-hidden />{t('breeding.cardObtain')}</dt>
               <dd>{t(basePlant.obtain)}</dd>
-            </div>
-          )}
-          {purpleNote.length > 0 && (
-            <div className="series-fact">
-              <dt><Leaf aria-hidden />{t('cropCatalog.purpleFormsShort')}</dt>
-              <dd>{purpleNote.join(t('separator'))}</dd>
             </div>
           )}
           {linkedRecipes.length > 0 && (
@@ -355,6 +369,209 @@ export function CropFamilyList({
   )
 }
 
+function FlowerFamilyCard({
+  group,
+  visibleMembers,
+  ownedInGroup,
+  language,
+  collection,
+}: {
+  group: FlowerFamilyGroup
+  visibleMembers: FlowerFamilyMember[]
+  ownedInGroup: number
+  language: Language
+  collection: ReturnType<typeof useCatalogCollection>
+}) {
+  const { t } = useTranslation()
+  const [selectedId, setSelectedId] = useState(visibleMembers[0].id)
+  const activeMember = visibleMembers.find(m => m.id === selectedId) ?? visibleMembers[0]
+  const visibleIdSet = new Set(visibleMembers.map(m => m.id))
+
+  const speciesTitle = flowerSpeciesLabel(group.species, language)
+  const complete = ownedInGroup === group.members.length
+  const activeQuality = plantQuality(activeMember.id)
+  const activePlans = timelines(activeMember.id)
+  const activeOffspringCrosses = offspringOf(activeMember.id)
+  const selectIfVisible = (id: string) => (visibleIdSet.has(id) ? () => setSelectedId(id) : undefined)
+
+  return (
+    <section
+      className="series-card"
+      data-flower-species={group.species}
+      data-selected-flower={activeMember.id}
+      aria-label={speciesTitle}
+    >
+      <header className="series-header">
+        <div className="series-heading">
+          <h2 className="series-title">{speciesTitle}</h2>
+          <span className="series-meta">
+            <span className="tabular-nums">{t('cropCatalog.cultivarCount', { count: group.members.length })}</span>
+            {group.crosses.length > 0 && (
+              <>
+                <span className="handbook-dot" aria-hidden>·</span>
+                <span className="tabular-nums">{t('cropCatalog.crossCount', { count: group.crosses.length })}</span>
+              </>
+            )}
+          </span>
+        </div>
+        <span className="series-rule" aria-hidden />
+        <span
+          className="series-progress tabular-nums"
+          data-complete={complete ? 'true' : undefined}
+          data-testid={`flower-family-progress-${group.species}`}
+        >
+          {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
+        </span>
+      </header>
+
+      <ul className="series-slot-grid" data-slot-layout="flowers">
+        {visibleMembers.map(member => {
+          const quality = plantQuality(member.id)
+          const owned = collection.isOwned(member.id)
+          const isSelected = member.id === activeMember.id
+          const art = flowerArt.get(member.id) ?? ''
+          const gradeLabel = quality ? t('quality.' + quality) : undefined
+          return (
+            <li
+              key={member.id}
+              className="series-slot"
+              data-record={member.id}
+              data-catalog="plants"
+              data-quality={quality}
+              data-owned={owned ? 'true' : undefined}
+              data-selected={isSelected ? 'true' : undefined}
+            >
+              <div className="series-slot-frame handbook-image" data-quality={quality}>
+                <button
+                  type="button"
+                  className="series-slot-art-btn"
+                  aria-pressed={isSelected}
+                  aria-label={gradeLabel ? `${member.name} · ${gradeLabel}` : member.name}
+                  data-testid={`flower-slot-select-${member.id}`}
+                  onClick={() => setSelectedId(member.id)}
+                >
+                  <span className="handbook-art-stage">
+                    <SeriesThumb src={art} kind="flower" />
+                  </span>
+                </button>
+                <div className="series-slot-corner-bar">
+                  <EntryCorrection section="plants" id={member.id} name={member.name} variant="slot-corner" />
+                  <FishOwnedButton
+                    variant="slot"
+                    fishName={member.name}
+                    owned={owned}
+                    onToggle={() => collection.toggleOwned(member.id)}
+                    testId={`fish-owned-toggle-${member.id}`}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="series-slot-name"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedId(member.id)}
+              >
+                {member.name}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="crop-card-inspector" data-testid={`flower-card-inspector-${group.species}`}>
+        <div className="crop-inspector-head">
+          <span className="crop-inspector-title-group">
+            {activeQuality && <span className="crop-quality-dot" data-quality={activeQuality} aria-hidden />}
+            <strong className="crop-active-name" data-testid={`flower-card-active-name-${group.species}`}>
+              {activeMember.name}
+            </strong>
+          </span>
+          <span className="flower-inline-method" data-testid={`flower-card-method-${group.species}`}>
+            {t('breeding.methods.' + activeMember.method)}
+          </span>
+        </div>
+
+        <dl className="series-facts series-facts-inline">
+          {activePlans.length > 0 && (
+            <div className="series-fact">
+              <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
+              <dd className="series-cross-list" data-testid={`flower-card-routes-${group.species}`}>
+                {activePlans.map((plan, planIdx) => (
+                  <div key={planIdx} className="series-cross-list">
+                    {activePlans.length > 1 && (
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        {t('breeding.option', { n: planIdx + 1 })}
+                      </span>
+                    )}
+                    {plan.map(({ parents: [a, b], result }, stepIdx) => (
+                      <div key={`${planIdx}:${a}:${b}:${result}`} className="series-cross-row">
+                        {plan.length > 1 && (
+                          <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                            {t('breeding.step', { n: stepIdx + 1 })}
+                          </span>
+                        )}
+                        <MiniFlowerChip id={a} onSelect={selectIfVisible(a)} />
+                        {a === b ? (
+                          <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                        ) : (
+                          <>
+                            <span className="text-muted-foreground">+</span>
+                            <MiniFlowerChip id={b} onSelect={selectIfVisible(b)} />
+                          </>
+                        )}
+                        <span className="text-muted-foreground" aria-hidden>→</span>
+                        {result === activeMember.id
+                          ? <strong className="font-semibold text-foreground">{flowers.get(result)?.name}</strong>
+                          : <MiniFlowerChip id={result} onSelect={selectIfVisible(result)} />}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </dd>
+            </div>
+          )}
+
+          {activeOffspringCrosses.length > 0 && (
+            <div className="series-fact">
+              <dt><Leaf aria-hidden />{t('breeding.offspring')}</dt>
+              <dd className="series-cross-list" data-testid={`flower-card-offspring-${group.species}`}>
+                {activeOffspringCrosses.map(({ parents: [a, b], result }) => (
+                  <div key={`off:${a}:${b}:${result}`} className="series-cross-row">
+                    {a === activeMember.id
+                      ? <strong className="font-semibold text-foreground">{flowers.get(a)?.name}</strong>
+                      : <MiniFlowerChip id={a} onSelect={selectIfVisible(a)} />}
+                    {a === b ? (
+                      <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                    ) : (
+                      <>
+                        <span className="text-muted-foreground">+</span>
+                        {b === activeMember.id
+                          ? <strong className="font-semibold text-foreground">{flowers.get(b)?.name}</strong>
+                          : <MiniFlowerChip id={b} onSelect={selectIfVisible(b)} />}
+                      </>
+                    )}
+                    <span className="text-muted-foreground" aria-hidden>→</span>
+                    <MiniFlowerChip id={result} onSelect={selectIfVisible(result)} />
+                  </div>
+                ))}
+              </dd>
+            </div>
+          )}
+
+          {activePlans.length === 0 && activeOffspringCrosses.length === 0 && (
+            <div className="series-fact">
+              <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
+              <dd className="text-muted-foreground" data-testid={`flower-card-unknown-${group.species}`}>
+                {t('breeding.unknown')}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
 export function FlowerFamilyList({
   matchingIds,
   language,
@@ -364,8 +581,6 @@ export function FlowerFamilyList({
   language: Language
   collection: ReturnType<typeof useCatalogCollection>
 }) {
-  const { t } = useTranslation()
-
   const visibleGroups = flowerFamilies
     .map(group => ({
       group,
@@ -378,120 +593,16 @@ export function FlowerFamilyList({
 
   return (
     <div className="series-grid" data-series-kind="flowers" data-testid="flower-family-list">
-      {visibleGroups.map(({ group, visibleMembers, ownedInGroup }) => {
-        const speciesTitle = flowerSpeciesLabel(group.species, language)
-        const complete = ownedInGroup === group.members.length
-        const methods = new Set(group.members.map(m => m.method))
-        const obtainSummary = methods.has('digPlant') && methods.has('digPlantBreed')
-          ? t('cropCatalog.flowerObtainHybrid')
-          : [...methods].map(m => t('breeding.methods.' + m)).join(t('separator'))
-        const visibleCrosses = group.crosses.filter(c =>
-          matchingIds.has(c.result) || matchingIds.has(c.parents[0]) || matchingIds.has(c.parents[1]),
-        )
-
-        return (
-          <section
-            key={group.species}
-            className="series-card"
-            data-flower-species={group.species}
-            aria-label={speciesTitle}
-          >
-            <header className="series-header">
-              <div className="series-heading">
-                <h2 className="series-title">{speciesTitle}</h2>
-                <span className="series-meta">
-                  <span className="tabular-nums">{t('cropCatalog.cultivarCount', { count: group.members.length })}</span>
-                  {group.crosses.length > 0 && (
-                    <>
-                      <span className="handbook-dot" aria-hidden>·</span>
-                      <span className="tabular-nums">{t('cropCatalog.crossCount', { count: group.crosses.length })}</span>
-                    </>
-                  )}
-                </span>
-              </div>
-              <span className="series-rule" aria-hidden />
-              <span
-                className="series-progress tabular-nums"
-                data-complete={complete ? 'true' : undefined}
-                data-testid={`flower-family-progress-${group.species}`}
-              >
-                {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
-              </span>
-            </header>
-
-            <ul className="series-slot-grid" data-slot-layout="flowers">
-              {visibleMembers.map(member => {
-                const quality = plantQuality(member.id)
-                const owned = collection.isOwned(member.id)
-                const art = flowerArt.get(member.id) ?? ''
-                const gradeLabel = quality ? t('quality.' + quality) : undefined
-                return (
-                  <li
-                    key={member.id}
-                    className="series-slot"
-                    data-record={member.id}
-                    data-catalog="plants"
-                    data-quality={quality}
-                    data-owned={owned ? 'true' : undefined}
-                  >
-                    <div className="series-slot-frame handbook-image" data-quality={quality}>
-                      <a
-                        href={'#plants/' + member.id}
-                        className="series-slot-art-link"
-                        aria-label={gradeLabel ? `${member.name} · ${gradeLabel}` : member.name}
-                      >
-                        <span className="handbook-art-stage">
-                          <SeriesThumb src={art} kind="flower" />
-                        </span>
-                      </a>
-                      <div className="series-slot-corner-bar">
-                        <EntryCorrection section="plants" id={member.id} name={member.name} variant="slot-corner" />
-                        <FishOwnedButton
-                          variant="slot"
-                          fishName={member.name}
-                          owned={owned}
-                          onToggle={() => collection.toggleOwned(member.id)}
-                          testId={`fish-owned-toggle-${member.id}`}
-                        />
-                      </div>
-                    </div>
-                    <a href={'#plants/' + member.id} className="series-slot-name">{member.name}</a>
-                  </li>
-                )
-              })}
-            </ul>
-
-            <dl className="series-facts">
-              <div className="series-fact">
-                <dt><Leaf aria-hidden />{t('breeding.cardObtain')}</dt>
-                <dd>{obtainSummary}</dd>
-              </div>
-              {visibleCrosses.length > 0 && (
-                <div className="series-fact">
-                  <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
-                  <dd className="series-cross-list">
-                    {visibleCrosses.map(({ parents: [a, b], result }) => (
-                      <div key={`${a}:${b}:${result}`} className="series-cross-row">
-                        <MiniFlowerChip id={a} />
-                        {a === b ? (
-                          <span className="font-medium tabular-nums text-muted-foreground">×2</span>
-                        ) : (
-                          <>
-                            <span className="text-muted-foreground">+</span>
-                            <MiniFlowerChip id={b} />
-                          </>
-                        )}
-                        <span className="text-muted-foreground" aria-hidden>→</span>
-                        <MiniFlowerChip id={result} />
-                      </div>
-                    ))}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </section>
-        )
-      })}
+      {visibleGroups.map(({ group, visibleMembers, ownedInGroup }) => (
+        <FlowerFamilyCard
+          key={group.species}
+          group={group}
+          visibleMembers={visibleMembers}
+          ownedInGroup={ownedInGroup}
+          language={language}
+          collection={collection}
+        />
+      ))}
     </div>
   )
 }

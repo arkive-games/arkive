@@ -1,6 +1,6 @@
 import zh from './locales/zh-CN.json'
 import { flowerAliases, flowerArt, flowers } from './flowers'
-import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenImage, specimenName } from './specimens'
+import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenDropName, specimenImage, specimenName } from './specimens'
 import en from './locales/en-US.json'
 import { locals, localId } from './locals'
 import { cropLabels, cropProfile } from './cropForms'
@@ -400,6 +400,7 @@ export function catalogRows(section: Section, language: Language, query: string,
         ...(item.number ? [item.number] : []),
         ...(item.family ? languages.map(lang => nameOf(lang, item.family as Name)) : []),
         ...(item.origin ? languages.map(lang => catalogText[lang].cropCatalog.origins[item.origin as keyof typeof zh.cropCatalog.origins]).filter(Boolean) : []),
+        ...(item.drops ? item.drops.flatMap(d => languages.map(lang => specimenDropName(d.key, lang))) : []),
       ],
       kinds: [item.kind], image: item.image ?? '',
     })), ...Array.from(flowers, ([id, flower]) => ({

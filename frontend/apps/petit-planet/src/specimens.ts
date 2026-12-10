@@ -9,6 +9,11 @@ export interface CropStage {
   image: string
 }
 
+export interface SpecimenDrop {
+  key: string
+  route?: string
+}
+
 export interface PlantSpecimen {
   id: number
   route: string
@@ -23,6 +28,7 @@ export interface PlantSpecimen {
   harvests?: number
   image?: string
   stages?: CropStage[]
+  drops?: SpecimenDrop[]
   descZh?: string
   descEn?: string
   source?: string
@@ -77,6 +83,11 @@ const names: Record<Language, Readonly<Record<string, string>>> = {
   'zh-CN': zh.specimenNames,
 }
 export const specimenName = (id: number, language: Language) => names[language][id]
+const dropNames: Record<Language, Readonly<Record<string, string>>> = {
+  'en-US': en.plantDrops,
+  'zh-CN': zh.plantDrops,
+}
+export const specimenDropName = (key: string, language: Language) => dropNames[language][key] ?? key
 export const specimenImage = (route: string) => specimenByRoute.get(route)?.image ?? ''
 export const specimenDescription = (specimen: PlantSpecimen, language: Language) =>
   language === 'zh-CN' ? specimen.descZh : specimen.descEn

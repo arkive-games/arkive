@@ -167,6 +167,31 @@
     "hexiaH83": "禾夏H83区",
     "hexiaH84": "沐雪季·禾夏H84区"
   },
+  "neighborZoneBadges": {
+    "taffehT31": "塔法",
+    "hexiaH83": "禾夏",
+    "hexiaH84": "沐雪季"
+  },
+  "plantDropsLabel": "掉落物",
+  "plantDrops": {
+    "brokenWood": "碎木",
+    "ginkgoWood": "银杏木",
+    "firWood": "杉木",
+    "rawTimber": "原木",
+    "flamewood": "热木",
+    "baobabWood": "猴面包木",
+    "dracaenaWood": "龙血树木",
+    "frostpineWood": "寒松木",
+    "treeSap": "树胶",
+    "bambooLog": "竹子",
+    "bambooShoot": "竹笋",
+    "cactusFiber": "仙人掌纤维",
+    "cactusFruit": "仙人掌果",
+    "apple": "苹果",
+    "plum": "李子",
+    "mango": "芒果",
+    "avocado": "牛油果"
+  },
   "encounterLocation": "邂逅地点",
   "giftType": "礼物类型",
   "dishType": "料理类型",

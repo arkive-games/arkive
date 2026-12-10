@@ -11,7 +11,7 @@ import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
 import { cropFamilies, plantQuality, specimenByRoute } from './specimens'
 import { flowerFamilies } from './flowers'
-import { CropFamilyList } from './CropCatalogView'
+import { CropFamilyList, FlowerFamilyList } from './CropCatalogView'
 import { catalogText } from './data'
 
 const send = vi.hoisted(() => vi.fn())
@@ -219,6 +219,52 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
     await act(async () => { dreamToggle.click() })
     expect(toggled).toEqual(['specimen-30223'])
     expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
+it('switches flower slots inline without navigating, keeps neighbor zone badges distinct from filter keys, and wires verified plant drops', async () => {
+  expect(catalogText['zh-CN'].neighborZoneBadges).toEqual({ taffehT31: '塔法', hexiaH83: '禾夏', hexiaH84: '沐雪季' })
+  expect(catalogText['zh-CN'].kinds.hexiaH84).toBe('沐雪季·禾夏H84区')
+  expect(specimenByRoute.get('specimen-50000')?.image).toBe('/assets/plants/50000.png')
+  expect(specimenByRoute.get('specimen-50132')?.image).toBe('/assets/plants/50132.png')
+  expect(specimenByRoute.get('specimen-50270')?.drops).toEqual([{ key: 'bambooLog' }, { key: 'bambooShoot', route: 'shoot' }])
+  expect(specimenByRoute.get('specimen-50232')?.drops).toBeUndefined()
+
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const lily = flowerFamilies.find(f => f.species === '百合')!
+  const matchingIds = new Set(lily.members.map(m => m.id))
+  const toggled: string[] = []
+  const fakeCollection = {
+    selection: 'flowers' as const,
+    allOwned: new Set<string>(),
+    ownedSet: new Set<string>(),
+    isOwned: (id: string) => toggled.includes(id),
+    toggleOwned: (id: string) => { toggled.push(id) },
+    resetOwned: () => {},
+    ownedCount: 0,
+    totalCount: 95,
+    missingCount: 95,
+  }
+  const initialHash = location.hash
+  try {
+    await act(() => root.render(
+      <FlowerFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
+    ))
+    const card = host.querySelector('[data-flower-species="百合"]')!
+    const blackLily = host.querySelector<HTMLButtonElement>('[data-testid="flower-slot-select-flower-56002"]')!
+    await act(async () => { blackLily.click() })
+    expect(location.hash).toBe(initialHash)
+    expect(card.getAttribute('data-selected-flower')).toBe('flower-56002')
+    expect(host.querySelector('[data-testid="flower-card-routes-百合"]')?.textContent).toContain('紫霞百合')
+    const otherToggle = host.querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-flower-56000"]')!
+    await act(async () => { otherToggle.click() })
+    expect(toggled).toEqual(['flower-56000'])
+    expect(card.getAttribute('data-selected-flower')).toBe('flower-56002')
   } finally {
     await act(() => root.unmount()); host.remove()
   }

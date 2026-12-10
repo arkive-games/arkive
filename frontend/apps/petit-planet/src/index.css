@@ -245,12 +245,6 @@
     color-mix(in srgb, var(--pp-accent) 2%, var(--card)) 100%
   );
 }
-.handbook-plate:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: -3px;
-  border-top-left-radius: var(--arkive-radius-media);
-  border-bottom-left-radius: var(--arkive-radius-media);
-}
 .handbook-foot {
   @apply flex min-w-0 flex-none flex-col items-center gap-1;
 }
@@ -267,15 +261,18 @@
   transition: border-color 180ms ease;
 }
 .handbook-art-report-btn {
-  @apply absolute inline-grid cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  bottom: 0.2rem;
-  left: 0.2rem;
+  @apply absolute inline-grid cursor-pointer place-items-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  bottom: 0;
+  left: 0;
   z-index: 2;
-  width: 1.3rem;
-  height: 1.3rem;
-  border-radius: var(--arkive-radius-compact);
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
-  background: color-mix(in srgb, var(--card) 90%, transparent);
+  width: 1.375rem;
+  height: 1.375rem;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 0;
+  border-left: 0;
+  border-top-right-radius: var(--arkive-radius-compact);
+  background: var(--card);
   color: var(--muted-foreground);
 }
 .handbook-art-report-btn::before {
@@ -352,20 +349,21 @@
   max-height: 3.5rem;
 }
 
-/* Category corner stamp docked cleanly at the bottom-right of the artwork bay, clear of the bottom-left report icon. */
+/* Category corner stamp docked cleanly at the bottom-right of the artwork bay, mirroring the bottom-left report tab. */
 .handbook-corner-badge {
-  @apply justify-self-end self-end border-t border-l px-1.5 py-0.5 text-right text-xs font-medium leading-tight;
-  max-width: calc(100% - 1.65rem);
-  margin-left: 1.65rem;
+  @apply inline-flex min-w-0 items-center justify-end justify-self-end self-end border-t border-l px-1 py-0.5 text-right text-xs font-medium leading-tight sm:px-1.5;
+  min-height: 1.375rem;
+  max-width: calc(100% - 1.4rem);
+  margin-left: 1.4rem;
   border-top-left-radius: var(--arkive-radius-compact);
   border-color: var(--border);
   background: var(--card);
   color: var(--foreground);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .handbook-corner-badge:lang(en) {
-  white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -777,13 +775,28 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot[data-selected="true"] .series-slot-frame {
   border-color: var(--pp-accent);
-  box-shadow: 0 0 0 1.5px var(--pp-accent);
+  box-shadow: 0 3px 10px -4px rgb(47 102 66 / 0.3);
+}
+.series-slot[data-selected="true"] .series-slot-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 0 0 9999px 9999px;
+  background: var(--pp-accent);
+  pointer-events: none;
+  z-index: 3;
 }
 .series-slot[data-selected="true"][data-owned="true"] .series-slot-frame {
   border-color: var(--pp-accent);
   box-shadow:
-    inset 0 0 0 1.5px var(--pp-owned-stripe),
-    0 0 0 1.5px var(--pp-accent);
+    inset 0 0 0 1px var(--pp-owned-stripe),
+    0 3px 10px -4px rgb(47 102 66 / 0.3);
+}
+.dark .series-slot[data-selected="true"] .series-slot-frame {
+  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.55);
 }
 .series-slot:has(:focus-visible) .series-slot-frame {
   outline: 2px solid var(--ring);
@@ -812,7 +825,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-owned-btn {
   @apply pointer-events-auto relative inline-flex cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full border px-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  height: 1.25rem;
+  height: 1.3rem;
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   color: var(--foreground);
@@ -839,11 +852,11 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-report-btn {
   @apply pointer-events-auto relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: var(--arkive-radius-compact);
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
-  background: color-mix(in srgb, var(--card) 90%, transparent);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
   color: var(--muted-foreground);
 }
 .series-slot-report-btn::before {
@@ -908,6 +921,14 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--pp-honey-border);
   background: var(--pp-honey-bg);
   color: var(--pp-honey-ink);
+}
+.flower-inline-method {
+  @apply inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium leading-none text-muted-foreground;
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  background: var(--card);
+}
+.series-facts-inline {
+  @apply mt-2 pt-2;
 }
 .crop-active-desc {
   @apply mt-1.5 text-xs leading-5 text-muted-foreground;

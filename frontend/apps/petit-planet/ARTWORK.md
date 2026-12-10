@@ -33,13 +33,17 @@ source images, per-dish detail references and hashes for the expanded catalog.
 
 The 128-pixel icons under `public/assets/crops/` (85 harvested fruits, 17 seed
 jars, 33 seedling stages and 85 variant-specific mature plants) and
-`public/assets/plants/` (20 environmental plants plus Shiitake and Enoki
-mushrooms) were downloaded locally from `https://petitplanet.wiki/` (wiki text
-under CC BY-NC-SA 4.0; in-game artwork belongs to its respective rights holder,
-with no publisher license or endorsement claimed). Each crop record in
-`src/plant-specimens.json` retains its originating `source` page URL. Wildgrass
-(`50000`) and Oyster Mushroom (`50132`) had no exact verified icon file on that
-wiki and deliberately render an icon fallback instead of fabricated artwork.
+`public/assets/plants/` (20 environmental plants plus Shiitake `50130.png`,
+Enoki `50131.png`, Wildgrass `50000.png` and Oyster Mushroom `50132.png`) were
+downloaded locally from `https://petitplanet.wiki/` and
+`https://xbgd.pid.im/gathering/` (wiki text under CC BY-NC-SA 4.0; in-game
+artwork belongs to its respective rights holder, with no publisher license or
+endorsement claimed). Wildgrass (`50000.png`) was cross-verified identical
+between `https://petitplanet.wiki/Wildgrass` (`File:Wildgrass_Icon.png`) and
+`https://xbgd.pid.im/gathering/#gather-50000` (`15025.png`); Oyster Mushroom
+(`50132.png`) comes directly from `https://xbgd.pid.im/gathering/#gather-50132`
+(`51148.png`) and is distinct from `King Oyster Mushroom` (`50138`). Each plant
+record in `src/plant-specimens.json` retains its originating `source` page URL.
 
 ## Six recipe icons
 
