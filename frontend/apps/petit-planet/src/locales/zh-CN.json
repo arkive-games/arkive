@@ -173,6 +173,7 @@
     "hexiaH84": "沐雪季"
   },
   "plantDropsLabel": "掉落物",
+  "minQualityTooltip": "最低品质要求：{{grade}}",
   "plantDrops": {
     "brokenWood": "碎木",
     "ginkgoWood": "银杏木",

@@ -109,11 +109,11 @@ test('petit-planet keeps a monochrome neutral UI theme with color reserved for c
     }
   }
 
-  // Confirmed quality tints remain available for verified artwork backdrops and minimum ingredient quality prefixes.
+  // Confirmed quality tints remain available for verified artwork backdrops and minimum ingredient quality cues.
   for (const quality of ['gold', 'purple', 'blue', 'white']) {
     expect(css).toContain(`.handbook-image[data-quality="${quality}"]`)
   }
   for (const quality of ['gold', 'purple', 'blue']) {
-    expect(css).toContain(`.formula-prefix[data-quality="${quality}"]`)
+    expect(css).toContain(`.formula-ingredient[data-quality="${quality}"]`)
   }
 })

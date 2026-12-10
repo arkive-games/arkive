@@ -90,7 +90,7 @@ export function EntryCorrection({
             className={variant === 'slot-corner' ? 'series-slot-report-btn' : 'handbook-art-report-btn'}
             data-testid={`entry-correction-${id}`}
             aria-label={ariaLabel}
-            title={ariaLabel}
+            title={t('correction.title')}
             onClick={event => event.stopPropagation()}
             onPointerDown={event => event.stopPropagation()}
           >

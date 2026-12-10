@@ -146,7 +146,7 @@ it('renders corner triangle error-report buttons without sending in local previe
     const trigger = host.querySelector<HTMLButtonElement>('[data-testid="entry-correction-specimen-30222"]')!
     expect(trigger).toBeTruthy()
     expect(trigger.getAttribute('aria-label')).toBe('correction.entryAria')
-    expect(trigger.getAttribute('title')).toBe('correction.entryAria')
+    expect(trigger.getAttribute('title')).toBe('correction.title')
     expect(trigger.querySelector('svg')).toBeTruthy()
     expect(host.querySelector('[data-testid="owned-unowned"] svg')).toBeNull()
     expect(host.querySelector('[data-testid="owned-checked"] svg')).toBeTruthy()

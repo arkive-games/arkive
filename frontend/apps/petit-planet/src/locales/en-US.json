@@ -164,6 +164,7 @@
     "hexiaH84": "Snowfall"
   },
   "plantDropsLabel": "Drops",
+  "minQualityTooltip": "Minimum quality: {{grade}}",
   "plantDrops": {
     "brokenWood": "Broken Wood",
     "ginkgoWood": "Ginkgo Wood",

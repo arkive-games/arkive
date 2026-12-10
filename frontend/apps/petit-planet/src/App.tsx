@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
-import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientLabel, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
+import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
 import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenDropName, specimenName, type PlantCategory, type SpecimenDrop } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
@@ -73,7 +73,7 @@ function plantCategoryOfId(id: string): PlantCategory | undefined {
   return plantEntryOf(id)?.plant
 }
 
-function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; bottomLeftAction?: React.ReactNode; missingPortrait?: boolean }) {
+function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction, bottomControls, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; bottomLeftAction?: React.ReactNode; bottomControls?: React.ReactNode; missingPortrait?: boolean }) {
   const [failed, setFailed] = useState(false)
   const { t } = useTranslation()
   const fallback = missingPortrait ? <span className="text-center text-xs text-muted-foreground">{t('portraitMissing')}</span> : <Icon className="size-6" strokeWidth={1.5} />
@@ -85,15 +85,22 @@ function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction,
             referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}</span>
     </span>
   }
-  return <div className="handbook-art handbook-image" data-quality={quality} data-has-badge={badge ? 'true' : undefined}>
+  return <div
+    className="handbook-art handbook-image"
+    data-quality={quality}
+    data-has-badge={badge ? 'true' : undefined}
+    data-has-controls={bottomControls ? 'true' : undefined}
+  >
     <span aria-hidden className="handbook-art-stage">
       {failed || !src ? fallback
         : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
             className="size-full object-contain"
             referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
     </span>
-    {bottomLeftAction}
-    {badge}
+    {bottomControls ?? <>
+      {bottomLeftAction}
+      {badge}
+    </>}
   </div>
 }
 
@@ -552,9 +559,9 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   }
   if (section === 'recipes') {
     const r = recipes.find(x => x.id === row.id)!
-    return <HandbookCard {...props} quality={recipeArtworkQuality(r)} icon={CookingPot} badge={<CardBadge>{t('kinds.' + r.kind)}</CardBadge>}>
+    return <HandbookCard {...props} quality={recipeArtworkQuality(r)} icon={CookingPot}>
       <CardField icon={Soup} label={t('ingredients')}>
-        {r.ingredients.length > 0 ? recipeIngredients(r, language, true) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
+        {r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
       </CardField>
       <CardField icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
         r.difficulty && t('difficulties.' + r.difficulty), r.dishQuality && t('dishQualities.' + r.dishQuality)]} /></CardField>
@@ -566,7 +573,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (section === 'creatures') {
     const c = creatureById.get(row.id)!
     const icon = creatureCategoryIcon[c.category as CreatureCategory] ?? Fish
-    return <HandbookCard {...props} quality={c.quality} ownership={ownership} icon={icon} badge={<CardBadge>{t('kinds.' + c.category)}</CardBadge>}>
+    return <HandbookCard {...props} quality={c.quality} ownership={ownership} icon={icon}>
       <CardField icon={BookOpen} label={t('creatureGroup')}>{term(language, c.group)}</CardField>
       <CardField icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
       <CardField icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
@@ -597,7 +604,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   const specimen = specimenByRoute.get(row.id)
   if (specimen && row.id.startsWith('specimen-')) {
     const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
-    return <HandbookCard {...props} quality={specimen.grade} icon={Icon} badge={<CardBadge>{t('kinds.' + specimen.kind)}</CardBadge>}>
+    return <HandbookCard {...props} quality={specimen.grade} icon={Icon}>
       <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
       {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
       {specimen.drops && specimen.drops.length > 0 && (
@@ -616,7 +623,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   }
   const plant = plantEntryOf(row.id)!
   const plantSpec = specimenByRoute.get(row.id)
-  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={plantCategoryIcon[plant.plant!] ?? Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
+  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={plantCategoryIcon[plant.plant!] ?? Sprout}>
     {plantSpec?.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + plantSpec.origin)}</CardField>}
     {plantSpec?.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
       <PhraseList items={[
@@ -671,27 +678,32 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
   row: ReturnType<typeof catalogRows>[number]; section: Section; quality?: string; icon: LucideIcon
   badge?: React.ReactNode; submeta?: React.ReactNode; ownership?: { owned: boolean; onToggleOwned: () => void }; children: React.ReactNode
 }) {
+  const bottomControls = ownership ? (
+    <div className="handbook-art-bar">
+      <EntryCorrection section={section} id={row.id} name={row.title} variant="slot-corner" />
+      <FishOwnedButton
+        variant="slot"
+        fishName={row.title}
+        owned={ownership.owned}
+        onToggle={ownership.onToggleOwned}
+        testId={`fish-owned-toggle-${row.id}`}
+      />
+    </div>
+  ) : undefined
   return <li data-record={row.id} data-catalog={section} data-owned={ownership?.owned ? 'true' : undefined} className="handbook-card">
     <div className="handbook-plate">
       <CatalogImage
         src={row.image}
         quality={quality}
         icon={icon}
-        badge={badge}
-        bottomLeftAction={<EntryCorrection section={section} id={row.id} name={row.title} variant="card-corner" />}
+        badge={ownership ? undefined : badge}
+        bottomLeftAction={ownership ? undefined : <EntryCorrection section={section} id={row.id} name={row.title} variant="card-corner" />}
+        bottomControls={bottomControls}
         missingPortrait={localById.has(row.id) && !row.image}
       />
       <div className="handbook-foot">
         <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
         {submeta}
-        {ownership && (
-          <FishOwnedButton
-            fishName={row.title}
-            owned={ownership.owned}
-            onToggle={ownership.onToggleOwned}
-            testId={`fish-owned-toggle-${row.id}`}
-          />
-        )}
       </div>
     </div>
     <dl className="handbook-copy handbook-fields">{children}</dl>
@@ -703,7 +715,7 @@ function CardBadge({ children }: { children: React.ReactNode }) {
 }
 
 function CardField({ slot, icon: Icon, label, children }: {
-  slot?: 'stamina' | 'source' | 'effect'; icon: LucideIcon; label: string; children: React.ReactNode
+  slot?: 'stamina' | 'source' | 'effect' | 'love' | 'like' | 'dislike'; icon: LucideIcon; label: string; children: React.ReactNode
 }) {
   return <div className="handbook-field" data-slot={slot}><dt><Icon aria-hidden />{label}</dt><dd>{children}</dd></div>
 }
@@ -757,9 +769,9 @@ function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[nu
     </span>
   ))
   return <>
-    <CardField icon={Heart} label={t('likedLabel')}>{gifts(neighbor.gifts)}</CardField>
-    <CardField icon={Leaf} label={t('favorableLabel')}>{tags(positive)}</CardField>
-    <CardField icon={HeartCrack} label={t('dislikedLabel')}>{gifts(avoid, negative.length > 0)}{tags(negative)}</CardField>
+    <CardField slot="love" icon={Heart} label={t('likedLabel')}>{gifts(neighbor.gifts)}</CardField>
+    <CardField slot="like" icon={Leaf} label={t('favorableLabel')}>{tags(positive)}</CardField>
+    <CardField slot="dislike" icon={HeartCrack} label={t('dislikedLabel')}>{gifts(avoid, negative.length > 0)}{tags(negative)}</CardField>
   </>
 }
 function Back({ section, destination = section, label }: { section: Section; destination?: string; label?: string }) {
@@ -796,23 +808,56 @@ function NeighborPage({ id, language }: { id: string; language: Language }) {
     </section></article>
 }
 
-function recipeIngredients(recipe: Recipe, language: Language, compact = false) {
-  const slots = new Map<string, {key: Recipe['ingredients'][number]; label:string; grade?: string; quality?: string; count:number}>()
-  const firstGrade = recipe.quality?.[0]
-  const commonGrade = compact && firstGrade && recipe.ingredients.length > 1 &&
-    recipe.ingredients.every((_, index) => recipe.quality?.[index] === firstGrade) ? firstGrade : undefined
-  recipe.ingredients.forEach((key,i)=>{
-    const grade = commonGrade ? undefined : recipe.quality?.[i]
-    const label = ingredientLabel(language, key, grade)
-    const prev=slots.get(label)
-    if(prev) prev.count++; else slots.set(label,{key,label,grade:grade && ingredientQualityLabel(language, grade),quality:grade,count:1})
+function recipeIngredients(recipe: Recipe, language: Language) {
+  const slots = new Map<string, { key: Recipe['ingredients'][number]; name: string; grade?: string; quality?: string; count: number }>()
+  recipe.ingredients.forEach((key, i) => {
+    const quality = recipe.quality?.[i]
+    const slotKey = key + ':' + (quality ?? '')
+    const prev = slots.get(slotKey)
+    if (prev) prev.count++
+    else slots.set(slotKey, {
+      key,
+      name: nameOf(language, key),
+      grade: quality && ingredientQualityLabel(language, quality),
+      quality,
+      count: 1,
+    })
   })
   const entries = [...slots.values()]
-  return <span className="formula">{commonGrade && <><span className="formula-grade" data-quality={commonGrade}>{ingredientQualityLabel(language, commonGrade)}:</span>{' '}</>}{entries.map(({key,label,grade,quality,count}, index)=>{
+  const tooltipTemplate = catalogText[language].minQualityTooltip
+  return <span className="formula">{entries.map(({ key, name, grade, quality, count }, index) => {
     const plant = plantEntryOf(key)
-    const content = grade ? <><span className="formula-prefix" data-quality={quality}>{grade}</span>{' '}{nameOf(language, key)}</> : label
-    return <span className="formula-slot" key={key+label}>
-      {plant ? <a className={textLink} href={'#plants/'+plant.id}>{content}</a> : <span>{content}</span>}<b className="formula-count">{'\u00a0'}×{count}</b>{index < entries.length - 1 ? ' ' : ''}
+    const gradeTitle = grade ? tooltipTemplate.replace('{{grade}}', grade) : undefined
+    const aria = grade ? `${name} (${gradeTitle})` : undefined
+    const inner = (
+      <>
+        {name}
+        {gradeTitle && <span className="sr-only"> ({gradeTitle})</span>}
+      </>
+    )
+    return <span className="formula-slot" key={key + ':' + (quality ?? '')}>
+      {plant ? (
+        <a
+          className={quality ? 'formula-ingredient ' + textLink : textLink}
+          data-quality={quality}
+          title={gradeTitle}
+          aria-label={aria}
+          href={'#plants/' + plant.id}
+        >
+          {inner}
+        </a>
+      ) : (
+        <span
+          className={quality ? 'formula-ingredient' : undefined}
+          data-quality={quality}
+          title={gradeTitle}
+          tabIndex={quality ? 0 : undefined}
+        >
+          {inner}
+        </span>
+      )}
+      <b className="formula-count">{'\u00a0'}×{count}</b>
+      {index < entries.length - 1 ? ' ' : ''}
     </span>
   })}</span>
 }
