@@ -25,24 +25,44 @@
 
 /* ============================================================================
  * Variant A: Compact Pill Cloud (Trigger-Start)
- * Tight warm-tinted tray holding round capsule pills right under the trigger.
+ * Restrained elevated tray with concentric card radius and crisp layered depth
+ * holding the approved compact capsule pills cleanly beneath the filter track.
  * ========================================================================== */
 [data-catalog-facet-panel][data-facet-preview="A"] {
-  max-width: min(19rem, calc(100vw - 1.5rem), var(--radix-popover-content-available-width));
-  padding: 0.5rem;
-  border-radius: var(--arkive-radius-floating);
-  border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--border));
-  background: color-mix(in srgb, var(--muted) 65%, var(--popover));
+  max-width: min(19.5rem, calc(100vw - 1.5rem), var(--radix-popover-content-available-width));
+  padding: 0.625rem 0.6875rem;
+  border-radius: var(--arkive-radius-card);
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--border));
+  background: color-mix(in srgb, #ffffff 96%, var(--popover));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--background) 85%, transparent),
-    0 0.75rem 1.75rem -0.875rem color-mix(in srgb, var(--foreground) 22%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 1px color-mix(in srgb, var(--foreground) 3%, transparent),
+    0 4px 12px -2px color-mix(in srgb, var(--foreground) 9%, transparent),
+    0 16px 32px -8px color-mix(in srgb, var(--foreground) 14%, transparent);
 }
 
 .dark [data-catalog-facet-panel][data-facet-preview="A"] {
-  background: color-mix(in srgb, var(--muted) 72%, var(--popover));
+  border-color: color-mix(in srgb, var(--foreground) 12%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 4.5%, var(--popover));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent),
-    0 0.875rem 2rem -0.75rem color-mix(in srgb, var(--background) 90%, transparent);
+    0 0 0 1px rgba(0, 0, 0, 0.48),
+    0 8px 20px -4px rgba(0, 0, 0, 0.56),
+    0 20px 40px -10px rgba(0, 0, 0, 0.72);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-catalog-facet-panel][data-facet-preview="A"] {
+    background: var(--popover);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .dark [data-catalog-facet-panel][data-facet-preview="A"] {
+    background: color-mix(in srgb, var(--foreground) 4.5%, var(--popover));
+  }
 }
 
 [data-catalog-facet-panel][data-facet-preview="A"] [data-catalog-facet-grid] {

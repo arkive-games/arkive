@@ -61,7 +61,7 @@ const PREVIEW_POPOVER_PROPS: Record<
   CatalogFacetPreviewVariant,
   Pick<ComponentProps<typeof PopoverContent>, 'align' | 'sideOffset' | 'collisionPadding'>
 > = {
-  A: { align: 'start', sideOffset: 6, collisionPadding: 12 },
+  A: { align: 'start', sideOffset: 12, collisionPadding: 12 },
   B: { align: 'start', sideOffset: 4, collisionPadding: 12 },
   C: { align: 'center', sideOffset: 10, collisionPadding: 12 },
 }
@@ -294,7 +294,7 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       const inset = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const capRem = panelPreview === 'A' ? 19 : 22
+      const capRem = panelPreview === 'A' ? 19.5 : 22
       const budget = Math.max(1, Math.min(capRem * rem, window.innerWidth - 2 * rem) - inset)
       element.style.setProperty('--facet-option-budget', `${budget}px`)
       const nodes = Array.from(element.children) as HTMLElement[]
