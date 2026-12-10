@@ -8,6 +8,7 @@ import { collectionMemory, selectCollection } from './collections'
 import { ownedFishMemory } from './fishCollection'
 import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
+import { cropFamilies, specimenByRoute } from './specimens'
 
 const send = vi.hoisted(() => vi.fn())
 const session = vi.hoisted(() => ({ enabled: true, user: { id: 'player' }, status: 'authenticated', client: { requestClient: {} } }))
@@ -19,25 +20,72 @@ vi.mock('@gamemap/ui', () => {
   return { Dialog: wrapper, DialogContent: wrapper, DialogTrigger: wrapper, DialogTitle: wrapper, DialogDescription: wrapper, Button: 'button' }
 })
 
-it('keeps the old water store and isolates flower, harvest, creature and recipe IDs', () => {
+const confirmedBlueFishIds = [
+  'creature-water-41002', 'creature-water-41006', 'creature-water-41012', 'creature-water-41019', 'creature-water-41020',
+  'creature-water-41048', 'creature-water-41059', 'creature-water-41061', 'creature-water-41071', 'creature-water-41251',
+  'creature-water-41254', 'creature-water-41263', 'creature-water-41268', 'creature-water-41270', 'creature-water-41271',
+  'creature-water-41286', 'creature-water-41296', 'creature-water-41083', 'creature-water-41084', 'creature-water-41303',
+  'creature-water-41024', 'creature-water-41067', 'creature-water-41252', 'creature-water-41277', 'creature-water-41295',
+] as const
+
+it('keeps the old water store and isolates all four plant categories, creature and recipe IDs', () => {
   expect(collectionMemory.water).toBe(ownedFishMemory)
   expect(new Set(Object.values(collectionMemory).map(s => s.record.surface + '/' + s.record.id)).size).toBe(6)
+  expect(selectCollection('plants')).toBe('allPlants')
+  expect(selectCollection('plants', undefined, 'crop')).toBe('crop')
+  expect(selectCollection('plants', undefined, 'flowers')).toBe('flowers')
+  expect(selectCollection('plants', undefined, 'scenery')).toBe('scenery')
+  expect(selectCollection('plants', undefined, 'forage')).toBe('forage')
   expect(selectCollection('plants', 'flower-50146')).toBe('flowers')
-  expect(selectCollection('plants', 'shoot')).toBe('plants')
+  expect(selectCollection('plants', 'specimen-30222')).toBe('crop')
+  expect(selectCollection('plants', 'tomato')).toBe('crop')
+  expect(selectCollection('plants', 'specimen-50134')).toBe('scenery')
+  expect(selectCollection('plants', 'shoot')).toBe('forage')
+  expect(selectCollection('plants', 'specimen-50000')).toBe('forage')
   expect(selectCollection('neighbors')).toBe('none')
   expect(selectCollection('recipes')).toBe('recipes')
   for (const c of creatures) expect(selectCollection('creatures', c.id)).toBe(c.category)
 })
 
-it('keeps disputed aquatic common records neutral without suppressing other categories', () => {
-  for (const [category, neutral, white, purple, gold] of [
-    ['water', 25, 0, 53, 31], ['land', 0, 23, 28, 13], ['coast', 0, 16, 30, 19],
+it('assigns blue tier to all 25 confirmed aquatic fish while preserving all other verified tiers', () => {
+  for (const id of confirmedBlueFishIds) {
+    const fish = creatures.find(c => c.id === id)
+    expect(fish?.category).toBe('water')
+    expect(fish?.quality).toBe('blue')
+    expect(draftArtworkQuality('creatures', id)).toBe('blue')
+  }
+  for (const [category, neutral, white, blue, purple, gold] of [
+    ['water', 0, 0, 25, 53, 31],
+    ['land', 0, 23, 0, 28, 13],
+    ['coast', 0, 16, 0, 30, 19],
   ] as const) {
     const rows = creatures.filter(c => c.category === category)
     const count = (quality?: string) => rows.filter(c => c.quality === quality).length
-    expect([count(), count('white'), count('purple'), count('gold')]).toEqual([neutral, white, purple, gold])
+    expect([count(), count('white'), count('blue'), count('purple'), count('gold')]).toEqual([neutral, white, blue, purple, gold])
     for (const c of rows) expect(draftArtworkQuality('creatures', c.id)).toBe(c.quality)
   }
+})
+
+it('groups 85 crops into 17 families with verified Plump Tomato detail evidence and real stage paths', () => {
+  expect(cropFamilies).toHaveLength(17)
+  expect(cropFamilies.every(f => f.members.length === 5)).toBe(true)
+  expect(cropFamilies[0].key).toBe('tomato')
+  expect(cropFamilies[1].key).toBe('wheat')
+  const plumpTomato = specimenByRoute.get('specimen-30222')!
+  expect(plumpTomato).toMatchObject({
+    id: 30222,
+    family: 'tomato',
+    number: '004',
+    grade: 'purple',
+    score: 15,
+    origin: 'allregions',
+    days: 2,
+    harvests: 3,
+    descZh: '从番茄株上采摘下来的果实，非常丰硕，在发自己的“光”。',
+  })
+  expect(plumpTomato.stages?.map(s => s.kind)).toEqual(['seed', 'seedling1', 'seedling2', 'mature'])
+  // Never store personal cumulative obtained count as static item data.
+  expect('obtainedCount' in plumpTomato).toBe(false)
 })
 
 it('only acknowledges a signed-in submission with a receipt and keeps failed text', async () => {
@@ -73,6 +121,32 @@ it('only acknowledges a signed-in submission with a receipt and keeps failed tex
     expect(message).toContain('#creatures/creature-water-41002')
     expect(message).not.toContain('private=')
     expect(field.value).toBe('')
+  } finally {
+    await act(() => root.unmount()); host.remove(); vi.unstubAllEnvs()
+  }
+})
+
+it('renders visible card error-report buttons without sending in local preview', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  vi.stubEnv('DEV', true)
+  send.mockClear()
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    await act(() => root.render(<EntryCorrection section="plants" id="specimen-30222" name="Plump Tomato" variant="card" />))
+    const trigger = host.querySelector<HTMLButtonElement>('[data-testid="entry-correction-specimen-30222"]')!
+    expect(trigger).toBeTruthy()
+    expect(trigger.textContent).toContain('correction.title')
+    const field = host.querySelector('textarea')!
+    const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
+    await act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Local check')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => { button.click() })
+    expect(host.querySelector('[role=status]')?.textContent).toBe('correction.previewed')
+    expect(send).not.toHaveBeenCalled()
   } finally {
     await act(() => root.unmount()); host.remove(); vi.unstubAllEnvs()
   }

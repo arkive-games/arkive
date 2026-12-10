@@ -1,6 +1,6 @@
 import zh from './locales/zh-CN.json'
 import { flowerAliases, flowerArt, flowers } from './flowers'
-import { additionalSpecimens, specimenName } from './specimens'
+import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenImage, specimenName } from './specimens'
 import en from './locales/en-US.json'
 import { locals, localId } from './locals'
 import { cropLabels, cropProfile } from './cropForms'
@@ -301,6 +301,7 @@ export function resolvePublicRoute(rawRoute: string): string {
     if (id && ingredients.some(item => item.id === id)) return 'recipes'
     return 'plants'
   }
+  if (head === 'plants' && id && isPlantCategory(id)) return `plants/${id}`
   if (head === 'neighbors' || head === 'recipes' || head === 'plants' || head === 'creatures') {
     return id ? `${head}/${id}` : head
   }
@@ -374,13 +375,33 @@ export function catalogRows(section: Section, language: Language, query: string,
       ],
       kinds: [r.kind],
       image: recipeIcons[r.key].url,
-    })) : section === 'plants' ? [...ingredients.filter(i => i.plant).map(i => ({
-      id: i.id, title: name(i.id), tags: [...i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)), ...cropLabels(i.id, language),
-        ...(cropProfile(i.id) ? [catalogText[language].cropForms[i.id === 'carrot' ? 'purpleCarrot' : 'purpleGrain']] : [])],
-      kinds: [i.plant!], image: ingredientImage(i.id),
-    })), ...additionalSpecimens.map(item => ({
-      id: item.route, title: specimenName(item.id, language), tags: languages.map(lang => specimenName(item.id, lang)),
-      kinds: [item.kind], image: '',
+    })) : section === 'plants' ? [...ingredients.filter(i => i.plant).map(i => {
+      const spec = specimenByRoute.get(i.id)
+      const originTags = spec?.origin
+        ? languages.map(lang => catalogText[lang].cropCatalog.origins[spec.origin as keyof typeof zh.cropCatalog.origins]).filter(Boolean)
+        : []
+      const specNames = spec ? languages.map(lang => specimenName(spec.id, lang)) : []
+      return {
+        id: i.id, title: name(i.id),
+        tags: [
+          ...specNames,
+          ...(spec?.number ? [spec.number] : []),
+          ...originTags,
+          ...i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)),
+          ...cropLabels(i.id, language),
+          ...(cropProfile(i.id) ? [catalogText[language].cropForms[i.id === 'carrot' ? 'purpleCarrot' : 'purpleGrain']] : []),
+        ],
+        kinds: [i.plant!], image: specimenImage(i.id) || ingredientImage(i.id),
+      }
+    }), ...additionalSpecimens.map(item => ({
+      id: item.route, title: specimenName(item.id, language),
+      tags: [
+        ...languages.map(lang => specimenName(item.id, lang)),
+        ...(item.number ? [item.number] : []),
+        ...(item.family ? languages.map(lang => nameOf(lang, item.family as Name)) : []),
+        ...(item.origin ? languages.map(lang => catalogText[lang].cropCatalog.origins[item.origin as keyof typeof zh.cropCatalog.origins]).filter(Boolean) : []),
+      ],
+      kinds: [item.kind], image: item.image ?? '',
     })), ...Array.from(flowers, ([id, flower]) => ({
       id, title: flower.name, tags: [flower.species, ...flowerAliases(flower.species)], kinds: ['flowers'],
       image: flowerArt.get(id) ?? '',

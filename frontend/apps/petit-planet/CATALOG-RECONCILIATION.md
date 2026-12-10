@@ -7,26 +7,39 @@ to the ten ordinary crops are retained, not counted twice. This browser also
 retains established ingredient references and flowers even if a reference
 lists fewer records. No new third-party artwork is redistributed in this batch.
 
-* [Crop specimens](https://xbgd.pid.im/gardening/crops/) and the
-  [plant table](https://qingyanghuabendan.github.io/xbgd-wiki/p06.html):
-  match the harvest title and family to exactly one fruit ID. The current
-  plant table contains 196 unique data rows despite its index reporting 202.
-  Ordinary crop colors disagree between sources and stay neutral. Distinct
-  small, unusual, oversized and king fruit records use explicit agreed grades.
-* [Gathering](https://xbgd.pid.im/gathering/): match the exact name and class
-  to the plant table. Exclude ambiguous same-name variants; a material with
-  the same name as a living plant is not an identification. Presentation tier
-  without an explicit quality field is not a grade.
-* [Flower cards](https://xbgd.pid.im/gardening/flowers/): existing plant ID
-  and cultivar match; artwork grades use the explicit item quality, not the
-  bloom color. The two unillustrated zinnias retain their unknown grade.
+* [Crop specimens](https://xbgd.pid.im/gardening/crops/),
+  [plant table](https://qingyanghuabendan.github.io/xbgd-wiki/p06.html) and
+  [Petit Planet Wiki](https://petitplanet.wiki/Crops):
+  all 85 codex crops (17 families x 5 tiers) match across all three sources with
+  zero maturity/harvest mismatches. Ordinary crops are confirmed blue tier
+  (Uncommon) across in-game screenshots, the plant table and the wiki. Each
+  crop carries verified Omnidex numbers (`001`–`085`), collection scores
+  (`+5`/`+10`/`+15`/`+30`), origin galaxy, maturity days, harvest counts,
+  growth stages and verified descriptions; personal cumulative obtained counts
+  from player screenshots are never stored as universal static fields.
+* [Gathering](https://xbgd.pid.im/gathering/): all 20 codex environmental plants
+  and all 4 codex foraged materials (`50000` Wildgrass, `50130` Shiitake,
+  `50131` Enoki, `50132` Oyster Mushroom) match uniquely once non-codex
+  (`data-outside-codex`) and non-plant material variants are excluded. Together
+  with 85 crops and 93 codex flowers, all 202 official codex plants are covered;
+  2 unillustrated non-codex zinnias and 1 non-codex Bamboo Shoot ingredient
+  (`#plants/shoot`) are retained for existing deep-link compatibility (205 total
+  plant entries).
+* [Aquatic fish blue-tier confirmation]: 25 aquatic species originally labeled
+  white/common by external sources were confirmed in-game by the site owner as
+  blue tier and updated per ID (`creature-water-41002`, `41006`, `41012`,
+  `41019`, `41020`, `41048`, `41059`, `41061`, `41071`, `41251`, `41254`,
+  `41263`, `41268`, `41270`, `41271`, `41286`, `41296`, `41083`, `41084`,
+  `41303`, `41024`, `41067`, `41252`, `41277`, `41295`). All other verified
+  aquatic, land and coastal rarities remain unchanged.
 * [Creature roster](https://xbgd.pid.im/creatures/page/all/) and
   [conditions](https://qingyanghuabendan.github.io/xbgd-wiki/p05.html):
-  269 collection IDs among 322 cards; exclude the other 53 cards. The
-  supplement records the accepted unique IDs, normalized fields and links.
-  Check the archived and current normal collection cards, a uniquely matching
-  name in the conditions table, and the recorded habitat. Prior documented
-  time or quality disagreements remain pending. No lengths were inferred.
+  269 collection IDs among 322 cards (excluding 53 non-codex/event cards). The
+  guide currently holds 238 verified creatures (211 illustrated + 27 text-only
+  supplement); the remaining 31 codex IDs (25 clean spring/islet/shore entries
+  awaiting owner confirmation and 6 cross-source name/region/quality
+  discrepancies: `41013`, `41010`, `41279`, `41052`, `41119`, `43005`) are
+  documented without fabrication in the local audit report.
 * [Cooking cards](https://xbgd.pid.im/cooking/): see RECIPE-AUDIT.md. The
   record-to-ID manifest excludes ingredient grade thresholds and proficiency.
 * [Glen's profile](https://xbgd.pid.im/neighbors/3/) identifies the character

@@ -19,8 +19,11 @@ it('keeps distinct numeric cooking IDs and excludes unresolved output grades', (
 it('deduplicates harvest IDs and does not infer grades from cultivar colors', () => {
   expect(new Set(specimens.map(p => p.id)).size).toBe(specimens.length)
   const rows = catalogRows('plants', 'zh-CN', '', '')
-  expect(new Set(rows.map(row => row.id)).size).toBe(196)
+  // 85 crops + 95 flowers (93 codex + 2 non-codex zinnias) + 20 environment plants + 5 forage (4 codex + 1 retained shoot) = 205
+  expect(new Set(rows.map(row => row.id)).size).toBe(205)
   expect(plantQuality('flower-50146')).toBeUndefined()
+  expect(plantQuality('specimen-30222')).toBe('purple')
+  expect(plantQuality('tomato')).toBe('blue')
   expect(plantQuality('specimen-120139')).toBe('purple')
   expect(plantQuality('specimen-50134')).toBeUndefined()
   expect(creatures.filter(c => c.icon)).toHaveLength(211)

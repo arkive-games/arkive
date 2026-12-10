@@ -24,6 +24,18 @@ The reference does not constitute a publisher license or endorsement.
 The [44 additional icon matches](RECIPE-ICON-SOURCES.md) record the exact
 source images, per-dish detail references and hashes for the expanded catalog.
 
+## Crop, growth-stage and plant icons
+
+The 128-pixel icons under `public/assets/crops/` (85 harvested fruits, 17 seed
+jars, 33 seedling stages and 85 variant-specific mature plants) and
+`public/assets/plants/` (20 environmental plants plus Shiitake and Enoki
+mushrooms) were downloaded locally from `https://petitplanet.wiki/` (wiki text
+under CC BY-NC-SA 4.0; in-game artwork belongs to its respective rights holder,
+with no publisher license or endorsement claimed). Each crop record in
+`src/plant-specimens.json` retains its originating `source` page URL. Wildgrass
+(`50000`) and Oyster Mushroom (`50132`) had no exact verified icon file on that
+wiki and deliberately render an icon fallback instead of fabricated artwork.
+
 ## Six recipe icons
 
 The published file is the downloaded 128-pixel PNG, not a screenshot of the

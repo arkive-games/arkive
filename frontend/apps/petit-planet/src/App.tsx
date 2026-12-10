@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Users, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
-import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
+import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientLabel, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
-import { plantQuality, specimenByRoute, specimenName } from './specimens'
+import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenName, type PlantCategory } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
 import { neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
@@ -18,20 +18,21 @@ import { useCatalogCollection, selectCollection } from './collections'
 import { EntryCorrection } from './EntryCorrection'
 import { FishOwnedButton, FishUnownedControl } from './FishCollectionView'
 import { creatureFilterScopes, queryLimit } from './creature-filter-memory'
-import { ingredientImage } from './data'
 import { cropLabels, cropProfile, cropsForRecipe } from './cropForms'
+import { CropDetailContent, CropFamilyList } from './CropCatalogView'
 import { localById } from './locals'
 import { Store, Rocket, Landmark, Radio, ClipboardList } from 'lucide-react'
 const crewIcons = { local3: Store, local5: Rocket, local7: Landmark, local16: Radio, local1007: ClipboardList }
 
+type PlantListRoute = 'plants' | 'plants/crop' | 'plants/flowers' | 'plants/scenery' | 'plants/forage'
 let lastCreatureListRoute: string | undefined
-let lastPlantListRoute: 'plants' | 'plants/flowers' | undefined
+let lastPlantListRoute: PlantListRoute | undefined
 function trackListRoutes(rawRoute: string) {
   const resolved = resolvePublicRoute(rawRoute)
   if (resolved === 'creatures' || resolved === 'creatures/water' || resolved === 'creatures/land' || resolved === 'creatures/coast') {
     lastCreatureListRoute = resolved
   }
-  if (resolved === 'plants' || resolved === 'plants/flowers') {
+  if (resolved === 'plants' || resolved === 'plants/crop' || resolved === 'plants/flowers' || resolved === 'plants/scenery' || resolved === 'plants/forage') {
     lastPlantListRoute = resolved
   }
 }
@@ -46,12 +47,14 @@ function listen(fn: () => void) {
 const readRoute = () => location.hash.slice(1).replace(/^\//, '') || 'neighbors'
 trackListRoutes(readRoute())
 const creatureCategoryIcon: Record<CreatureCategory, LucideIcon> = { water: Fish, land: Bug, coast: ShellIcon }
+const plantCategoryIcon: Record<PlantCategory, LucideIcon> = { crop: Sprout, flowers: Flower2, scenery: Trees, forage: Leaf }
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
 const subheading = 'mb-3 text-base font-semibold'
 const facetKeys = {
   neighbors: ['taffehT31', 'hexiaH83', 'hexiaH84', 'starfolk'],
   recipes: ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'],
-  plants: ['crop','flowers','scenery','forage'], creatures: ['water','land','coast'],
+  plants: ['crop', 'flowers', 'scenery', 'forage'],
+  creatures: ['water', 'land', 'coast'],
 } as const
 const recipeCookwares = ['blender', 'oven', 'pot', 'any'] as const
 const recipeDifficulties = ['simple', 'signature', 'banquet', 'special'] as const
@@ -59,8 +62,16 @@ const sortFields = ['default', 'quality', 'stamina'] as const
 const cookingMethod = { pot: 'methodPot', oven: 'methodOven', blender: 'methodBlender', any: 'methodAny' } as const
 const conditionLabel = { region: 'creatureRegion', habitat: 'creatureHabitat', season: 'creatureSeason', activeTime: 'creatureTime', weather: 'creatureWeather' } as const
 const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEffect: false, sort: 'default' }
-const initialFilter = { query: '', kind: '', missingOnly: false, conditions: {} as Conditions, recipe: initialRecipeFilter }
+const initialCropFilter = { origin: '', grade: '' }
+const initialFilter = { query: '', kind: '', missingOnly: false, conditions: {} as Conditions, recipe: initialRecipeFilter, crop: initialCropFilter }
 type Filter = typeof initialFilter
+
+function plantCategoryOfId(id: string): PlantCategory | undefined {
+  if (flowers.has(id)) return 'flowers'
+  const spec = specimenByRoute.get(id)
+  if (spec) return spec.kind
+  return plantEntryOf(id)?.plant
+}
 
 function CatalogImage({ src, icon: Icon, large = false, badge, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; missingPortrait?: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -118,18 +129,41 @@ function FacetLabel({ label, count }: { label: string; count: number }) {
   )
 }
 
-function CatalogList({ section, creatureCategory, language, filter, onChange, collection }: {
-  section: Section; creatureCategory?: CreatureCategory; language: Language; filter: Filter; onChange: (f: Filter) => void
+function filterCropRows(
+  rows: ReturnType<typeof catalogRows>,
+  origin: string,
+  grade: string,
+) {
+  if (!origin && !grade) return rows
+  return rows.filter(row => {
+    const spec = specimenByRoute.get(row.id)
+    if (!spec) return false
+    if (origin && spec.origin !== origin) return false
+    if (grade && spec.grade !== grade) return false
+    return true
+  })
+}
+
+function CatalogList({ section, creatureCategory, plantCategory, language, filter, onChange, collection }: {
+  section: Section; creatureCategory?: CreatureCategory; plantCategory?: PlantCategory; language: Language; filter: Filter; onChange: (f: Filter) => void
   collection: ReturnType<typeof useCatalogCollection>
 }) {
   const { t } = useTranslation()
   const isWaterSection = section === 'creatures' && creatureCategory === 'water'
+  const isCropView = section === 'plants' && plantCategory === 'crop'
   const missingOnly = section !== 'neighbors' && filter.missingOnly
-  const effectiveKind = section === 'creatures' && creatureCategory ? creatureCategory : filter.kind
-  const matchingRows = catalogRows(section, language, filter.query, effectiveKind, filter.conditions, filter.recipe)
+  const effectiveKind = section === 'creatures' && creatureCategory
+    ? creatureCategory
+    : section === 'plants' && plantCategory
+      ? plantCategory
+      : filter.kind
+  const baseMatchingRows = catalogRows(section, language, filter.query, effectiveKind, filter.conditions, filter.recipe)
+  const matchingRows = isCropView
+    ? filterCropRows(baseMatchingRows, filter.crop.origin, filter.crop.grade)
+    : baseMatchingRows
   const missingRows = section !== 'neighbors' ? unownedRows(matchingRows, collection.ownedSet) : []
   const rows = missingOnly ? missingRows : matchingRows
-  const allRows = catalogRows(section, language, '', section === 'creatures' && creatureCategory ? creatureCategory : '')
+  const allRows = catalogRows(section, language, '', section === 'creatures' && creatureCategory ? creatureCategory : section === 'plants' && plantCategory ? plantCategory : '')
   const creatureGroups = useMemo(
     () => (section === 'creatures' && creatureCategory ? groupsFor(creatureCategory) : []),
     [section, creatureCategory],
@@ -137,20 +171,24 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
   const clearCreatureFilters = () => onChange({ ...filter, kind: '', conditions: {}, missingOnly: false })
   const hasConditions = section === 'creatures' && Object.values(filter.conditions).some(Boolean)
   const hasRecipeFilters = section === 'recipes' && Boolean(filter.kind || filter.recipe.cookware || filter.recipe.difficulty || filter.recipe.hasEffect)
+  const hasCropFilters = isCropView && Boolean(filter.crop.origin || filter.crop.grade)
   const hasQuery = filter.query.trim().length > 0
   const recipeSort = filter.recipe.sort ?? 'default'
 
   // Disjunctive cross-facet counts: every option shows the exact number of matching entries
   // under the current search query and all other active facet dimensions.
   const facetCounts = useMemo(() => {
-    const count = (rows: ReturnType<typeof catalogRows>) => missingOnly ? unownedRows(rows, collection.allOwned).length : rows.length
+    const count = (list: ReturnType<typeof catalogRows>) => missingOnly ? unownedRows(list, collection.allOwned).length : list.length
     const countCreatureRows = (query: string, kind: string, conditions: Conditions) => {
       const matched = catalogRows('creatures', language, query, kind, conditions)
       return count(matched)
     }
     const queryAll = section === 'creatures'
       ? count(catalogRows('creatures', language, filter.query, effectiveKind, {}))
-      : count(catalogRows(section, language, filter.query, '', {}, { ...initialRecipeFilter, sort: recipeSort }))
+      : section === 'plants' && plantCategory
+        ? count(catalogRows('plants', language, filter.query, plantCategory))
+        : count(catalogRows(section, language, filter.query, '', {}, { ...initialRecipeFilter, sort: recipeSort }))
+
     if (section === 'creatures') {
       const kind: Record<string, number> = {}
       if (!creatureCategory) {
@@ -170,7 +208,7 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
         }
         conditions[field] = counts
       }
-      return { all: queryAll, kind, groups, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions }
+      return { all: queryAll, kind, groups, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions, cropOrigins: {} as Record<string, number>, cropGrades: {} as Record<string, number> }
     }
     if (section === 'recipes') {
       const kind: Record<string, number> = {}
@@ -186,14 +224,26 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
         difficulty[key] = count(catalogRows('recipes', language, filter.query, filter.kind, {}, { ...filter.recipe, difficulty: key }))
       }
       const hasEffect = count(catalogRows('recipes', language, filter.query, filter.kind, {}, { ...filter.recipe, hasEffect: true }))
-      return { all: queryAll, kind, groups: {} as Record<string, number>, cookware, difficulty, hasEffect, conditions: {} as Record<string, Record<string, number>> }
+      return { all: queryAll, kind, groups: {} as Record<string, number>, cookware, difficulty, hasEffect, conditions: {} as Record<string, Record<string, number>>, cropOrigins: {} as Record<string, number>, cropGrades: {} as Record<string, number> }
+    }
+    if (isCropView) {
+      const baseCrops = catalogRows('plants', language, filter.query, 'crop')
+      const originCounts: Record<string, number> = {}
+      for (const origin of cropOrigins) {
+        originCounts[origin] = count(filterCropRows(baseCrops, origin, filter.crop.grade))
+      }
+      const gradeCounts: Record<string, number> = {}
+      for (const grade of cropGrades) {
+        gradeCounts[grade] = count(filterCropRows(baseCrops, filter.crop.origin, grade))
+      }
+      return { all: queryAll, kind: {} as Record<string, number>, groups: {} as Record<string, number>, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions: {} as Record<string, Record<string, number>>, cropOrigins: originCounts, cropGrades: gradeCounts }
     }
     const kind: Record<string, number> = {}
     for (const key of facetKeys[section]) {
       kind[key] = count(catalogRows(section, language, filter.query, key))
     }
-    return { all: queryAll, kind, groups: {} as Record<string, number>, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions: {} as Record<string, Record<string, number>> }
-  }, [section, creatureCategory, creatureGroups, effectiveKind, missingOnly, collection.allOwned, language, filter.query, filter.kind, filter.conditions, filter.recipe, recipeSort])
+    return { all: queryAll, kind, groups: {} as Record<string, number>, cookware: {} as Record<string, number>, difficulty: {} as Record<string, number>, hasEffect: 0, conditions: {} as Record<string, Record<string, number>>, cropOrigins: {} as Record<string, number>, cropGrades: {} as Record<string, number> }
+  }, [section, creatureCategory, plantCategory, isCropView, creatureGroups, effectiveKind, missingOnly, collection.allOwned, language, filter.query, filter.kind, filter.conditions, filter.recipe, filter.crop, recipeSort])
 
   const creatureChoices = section === 'creatures' ? [
     ...(missingOnly ? [{ key: 'missing', label: t('fishCollection.missing'), onRemove: () => onChange({ ...filter, missingOnly: false }) }] : []),
@@ -242,8 +292,25 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
       onRemove: () => onChange({ ...filter, recipe: { ...filter.recipe, hasEffect: false } }),
     }] : []),
   ] : []
-  const multiChoices = section === 'creatures' ? creatureChoices : recipeChoices
-  const searchKey = section === 'creatures' && creatureCategory ? creatureCategory : section
+  const cropChoices = isCropView ? [
+    ...(missingOnly ? [{ key: 'missing', label: t('fishCollection.missing'), onRemove: () => onChange({ ...filter, missingOnly: false }) }] : []),
+    ...(filter.crop.origin ? [{
+      key: `origin-${filter.crop.origin}`,
+      label: t('cropCatalog.origins.' + filter.crop.origin),
+      onRemove: () => onChange({ ...filter, crop: { ...filter.crop, origin: '' } }),
+    }] : []),
+    ...(filter.crop.grade ? [{
+      key: `grade-${filter.crop.grade}`,
+      label: t('quality.' + filter.crop.grade),
+      onRemove: () => onChange({ ...filter, crop: { ...filter.crop, grade: '' } }),
+    }] : []),
+  ] : []
+  const multiChoices = section === 'creatures' ? creatureChoices : section === 'recipes' ? recipeChoices : cropChoices
+  const searchKey = section === 'creatures' && creatureCategory
+    ? creatureCategory
+    : section === 'plants' && plantCategory
+      ? plantCategory
+      : section
   const searchControl = <CatalogSearchInput aria-label={t('search.' + searchKey)} placeholder={t('search.' + searchKey)}
     maxLength={section === 'creatures' ? queryLimit : undefined}
     submitLabel={t('submit')} clearLabel={t('clearSearch')} onClear={() => onChange({ ...filter, query: '' })}
@@ -251,7 +318,8 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
   const scopeName = collection.selection === 'allCreatures' ? t('sections.creatures')
     : collection.selection === 'allPlants' ? t('collectionAllPlants')
     : collection.selection === 'plants' ? t('collectionNonFlowers')
-    : collection.selection === 'recipes' ? t('sections.recipes') : t('kinds.' + collection.selection)
+    : collection.selection === 'recipes' ? t('sections.recipes')
+    : t('kinds.' + collection.selection)
   const collectionControl = section !== 'neighbors' && <FishUnownedControl
     scopeLabel={scopeName} key={collection.selection} active={missingOnly} label={<FacetLabel label={t('fishCollection.missing')} count={missingRows.length} />}
     owned={collection.ownedCount} total={collection.totalCount} canCopy={missingRows.length > 0}
@@ -260,8 +328,17 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
     getCopyText={() => isWaterSection
       ? formatMissingFishText(groupMissingFishByRegion(missingRows.map(row => creatureById.get(row.id)!), language), language)
       : missingRows.map(row => row.title).join('\n')} />
+
+  const pageHeading = section === 'creatures' && creatureCategory
+    ? t('kinds.' + creatureCategory)
+    : section === 'plants' && plantCategory
+      ? t('kinds.' + plantCategory)
+      : t('sections.' + section)
+
+  const matchingRowIdSet = useMemo(() => new Set(rows.map(r => r.id)), [rows])
+
   return <>
-    <h1 className="mb-4 text-2xl font-bold lg:sr-only">{section === 'creatures' && creatureCategory ? t('kinds.' + creatureCategory) : t('sections.' + section)}</h1>
+    <h1 className="mb-4 text-2xl font-bold lg:sr-only">{pageHeading}</h1>
     {section === 'creatures' ? <div className="handbook-tools mb-4 space-y-3" data-section="creatures" data-testid="creature-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
@@ -273,7 +350,7 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
               testId={`creature-category-${key}`} label={<FacetLabel label={t('kinds.' + key)} count={facetCounts.kind[key] ?? 0} />}
               onClick={() => { location.hash = 'creatures/' + key }} />)}
           </CatalogFacetGroup>}
-          {isWaterSection && <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.conditions.group))} testId="creature-filter-category">
+          {creatureGroups.length > 0 && <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.conditions.group))} testId="creature-filter-category">
             {creatureGroups.map(key => <CatalogFacetOption key={key} active={filter.conditions.group === key}
               testId={`creature-group-${key}`} label={<FacetLabel label={term(language, key)} count={facetCounts.groups[key] ?? 0} />}
               onClick={() => onChange({ ...filter, conditions: { ...filter.conditions, group: filter.conditions.group === key ? '' : key } })} />)}
@@ -290,16 +367,6 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
         </CatalogFacetTrack>
         {searchControl}
       </div>
-      {!isWaterSection && creatureGroups.length > 0 && <div className="creature-group-strip" role="group" aria-label={t('creatureGroup')} data-testid="creature-group-filters">
-        {creatureGroups.map(groupKey => {
-          const active = filter.conditions.group === groupKey
-          return <button key={groupKey} type="button" aria-pressed={active}
-            data-testid={`creature-group-${groupKey}`}
-            onClick={() => onChange({ ...filter, conditions: { ...filter.conditions, group: active ? '' : groupKey } })}>
-            <FacetLabel label={term(language, groupKey)} count={facetCounts.groups[groupKey] ?? 0} />
-          </button>
-        })}
-      </div>}
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={creatureChoices}
         onClear={() => onChange(initialFilter)} />
         {!creatureChoices.length && !!filter.query && <button type="button"
@@ -310,9 +377,9 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
     </div> : section === 'recipes' ? <div className="handbook-tools recipe-tools" data-testid="recipe-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
-          <CatalogFacetOption inline active={!hasRecipeFilters} testId="recipe-filter-all"
+          <CatalogFacetOption inline active={!hasRecipeFilters && !missingOnly} testId="recipe-filter-all"
             label={<FacetLabel label={t('all')} count={facetCounts.all} />}
-            onClick={() => onChange({ ...filter, kind: '', recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
+            onClick={() => onChange({ ...filter, kind: '', missingOnly: false, recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
           {[
             { id: 'category', label: t('category'), options: facetKeys.recipes.map(key => ({ key, label: t('kinds.' + key), count: facetCounts.kind[key] ?? 0, active: filter.kind === key,
               toggle: () => onChange({ ...filter, kind: filter.kind === key ? '' : key }) })) },
@@ -350,22 +417,61 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
       </div>
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={recipeChoices}
         onClear={() => onChange({ ...filter, kind: '', missingOnly: false, recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
+    </div> : isCropView ? <div className="handbook-tools mb-4 space-y-3" data-section="plants" data-testid="crop-filter-toolbar">
+      <div className="recipe-toolbar-row">
+        <CatalogFacetTrack className="handbook-track">
+          <CatalogFacetOption inline active={!hasCropFilters && !missingOnly} testId="crop-filter-all"
+            label={<FacetLabel label={t('all')} count={facetCounts.all} />}
+            onClick={() => onChange({ ...filter, missingOnly: false, crop: initialCropFilter })} />
+          <CatalogFacetGroup label={t('cropCatalog.origin')} count={Number(Boolean(filter.crop.origin))} testId="crop-filter-origin">
+            {cropOrigins.map(origin => <CatalogFacetOption key={origin} active={filter.crop.origin === origin}
+              testId={`crop-origin-${origin}`} label={<FacetLabel label={t('cropCatalog.origins.' + origin)} count={facetCounts.cropOrigins[origin] ?? 0} />}
+              onClick={() => onChange({ ...filter, crop: { ...filter.crop, origin: filter.crop.origin === origin ? '' : origin } })} />)}
+          </CatalogFacetGroup>
+          <CatalogFacetGroup label={t('creatureQuality')} count={Number(Boolean(filter.crop.grade))} testId="crop-filter-grade">
+            {cropGrades.map(grade => <CatalogFacetOption key={grade} active={filter.crop.grade === grade}
+              testId={`crop-grade-${grade}`} label={<FacetLabel label={t('quality.' + grade)} count={facetCounts.cropGrades[grade] ?? 0} />}
+              onClick={() => onChange({ ...filter, crop: { ...filter.crop, grade: filter.crop.grade === grade ? '' : grade } })} />)}
+          </CatalogFacetGroup>
+          {collectionControl}
+        </CatalogFacetTrack>
+        {searchControl}
+      </div>
+      <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={cropChoices}
+        onClear={() => onChange({ ...filter, missingOnly: false, crop: initialCropFilter })} />
+    </div> : section === 'plants' && plantCategory ? <div className="handbook-tools recipe-toolbar-row mb-4" data-section="plants" data-testid={`plant-filter-toolbar-${plantCategory}`}>
+      <CatalogFacetTrack className="handbook-track">
+        <CatalogFacetOption inline active={!missingOnly} testId={`plants-filter-${plantCategory}-all`}
+          label={<FacetLabel label={t('all')} count={facetCounts.all} />}
+          onClick={() => onChange({ ...filter, missingOnly: false })} />
+        {collectionControl}
+      </CatalogFacetTrack>
+      {searchControl}
     </div> : <div className="handbook-tools recipe-toolbar-row mb-4" data-section={section} role="group" aria-label={t('category')}>
-        <CatalogFacetTrack className="handbook-track">{['', ...facetKeys[section]].map(key =>
-          <CatalogFacetOption key={key} inline active={filter.kind === key}
-            testId={`${section}-filter-${key || 'all'}`}
-            label={<FacetLabel label={key ? t('kinds.' + key) : t('all')} count={key ? (facetCounts.kind[key] ?? 0) : facetCounts.all} />}
-            onClick={() => onChange({ ...filter, kind: key === filter.kind ? '' : key })} />)}{collectionControl}</CatalogFacetTrack>
+      <CatalogFacetTrack className="handbook-track">{['', ...facetKeys[section]].map(key =>
+        <CatalogFacetOption key={key} inline active={filter.kind === key && !missingOnly}
+          testId={`${section}-filter-${key || 'all'}`}
+          label={<FacetLabel label={key ? t('kinds.' + key) : t('all')} count={key ? (facetCounts.kind[key] ?? 0) : facetCounts.all} />}
+          onClick={() => {
+            if (section === 'plants' && key) {
+              location.hash = 'plants/' + key
+            } else {
+              onChange({ ...filter, kind: key === filter.kind ? '' : key, missingOnly: false })
+            }
+          }} />)}{collectionControl}</CatalogFacetTrack>
       {searchControl}
     </div>}
-    {!rows.length && (hasQuery || hasConditions || hasRecipeFilters || missingOnly) && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+    {!rows.length && (hasQuery || hasConditions || hasRecipeFilters || hasCropFilters || missingOnly) && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
       <p role="status">{t(missingOnly ? collection.missingCount === 0 ? 'fishCollection.allCollectedTitle' : 'fishCollection.filteredEmpty' : 'empty')}</p>
       {hasQuery && <button type="button" className={textLink}
         onClick={() => onChange(multiChoices.length || !allRows.length || !filter.kind ? { ...filter, query: '' } : initialFilter)}>
         {multiChoices.length || !allRows.length || !filter.kind ? t('clearSearch') : t('reset')}
       </button>}
     </div>}
-    <ul className="handbook-grid" data-section={section}>
+    {isCropView ? <>
+      <CropFamilyList matchingIds={matchingRowIdSet} language={language} collection={collection} />
+      <div className="mt-4 max-w-md"><Contribution section="plants" categories={facetKeys.plants} current="crop" entries={allRows} /></div>
+    </> : <ul className="handbook-grid" data-section={section}>
       {rows.map(row => renderCatalogCard(
         row,
         section,
@@ -373,7 +479,7 @@ function CatalogList({ section, creatureCategory, language, filter, onChange, co
         section !== 'neighbors' ? { owned: collection.isOwned(row.id), onToggleOwned: () => collection.toggleOwned(row.id) } : undefined,
       ))}
       <li className="handbook-contribute-slot min-w-0"><Contribution section={section} categories={facetKeys[section]} current={effectiveKind} entries={allRows}/></li>
-    </ul>
+    </ul>}
   </>
 }
 
@@ -448,13 +554,30 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     </HandbookCard>
   }
   const specimen = specimenByRoute.get(row.id)
-  if (specimen && row.id.startsWith('specimen-')) return <HandbookCard {...props} quality={specimen.grade} icon={Sprout} badge={<CardBadge>{t('kinds.' + specimen.kind)}</CardBadge>}>
-    <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
-    {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
-    {specimen.days && <CardField icon={CalendarDays} label={t('specimenMaturity')}>{t('specimenDays', { count: specimen.days })}</CardField>}
-  </HandbookCard>
+  if (specimen && row.id.startsWith('specimen-')) {
+    const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
+    return <HandbookCard {...props} quality={specimen.grade} icon={Icon} badge={<CardBadge>{t('kinds.' + specimen.kind)}</CardBadge>}>
+      <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
+      {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
+      {specimen.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + specimen.origin)}</CardField>}
+      {specimen.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
+        <PhraseList items={[
+          t('specimenDays', { count: specimen.days }),
+          specimen.harvests !== undefined && t('cropCatalog.harvestCount', { count: specimen.harvests }),
+        ]} />
+      </CardField>}
+    </HandbookCard>
+  }
   const plant = plantEntryOf(row.id)!
-  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
+  const plantSpec = specimenByRoute.get(row.id)
+  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={plantCategoryIcon[plant.plant!] ?? Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
+    {plantSpec?.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + plantSpec.origin)}</CardField>}
+    {plantSpec?.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
+      <PhraseList items={[
+        t('specimenDays', { count: plantSpec.days }),
+        plantSpec.harvests !== undefined && t('cropCatalog.harvestCount', { count: plantSpec.harvests }),
+      ]} />
+    </CardField>}
     {cropProfile(plant.id) && <CardField icon={Leaf} label={t('cropForms.heading')}><PhraseList items={cropLabels(plant.id, language)} /></CardField>}
     <CardField icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
     {plant.obtain && <CardField icon={Sprout} label={t('breeding.cardObtain')}>{t(plant.obtain)}</CardField>}
@@ -500,7 +623,12 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
         )}
       </div>
     </div>
-    <dl className="handbook-copy handbook-fields">{children}</dl>
+    <div className="handbook-copy">
+      <dl className="handbook-fields">{children}</dl>
+      <div className="handbook-card-actions">
+        <EntryCorrection section={section} id={row.id} name={row.title} variant="card" />
+      </div>
+    </div>
   </li>
 }
 
@@ -654,14 +782,19 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
   </article>
 }
 
+function plantBackTarget(kind?: PlantCategory): { destination: PlantListRoute; labelKey: string; isSection?: boolean } {
+  if (lastPlantListRoute === 'plants') return { destination: 'plants', labelKey: 'sections.plants', isSection: true }
+  if (kind) return { destination: `plants/${kind}` as PlantListRoute, labelKey: `kinds.${kind}` }
+  return { destination: 'plants', labelKey: 'sections.plants', isSection: true }
+}
+
 function PlantPage({ id, language }: { id: string; language: Language }) {
   const { t } = useTranslation()
   const flower = flowers.get(id)
   if (flower) {
     const plans = timelines(id)
     const children = [...new Set(offspringOf(id).map(c => c.result))]
-    const backDestination = lastPlantListRoute === 'plants' ? 'plants' : 'plants/flowers'
-    const backLabel = backDestination === 'plants' ? t('sections.plants') : t('breeding.flowersSection')
+    const back = plantBackTarget('flowers')
     const showBreedingSection = plans.length > 0 || flower.method !== 'digPlant'
     const link = (key: string) => <a href={'#plants/' + key} className={textLink}><FlowerLabel id={key} /></a>
     const facts: [string, React.ReactNode][] = [
@@ -669,7 +802,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       [t('obtain'), t('breeding.methods.' + flower.method)],
     ]
     return <article className="handbook-detail" data-section="plants">
-      <Back section="plants" destination={backDestination} label={backLabel} />
+      <Back section="plants" destination={back.destination} label={t(back.labelKey)} />
       <div className="flex items-center gap-4">
         <CatalogImage key={id} quality={plantQuality(id)} src={flowerArt.get(id) ?? ''} icon={Flower2} large />
         <div className="min-w-0">
@@ -711,32 +844,50 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       </section>}
     </article>
   }
+
   const specimen = specimenByRoute.get(id)
-  if (specimen && id.startsWith('specimen-')) return <article className="handbook-detail" data-section="plants">
-    <Back section="plants" />
-    <div className="flex items-center gap-4"><CatalogImage quality={specimen.grade} src="" icon={Sprout} large />
-      <h1 className="min-w-0 text-2xl font-bold">{specimenName(specimen.id, language)}</h1></div>
-    <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
-      <div className="handbook-detail-row"><dt>{t('category')}</dt><dd>{t('kinds.' + specimen.kind)}</dd></div>
-      {specimen.grade && <div className="handbook-detail-row"><dt>{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
-      {specimen.days && <div className="handbook-detail-row"><dt>{t('specimenMaturity')}</dt><dd>{t('specimenDays', { count: specimen.days })}</dd></div>}
-      {specimen.family && <div className="handbook-detail-row"><dt>{t('specimenFamily')}</dt><dd>
-        <a href={'#plants/' + specimen.family} className={textLink}>{nameOf(language, specimen.family as Parameters<typeof nameOf>[1])}</a>
-      </dd></div>}
-    </dl>
-  </article>
+  if (specimen?.kind === 'crop') {
+    const back = plantBackTarget('crop')
+    return <article className="handbook-detail" data-section="plants">
+      <Back section="plants" destination={back.destination} label={t(back.labelKey)} />
+      <CropDetailContent specimen={specimen} language={language} />
+    </article>
+  }
+
+  if (specimen) {
+    const back = plantBackTarget(specimen.kind)
+    const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
+    const desc = specimenDescription(specimen, language)
+    return <article className="handbook-detail" data-section="plants">
+      <Back section="plants" destination={back.destination} label={t(back.labelKey)} />
+      <div className="flex items-center gap-4">
+        <CatalogImage quality={specimen.grade} src={specimen.image ?? ''} icon={Icon} large />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">{specimenName(specimen.id, language)}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + specimen.kind)}</p>
+          {desc && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{desc}</p>}
+        </div>
+      </div>
+      <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+        <div className="handbook-detail-row"><dt className="font-semibold">{t('category')}</dt><dd>{t('kinds.' + specimen.kind)}</dd></div>
+        {specimen.grade && <div className="handbook-detail-row"><dt className="font-semibold">{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
+        {specimen.origin && <div className="handbook-detail-row"><dt className="font-semibold">{t('cropCatalog.origin')}</dt><dd>{t('cropCatalog.origins.' + specimen.origin)}</dd></div>}
+        {specimen.days !== undefined && <div className="handbook-detail-row"><dt className="font-semibold">{t('specimenMaturity')}</dt><dd className="tabular-nums">{t('specimenDays', { count: specimen.days })}</dd></div>}
+      </dl>
+    </article>
+  }
+
   const item = plantEntryOf(id)
   if (!item) return <><Back section="plants" /><h1>{t('missing')}</h1></>
-  const profile = cropProfile(id)
-  const dish = profile && recipes.find(r => r.id === profile.recipe)
+  const back = plantBackTarget(item.plant)
   const facts: [string, React.ReactNode][] = [
     [t('category'), t('kinds.' + item.plant)],
     ...(item.obtain ? [[t('obtain'), t(item.obtain)] as [string, React.ReactNode]] : []),
   ]
   return <article className="handbook-detail" data-section="plants">
-    <Back section="plants" />
+    <Back section="plants" destination={back.destination} label={t(back.labelKey)} />
     <div className="flex items-center gap-4">
-      <CatalogImage key={item.id} quality={plantQuality(id)} src={ingredientImage(item.id)} icon={Sprout} large />
+      <CatalogImage key={item.id} quality={plantQuality(id)} src={ingredientImage(item.id)} icon={plantCategoryIcon[item.plant!] ?? Leaf} large />
       <div className="min-w-0">
         <h1 className="text-2xl font-bold">{nameOf(language, item.id)}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + item.plant)}</p>
@@ -747,15 +898,6 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
         <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>
       ))}
     </dl>
-    {profile && dish && <section className="mb-6 max-w-2xl">
-      <h2 className={subheading}>{t('cropForms.heading')}</h2>
-      <ul className="space-y-3">{profile.forms.map((form, i) => <li key={form.item} className="text-sm">
-        <strong>{cropLabels(id, language)[i]}</strong><p>{t('cropForms.' + form.kind + 'Tip')}</p>
-        {form.observation ? <a className={textLink} href={'https://www.miyoushe.com/planet/article/' + form.observation} target="_blank" rel="noreferrer">{t('cropForms.record')}</a> :
-          <p className="text-muted-foreground">{t('cropForms.listed')}</p>}
-      </li>)}</ul>
-      <p className="mt-3 text-sm">{t('cropForms.use')} · <a className={textLink} href={'#recipes/' + dish.id}>{nameOf(language, dish.key)}</a></p>
-    </section>}
     <section className="mt-6 max-w-2xl">
       <h2 className={subheading}>{t('usedIn')}</h2>
       <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -802,7 +944,7 @@ function CreatureCatalog({ language, category, collection, missingOnly, setMissi
 }) {
   const [saved, write, clear] = useMemory(creatureFilterScopes[category ?? 'all'])
   return <CatalogList section="creatures" creatureCategory={category} language={language} collection={collection}
-    filter={{ ...saved, missingOnly, recipe: initialRecipeFilter }}
+    filter={{ ...saved, missingOnly, recipe: initialRecipeFilter, crop: initialCropFilter }}
     onChange={({ query, kind, conditions, missingOnly: next }) => {
       setMissingOnly(next)
       if (!query && !kind && !Object.values(conditions).some(Boolean)) clear()
@@ -815,25 +957,28 @@ export function App() {
   const route = resolvePublicRoute(requestedRoute)
   const [raw, subroute] = route.split('/')
   const section = raw as Section | 'changelog'
-  const flowerList = route === 'plants/flowers'
+  const plantCategory = section === 'plants' && isPlantCategory(subroute) ? subroute : undefined
   const creatureCategory = section === 'creatures' && isCreatureCategory(subroute) ? subroute : undefined
-  const id = flowerList || creatureCategory ? undefined : subroute
+  const id = plantCategory || creatureCategory ? undefined : subroute
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage as Language
   const [filters, setFilters] = useState<Record<string, Filter>>({})
-  const filterKey = section === 'creatures' ? (creatureCategory ? `creatures/${creatureCategory}` : 'creatures') : flowerList ? 'plants/flowers' : section
+  const filterKey = section === 'creatures'
+    ? (creatureCategory ? `creatures/${creatureCategory}` : 'creatures')
+    : section === 'plants'
+      ? (plantCategory ? `plants/${plantCategory}` : 'plants')
+      : section
   const stored = filters[filterKey] ?? initialFilter
-  const filter = section === 'plants' ? { ...stored, kind: flowerList ? 'flowers' : stored.kind === 'flowers' ? '' : stored.kind } : stored
-  const collection = useCatalogCollection(selectCollection(section, id, creatureCategory ?? filter.kind))
+  const filter = section === 'plants' && plantCategory ? { ...stored, kind: plantCategory } : stored
+  const collection = useCatalogCollection(selectCollection(section, id, creatureCategory ?? plantCategory ?? filter.kind))
   const updateFilter = (next: Filter) => {
     setFilters(f => ({ ...f, [filterKey]: next }))
-    if (section === 'plants' && (next.kind === 'flowers') !== flowerList) {
-      location.hash = next.kind === 'flowers' ? 'plants/flowers' : 'plants'
-    }
   }
   const activeNav = section === 'creatures'
     ? (creatureCategory ? `creatures/${creatureCategory}` : id ? `creatures/${creatureById.get(id)?.category ?? ''}`.replace(/\/$/, '') : 'creatures')
-    : section
+    : section === 'plants'
+      ? (plantCategory ? `plants/${plantCategory}` : id ? `plants/${plantCategoryOfId(id) ?? ''}`.replace(/\/$/, '') : 'plants')
+      : section
   const entry = section !== 'changelog' && id && catalogRows(section,language,'','').find(e=>e.id===id)
   const title = section === 'changelog'
     ? t('history.title')
@@ -841,7 +986,9 @@ export function App() {
       ? entry.title
       : section === 'creatures' && creatureCategory
         ? t('kinds.' + creatureCategory)
-        : t('sections.' + section)
+        : section === 'plants' && plantCategory
+          ? t('kinds.' + plantCategory)
+          : t('sections.' + section)
   useDocumentTitle(title + ' · ' + t('site'))
   useEffect(() => {
     if (requestedRoute !== route) history.replaceState(null, '', '#' + route)
@@ -850,10 +997,10 @@ export function App() {
   return <Shell section={section} route={route} activeNav={activeNav}>
     {id && entry && <div className="mb-3 flex flex-wrap items-center justify-end gap-2" data-testid="entry-actions">
       {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}
-      <EntryCorrection key={route} section={section} id={id} name={entry.title} />
+      <EntryCorrection key={route} section={section} id={id} name={entry.title} variant="detail" />
     </div>}
     {section === 'changelog' ? <ChangelogPage language={language} /> : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language} />)
       : section === 'creatures' ? <CreatureCatalog missingOnly={stored.missingOnly} setMissingOnly={value => setFilters(prev => ({ ...prev, [filterKey]: { ...prev[filterKey] ?? initialFilter, missingOnly: value } }))} key={creatureCategory ?? 'all'} category={creatureCategory} language={language} collection={collection} />
-      : <CatalogList section={section} language={language} filter={filter} onChange={updateFilter} collection={collection} />}
+      : <CatalogList section={section} plantCategory={plantCategory} language={language} filter={filter} onChange={updateFilter} collection={collection} />}
   </Shell>
 }

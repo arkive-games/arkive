@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { isStringArray, memoryFor, useMemory } from '@gamemap/state-memory'
-import { catalogRows, recipes, type Section } from './data'
+import { catalogRows, plantEntryOf, recipes, type Section } from './data'
 import { creatureById, creatures, isCreatureCategory } from './creatures'
 import { flowers } from './flowers'
+import { isPlantCategory, specimenByRoute } from './specimens'
 import { ownedFishMemory } from './fishCollection'
 
 const memory = memoryFor('petit-planet')
@@ -15,27 +16,47 @@ export const collectionMemory = {
   plants: memory.progress('plants/owned', { ...options, clearAction: 'clear-owned-plants' }),
   flowers: memory.progress('flowers/owned', { ...options, clearAction: 'clear-owned-flowers' }),
 }
-type Scope = keyof typeof collectionMemory
-type Selection = Scope | 'allPlants' | 'allCreatures' | 'none'
-const allPlants = catalogRows('plants', 'en-US', '', '')
-const ids: Record<Scope, ReadonlySet<string>> = {
+type StorageScope = keyof typeof collectionMemory
+export type CollectionSelection =
+  | StorageScope
+  | 'crop'
+  | 'scenery'
+  | 'forage'
+  | 'allPlants'
+  | 'allCreatures'
+  | 'none'
+
+const allPlantRows = catalogRows('plants', 'en-US', '', '')
+const storageIds: Record<StorageScope, ReadonlySet<string>> = {
   water: new Set(creatures.filter(c => c.category === 'water').map(c => c.id)),
   land: new Set(creatures.filter(c => c.category === 'land').map(c => c.id)),
   coast: new Set(creatures.filter(c => c.category === 'coast').map(c => c.id)),
   recipes: new Set(recipes.map(r => r.id)),
-  plants: new Set(allPlants.filter(r => !flowers.has(r.id)).map(r => r.id)),
+  plants: new Set(allPlantRows.filter(r => !flowers.has(r.id)).map(r => r.id)),
   flowers: new Set(flowers.keys()),
 }
-const scopes: Record<Selection, Scope[]> = {
-  water: ['water'], land: ['land'], coast: ['coast'], recipes: ['recipes'], flowers: ['flowers'], plants: ['plants'],
-  allPlants: ['plants', 'flowers'], allCreatures: ['water', 'land', 'coast'], none: [],
+
+const plantCategoryIds = {
+  crop: new Set(allPlantRows.filter(r => r.kinds.includes('crop')).map(r => r.id)),
+  flowers: storageIds.flowers,
+  scenery: new Set(allPlantRows.filter(r => r.kinds.includes('scenery')).map(r => r.id)),
+  forage: new Set(allPlantRows.filter(r => r.kinds.includes('forage')).map(r => r.id)),
+} as const
+
+function plantKindForId(id: string): 'crop' | 'flowers' | 'scenery' | 'forage' | undefined {
+  if (flowers.has(id)) return 'flowers'
+  const spec = specimenByRoute.get(id)
+  if (spec) return spec.kind
+  const entry = plantEntryOf(id)
+  return entry?.plant
 }
-export function selectCollection(section: Section | 'changelog', id?: string, kind?: string): Selection {
+
+export function selectCollection(section: Section | 'changelog', id?: string, kind?: string): CollectionSelection {
   if (section === 'recipes') return 'recipes'
   if (section === 'plants') {
-    if (id) return flowers.has(id) ? 'flowers' : 'plants'
-    if (kind === 'flowers') return 'flowers'
-    return kind ? 'plants' : 'allPlants'
+    if (id) return plantKindForId(id) ?? 'plants'
+    if (isPlantCategory(kind)) return kind
+    return 'allPlants'
   }
   if (section === 'creatures') {
     const category = id ? creatureById.get(id)?.category : kind
@@ -44,37 +65,108 @@ export function selectCollection(section: Section | 'changelog', id?: string, ki
   return 'none'
 }
 
-function useBucket(scope: Scope) {
+function useBucket(scope: StorageScope) {
   const [raw, set, clear] = useMemory(collectionMemory[scope])
   return useMemo(() => ({
-    owned: new Set(raw.filter(id => ids[scope].has(id))),
+    owned: new Set(raw.filter(id => storageIds[scope].has(id))),
     toggle(id: string) {
-      if (ids[scope].has(id)) set(prev => {
-        const next = new Set(prev.filter(v => ids[scope].has(v)))
-        if (next.has(id)) next.delete(id); else next.add(id)
-        return [...next]
-      })
-    }, clear,
+      if (storageIds[scope].has(id)) {
+        set(prev => {
+          const next = new Set(prev.filter(v => storageIds[scope].has(v)))
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return [...next]
+        })
+      }
+    },
+    clearSubset(subset: ReadonlySet<string>) {
+      set(prev => prev.filter(v => storageIds[scope].has(v) && !subset.has(v)))
+    },
+    clear,
   }), [scope, raw, set, clear])
 }
 
-export function useCatalogCollection(selection: Selection) {
-  const water = useBucket('water'), land = useBucket('land'), coast = useBucket('coast')
-  const recipes = useBucket('recipes'), plants = useBucket('plants'), flowers = useBucket('flowers')
+export function useCatalogCollection(selection: CollectionSelection) {
+  const water = useBucket('water')
+  const land = useBucket('land')
+  const coast = useBucket('coast')
+  const recipesBucket = useBucket('recipes')
+  const plantsBucket = useBucket('plants')
+  const flowersBucket = useBucket('flowers')
+
   return useMemo(() => {
-    const buckets = { water, land, coast, recipes, plants, flowers }
-    const selected = scopes[selection]
-    const ownedSet = new Set(selected.flatMap(k => [...buckets[k].owned]))
-    // Sibling facet counts include the whole section, never another section's IDs.
-    const sectionScopes = selected.some(k => scopes.allPlants.includes(k)) ? scopes.allPlants
-      : selected.some(k => scopes.allCreatures.includes(k)) ? scopes.allCreatures : selected
-    const allOwned = new Set(sectionScopes.flatMap(k => [...buckets[k].owned]))
-    const totalCount = selected.reduce((n, k) => n + ids[k].size, 0)
-    return {
-      selection, allOwned, ownedSet, totalCount, ownedCount: ownedSet.size, missingCount: totalCount - ownedSet.size,
-      isOwned: (id: string) => ownedSet.has(id),
-      toggleOwned: (id: string) => selected.forEach(k => buckets[k].toggle(id)),
-      resetOwned: () => selected.forEach(k => buckets[k].clear()),
+    const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket }
+    const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
+    const isCreatureSelection = selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast'
+
+    let scopedIds: ReadonlySet<string>
+    let ownedSet: Set<string>
+
+    if (selection === 'crop' || selection === 'scenery' || selection === 'forage') {
+      scopedIds = plantCategoryIds[selection]
+      ownedSet = new Set([...plantsBucket.owned].filter(id => scopedIds.has(id)))
+    } else if (selection === 'flowers') {
+      scopedIds = storageIds.flowers
+      ownedSet = new Set(flowersBucket.owned)
+    } else if (selection === 'plants') {
+      scopedIds = storageIds.plants
+      ownedSet = new Set(plantsBucket.owned)
+    } else if (selection === 'allPlants') {
+      scopedIds = new Set([...storageIds.plants, ...storageIds.flowers])
+      ownedSet = new Set([...plantsBucket.owned, ...flowersBucket.owned])
+    } else if (selection === 'allCreatures') {
+      scopedIds = new Set([...storageIds.water, ...storageIds.land, ...storageIds.coast])
+      ownedSet = new Set([...water.owned, ...land.owned, ...coast.owned])
+    } else if (selection === 'none') {
+      scopedIds = new Set()
+      ownedSet = new Set()
+    } else {
+      scopedIds = storageIds[selection]
+      ownedSet = new Set(buckets[selection].owned)
     }
-  }, [selection, water, land, coast, recipes, plants, flowers])
+
+    const allOwned = isPlantSelection
+      ? new Set([...plantsBucket.owned, ...flowersBucket.owned])
+      : isCreatureSelection
+        ? new Set([...water.owned, ...land.owned, ...coast.owned])
+        : ownedSet
+
+    const totalCount = scopedIds.size
+
+    return {
+      selection,
+      allOwned,
+      ownedSet,
+      totalCount,
+      ownedCount: ownedSet.size,
+      missingCount: totalCount - ownedSet.size,
+      isOwned: (id: string) => allOwned.has(id),
+      toggleOwned: (id: string) => {
+        if (isPlantSelection) {
+          if (flowers.has(id)) flowersBucket.toggle(id)
+          else plantsBucket.toggle(id)
+        } else if (isCreatureSelection) {
+          water.toggle(id)
+          land.toggle(id)
+          coast.toggle(id)
+        } else if (selection !== 'none') {
+          buckets[selection].toggle(id)
+        }
+      },
+      resetOwned: () => {
+        if (selection === 'crop' || selection === 'scenery' || selection === 'forage') {
+          plantsBucket.clearSubset(plantCategoryIds[selection])
+        } else if (selection === 'allPlants') {
+          plantsBucket.clear()
+          flowersBucket.clear()
+        } else if (selection === 'allCreatures') {
+          water.clear()
+          land.clear()
+          coast.clear()
+        } else if (selection !== 'none') {
+          buckets[selection].clear()
+        }
+      },
+    }
+  }, [selection, water, land, coast, recipesBucket, plantsBucket, flowersBucket])
 }

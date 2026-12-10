@@ -1,102 +1,3177 @@
 [
-  {"id":30214,"route":"specimen-30214","kind":"crop","grade":"white","days":1,"family":"wheat"},
-  {"id":30215,"route":"wheat","kind":"crop","days":1,"family":"wheat"},
-  {"id":30216,"route":"specimen-30216","kind":"crop","grade":"purple","days":1,"family":"wheat"},
-  {"id":30217,"route":"specimen-30217","kind":"crop","grade":"purple","days":1,"family":"wheat"},
-  {"id":30218,"route":"specimen-30218","kind":"crop","grade":"gold","days":1,"family":"wheat"},
-  {"id":30219,"route":"specimen-30219","kind":"crop","grade":"white","days":2,"family":"tomato"},
-  {"id":30220,"route":"tomato","kind":"crop","days":2,"family":"tomato"},
-  {"id":30221,"route":"specimen-30221","kind":"crop","grade":"purple","days":2,"family":"tomato"},
-  {"id":30222,"route":"specimen-30222","kind":"crop","grade":"purple","days":2,"family":"tomato"},
-  {"id":30223,"route":"specimen-30223","kind":"crop","grade":"gold","days":2,"family":"tomato"},
-  {"id":30260,"route":"specimen-30260","kind":"crop","grade":"white","days":2},
-  {"id":30261,"route":"specimen-30261","kind":"crop","days":2},
-  {"id":30262,"route":"specimen-30262","kind":"crop","grade":"purple","days":2},
-  {"id":30263,"route":"specimen-30263","kind":"crop","grade":"purple","days":2},
-  {"id":30264,"route":"specimen-30264","kind":"crop","grade":"gold","days":2},
-  {"id":50130,"route":"specimen-50130","kind":"forage","grade":"white"},
-  {"id":50131,"route":"specimen-50131","kind":"forage","grade":"white"},
-  {"id":50132,"route":"specimen-50132","kind":"forage","grade":"white"},
-  {"id":50134,"route":"specimen-50134","kind":"scenery"},
-  {"id":50135,"route":"specimen-50135","kind":"scenery"},
-  {"id":50193,"route":"specimen-50193","kind":"scenery"},
-  {"id":50295,"route":"specimen-50295","kind":"scenery"},
-  {"id":50333,"route":"specimen-50333","kind":"scenery"},
-  {"id":50341,"route":"specimen-50341","kind":"scenery"},
-  {"id":50345,"route":"specimen-50345","kind":"scenery"},
-  {"id":50349,"route":"specimen-50349","kind":"scenery"},
-  {"id":50353,"route":"specimen-50353","kind":"scenery"},
-  {"id":50362,"route":"specimen-50362","kind":"scenery"},
-  {"id":50366,"route":"specimen-50366","kind":"scenery"},
-  {"id":51002,"route":"specimen-51002","kind":"scenery"},
-  {"id":120007,"route":"specimen-120007","kind":"crop","grade":"white","days":2},
-  {"id":120008,"route":"specimen-120008","kind":"crop","days":2},
-  {"id":120009,"route":"specimen-120009","kind":"crop","grade":"purple","days":2},
-  {"id":120010,"route":"specimen-120010","kind":"crop","grade":"purple","days":2},
-  {"id":120011,"route":"specimen-120011","kind":"crop","grade":"gold","days":2},
-  {"id":120026,"route":"specimen-120026","kind":"crop","grade":"white","days":1,"family":"rice"},
-  {"id":120027,"route":"rice","kind":"crop","days":1,"family":"rice"},
-  {"id":120028,"route":"specimen-120028","kind":"crop","grade":"purple","days":1,"family":"rice"},
-  {"id":120029,"route":"specimen-120029","kind":"crop","grade":"purple","days":1,"family":"rice"},
-  {"id":120030,"route":"specimen-120030","kind":"crop","grade":"gold","days":1,"family":"rice"},
-  {"id":120039,"route":"specimen-120039","kind":"crop","grade":"white","days":2,"family":"potato"},
-  {"id":120040,"route":"potato","kind":"crop","days":2,"family":"potato"},
-  {"id":120041,"route":"specimen-120041","kind":"crop","grade":"purple","days":2,"family":"potato"},
-  {"id":120042,"route":"specimen-120042","kind":"crop","grade":"purple","days":2,"family":"potato"},
-  {"id":120043,"route":"specimen-120043","kind":"crop","grade":"gold","days":2,"family":"potato"},
-  {"id":120053,"route":"specimen-120053","kind":"crop","grade":"white","days":2,"family":"pineapple"},
-  {"id":120054,"route":"pineapple","kind":"crop","days":2,"family":"pineapple"},
-  {"id":120055,"route":"specimen-120055","kind":"crop","grade":"purple","days":2,"family":"pineapple"},
-  {"id":120056,"route":"specimen-120056","kind":"crop","grade":"purple","days":2,"family":"pineapple"},
-  {"id":120057,"route":"specimen-120057","kind":"crop","grade":"gold","days":2,"family":"pineapple"},
-  {"id":120067,"route":"specimen-120067","kind":"crop","grade":"white","days":2,"family":"cabbage"},
-  {"id":120068,"route":"cabbage","kind":"crop","days":2,"family":"cabbage"},
-  {"id":120069,"route":"specimen-120069","kind":"crop","grade":"purple","days":2,"family":"cabbage"},
-  {"id":120070,"route":"specimen-120070","kind":"crop","grade":"purple","days":2,"family":"cabbage"},
-  {"id":120071,"route":"specimen-120071","kind":"crop","grade":"gold","days":2,"family":"cabbage"},
-  {"id":120081,"route":"specimen-120081","kind":"crop","grade":"white","days":1,"family":"pepper"},
-  {"id":120082,"route":"pepper","kind":"crop","days":1,"family":"pepper"},
-  {"id":120083,"route":"specimen-120083","kind":"crop","grade":"purple","days":1,"family":"pepper"},
-  {"id":120084,"route":"specimen-120084","kind":"crop","grade":"purple","days":1,"family":"pepper"},
-  {"id":120085,"route":"specimen-120085","kind":"crop","grade":"gold","days":1,"family":"pepper"},
-  {"id":120095,"route":"specimen-120095","kind":"crop","grade":"white","days":2,"family":"corn"},
-  {"id":120096,"route":"corn","kind":"crop","days":2,"family":"corn"},
-  {"id":120097,"route":"specimen-120097","kind":"crop","grade":"purple","days":2,"family":"corn"},
-  {"id":120098,"route":"specimen-120098","kind":"crop","grade":"purple","days":2,"family":"corn"},
-  {"id":120099,"route":"specimen-120099","kind":"crop","grade":"gold","days":2,"family":"corn"},
-  {"id":120109,"route":"specimen-120109","kind":"crop","grade":"white","days":2},
-  {"id":120110,"route":"specimen-120110","kind":"crop","days":2},
-  {"id":120111,"route":"specimen-120111","kind":"crop","grade":"purple","days":2},
-  {"id":120112,"route":"specimen-120112","kind":"crop","grade":"purple","days":2},
-  {"id":120113,"route":"specimen-120113","kind":"crop","grade":"gold","days":2},
-  {"id":120123,"route":"specimen-120123","kind":"crop","grade":"white","days":2},
-  {"id":120124,"route":"specimen-120124","kind":"crop","days":2},
-  {"id":120125,"route":"specimen-120125","kind":"crop","grade":"purple","days":2},
-  {"id":120126,"route":"specimen-120126","kind":"crop","grade":"purple","days":2},
-  {"id":120127,"route":"specimen-120127","kind":"crop","grade":"gold","days":2},
-  {"id":120137,"route":"specimen-120137","kind":"crop","grade":"white","days":2,"family":"carrot"},
-  {"id":120138,"route":"carrot","kind":"crop","days":2,"family":"carrot"},
-  {"id":120139,"route":"specimen-120139","kind":"crop","grade":"purple","days":2,"family":"carrot"},
-  {"id":120140,"route":"specimen-120140","kind":"crop","grade":"purple","days":2,"family":"carrot"},
-  {"id":120141,"route":"specimen-120141","kind":"crop","grade":"gold","days":2,"family":"carrot"},
-  {"id":120151,"route":"specimen-120151","kind":"crop","grade":"white","days":2,"family":"eggplant"},
-  {"id":120152,"route":"eggplant","kind":"crop","days":2,"family":"eggplant"},
-  {"id":120153,"route":"specimen-120153","kind":"crop","grade":"purple","days":2,"family":"eggplant"},
-  {"id":120154,"route":"specimen-120154","kind":"crop","grade":"purple","days":2,"family":"eggplant"},
-  {"id":120155,"route":"specimen-120155","kind":"crop","grade":"gold","days":2,"family":"eggplant"},
-  {"id":120165,"route":"specimen-120165","kind":"crop","grade":"white","days":1},
-  {"id":120166,"route":"specimen-120166","kind":"crop","days":1},
-  {"id":120167,"route":"specimen-120167","kind":"crop","grade":"purple","days":1},
-  {"id":120168,"route":"specimen-120168","kind":"crop","grade":"purple","days":1},
-  {"id":120169,"route":"specimen-120169","kind":"crop","grade":"gold","days":1},
-  {"id":120179,"route":"specimen-120179","kind":"crop","grade":"white","days":1},
-  {"id":120180,"route":"specimen-120180","kind":"crop","days":1},
-  {"id":120181,"route":"specimen-120181","kind":"crop","grade":"purple","days":1},
-  {"id":120182,"route":"specimen-120182","kind":"crop","grade":"purple","days":1},
-  {"id":120183,"route":"specimen-120183","kind":"crop","grade":"gold","days":1},
-  {"id":120207,"route":"specimen-120207","kind":"crop","grade":"white","days":2},
-  {"id":120208,"route":"specimen-120208","kind":"crop","days":2},
-  {"id":120209,"route":"specimen-120209","kind":"crop","grade":"purple","days":2},
-  {"id":120210,"route":"specimen-120210","kind":"crop","grade":"purple","days":2},
-  {"id":120211,"route":"specimen-120211","kind":"crop","grade":"gold","days":2}
+  {
+    "id": 30219,
+    "route": "specimen-30219",
+    "kind": "crop",
+    "family": "tomato",
+    "slot": 1,
+    "number": "001",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30219.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/tomato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/tomato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/tomato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30219-plant.png"
+      }
+    ],
+    "descZh": "从番茄株上采摘下来的果实，有些瘦小，不影响食用。",
+    "descEn": "A tomato harvested from the plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Tomato"
+  },
+  {
+    "id": 30220,
+    "route": "tomato",
+    "kind": "crop",
+    "family": "tomato",
+    "slot": 2,
+    "number": "002",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30220.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/tomato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/tomato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/tomato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30220-plant.png"
+      }
+    ],
+    "descZh": "从番茄株上采摘下来的果实，很常见，看起来，生了“一堆”气。",
+    "descEn": "A tomato harvested from the plant. Common, and it looks to be positively \"fuming.\"",
+    "source": "https://petitplanet.wiki/Tomato"
+  },
+  {
+    "id": 30221,
+    "route": "specimen-30221",
+    "kind": "crop",
+    "family": "tomato",
+    "slot": 3,
+    "number": "003",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30221.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/tomato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/tomato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/tomato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30221-plant.png"
+      }
+    ],
+    "descZh": "从番茄株上采摘下来的果实，形色奇异，“鼻子”圆圆。",
+    "descEn": "A tomato harvested from the plant. It's got a strange shape and color and a round \"nose.\"",
+    "source": "https://petitplanet.wiki/Strange_Tomato"
+  },
+  {
+    "id": 30222,
+    "route": "specimen-30222",
+    "kind": "crop",
+    "family": "tomato",
+    "slot": 4,
+    "number": "004",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30222.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/tomato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/tomato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/tomato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30222-plant.png"
+      }
+    ],
+    "descZh": "从番茄株上采摘下来的果实，非常丰硕，在发自己的“光”。",
+    "descEn": "A tomato harvested from the plant. It's enormous and \"glowing\" on its own.",
+    "source": "https://petitplanet.wiki/Plump_Tomato"
+  },
+  {
+    "id": 30223,
+    "route": "specimen-30223",
+    "kind": "crop",
+    "family": "tomato",
+    "slot": 5,
+    "number": "005",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30223.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/tomato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/tomato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/tomato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30223-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！被自然，雕刻出“生气勃勃”的模样。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Nature must've been in a mood when it made this one.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Tomato"
+  },
+  {
+    "id": 30214,
+    "route": "specimen-30214",
+    "kind": "crop",
+    "family": "wheat",
+    "slot": 1,
+    "number": "006",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/30214.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/wheat-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/wheat-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30214-plant.png"
+      }
+    ],
+    "descZh": "从小麦株上采摘下来的小麦，有些瘦小，不影响食用。",
+    "descEn": "Wheat harvested from the plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Wheat"
+  },
+  {
+    "id": 30215,
+    "route": "wheat",
+    "kind": "crop",
+    "family": "wheat",
+    "slot": 2,
+    "number": "007",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/30215.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/wheat-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/wheat-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30215-plant.png"
+      }
+    ],
+    "descZh": "从小麦株上采摘下来的小麦，很常见，烹饪时常作为主食。",
+    "descEn": "Wheat harvested from its plant. Common, and a staple in kitchens.",
+    "source": "https://petitplanet.wiki/Wheat"
+  },
+  {
+    "id": 30216,
+    "route": "specimen-30216",
+    "kind": "crop",
+    "family": "wheat",
+    "slot": 3,
+    "number": "008",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/30216.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/wheat-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/wheat-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30216-plant.png"
+      }
+    ],
+    "descZh": "从小麦株采摘下来的小麦，形色奇异，涂上了丰收的“腮红”。",
+    "descEn": "Wheat harvested from the plant. It's got a strange shape and color and appears to be \"blushing\" with the joy of a good harvest.",
+    "source": "https://petitplanet.wiki/Strange_Wheat"
+  },
+  {
+    "id": 30217,
+    "route": "specimen-30217",
+    "kind": "crop",
+    "family": "wheat",
+    "slot": 4,
+    "number": "009",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/30217.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/wheat-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/wheat-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30217-plant.png"
+      }
+    ],
+    "descZh": "从小麦株采摘下来的小麦，非常丰硕，粒粒皆……能煮一碗粥！",
+    "descEn": "Wheat harvested from the plant. It's incredibly plump, and every Grain Crop could... make its own bowl of congee!",
+    "source": "https://petitplanet.wiki/Plump_Wheat"
+  },
+  {
+    "id": 30218,
+    "route": "specimen-30218",
+    "kind": "crop",
+    "family": "wheat",
+    "slot": 5,
+    "number": "010",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/30218.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/wheat-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/wheat-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30218-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！谁，在丰收的梦里，探出了头？",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Who's that perking up from the dreams of harvest?",
+    "source": "https://petitplanet.wiki/Dreamcrown_Wheat"
+  },
+  {
+    "id": 120007,
+    "route": "specimen-120007",
+    "kind": "crop",
+    "family": "melon",
+    "slot": 1,
+    "number": "011",
+    "grade": "white",
+    "score": 5,
+    "origin": "hexia",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120007.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/melon-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/melon-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/melon-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120007-plant.png"
+      }
+    ],
+    "descZh": "从藤蔓处采摘下来的甜瓜，有些瘦小，不影响食用。",
+    "descEn": "A melon harvested from the vine. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Melon"
+  },
+  {
+    "id": 120008,
+    "route": "specimen-120008",
+    "kind": "crop",
+    "family": "melon",
+    "slot": 2,
+    "number": "012",
+    "grade": "blue",
+    "score": 10,
+    "origin": "hexia",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120008.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/melon-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/melon-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/melon-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120008-plant.png"
+      }
+    ],
+    "descZh": "从藤蔓处采摘下来的甜瓜，很常见，适合做果饮或配菜。",
+    "descEn": "A melon harvested from the vine. Common and great for juices and sides.",
+    "source": "https://petitplanet.wiki/Melon"
+  },
+  {
+    "id": 120009,
+    "route": "specimen-120009",
+    "kind": "crop",
+    "family": "melon",
+    "slot": 3,
+    "number": "013",
+    "grade": "purple",
+    "score": 15,
+    "origin": "hexia",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120009.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/melon-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/melon-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/melon-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120009-plant.png"
+      }
+    ],
+    "descZh": "从藤蔓处采摘下来的甜瓜，形色奇异，吃前，最好摘下它的“小帽子”。",
+    "descEn": "A melon harvested from the vine. It's got a strange shape and color. Make sure to remove its tiny \"hat\" before eating.",
+    "source": "https://petitplanet.wiki/Strange_Melon"
+  },
+  {
+    "id": 120010,
+    "route": "specimen-120010",
+    "kind": "crop",
+    "family": "melon",
+    "slot": 4,
+    "number": "014",
+    "grade": "purple",
+    "score": 15,
+    "origin": "hexia",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120010.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/melon-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/melon-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/melon-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120010-plant.png"
+      }
+    ],
+    "descZh": "从藤蔓处采摘下来的丰硕甜瓜，非常丰硕，一只手抱不住……不过、一根藤可以！",
+    "descEn": "A melon harvested from the vine. It's enormous and can't be held in one arm... but a single vine managed just fine!",
+    "source": "https://petitplanet.wiki/Plump_Melon"
+  },
+  {
+    "id": 120011,
+    "route": "specimen-120011",
+    "kind": "crop",
+    "family": "melon",
+    "slot": 5,
+    "number": "015",
+    "grade": "gold",
+    "score": 30,
+    "origin": "hexia",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120011.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/melon-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/melon-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/melon-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120011-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！被自己甜甜的成长惊艳了。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Guess it's amazed by its own sweet growth.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Melon"
+  },
+  {
+    "id": 120081,
+    "route": "specimen-120081",
+    "kind": "crop",
+    "family": "pepper",
+    "slot": 1,
+    "number": "016",
+    "grade": "white",
+    "score": 5,
+    "origin": "taffeh",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120081.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pepper-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pepper-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pepper-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120081-plant.png"
+      }
+    ],
+    "descZh": "从辣椒株上采摘下来的辣椒，有些瘦小，不影响食用。",
+    "descEn": "A pepper picked from its plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Pepper"
+  },
+  {
+    "id": 120082,
+    "route": "pepper",
+    "kind": "crop",
+    "family": "pepper",
+    "slot": 2,
+    "number": "017",
+    "grade": "blue",
+    "score": 10,
+    "origin": "taffeh",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120082.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pepper-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pepper-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pepper-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120082-plant.png"
+      }
+    ],
+    "descZh": "从辣椒株上采摘下来的辣椒，很常见，烹饪时带来特殊滋味。",
+    "descEn": "A pepper picked from its plant. Common, yet it brings a special flavor to cooking.",
+    "source": "https://petitplanet.wiki/Pepper"
+  },
+  {
+    "id": 120083,
+    "route": "specimen-120083",
+    "kind": "crop",
+    "family": "pepper",
+    "slot": 3,
+    "number": "018",
+    "grade": "purple",
+    "score": 15,
+    "origin": "taffeh",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120083.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pepper-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pepper-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pepper-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120083-plant.png"
+      }
+    ],
+    "descZh": "从辣椒株上采摘下来的辣椒，形色奇异，像点亮田地的小灯笼。",
+    "descEn": "A pepper picked from its plant. It's got a strange shape and color and looks like a tiny lantern lighting up the fields.",
+    "source": "https://petitplanet.wiki/Strange_Pepper"
+  },
+  {
+    "id": 120084,
+    "route": "specimen-120084",
+    "kind": "crop",
+    "family": "pepper",
+    "slot": 4,
+    "number": "019",
+    "grade": "purple",
+    "score": 15,
+    "origin": "taffeh",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120084.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pepper-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pepper-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pepper-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120084-plant.png"
+      }
+    ],
+    "descZh": "从辣椒株上采摘下来的丰硕辣椒，远看像一大团火在燃烧。",
+    "descEn": "A plump pepper picked from its plant. From afar, it looks like a blazing ball of fire.",
+    "source": "https://petitplanet.wiki/Plump_Pepper"
+  },
+  {
+    "id": 120085,
+    "route": "specimen-120085",
+    "kind": "crop",
+    "family": "pepper",
+    "slot": 5,
+    "number": "020",
+    "grade": "gold",
+    "score": 30,
+    "origin": "taffeh",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120085.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pepper-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pepper-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pepper-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120085-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！像戴着个小帽子。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It seems to be wearing a tiny hat.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Pepper"
+  },
+  {
+    "id": 120026,
+    "route": "specimen-120026",
+    "kind": "crop",
+    "family": "rice",
+    "slot": 1,
+    "number": "021",
+    "grade": "white",
+    "score": 5,
+    "origin": "hexia",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120026.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/rice-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/rice-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120026-plant.png"
+      }
+    ],
+    "descZh": "从水稻株上采摘下来的水稻，有些瘦小，不影响食用。",
+    "descEn": "Rice harvested from the plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Rice"
+  },
+  {
+    "id": 120027,
+    "route": "rice",
+    "kind": "crop",
+    "family": "rice",
+    "slot": 2,
+    "number": "022",
+    "grade": "blue",
+    "score": 10,
+    "origin": "hexia",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120027.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/rice-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/rice-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120027-plant.png"
+      }
+    ],
+    "descZh": "从水稻株上采摘下来的水稻，很常见，是禾夏人钟爱的主食。",
+    "descEn": "Rice harvested from the plant. A common staple beloved by the Hexia people.",
+    "source": "https://petitplanet.wiki/Rice"
+  },
+  {
+    "id": 120028,
+    "route": "specimen-120028",
+    "kind": "crop",
+    "family": "rice",
+    "slot": 3,
+    "number": "023",
+    "grade": "purple",
+    "score": 15,
+    "origin": "hexia",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120028.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/rice-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/rice-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120028-plant.png"
+      }
+    ],
+    "descZh": "从水稻株采摘下来的水稻，形色奇异，是吸饱了阳光的缘故吗？",
+    "descEn": "Rice harvested from the plant. It's got a strange shape and color... maybe from soaking up all that sunlight?",
+    "source": "https://petitplanet.wiki/Strange_Rice"
+  },
+  {
+    "id": 120029,
+    "route": "specimen-120029",
+    "kind": "crop",
+    "family": "rice",
+    "slot": 4,
+    "number": "024",
+    "grade": "purple",
+    "score": 15,
+    "origin": "hexia",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120029.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/rice-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/rice-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120029-plant.png"
+      }
+    ],
+    "descZh": "从水稻株采摘下来的水稻，非常丰硕，与一位老人共享禾下乘凉的梦。",
+    "descEn": "Rice harvested from the plant. It very plump, reminiscent of a farmer's dream resting under its shade.",
+    "source": "https://petitplanet.wiki/Plump_Rice"
+  },
+  {
+    "id": 120030,
+    "route": "specimen-120030",
+    "kind": "crop",
+    "family": "rice",
+    "slot": 5,
+    "number": "025",
+    "grade": "gold",
+    "score": 30,
+    "origin": "hexia",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120030.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/rice-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/rice-seedling-1.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120030-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！稻穗抬起头，唤醒了丰收的梦。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! The rice lifts its head high as if calling the dream of harvest to life.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Rice"
+  },
+  {
+    "id": 30260,
+    "route": "specimen-30260",
+    "kind": "crop",
+    "family": "passionFruit",
+    "slot": 1,
+    "number": "026",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30260.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/passionFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/passionFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/passionFruit-seedling-2.png"
+      },
+      {
+        "kind": "seedling3",
+        "image": "/assets/crops/passionFruit-seedling-3.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30260-plant.png"
+      }
+    ],
+    "descZh": "从百香果株上采摘下来的百香果，有些瘦小，不影响食用。",
+    "descEn": "A passion fruit harvested from the plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Passion_Fruit"
+  },
+  {
+    "id": 30261,
+    "route": "specimen-30261",
+    "kind": "crop",
+    "family": "passionFruit",
+    "slot": 2,
+    "number": "027",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30261.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/passionFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/passionFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/passionFruit-seedling-2.png"
+      },
+      {
+        "kind": "seedling3",
+        "image": "/assets/crops/passionFruit-seedling-3.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30261-plant.png"
+      }
+    ],
+    "descZh": "从百香果株上采摘下来的百香果，很常见，自带百般香气。",
+    "descEn": "A passion fruit harvested from the plant. Common with a rich fragrance.",
+    "source": "https://petitplanet.wiki/Passion_Fruit"
+  },
+  {
+    "id": 30262,
+    "route": "specimen-30262",
+    "kind": "crop",
+    "family": "passionFruit",
+    "slot": 3,
+    "number": "028",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30262.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/passionFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/passionFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/passionFruit-seedling-2.png"
+      },
+      {
+        "kind": "seedling3",
+        "image": "/assets/crops/passionFruit-seedling-3.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30262-plant.png"
+      }
+    ],
+    "descZh": "从百香果株上采摘下来的百香果，形色奇异，鼻子……是闻到了香味吗？",
+    "descEn": "A passion fruit harvested from the plant. What a curious shape... is that its nose sniffing out a scent?",
+    "source": "https://petitplanet.wiki/Strange_Passion_Fruit"
+  },
+  {
+    "id": 30263,
+    "route": "specimen-30263",
+    "kind": "crop",
+    "family": "passionFruit",
+    "slot": 4,
+    "number": "029",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30263.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/passionFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/passionFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/passionFruit-seedling-2.png"
+      },
+      {
+        "kind": "seedling3",
+        "image": "/assets/crops/passionFruit-seedling-3.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30263-plant.png"
+      }
+    ],
+    "descZh": "从百香果株上采摘下来的百香果，非常丰硕，这颗“星球”里，也住着香气扑鼻的居民吗？",
+    "descEn": "A passion fruit harvested from the plant. It's enormous. Are there nice-smelling residents living inside this \"planet,\" too?",
+    "source": "https://petitplanet.wiki/Plump_Passion_Fruit"
+  },
+  {
+    "id": 30264,
+    "route": "specimen-30264",
+    "kind": "crop",
+    "family": "passionFruit",
+    "slot": 5,
+    "number": "030",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/30264.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/passionFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/passionFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/passionFruit-seedling-2.png"
+      },
+      {
+        "kind": "seedling3",
+        "image": "/assets/crops/passionFruit-seedling-3.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/30264-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！金灿灿的果实，比黄金更香甜！",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! A glowing golden fruit sweeter than any gold!",
+    "source": "https://petitplanet.wiki/Dreamcrown_Passion_Fruit"
+  },
+  {
+    "id": 120039,
+    "route": "specimen-120039",
+    "kind": "crop",
+    "family": "potato",
+    "slot": 1,
+    "number": "031",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120039.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/potato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/potato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/potato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120039-plant.png"
+      }
+    ],
+    "descZh": "从根茎处采摘下来的土豆，有些瘦小，不影响食用。",
+    "descEn": "A potato harvested from the underground stems. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Potato"
+  },
+  {
+    "id": 120040,
+    "route": "potato",
+    "kind": "crop",
+    "family": "potato",
+    "slot": 2,
+    "number": "032",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120040.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/potato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/potato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/potato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120040-plant.png"
+      }
+    ],
+    "descZh": "从根茎处采摘下来的土豆，很常见，烤或煮都很合适。",
+    "descEn": "A potato taken from its underground stems. Common and great for baking or boiling.",
+    "source": "https://petitplanet.wiki/Potato"
+  },
+  {
+    "id": 120041,
+    "route": "specimen-120041",
+    "kind": "crop",
+    "family": "potato",
+    "slot": 3,
+    "number": "033",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120041.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/potato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/potato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/potato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120041-plant.png"
+      }
+    ],
+    "descZh": "从根茎处采摘下来的土豆，形色奇异，聚在一起好像很开心。",
+    "descEn": "A potato taken from its underground stems. It's got a strange shape and color, but looks cheerful in a cluster.",
+    "source": "https://petitplanet.wiki/Strange_Potato"
+  },
+  {
+    "id": 120042,
+    "route": "specimen-120042",
+    "kind": "crop",
+    "family": "potato",
+    "slot": 4,
+    "number": "034",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120042.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/potato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/potato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/potato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120042-plant.png"
+      }
+    ],
+    "descZh": "从根茎处采摘下来的丰硕土豆，大得像等不及要从土里冒出来。",
+    "descEn": "A plump potato taken from its underground stems. So big it looked ready to burst out of the ground.",
+    "source": "https://petitplanet.wiki/Plump_Potato"
+  },
+  {
+    "id": 120043,
+    "route": "specimen-120043",
+    "kind": "crop",
+    "family": "potato",
+    "slot": 5,
+    "number": "035",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120043.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/potato-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/potato-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/potato-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120043-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！看起来像在做鬼脸。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It appears to be making a face.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Potato"
+  },
+  {
+    "id": 120053,
+    "route": "specimen-120053",
+    "kind": "crop",
+    "family": "pineapple",
+    "slot": 1,
+    "number": "036",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120053.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pineapple-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pineapple-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pineapple-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120053-plant.png"
+      }
+    ],
+    "descZh": "从菠萝株上采摘下来的菠萝，有些瘦小，不影响食用。",
+    "descEn": "A pineapple picked from its plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Pineapple"
+  },
+  {
+    "id": 120054,
+    "route": "pineapple",
+    "kind": "crop",
+    "family": "pineapple",
+    "slot": 2,
+    "number": "037",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120054.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pineapple-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pineapple-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pineapple-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120054-plant.png"
+      }
+    ],
+    "descZh": "从菠萝株上采摘下来的菠萝，很常见，烹煮烤榨都好吃。",
+    "descEn": "A pineapple picked from its plant. Common and tasty whether cooked, grilled, or juiced.",
+    "source": "https://petitplanet.wiki/Pineapple"
+  },
+  {
+    "id": 120055,
+    "route": "specimen-120055",
+    "kind": "crop",
+    "family": "pineapple",
+    "slot": 3,
+    "number": "038",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120055.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pineapple-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pineapple-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pineapple-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120055-plant.png"
+      }
+    ],
+    "descZh": "从菠萝株上采摘下来的菠萝，鲜艳的果实可能有毒，菠萝除外。",
+    "descEn": "A pineapple picked from its plant. Brightly colored fruits can be poisonous, but pineapples are the exception.",
+    "source": "https://petitplanet.wiki/Strange_Pineapple"
+  },
+  {
+    "id": 120056,
+    "route": "specimen-120056",
+    "kind": "crop",
+    "family": "pineapple",
+    "slot": 4,
+    "number": "039",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120056.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pineapple-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pineapple-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pineapple-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120056-plant.png"
+      }
+    ],
+    "descZh": "从菠萝株上采摘下来的丰硕菠萝，请小心，被菠萝砸晕的概率不为零。",
+    "descEn": "A plump pineapple picked from its plant. Careful, it's still possible to be knocked out by one.",
+    "source": "https://petitplanet.wiki/Plump_Pineapple"
+  },
+  {
+    "id": 120057,
+    "route": "specimen-120057",
+    "kind": "crop",
+    "family": "pineapple",
+    "slot": 5,
+    "number": "040",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120057.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/pineapple-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/pineapple-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/pineapple-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120057-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！看起来很和蔼……嗯？和蔼？",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It appears rather kind... Wait, kind?",
+    "source": "https://petitplanet.wiki/Dreamcrown_Pineapple"
+  },
+  {
+    "id": 120067,
+    "route": "specimen-120067",
+    "kind": "crop",
+    "family": "cabbage",
+    "slot": 1,
+    "number": "041",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120067.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cabbage-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cabbage-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cabbage-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120067-plant.png"
+      }
+    ],
+    "descZh": "从菜丛里采摘下来的卷心菜，有些瘦小，不影响食用。",
+    "descEn": "A cabbage picked from a cluster. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Cabbage"
+  },
+  {
+    "id": 120068,
+    "route": "cabbage",
+    "kind": "crop",
+    "family": "cabbage",
+    "slot": 2,
+    "number": "042",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120068.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cabbage-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cabbage-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cabbage-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120068-plant.png"
+      }
+    ],
+    "descZh": "从菜从中采摘下来的卷心菜，很常见，榨汁或烹煮都合适。",
+    "descEn": "A cabbage picked from a cluster. Common and great for juicing or cooking.",
+    "source": "https://petitplanet.wiki/Cabbage"
+  },
+  {
+    "id": 120069,
+    "route": "specimen-120069",
+    "kind": "crop",
+    "family": "cabbage",
+    "slot": 3,
+    "number": "043",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120069.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cabbage-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cabbage-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cabbage-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120069-plant.png"
+      }
+    ],
+    "descZh": "从菜从中采摘下来的卷心菜，形色奇异，叶片仿佛在画心。",
+    "descEn": "A cabbage picked from a cluster. It's got a strange shape and color, with leaves that seem to trace the shape of a heart.",
+    "source": "https://petitplanet.wiki/Strange_Cabbage"
+  },
+  {
+    "id": 120070,
+    "route": "specimen-120070",
+    "kind": "crop",
+    "family": "cabbage",
+    "slot": 4,
+    "number": "044",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120070.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cabbage-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cabbage-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cabbage-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120070-plant.png"
+      }
+    ],
+    "descZh": "从菜从中采摘下来的卷心菜，大得像一盆绽开的盆景。",
+    "descEn": "A cabbage picked from a cluster. It's unusually large, like a potted plant in full bloom.",
+    "source": "https://petitplanet.wiki/Plump_Cabbage"
+  },
+  {
+    "id": 120071,
+    "route": "specimen-120071",
+    "kind": "crop",
+    "family": "cabbage",
+    "slot": 5,
+    "number": "045",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120071.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cabbage-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cabbage-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cabbage-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120071-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！卷心菜卧在其中。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! The cabbage is nestled within.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Cabbage"
+  },
+  {
+    "id": 120095,
+    "route": "specimen-120095",
+    "kind": "crop",
+    "family": "corn",
+    "slot": 1,
+    "number": "046",
+    "grade": "white",
+    "score": 5,
+    "origin": "taffeh",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120095.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/corn-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/corn-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/corn-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120095-plant.png"
+      }
+    ],
+    "descZh": "从玉米株上采摘下来的玉米，有些瘦小，不影响食用。",
+    "descEn": "An ear of corn picked from its plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Corn"
+  },
+  {
+    "id": 120096,
+    "route": "corn",
+    "kind": "crop",
+    "family": "corn",
+    "slot": 2,
+    "number": "047",
+    "grade": "blue",
+    "score": 10,
+    "origin": "taffeh",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120096.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/corn-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/corn-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/corn-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120096-plant.png"
+      }
+    ],
+    "descZh": "从玉米株上采摘下来的玉米，很常见，是主食，是配菜，是一切可能。",
+    "descEn": "An ear of corn picked from its plant. Common as it is, it serves as a staple, a side, and perhaps, everything in between.",
+    "source": "https://petitplanet.wiki/Corn"
+  },
+  {
+    "id": 120097,
+    "route": "specimen-120097",
+    "kind": "crop",
+    "family": "corn",
+    "slot": 3,
+    "number": "048",
+    "grade": "purple",
+    "score": 15,
+    "origin": "taffeh",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120097.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/corn-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/corn-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/corn-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120097-plant.png"
+      }
+    ],
+    "descZh": "从玉米株上采摘下来的玉米，它看起来很热，但这应该是错觉。",
+    "descEn": "An ear of corn picked from its plant. It looks as if it feels hot, but that's probably just an illusion.",
+    "source": "https://petitplanet.wiki/Strange_Corn"
+  },
+  {
+    "id": 120098,
+    "route": "specimen-120098",
+    "kind": "crop",
+    "family": "corn",
+    "slot": 4,
+    "number": "049",
+    "grade": "purple",
+    "score": 15,
+    "origin": "taffeh",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120098.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/corn-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/corn-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/corn-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120098-plant.png"
+      }
+    ],
+    "descZh": "从玉米株上采摘下来的丰硕玉米，玉米粒饱满到快要蹦出来。",
+    "descEn": "A plump corn picked from its plant. Its kernels are so large they look ready to pop out any moment.",
+    "source": "https://petitplanet.wiki/Plump_Corn"
+  },
+  {
+    "id": 120099,
+    "route": "specimen-120099",
+    "kind": "crop",
+    "family": "corn",
+    "slot": 5,
+    "number": "050",
+    "grade": "gold",
+    "score": 30,
+    "origin": "taffeh",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120099.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/corn-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/corn-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/corn-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120099-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！有股帝王般的气势，不能低头，王冠会掉。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It feels like the king of the field, refusing to bow or lose its \"crown.\"",
+    "source": "https://petitplanet.wiki/Dreamcrown_Corn"
+  },
+  {
+    "id": 120109,
+    "route": "specimen-120109",
+    "kind": "crop",
+    "family": "strawberry",
+    "slot": 1,
+    "number": "051",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120109.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/strawberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/strawberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/strawberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120109-plant.png"
+      }
+    ],
+    "descZh": "从草莓株上采摘下来的草莓，有些瘦小，不影响食用。",
+    "descEn": "A strawberry picked from its plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Strawberry"
+  },
+  {
+    "id": 120110,
+    "route": "specimen-120110",
+    "kind": "crop",
+    "family": "strawberry",
+    "slot": 2,
+    "number": "052",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120110.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/strawberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/strawberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/strawberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120110-plant.png"
+      }
+    ],
+    "descZh": "从草莓株上采摘下来的草莓，甜甜的，很适合用来烹饪甜蜜的食物。",
+    "descEn": "A strawberry picked from its plant. It's sweet and perfect for sweet foods.",
+    "source": "https://petitplanet.wiki/Strawberry"
+  },
+  {
+    "id": 120111,
+    "route": "specimen-120111",
+    "kind": "crop",
+    "family": "strawberry",
+    "slot": 3,
+    "number": "053",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120111.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/strawberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/strawberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/strawberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120111-plant.png"
+      }
+    ],
+    "descZh": "从草莓株采摘下来的草莓，形色奇异，拥有白巧克力一般的色彩。",
+    "descEn": "A strawberry picked from its plant. It's got a strange shape and colors like white chocolate.",
+    "source": "https://petitplanet.wiki/Strange_Strawberry"
+  },
+  {
+    "id": 120112,
+    "route": "specimen-120112",
+    "kind": "crop",
+    "family": "strawberry",
+    "slot": 4,
+    "number": "054",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120112.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/strawberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/strawberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/strawberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120112-plant.png"
+      }
+    ],
+    "descZh": "从草莓株上采摘下来的丰硕草莓，饱满多汁，仿佛一触即破。",
+    "descEn": "A plump strawberry picked from its plant. Large and juicy, as if it'll burst at the slightest touch.",
+    "source": "https://petitplanet.wiki/Plump_Strawberry"
+  },
+  {
+    "id": 120113,
+    "route": "specimen-120113",
+    "kind": "crop",
+    "family": "strawberry",
+    "slot": 5,
+    "number": "055",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120113.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/strawberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/strawberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/strawberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120113-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！白宝石一般珠圆玉润，画出甜甜爱心。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Round and smooth as a white gemstone, you can sketch out sweet little hearts with it.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Strawberry"
+  },
+  {
+    "id": 120123,
+    "route": "specimen-120123",
+    "kind": "crop",
+    "family": "cucumber",
+    "slot": 1,
+    "number": "056",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120123.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cucumber-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cucumber-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cucumber-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120123-plant.png"
+      }
+    ],
+    "descZh": "从黄瓜藤采摘下来的黄瓜，有些瘦小，不影响食用。",
+    "descEn": "A cucumber picked from the vines. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Cucumber"
+  },
+  {
+    "id": 120124,
+    "route": "specimen-120124",
+    "kind": "crop",
+    "family": "cucumber",
+    "slot": 2,
+    "number": "057",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120124.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cucumber-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cucumber-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cucumber-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120124-plant.png"
+      }
+    ],
+    "descZh": "从黄瓜藤上采摘下来的黄瓜，清新爽口，烹饪后别有一番滋味。",
+    "descEn": "A cucumber picked from the vines. Crisp and refreshing, it takes on a whole new flavor when cooked.",
+    "source": "https://petitplanet.wiki/Cucumber"
+  },
+  {
+    "id": 120125,
+    "route": "specimen-120125",
+    "kind": "crop",
+    "family": "cucumber",
+    "slot": 3,
+    "number": "058",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120125.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cucumber-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cucumber-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cucumber-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120125-plant.png"
+      }
+    ],
+    "descZh": "从黄瓜藤上采摘下来的黄瓜，形色奇异，亮亮的，感觉像在发光。",
+    "descEn": "A cucumber picked from the vines. It has a strange shape and color and glistens as if it's glowing.",
+    "source": "https://petitplanet.wiki/Strange_Cucumber"
+  },
+  {
+    "id": 120126,
+    "route": "specimen-120126",
+    "kind": "crop",
+    "family": "cucumber",
+    "slot": 4,
+    "number": "059",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120126.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cucumber-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cucumber-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cucumber-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120126-plant.png"
+      }
+    ],
+    "descZh": "从黄瓜藤上采摘下来的丰硕黄瓜，从很远就能闻到清新的气息。",
+    "descEn": "A plump cucumber picked from the vines. You can smell its fresh scent from far away.",
+    "source": "https://petitplanet.wiki/Plump_Cucumber"
+  },
+  {
+    "id": 120127,
+    "route": "specimen-120127",
+    "kind": "crop",
+    "family": "cucumber",
+    "slot": 5,
+    "number": "060",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120127.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/cucumber-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/cucumber-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/cucumber-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120127-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！在田地里，点亮一盏黄色的光。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Light up a yellow beacon in the fields.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Cucumber"
+  },
+  {
+    "id": 120137,
+    "route": "specimen-120137",
+    "kind": "crop",
+    "family": "carrot",
+    "slot": 1,
+    "number": "061",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120137.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/carrot-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/carrot-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/carrot-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120137-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的胡萝卜，有些瘦小，不影响食用。",
+    "descEn": "A carrot pulled from the ground. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Carrot"
+  },
+  {
+    "id": 120138,
+    "route": "carrot",
+    "kind": "crop",
+    "family": "carrot",
+    "slot": 2,
+    "number": "062",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120138.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/carrot-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/carrot-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/carrot-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120138-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的胡萝卜，很健康，长势很健康，食用起来也是。",
+    "descEn": "A carrot pulled from the ground. It's very healthy — healthy in how it grows, and healthy to eat too.",
+    "source": "https://petitplanet.wiki/Carrot"
+  },
+  {
+    "id": 120139,
+    "route": "specimen-120139",
+    "kind": "crop",
+    "family": "carrot",
+    "slot": 3,
+    "number": "063",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120139.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/carrot-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/carrot-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/carrot-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120139-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的胡萝卜，好像被大地憋红了脸。",
+    "descEn": "A carrot pulled from the ground. Looks like it held its breath underground until its face turned red.",
+    "source": "https://petitplanet.wiki/Strange_Carrot"
+  },
+  {
+    "id": 120140,
+    "route": "specimen-120140",
+    "kind": "crop",
+    "family": "carrot",
+    "slot": 4,
+    "number": "064",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120140.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/carrot-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/carrot-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/carrot-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120140-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的胡萝卜，很丰硕，在星空街市应该很受欢迎。",
+    "descEn": "A carrot pulled from the ground. It looks very plump. The Almirabbits at the Galactic Bazaar would love it.",
+    "source": "https://petitplanet.wiki/Plump_Carrot"
+  },
+  {
+    "id": 120141,
+    "route": "specimen-120141",
+    "kind": "crop",
+    "family": "carrot",
+    "slot": 5,
+    "number": "065",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120141.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/carrot-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/carrot-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/carrot-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120141-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！巨大而梦幻，像一座动画中走出来的小房子。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Enormous and dreamlike, it's like a little house straight out of a cartoon.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Carrot"
+  },
+  {
+    "id": 120151,
+    "route": "specimen-120151",
+    "kind": "crop",
+    "family": "eggplant",
+    "slot": 1,
+    "number": "066",
+    "grade": "white",
+    "score": 5,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120151.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/eggplant-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/eggplant-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/eggplant-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120151-plant.png"
+      }
+    ],
+    "descZh": "从茄子株上采摘下来的茄子，有些瘦小，不影响食用。",
+    "descEn": "An eggplant harvested from the plant. A bit stunted, but still edible.",
+    "source": "https://petitplanet.wiki/Stunted_Eggplant"
+  },
+  {
+    "id": 120152,
+    "route": "eggplant",
+    "kind": "crop",
+    "family": "eggplant",
+    "slot": 2,
+    "number": "067",
+    "grade": "blue",
+    "score": 10,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120152.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/eggplant-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/eggplant-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/eggplant-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120152-plant.png"
+      }
+    ],
+    "descZh": "从茄子株上采摘下来的茄子，盈盈紫紫，挂满枝。",
+    "descEn": "An eggplant harvested from the plant. They hang from the branches in rich, purple droves.",
+    "source": "https://petitplanet.wiki/Eggplant"
+  },
+  {
+    "id": 120153,
+    "route": "specimen-120153",
+    "kind": "crop",
+    "family": "eggplant",
+    "slot": 3,
+    "number": "068",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120153.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/eggplant-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/eggplant-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/eggplant-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120153-plant.png"
+      }
+    ],
+    "descZh": "从茄子株采摘下来的茄子，形色奇异，仿佛坐在雪里。",
+    "descEn": "An eggplant harvested from the plant. Its strange shape and color make it look like it's sitting in snow.",
+    "source": "https://petitplanet.wiki/Strange_Eggplant"
+  },
+  {
+    "id": 120154,
+    "route": "specimen-120154",
+    "kind": "crop",
+    "family": "eggplant",
+    "slot": 4,
+    "number": "069",
+    "grade": "purple",
+    "score": 15,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120154.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/eggplant-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/eggplant-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/eggplant-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120154-plant.png"
+      }
+    ],
+    "descZh": "从茄子株上采摘下来的茄子，很丰硕，几乎直坠大地。",
+    "descEn": "An eggplant picked from the plant. It is so plump that it almost touches the ground.",
+    "source": "https://petitplanet.wiki/Plump_Eggplant"
+  },
+  {
+    "id": 120155,
+    "route": "specimen-120155",
+    "kind": "crop",
+    "family": "eggplant",
+    "slot": 5,
+    "number": "070",
+    "grade": "gold",
+    "score": 30,
+    "origin": "allregions",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120155.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/eggplant-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/eggplant-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/eggplant-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120155-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！有着梦幻如油画般的色彩。",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It has colors as wondrous as an oil painting.",
+    "source": "https://petitplanet.wiki/Dreamcrown_Eggplant"
+  },
+  {
+    "id": 120165,
+    "route": "specimen-120165",
+    "kind": "crop",
+    "family": "garlic",
+    "slot": 1,
+    "number": "071",
+    "grade": "white",
+    "score": 5,
+    "origin": "isletspecialtyfromhexiazoneh83",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120165.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/garlic-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/garlic-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/garlic-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120165-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的大蒜，有些瘦小，不影响食用。",
+    "source": "https://petitplanet.wiki/Stunted_Garlic"
+  },
+  {
+    "id": 120166,
+    "route": "specimen-120166",
+    "kind": "crop",
+    "family": "garlic",
+    "slot": 2,
+    "number": "072",
+    "grade": "blue",
+    "score": 10,
+    "origin": "isletspecialtyfromhexiazoneh83",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120166.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/garlic-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/garlic-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/garlic-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120166-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的大蒜，蒜瓣饱满，辛香浓郁。",
+    "source": "https://petitplanet.wiki/Garlic"
+  },
+  {
+    "id": 120167,
+    "route": "specimen-120167",
+    "kind": "crop",
+    "family": "garlic",
+    "slot": 3,
+    "number": "073",
+    "grade": "purple",
+    "score": 15,
+    "origin": "isletspecialtyfromhexiazoneh83",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120167.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/garlic-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/garlic-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/garlic-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120167-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的大蒜，形色奇异，紫色似乎更有风味。",
+    "source": "https://petitplanet.wiki/Strange_Garlic"
+  },
+  {
+    "id": 120168,
+    "route": "specimen-120168",
+    "kind": "crop",
+    "family": "garlic",
+    "slot": 4,
+    "number": "074",
+    "grade": "purple",
+    "score": 15,
+    "origin": "isletspecialtyfromhexiazoneh83",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120168.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/garlic-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/garlic-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/garlic-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120168-plant.png"
+      }
+    ],
+    "descZh": "从地里拔起的大蒜，个头很大，看起来能做很多道菜。",
+    "source": "https://petitplanet.wiki/Plump_Garlic"
+  },
+  {
+    "id": 120169,
+    "route": "specimen-120169",
+    "kind": "crop",
+    "family": "garlic",
+    "slot": 5,
+    "number": "075",
+    "grade": "gold",
+    "score": 30,
+    "origin": "isletspecialtyfromhexiazoneh83",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120169.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/garlic-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/garlic-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/garlic-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120169-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！盈盈紫光，赐予一场辛辣绮梦。",
+    "source": "https://petitplanet.wiki/Dreamcrown_Garlic"
+  },
+  {
+    "id": 120179,
+    "route": "specimen-120179",
+    "kind": "crop",
+    "family": "dragonFruit",
+    "slot": 1,
+    "number": "076",
+    "grade": "white",
+    "score": 5,
+    "origin": "isletspecialtyfromtaffehzonet31",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120179.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/dragonFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/dragonFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/dragonFruit-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120179-plant.png"
+      }
+    ],
+    "descZh": "从火龙果株上采摘下来的火龙果，有些瘦小，不影响食用。",
+    "source": "https://petitplanet.wiki/Stunted_Dragon_Fruit"
+  },
+  {
+    "id": 120180,
+    "route": "specimen-120180",
+    "kind": "crop",
+    "family": "dragonFruit",
+    "slot": 2,
+    "number": "077",
+    "grade": "blue",
+    "score": 10,
+    "origin": "isletspecialtyfromtaffehzonet31",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120180.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/dragonFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/dragonFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/dragonFruit-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120180-plant.png"
+      }
+    ],
+    "descZh": "从火龙果株上采摘下来的火龙果，剥开火红的外皮，果肉清甜爽口。",
+    "descEn": "A dragon fruit picked from the plant. Peel back the red skin to reveal its sweet, refreshing flesh.",
+    "source": "https://petitplanet.wiki/Dragon_Fruit"
+  },
+  {
+    "id": 120181,
+    "route": "specimen-120181",
+    "kind": "crop",
+    "family": "dragonFruit",
+    "slot": 3,
+    "number": "078",
+    "grade": "purple",
+    "score": 15,
+    "origin": "isletspecialtyfromtaffehzonet31",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120181.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/dragonFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/dragonFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/dragonFruit-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120181-plant.png"
+      }
+    ],
+    "descZh": "从火龙果株采摘下来的火龙果，金灿灿的，像被阳光镀过一层。",
+    "descEn": "A dragon fruit picked from the plant. It glows a brilliant gold, as if coated in a layer of sunlight.",
+    "source": "https://petitplanet.wiki/Strange_Dragon_Fruit"
+  },
+  {
+    "id": 120182,
+    "route": "specimen-120182",
+    "kind": "crop",
+    "family": "dragonFruit",
+    "slot": 4,
+    "number": "079",
+    "grade": "purple",
+    "score": 15,
+    "origin": "isletspecialtyfromtaffehzonet31",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120182.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/dragonFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/dragonFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/dragonFruit-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120182-plant.png"
+      }
+    ],
+    "descZh": "从火龙果株上采摘下来的火龙果，苞片如鳞层层撑开，暗示着饱满的果肉。",
+    "source": "https://petitplanet.wiki/Plump_Dragon_Fruit"
+  },
+  {
+    "id": 120183,
+    "route": "specimen-120183",
+    "kind": "crop",
+    "family": "dragonFruit",
+    "slot": 5,
+    "number": "080",
+    "grade": "gold",
+    "score": 30,
+    "origin": "isletspecialtyfromtaffehzonet31",
+    "days": 1,
+    "harvests": 1,
+    "image": "/assets/crops/120183.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/dragonFruit-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/dragonFruit-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/dragonFruit-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120183-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！像大地燃起的一团金色火焰。",
+    "source": "https://petitplanet.wiki/Dreamcrown_Dragon_Fruit"
+  },
+  {
+    "id": 120207,
+    "route": "specimen-120207",
+    "kind": "crop",
+    "family": "blueberry",
+    "slot": 1,
+    "number": "081",
+    "grade": "white",
+    "score": 5,
+    "origin": "snowfallislet",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120207.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/blueberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/blueberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/blueberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120207-plant.png"
+      }
+    ],
+    "descZh": "从蓝莓株上采摘下来的蓝莓，有些瘦小，不影响食用。",
+    "source": "https://petitplanet.wiki/Stunted_Blueberry"
+  },
+  {
+    "id": 120208,
+    "route": "specimen-120208",
+    "kind": "crop",
+    "family": "blueberry",
+    "slot": 2,
+    "number": "082",
+    "grade": "blue",
+    "score": 10,
+    "origin": "snowfallislet",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120208.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/blueberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/blueberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/blueberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120208-plant.png"
+      }
+    ],
+    "descZh": "从蓝莓株上采摘下来的蓝莓，很常见，酸甜可口。",
+    "descEn": "A blueberry picked from its plant. It's very common and deliciously sweet and tart.",
+    "source": "https://petitplanet.wiki/Blueberry"
+  },
+  {
+    "id": 120209,
+    "route": "specimen-120209",
+    "kind": "crop",
+    "family": "blueberry",
+    "slot": 3,
+    "number": "083",
+    "grade": "purple",
+    "score": 15,
+    "origin": "snowfallislet",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120209.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/blueberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/blueberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/blueberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120209-plant.png"
+      }
+    ],
+    "descZh": "从蓝莓株采摘下来的蓝莓，形色奇异，粉嫩清甜，如一缕清新的春风。",
+    "descEn": "A blueberry picked from its plant. Strange in shape and color, it is delicately pink and sweet, like a refreshing spring breeze.",
+    "source": "https://petitplanet.wiki/Strange_Blueberry"
+  },
+  {
+    "id": 120210,
+    "route": "specimen-120210",
+    "kind": "crop",
+    "family": "blueberry",
+    "slot": 4,
+    "number": "084",
+    "grade": "purple",
+    "score": 15,
+    "origin": "snowfallislet",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120210.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/blueberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/blueberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/blueberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120210-plant.png"
+      }
+    ],
+    "descZh": "从蓝莓株上采摘下来的蓝莓，鼓鼓囊囊，马上要从枝头滚落。",
+    "descEn": "A blueberry picked from its plant. So plump that it looks ready to roll right off the branch.",
+    "source": "https://petitplanet.wiki/Plump_Blueberry"
+  },
+  {
+    "id": 120211,
+    "route": "specimen-120211",
+    "kind": "crop",
+    "family": "blueberry",
+    "slot": 5,
+    "number": "085",
+    "grade": "gold",
+    "score": 30,
+    "origin": "snowfallislet",
+    "days": 2,
+    "harvests": 3,
+    "image": "/assets/crops/120211.png",
+    "stages": [
+      {
+        "kind": "seed",
+        "image": "/assets/crops/blueberry-seed.png"
+      },
+      {
+        "kind": "seedling1",
+        "image": "/assets/crops/blueberry-seedling-1.png"
+      },
+      {
+        "kind": "seedling2",
+        "image": "/assets/crops/blueberry-seedling-2.png"
+      },
+      {
+        "kind": "mature",
+        "image": "/assets/crops/120211-plant.png"
+      }
+    ],
+    "descZh": "人人梦寐以求的果王！酸酸甜甜，把整个春天，都抱进了怀里。",
+    "source": "https://petitplanet.wiki/Dreamcrown_Blueberry"
+  },
+  {
+    "id": 50000,
+    "route": "specimen-50000",
+    "kind": "forage",
+    "grade": "white",
+    "origin": "allregions",
+    "source": "https://xbgd.pid.im/gathering/#gather-50000"
+  },
+  {
+    "id": 50130,
+    "route": "specimen-50130",
+    "kind": "forage",
+    "grade": "white",
+    "origin": "allregions",
+    "image": "/assets/plants/50130.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-50130"
+  },
+  {
+    "id": 50131,
+    "route": "specimen-50131",
+    "kind": "forage",
+    "grade": "white",
+    "origin": "allregions",
+    "image": "/assets/plants/50131.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-50131"
+  },
+  {
+    "id": 50132,
+    "route": "specimen-50132",
+    "kind": "forage",
+    "grade": "white",
+    "origin": "allregions",
+    "source": "https://xbgd.pid.im/gathering/#gather-50132"
+  },
+  {
+    "id": 50134,
+    "route": "specimen-50134",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50134.png",
+    "descZh": "成熟的银杏树，会跟随季节变化而变色。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50134"
+  },
+  {
+    "id": 50135,
+    "route": "specimen-50135",
+    "kind": "scenery",
+    "origin": "hexia",
+    "days": 3,
+    "image": "/assets/plants/50135.png",
+    "descZh": "成熟的杉树，耐寒能力很强。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50135"
+  },
+  {
+    "id": 50193,
+    "route": "specimen-50193",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50193.png",
+    "descZh": "成熟的苹果树，会结出成熟的苹果。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50193"
+  },
+  {
+    "id": 50232,
+    "route": "specimen-50232",
+    "kind": "scenery",
+    "origin": "hexia",
+    "days": 3,
+    "image": "/assets/plants/50232.png",
+    "descZh": "完全长大了的灌木丛。看起来是普通的灌木丛，长大了也是。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50232"
+  },
+  {
+    "id": 50235,
+    "route": "specimen-50235",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50235.png",
+    "descZh": "成熟的栀子花丛。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50235"
+  },
+  {
+    "id": 50270,
+    "route": "specimen-50270",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50270.png",
+    "descZh": "成熟的竹子，散发出了独特的清香。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50270"
+  },
+  {
+    "id": 50274,
+    "route": "specimen-50274",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50274.png",
+    "descZh": "成熟的杜鹃花丛。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50274"
+  },
+  {
+    "id": 50295,
+    "route": "specimen-50295",
+    "kind": "scenery",
+    "origin": "hexia",
+    "days": 3,
+    "image": "/assets/plants/50295.png",
+    "descZh": "成熟的李树，会结出成熟的李子。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50295"
+  },
+  {
+    "id": 50333,
+    "route": "specimen-50333",
+    "kind": "scenery",
+    "origin": "hexia",
+    "days": 3,
+    "image": "/assets/plants/50333.png",
+    "descZh": "成熟的桃花树，禾夏星系的特产，桃花开时，星球中也下起了粉色的雨。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50333"
+  },
+  {
+    "id": 50337,
+    "route": "specimen-50337",
+    "kind": "scenery",
+    "origin": "taffeh",
+    "days": 3,
+    "image": "/assets/plants/50337.png",
+    "descZh": "成熟的火焰树，塔法星系的特产，火焰树盛放，星球就点燃了火热的焰火。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50337"
+  },
+  {
+    "id": 50341,
+    "route": "specimen-50341",
+    "kind": "scenery",
+    "origin": "taffeh",
+    "days": 3,
+    "image": "/assets/plants/50341.png",
+    "descZh": "成熟的猴面包树，猴面包树既是房屋，也提供水源和食物。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50341"
+  },
+  {
+    "id": 50345,
+    "route": "specimen-50345",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50345.png",
+    "descZh": "成熟的龙血树，龙血树的树盖，就像一把大伞。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50345"
+  },
+  {
+    "id": 50349,
+    "route": "specimen-50349",
+    "kind": "scenery",
+    "origin": "taffeh",
+    "days": 3,
+    "image": "/assets/plants/50349.png",
+    "descZh": "成熟的芒果树，会结出成熟的芒果。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50349"
+  },
+  {
+    "id": 50353,
+    "route": "specimen-50353",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50353.png",
+    "descZh": "成熟的牛油果树，会结出成熟的牛油果。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50353"
+  },
+  {
+    "id": 50362,
+    "route": "specimen-50362",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50362.png",
+    "descZh": "成熟的仙人掌，储存了大量水分。",
+    "source": "https://xbgd.pid.im/gathering/#gather-50362"
+  },
+  {
+    "id": 50366,
+    "route": "specimen-50366",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/50366.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-50366"
+  },
+  {
+    "id": 51002,
+    "route": "specimen-51002",
+    "kind": "scenery",
+    "origin": "taffeh",
+    "days": 3,
+    "image": "/assets/plants/51002.png",
+    "descZh": "完全长大了的龙舌兰丛。龙舌兰喜欢在干燥的沙土中生长。",
+    "source": "https://xbgd.pid.im/gathering/#gather-51002"
+  },
+  {
+    "id": 51006,
+    "route": "specimen-51006",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/51006.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-51006"
+  },
+  {
+    "id": 51011,
+    "route": "specimen-51011",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/51011.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-51011"
+  },
+  {
+    "id": 51016,
+    "route": "specimen-51016",
+    "kind": "scenery",
+    "origin": "islets",
+    "days": 3,
+    "image": "/assets/plants/51016.png",
+    "source": "https://xbgd.pid.im/gathering/#gather-51016"
+  }
 ]

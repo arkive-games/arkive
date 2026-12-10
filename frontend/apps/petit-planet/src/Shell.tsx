@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bug, ChefHat, Fish, History, Menu, Shell as ShellIcon, Sprout, Users, Waves } from 'lucide-react'
+import { Bug, ChefHat, Fish, Flower2, History, Leaf, Menu, Shell as ShellIcon, Sprout, Trees, Users, Waves } from 'lucide-react'
 import { ArkiveAccountControl } from '@gamemap/auth'
 import {
   ArkiveContentPage, ArkiveEncyclopediaWorkspace, ArkiveMapTopBar, ArkiveMobileHeader,
@@ -12,7 +12,13 @@ import history from './changelog.json'
 
 const homeUrl = resolveArkiveHomeUrl({ envUrl: import.meta.env.VITE_HOME_URL, dev: import.meta.env.DEV, toy: false })
 const gameIcon = import.meta.env.BASE_URL + 'assets/store-icon/game-icon.jpg'
-const primarySections = [{ key: 'neighbors', Icon: Users }, { key: 'recipes', Icon: ChefHat }, { key: 'plants', Icon: Sprout }] as const
+const primarySections = [{ key: 'neighbors', Icon: Users }, { key: 'recipes', Icon: ChefHat }] as const
+const plantSubsections = [
+  { key: 'plants/crop', kind: 'crop', Icon: Sprout },
+  { key: 'plants/flowers', kind: 'flowers', Icon: Flower2 },
+  { key: 'plants/scenery', kind: 'scenery', Icon: Trees },
+  { key: 'plants/forage', kind: 'forage', Icon: Leaf },
+] as const
 const creatureSubsections = [
   { key: 'creatures/water', kind: 'water', Icon: Waves },
   { key: 'creatures/land', kind: 'land', Icon: Bug },
@@ -39,6 +45,16 @@ export function Shell({ section, route, activeNav, children }: {
   const primaryEntries = primarySections.map(({ key, Icon }) => ({
     key, label: t('sections.' + key), icon: <Icon className="size-5" aria-hidden />, active: key === activeNav,
   }))
+  const plantEntries = plantSubsections.map(({ key, kind, Icon }) => ({
+    key, label: t('kinds.' + kind), icon: <Icon className="size-4" aria-hidden />, active: key === activeNav,
+  }))
+  const plantsGroupEntry = {
+    key: 'plants',
+    label: t('sections.plants'),
+    icon: <Sprout className="size-5" aria-hidden />,
+    active: section === 'plants',
+    children: plantEntries,
+  }
   const creatureEntries = creatureSubsections.map(({ key, kind, Icon }) => ({
     key, label: t('kinds.' + kind), icon: <Icon className="size-4" aria-hidden />, active: key === activeNav,
   }))
@@ -49,7 +65,7 @@ export function Shell({ section, route, activeNav, children }: {
     active: section === 'creatures',
     children: creatureEntries,
   }
-  const topBarItems = [...primaryEntries, creaturesGroupEntry]
+  const topBarItems = [...primaryEntries, plantsGroupEntry, creaturesGroupEntry]
   const name = t('site')
   const shared = { homeUrl, homeLabel: t('home'), loginLabel: t('login'), brandName: getArkiveBrandName(locale, t('brand')) }
   return <ArkiveContentPage width="wide" resultsKey={route} scrollRestoration={scrollRestoration}
@@ -82,6 +98,7 @@ export function Shell({ section, route, activeNav, children }: {
       railClassName="handbook-rail"
       groups={[
         { key: 'wiki', label: t('encyclopedia'), entries: primaryEntries },
+        { key: 'plants', label: t('sections.plants'), icon: <Sprout className="size-5" aria-hidden />, collapsible: true, entries: plantEntries },
         { key: 'creatures', label: t('sections.creatures'), icon: <Fish className="size-5" aria-hidden />, collapsible: true, entries: creatureEntries },
         { key: 'meta', label: '', entries: [{ key: 'changelog', label: t('history.title'), icon: <History className="size-5" aria-hidden /> }] },
       ]}

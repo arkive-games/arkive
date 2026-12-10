@@ -13,7 +13,8 @@ describe('Petit Planet encyclopedia', () => {
     for (const section of ['recipes', 'creatures', 'plants', 'neighbors'] as const) {
       expect(draftArtworkQuality(section, '')).toBeUndefined()
     }
-    expect(draftArtworkQuality('plants', 'carrot')).toBeUndefined()
+    expect(draftArtworkQuality('plants', 'carrot')).toBe('blue')
+    expect(draftArtworkQuality('plants', 'specimen-50134')).toBeUndefined()
   })
   it('tints only corroborated finished dishes, never ingredients or conflicting records', () => {
     const dish = (id: string) => recipes.find(recipe => recipe.id === id)!
@@ -171,8 +172,8 @@ describe('Petit Planet encyclopedia', () => {
     expect(ingredients.filter(i => i.kind === 'group').map(i => i.id)).toEqual(['fruit'])
     expect(Object.keys(ingredientIcons)).toHaveLength(11)
     expect(select('plants', 'crop')).toHaveLength(85)
-    expect(select('plants', 'forage')).toHaveLength(4)
-    expect(select('plants', 'scenery')).toHaveLength(12)
+    expect(select('plants', 'forage')).toHaveLength(5)
+    expect(select('plants', 'scenery')).toHaveLength(20)
     expect(select('plants', 'flowers')).toHaveLength(95)
     for (const item of ingredients) {
       expect(item.recipes.length).toBeGreaterThan(0)
@@ -290,6 +291,11 @@ describe('Petit Planet encyclopedia', () => {
     expect(resolvePublicRoute('ingredients/unknown')).toBe('plants')
     expect(resolvePublicRoute('guides')).toBe('neighbors')
     expect(resolvePublicRoute('plants/tomato')).toBe('plants/tomato')
+    expect(resolvePublicRoute('plants/crop')).toBe('plants/crop')
+    expect(resolvePublicRoute('plants/flowers')).toBe('plants/flowers')
+    expect(resolvePublicRoute('plants/scenery')).toBe('plants/scenery')
+    expect(resolvePublicRoute('plants/forage')).toBe('plants/forage')
+    expect(resolvePublicRoute('plants/specimen-30222')).toBe('plants/specimen-30222')
     expect(resolvePublicRoute('creatures')).toBe('creatures')
     expect(resolvePublicRoute('creatures/water')).toBe('creatures/water')
     expect(resolvePublicRoute('creatures/land')).toBe('creatures/land')
