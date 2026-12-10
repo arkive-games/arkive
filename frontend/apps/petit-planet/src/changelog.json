@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.3.2",
+      "date": "2026-12-10",
+      "commit": "01d0868fc4a6e59dc5b8ce8be365838966a96d0f",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "See matching flower icons on 93 flower cards and beside parents and results in breeding routes.",
+            "zh-CN": "93 株花卉配上对应图标，卡片和杂交路线都能对照亲本与结果。",
+            "zh-TW": "93 株花卉配上對應圖示，卡片和雜交路線都能對照親本與結果。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.1",
       "date": "2026-12-10",
       "commit": "59019ce1aff8a0bf053d488f36d960aac86a28ba",
