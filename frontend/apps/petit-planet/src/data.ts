@@ -1,6 +1,8 @@
 import zh from './locales/zh-CN.json'
 import { flowerAliases, flowerArt, flowers } from './flowers'
 import en from './locales/en-US.json'
+import { locals, localId } from './locals'
+import { cropLabels, cropProfile } from './cropForms'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { creatures, matchesConditions, term, type Conditions, type Creature } from './creatures'
 
@@ -62,7 +64,7 @@ export interface Recipe {
   unlock?: 'friend' | 'friendActivity' | 'banquet' | 'story' | 'miracle'
 }
 export interface Ingredient {
-  id: keyof typeof ingredientIcons
+  id: keyof typeof ingredientIcons | 'corn'
   recipes: string[]
   kind: 'item' | 'group'
   plant?: 'crop' | 'forage'
@@ -140,7 +142,7 @@ export const recipes: Recipe[] = [
   { id: 'pineapple-carrot-juice', key: 'pineappleJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', ingredients: ['pineapple', 'carrot'] },
   { id: 'grain-milk', key: 'grainMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['grain', 'milk'], quality: { 0: 'purple' } },
   { id: 'grandmas-rice', key: 'grandmasRice', kind: 'main', cookware: 'pot', difficulty: 'banquet', dishQuality: 'gold', stamina: 160, effect: 'till3', ingredients: ['grain', 'tomato', 'carrot', 'cabbage'], quality: { 0: 'gold' }, unlock: 'banquet' },
-  { id: 'beetle-bun', key: 'beetleBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', ingredients: ['rice', 'fruit'], quality: { 0: 'purple' }, eventNeighbor: 'isaki', unlock: 'friend' },
+  { id: 'beetle-bun', key: 'beetleBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', stamina: 80, ingredients: ['rice', 'fruit'], quality: { 0: 'purple' }, eventNeighbor: 'isaki', unlock: 'friend' },
   { id: 'cordyceps-stew', key: 'cordycepsStew', kind: 'stew', cookware: 'pot', ingredients: ['vegetable', 'mushroom', 'rice'], quality: { 0: 'purple' }, eventNeighbor: 'duojielang', unlock: 'friend' },
   { id: 'rainbow-salad', key: 'rainbowSalad', kind: 'main', cookware: 'pot', difficulty: 'signature', dishQuality: 'purple', stamina: 60, ingredients: ['yellowFruit', 'redFruit', 'greenFruit'] },
   { id: 'fruit-doughnut', key: 'donut', kind: 'dessert', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 80, ingredients: ['fruit', 'wheat'], quality: { 0: 'purple' }, eventNeighbor: 'tika', unlock: 'friend' },
@@ -262,7 +264,8 @@ export const recipes: Recipe[] = [
   { id: "miracle-feast-barrel-punch", key: "dish2140027", kind: "drink", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
 ]
 
-export const ingredients: Ingredient[] = (Object.keys(ingredientIcons) as Ingredient['id'][]).map(id => ({
+export const ingredientImage = (id: Ingredient['id']) => id === 'corn' ? '' : ingredientIcons[id].url
+export const ingredients: Ingredient[] = ([...Object.keys(ingredientIcons), 'corn'] as Ingredient['id'][]).map(id => ({
   id,
   kind: id === 'fruit' ? 'group' : 'item',
   plant: id === 'fruit' ? undefined : id === 'shoot' ? 'forage' : 'crop',
@@ -303,11 +306,14 @@ export function resolvePublicRoute(rawRoute: string): string {
   return 'neighbors'
 }
 const dishQualityRank: Record<DishQuality, number> = { white: 1, blue: 2, purple: 3, gold: 4 }
-export function ingredientLabel(language: Language, key: Name, quality?: Quality, short = false) {
+export function ingredientQualityLabel(language: Language, quality: Quality) {
+  return catalogText[language].ingredientQualities[quality]
+}
+export function ingredientLabel(language: Language, key: Name, quality?: Quality) {
   const name = nameOf(language, key)
   if (!quality) return name
-  const grade = (short ? catalogText[language].dishQualities : catalogText[language].quality)[quality]
-  return language === 'zh-CN' ? grade + name : grade + ' ' + name.toLowerCase()
+  const grade = ingredientQualityLabel(language, quality)
+  return grade + ' ' + name
 }
 function recipeSearchAliases(key: Recipe['key']): string[] {
   return languages.flatMap(lang => {
@@ -324,13 +330,17 @@ export function compareOptionalNumber(a: number | undefined, b: number | undefin
 export function catalogRows(section: Section, language: Language, query: string, kind: string, conditions: Conditions = {}, recipeFilters: RecipeFilters = {}) {
   const name = (key: Name) => nameOf(language, key)
   const rows = section === 'neighbors'
-    ? neighbors.map(n => ({
+    ? [...neighbors.map(n => ({
       id: n.id, title: name(n.key), tags: [...n.gifts, ...(preferenceNotes[n.key].avoid ?? [])].map(g => name(g.key)).concat(
         [...preferenceNotes[n.key].positive, ...preferenceNotes[n.key].negative].map(tag => catalogText[language].prefTags[tag]),
         n.encounterZone ? [catalogText[language].kinds[n.encounterZone]] : []),
       kinds: n.encounterZone ? [n.encounterZone] : [],
       image: neighborPortraits[n.key].url,
-    }))
+    })), ...locals.map(n => ({
+      id: localId(n.key), title: name(n.key), tags: [catalogText[language].localRoles[n.key], catalogText[language].kinds.starfolk,
+        ...('place' in n ? [catalogText[language].crewPlaces[n.place]] : [])],
+      kinds: ['starfolk'], image: '',
+    }))]
     : section === 'recipes' ? recipes.filter(r =>
       (!recipeFilters.cookware || r.cookware === recipeFilters.cookware) &&
       (!recipeFilters.difficulty || r.difficulty === recipeFilters.difficulty) &&
@@ -350,17 +360,23 @@ export function catalogRows(section: Section, language: Language, query: string,
         name(r.cookware),
         ...languages.map(lang => nameOf(lang, r.key)),
         ...recipeSearchAliases(r.key),
-        ...new Set(r.ingredients.flatMap((key, i) => [
-          ingredientLabel(language, key, r.quality?.[i]),
-          ingredientLabel(language, key, r.quality?.[i], true),
-        ])),
+        ...new Set(r.ingredients.flatMap((key, i) => {
+          const grade = r.quality?.[i]
+          if (!grade) return [name(key)]
+          const item = name(key)
+          return [ingredientQualityLabel(language, grade), catalogText[language].quality[grade]].flatMap(
+            prefix => [prefix + ' ' + item, prefix + item],
+          )
+        })),
+        ...(r.id === 'carrot-stew' ? [catalogText[language].cropForms.purpleCarrot] : r.id === 'grain-milk' ? [catalogText[language].cropForms.purpleGrain] : []),
         ...(r.effect ? [catalogText[language].recipeEffects[r.effect]] : []),
       ],
       kinds: [r.kind],
       image: recipeIcons[r.key].url,
     })) : section === 'plants' ? [...ingredients.filter(i => i.plant).map(i => ({
-      id: i.id, title: name(i.id), tags: i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)),
-      kinds: [i.plant!], image: ingredientIcons[i.id].url,
+      id: i.id, title: name(i.id), tags: [...i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)), ...cropLabels(i.id, language),
+        ...(cropProfile(i.id) ? [catalogText[language].cropForms[i.id === 'carrot' ? 'purpleCarrot' : 'purpleGrain']] : [])],
+      kinds: [i.plant!], image: ingredientImage(i.id),
     })), ...Array.from(flowers, ([id, flower]) => ({
       id, title: flower.name, tags: [flower.species, ...flowerAliases(flower.species)], kinds: ['flowers'],
       image: flowerArt.get(id) ?? '',

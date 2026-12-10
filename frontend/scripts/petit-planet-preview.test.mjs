@@ -81,11 +81,39 @@ test('every handbook catalog grid stretches cards per row with full-height inner
   expect(copyBlock?.[0]).toBeTruthy()
   expect(copyBlock?.[0]).toContain('h-full')
 
-  const plantsCardBlock = css.match(/^\.handbook-grid\[data-section="plants"\]\s+\.handbook-card\[data-catalog="plants"\]\s*\{[^}]*\}/m)
-  expect(plantsCardBlock?.[0]).toBeTruthy()
-  expect(plantsCardBlock?.[0]).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\)/)
+  // Plants shares the unified catalog grid, plate geometry, artwork frame, and neutral chrome.
+  expect(css).not.toMatch(/--color-lime-600/)
+  expect(css).not.toMatch(/data-flower-plate/)
+  expect(css).not.toMatch(/\.handbook-grid\[data-section="plants"\]\s*\{[^}]*grid-template-columns/)
+})
 
-  const flowerPlateOverride = css.match(/^\.handbook-grid\[data-section="plants"\]\s+\.handbook-card\[data-catalog="plants"\]\s+\.handbook-plate\[data-flower-plate\]\s*\{[^}]*\}/m)
-  expect(flowerPlateOverride?.[0]).toBeTruthy()
-  expect(flowerPlateOverride?.[0]).toMatch(/justify-content:\s*center/)
+test('petit-planet keeps a monochrome neutral UI theme with color reserved for confirmed quality grades', async () => {
+  const srcDir = fileURLToPath(new URL('../apps/petit-planet/src/', import.meta.url))
+  const [css, shellTsx, contribTsx, appTsx] = await Promise.all([
+    readFile(path.join(srcDir, 'index.css'), 'utf8'),
+    readFile(path.join(srcDir, 'Shell.tsx'), 'utf8'),
+    readFile(path.join(srcDir, 'Contribution.tsx'), 'utf8'),
+    readFile(path.join(srcDir, 'App.tsx'), 'utf8'),
+  ])
+
+  for (const source of [css, shellTsx, contribTsx, appTsx]) {
+    expect(source).not.toMatch(/--section-ink|handbook-rail-creatures|color-emerald|color-lime|color-sky/)
+  }
+  expect(css).not.toMatch(/--binding|--paper|--tab\b/)
+
+  // Every Tailwind chromatic color token in index.css must live inside a [data-quality="..."] rule.
+  for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [, selector, body] = block
+    if (/var\(--color-(?:amber|violet|blue|emerald|lime|sky|rose|teal|orange|green|red|yellow|pink|indigo|cyan|purple)-/.test(body)) {
+      expect(selector).toContain('[data-quality=')
+    }
+  }
+
+  // Confirmed quality tints remain available for verified artwork backdrops and minimum ingredient quality prefixes.
+  for (const quality of ['gold', 'purple', 'blue', 'white']) {
+    expect(css).toContain(`.handbook-image[data-quality="${quality}"]`)
+  }
+  for (const quality of ['gold', 'purple', 'blue']) {
+    expect(css).toContain(`.formula-prefix[data-quality="${quality}"]`)
+  }
 })

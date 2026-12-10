@@ -79,7 +79,7 @@ export function Shell({ section, route, activeNav, children }: {
       language={{ ...languageMenu, rowLabel: t('language'), backLabel: t('back') }}
       theme={{ options: themeOptions, rowLabel: t('theme') }} settings={{ config: settings, backLabel: t('back') }} />} >
     <ArkiveEncyclopediaWorkspace
-      railClassName={section === 'creatures' ? 'handbook-rail handbook-rail-creatures' : 'handbook-rail'}
+      railClassName="handbook-rail"
       groups={[
         { key: 'wiki', label: t('encyclopedia'), entries: primaryEntries },
         { key: 'creatures', label: t('sections.creatures'), icon: <Fish className="size-5" aria-hidden />, collapsible: true, entries: creatureEntries },

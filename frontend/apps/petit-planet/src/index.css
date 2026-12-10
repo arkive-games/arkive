@@ -5,38 +5,138 @@
 @source "../../../packages/auth/src";
 @custom-variant dark (&:is(.dark *));
 
-/* Shared section accent tokens inherited by cards, detail lists, toolbar, and rail. */
-.handbook-grid,
-.handbook-detail,
-.handbook-detail-fields,
-.handbook-tools,
-.handbook-rail,
-.recipe-sort-menu {
-  --section-ink: var(--color-emerald-600);
-  --binding: color-mix(in srgb, var(--section-ink) 36%, var(--border));
-  --paper: color-mix(in srgb, var(--section-ink) 8%, var(--card));
-  --tab: color-mix(in srgb, var(--section-ink) 21%, var(--card));
+/* Monochrome neutral grayscale theme for Petit Planet across light and dark modes.
+ * Color is reserved exclusively for real game artwork and confirmed quality grades. */
+:root {
+  --background: #F6F6F6;
+  --foreground: #1C1C1C;
+  --card: #FFFFFF;
+  --card-foreground: #1C1C1C;
+  --popover: #FFFFFF;
+  --popover-foreground: #1C1C1C;
+  --primary: #1C1C1C;
+  --primary-foreground: #FAFAFA;
+  --secondary: #EFEFEF;
+  --secondary-foreground: #1C1C1C;
+  --muted: #EFEFEF;
+  --muted-foreground: #5E5E5E;
+  --accent: #E5E5E5;
+  --accent-foreground: #1C1C1C;
+  --border: #DCDCDC;
+  --input: #EFEFEF;
+  --ring: #262626;
+  --arkive-nav-active: #1C1C1C;
+  --arkive-nav-on-active: #FFFFFF;
+  --arkive-nav-accent: #404040;
+  --arkive-brand-slogan: #525252;
+  --arkive-nav-beacon: #404040;
+  --arkive-action: #1C1C1C;
+  --arkive-action-on: #FFFFFF;
+  --arkive-orange: #404040;
+  --arkive-sidebar: #F6F6F6;
+  --arkive-filter-idle: #EFEFEF;
+  --arkive-filter-active: #E6E6E6;
+  --arkive-filter-hover: #E5E5E5;
+  --arkive-divider: #DCDCDC;
+  --arkive-mark-cutout: #FFFFFF;
+  --arkive-warm-action: linear-gradient(120deg, #262626, #171717);
+  --arkive-warm-action-foreground: #FFFFFF;
+  --arkive-warm-selection: #262626;
+  --arkive-warm-text: #262626;
+  --arkive-warm-search: linear-gradient(120deg, #262626, #171717);
+  --arkive-warm-search-foreground: #FFFFFF;
 }
-.handbook-grid[data-section="recipes"],
-.handbook-card[data-catalog="recipes"],
-.recipe-tools,
-.recipe-sort-menu,
-.handbook-rail:has(a[aria-current][href="#recipes"]) {
-  --section-ink: var(--color-amber-600);
+
+.dark,
+.abyss {
+  --background: #111111;
+  --foreground: #EEEEEE;
+  --card: #191919;
+  --card-foreground: #EEEEEE;
+  --popover: #212121;
+  --popover-foreground: #EEEEEE;
+  --primary: #F2F2F2;
+  --primary-foreground: #111111;
+  --secondary: #242424;
+  --secondary-foreground: #EEEEEE;
+  --muted: #242424;
+  --muted-foreground: #A8A8A8;
+  --accent: #2E2E2E;
+  --accent-foreground: #EEEEEE;
+  --border: #333333;
+  --input: #242424;
+  --ring: #D4D4D4;
+  --arkive-nav-active: #F2F2F2;
+  --arkive-nav-on-active: #111111;
+  --arkive-nav-accent: #C8C8C8;
+  --arkive-brand-slogan: #B8B8B8;
+  --arkive-nav-beacon: #C8C8C8;
+  --arkive-action: #F2F2F2;
+  --arkive-action-on: #111111;
+  --arkive-orange: #C8C8C8;
+  --arkive-sidebar: #191919;
+  --arkive-filter-idle: #242424;
+  --arkive-filter-active: #2E2E2E;
+  --arkive-filter-hover: #2E2E2E;
+  --arkive-divider: #333333;
+  --arkive-mark-cutout: #191919;
+  --arkive-warm-action: linear-gradient(120deg, #F2F2F2, #DCDCDC);
+  --arkive-warm-action-foreground: #111111;
+  --arkive-warm-selection: #E5E5E5;
+  --arkive-warm-text: #E5E5E5;
+  --arkive-warm-search: linear-gradient(120deg, #F2F2F2, #DCDCDC);
+  --arkive-warm-search-foreground: #111111;
 }
-.handbook-grid[data-section="creatures"],
-.handbook-card[data-catalog="creatures"],
-.handbook-tools[data-section="creatures"],
-.handbook-tools:has([data-testid="creature-filter-category"]),
-.handbook-rail-creatures,
-.handbook-rail:has(a[aria-current][href^="#creatures"]) {
-  --section-ink: var(--color-sky-600);
+
+/* Neutralize shared shell decorative gradients/shadows locally for Petit Planet only. */
+.arkive-wordmark {
+  background: var(--foreground);
 }
-.handbook-grid[data-section="plants"],
-.handbook-card[data-catalog="plants"],
-[data-encyclopedia-workspace]:has(.handbook-rail a[aria-current][href="#plants"]) .handbook-tools,
-.handbook-rail:has(a[aria-current][href="#plants"]) {
-  --section-ink: var(--color-lime-600);
+.arkive-login-pill,
+.arkive-login-pill:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.14);
+}
+.dark .arkive-login-pill,
+.dark .arkive-login-pill:hover {
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.36);
+}
+.arkive-avatar-ring,
+.arkive-avatar-ring:hover {
+  background: var(--border);
+}
+.arkive-dialog-surface,
+.arkive-account-dialog,
+.arkive-settings-dialog {
+  background: var(--background);
+}
+.arkive-dialog-submit,
+.arkive-dialog-primary {
+  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.35);
+}
+.arkive-theme-card[aria-pressed="true"],
+.arkive-language-pill[aria-pressed="true"] {
+  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.45);
+}
+.arkive-theme-mini {
+  --mini-page: #f2f2f2;
+  --mini-bar: #ffffff;
+  --mini-card: #d4d4d4;
+}
+.arkive-theme-mini[data-theme="dark"] {
+  --mini-page: #181818;
+  --mini-bar: #282828;
+  --mini-card: #4a4a4a;
+}
+.arkive-theme-mini[data-theme="auto"] {
+  background: linear-gradient(90deg, #f2f2f2 50%, #181818 50%);
+}
+.arkive-theme-mini[data-theme="auto"] > i {
+  background: linear-gradient(90deg, #ffffff 50%, #282828 50%);
+}
+.arkive-theme-mini[data-theme="auto"] > span > i:last-child {
+  background: #4a4a4a;
 }
 
 /* Unified responsive grid; every catalog row stretches for aligned top and bottom card edges. */
@@ -53,13 +153,11 @@
 .handbook-grid[data-section="recipes"]:lang(en),
 .handbook-card[data-catalog="recipes"]:lang(en) { --label-col: 5.65rem; }
 .handbook-grid[data-section="plants"],
-.handbook-card[data-catalog="plants"] { --label-col: 3.5rem; }
-.handbook-grid[data-section="plants"]:lang(en),
-.handbook-card[data-catalog="plants"]:lang(en) { --label-col: 4.85rem; }
-.handbook-card[data-catalog="plants"]:has(.handbook-field:nth-child(2)) { --label-col: 4.8rem; }
-.handbook-card[data-catalog="plants"]:lang(en):has(.handbook-field:nth-child(2)) { --label-col: 6.7rem; }
+.handbook-card[data-catalog="plants"],
 .handbook-grid[data-section="creatures"],
 .handbook-card[data-catalog="creatures"] { --label-col: 4.8rem; }
+.handbook-grid[data-section="plants"]:lang(en),
+.handbook-card[data-catalog="plants"]:lang(en),
 .handbook-grid[data-section="creatures"]:lang(en),
 .handbook-card[data-catalog="creatures"]:lang(en) { --label-col: 5.75rem; }
 
@@ -78,48 +176,49 @@
 
 .handbook-contribute-slot { align-self: stretch; }
 
-/* Card container: tactile Arkive surface with unified left identity rail + right fact ledger. */
+/* Card container: crisp neutral Arkive surface with unified left identity rail + right fact ledger. */
 .handbook-card {
   @apply grid h-full min-w-0 items-stretch overflow-hidden border text-foreground transition-[border-color,box-shadow];
   border-radius: var(--arkive-radius-media);
   grid-template-columns: var(--plate-col) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  background: color-mix(in srgb, #ffffff 78%, var(--card));
-  border-color: color-mix(in srgb, var(--section-ink) 20%, var(--border));
-  box-shadow:
-    inset 3px 0 0 color-mix(in srgb, var(--section-ink) 45%, transparent),
-    0 1px 2px rgb(0 0 0 / 0.04);
+  background: var(--card);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 .dark .handbook-card {
   background: var(--card);
-  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--section-ink) 55%, transparent);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.24);
 }
 .handbook-card:hover,
 .handbook-card:focus-within {
-  border-color: color-mix(in srgb, var(--section-ink) 62%, var(--border));
-  box-shadow:
-    inset 3px 0 0 var(--section-ink),
-    0 6px 16px -10px color-mix(in srgb, var(--section-ink) 42%, transparent);
+  border-color: color-mix(in srgb, var(--foreground) 42%, var(--border));
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.18);
+}
+.dark .handbook-card:hover,
+.dark .handbook-card:focus-within {
+  border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.55);
 }
 
 /* Left identity rail: top adaptive framed artwork bay (with docked bottom-right category stamp) over grounded nameplate. */
 .handbook-plate {
   @apply relative flex h-full min-w-0 flex-col items-stretch justify-start gap-1.5 border-r text-center;
   padding: 0.5625rem 0.5rem 0.5625rem 0.625rem;
-  border-color: color-mix(in srgb, var(--section-ink) 14%, var(--border));
+  border-color: color-mix(in srgb, var(--border) 82%, transparent);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--section-ink) 8%, var(--card)) 0%,
-    color-mix(in srgb, var(--section-ink) 3%, var(--card)) 100%
+    color-mix(in srgb, var(--foreground) 3.5%, var(--card)) 0%,
+    color-mix(in srgb, var(--foreground) 1.5%, var(--card)) 100%
   );
 }
 .dark .handbook-plate {
-  border-color: color-mix(in srgb, var(--section-ink) 22%, var(--border));
+  border-color: var(--border);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--section-ink) 16%, var(--card)) 0%,
-    color-mix(in srgb, var(--section-ink) 9%, var(--card)) 100%
+    color-mix(in srgb, var(--foreground) 4.5%, var(--card)) 0%,
+    color-mix(in srgb, var(--foreground) 2%, var(--card)) 100%
   );
 }
 .handbook-plate:focus-within {
@@ -131,9 +230,6 @@
 .handbook-foot {
   @apply flex min-w-0 flex-none flex-col items-center gap-1;
 }
-.handbook-plate[data-flower-plate] {
-  justify-content: center;
-}
 
 /* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row. */
 .handbook-art {
@@ -142,26 +238,23 @@
   min-height: 3.75rem;
   grid-template-rows: minmax(0, 1fr);
   border-radius: var(--arkive-radius-standard);
-  border-color: color-mix(in srgb, var(--section-ink) 18%, var(--border));
-  background: radial-gradient(
-    circle at 50% 42%,
-    color-mix(in srgb, var(--section-ink) 9%, var(--background)) 0%,
-    var(--background) 84%
-  );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  border-color: var(--border);
 }
+.handbook-image {
+  --image-ink: var(--muted);
+  --image-tint: 72%;
+  background: color-mix(in srgb, var(--image-ink) var(--image-tint), var(--card));
+}
+.dark .handbook-image { --image-tint: 75%; }
+.handbook-image[data-quality] { --image-tint: 36%; }
+.dark .handbook-image[data-quality] { --image-tint: 25%; }
+.handbook-image[data-quality="gold"] { --image-ink: var(--color-amber-400); }
+.handbook-image[data-quality="purple"] { --image-ink: var(--color-violet-400); }
+.handbook-image[data-quality="blue"] { --image-ink: var(--color-blue-400); }
+.handbook-image[data-quality="white"] { --image-ink: var(--color-neutral-300); }
 .handbook-art[data-has-badge="true"] {
   min-height: 4.15rem;
   grid-template-rows: minmax(2.75rem, 1fr) auto;
-}
-.dark .handbook-art {
-  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
-  background: radial-gradient(
-    circle at 50% 42%,
-    color-mix(in srgb, var(--section-ink) 22%, var(--card)) 0%,
-    color-mix(in srgb, var(--card) 90%, var(--background)) 84%
-  );
-  box-shadow: none;
 }
 .handbook-art-stage {
   @apply grid min-h-0 w-full place-items-center p-1.5;
@@ -184,20 +277,15 @@
 .handbook-corner-badge {
   @apply justify-self-end self-end max-w-full border-t border-l px-1.5 py-0.5 text-right text-xs font-medium leading-tight;
   border-top-left-radius: var(--arkive-radius-compact);
-  border-color: color-mix(in srgb, var(--section-ink) 20%, var(--border));
-  background: color-mix(in srgb, var(--section-ink) 12%, var(--background));
-  color: color-mix(in srgb, var(--section-ink) 76%, var(--foreground));
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
   white-space: nowrap;
 }
 .handbook-corner-badge:lang(en) {
   white-space: normal;
   overflow-wrap: break-word;
   text-wrap: balance;
-}
-.dark .handbook-corner-badge {
-  border-color: color-mix(in srgb, var(--section-ink) 32%, var(--border));
-  background: color-mix(in srgb, var(--section-ink) 24%, var(--card));
-  color: color-mix(in srgb, var(--section-ink) 28%, var(--foreground));
 }
 
 /* Title & independent neighbor birthday hierarchy. */
@@ -222,16 +310,9 @@
 
 .handbook-birthday {
   @apply inline-flex max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-tight;
-  border-color: color-mix(in srgb, var(--section-ink) 18%, var(--border));
-  background: color-mix(in srgb, var(--section-ink) 8%, var(--background));
-  color: var(--muted-foreground);
-}
-.handbook-birthday svg {
-  color: color-mix(in srgb, var(--section-ink) 72%, var(--muted-foreground));
-}
-.dark .handbook-birthday {
-  border-color: color-mix(in srgb, var(--section-ink) 28%, var(--border));
-  background: color-mix(in srgb, var(--section-ink) 16%, var(--card));
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .handbook-detail .handbook-birthday {
   @apply mt-1;
@@ -277,30 +358,9 @@
   overflow-wrap: break-word;
 }
 
-/* Label tones: restrained section accent + quiet neutral metadata + semantic neighbor sentiments. */
-.handbook-field[data-tone="accent"] dt {
-  background: color-mix(in srgb, var(--section-ink) 12%, var(--background));
-  color: color-mix(in srgb, var(--section-ink) 78%, var(--foreground));
-}
-.dark .handbook-field[data-tone="accent"] dt {
-  background: color-mix(in srgb, var(--section-ink) 24%, var(--card));
-  color: color-mix(in srgb, var(--section-ink) 30%, var(--foreground));
-}
-.handbook-field[data-tone="muted"] dt {
-  background: color-mix(in srgb, var(--muted) 72%, transparent);
-  color: var(--muted-foreground);
-}
-.handbook-field[data-tone="effect"] dt {
-  @apply bg-violet-100/80 text-violet-900 dark:bg-violet-950/80 dark:text-violet-200;
-}
-.handbook-field[data-tone="rose"] dt {
-  @apply bg-rose-100/85 text-rose-900 dark:bg-rose-950/85 dark:text-rose-200;
-}
-.handbook-field[data-tone="teal"] dt {
-  @apply bg-emerald-100/85 text-emerald-900 dark:bg-emerald-950/85 dark:text-emerald-200;
-}
-.handbook-field[data-tone="violet"] dt {
-  @apply bg-violet-100/85 text-violet-900 dark:bg-violet-950/85 dark:text-violet-200;
+.handbook-field dt {
+  color: var(--foreground);
+  background: var(--muted);
 }
 
 /* Clean wrapping: keep CJK items/phrases whole with trailing separators; let English flow naturally. */
@@ -327,8 +387,37 @@
 .formula {
   @apply inline text-sm font-normal text-foreground;
 }
+.formula-prefix {
+  white-space: nowrap;
+  margin-inline-end: .2em;
+  font-weight: 600;
+}
 .formula-grade {
-  @apply mr-1.5 text-xs font-medium text-muted-foreground;
+  @apply mr-1.5 text-xs font-semibold text-muted-foreground;
+}
+.formula-prefix[data-quality="purple"],
+.formula-grade[data-quality="purple"] {
+  color: var(--color-violet-700);
+}
+.formula-prefix[data-quality="blue"],
+.formula-grade[data-quality="blue"] {
+  color: var(--color-blue-700);
+}
+.formula-prefix[data-quality="gold"],
+.formula-grade[data-quality="gold"] {
+  color: var(--color-amber-800);
+}
+.dark .formula-prefix[data-quality="purple"],
+.dark .formula-grade[data-quality="purple"] {
+  color: var(--color-violet-300);
+}
+.dark .formula-prefix[data-quality="blue"],
+.dark .formula-grade[data-quality="blue"] {
+  color: var(--color-blue-300);
+}
+.dark .formula-prefix[data-quality="gold"],
+.dark .formula-grade[data-quality="gold"] {
+  color: var(--color-amber-300);
 }
 .formula-slot:not(:last-child) {
   margin-inline-end: 0.35rem;
@@ -348,20 +437,24 @@
   @apply size-3 shrink-0 text-muted-foreground;
 }
 
-/* Encyclopedia rail & toolbar chrome (preserved section accents). */
-.handbook-rail nav { @apply border-l border-dashed pl-2; border-color: var(--binding); }
+/* Encyclopedia rail & toolbar chrome (unified monochrome neutral grayscale). */
+.handbook-rail nav { @apply border-l border-dashed pl-2; border-color: var(--border); }
 .handbook-rail nav > div,
 .handbook-rail nav > section { @apply mb-1; }
 .handbook-rail nav > section > button { @apply min-h-10 font-medium; }
 .handbook-rail nav a { @apply my-1 rounded-lg border border-transparent; }
-.handbook-rail nav a:hover, .handbook-rail nav a[aria-current="page"] {
-  border-color: var(--binding); background: var(--paper); color: var(--foreground);
+.handbook-rail nav a:hover {
+  border-color: var(--border); background: var(--muted); color: var(--foreground);
+}
+.handbook-rail nav a[aria-current="page"],
+.handbook-rail nav a[aria-current="page"]:hover {
+  border-color: var(--foreground); background: var(--foreground); color: var(--background); font-weight: 600;
 }
 .handbook-rail nav a[aria-current="page"] > span:first-child {
-  @apply rounded-md; background: var(--tab);
+  @apply rounded-md; background: color-mix(in srgb, var(--background) 14%, transparent);
 }
 .handbook-tools .handbook-track {
-  @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border; border-color: var(--binding); background: var(--paper);
+  @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border; border-color: var(--border); background: var(--muted);
   scrollbar-width: thin;
 }
 .handbook-track > button { @apply shrink-0 whitespace-nowrap; max-width: none; }
@@ -372,19 +465,19 @@
 }
 .creature-group-strip > button {
   @apply inline-flex min-h-9 max-w-full cursor-pointer items-center rounded-full border px-2.5 py-1 text-left text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:text-sm;
-  border-color: color-mix(in srgb, var(--binding) 70%, transparent);
-  background: var(--paper);
+  border-color: var(--border);
+  background: var(--card);
 }
 .creature-group-strip > button:hover {
-  border-color: var(--binding);
-  background: color-mix(in srgb, var(--tab) 65%, var(--paper));
+  border-color: color-mix(in srgb, var(--foreground) 35%, var(--border));
+  background: var(--muted);
   color: var(--foreground);
 }
 .creature-group-strip > button[aria-pressed="true"] {
   @apply font-semibold;
-  border-color: var(--binding);
-  background: var(--tab);
-  color: var(--foreground);
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
 }
 .handbook-facet-label {
   @apply inline-flex max-w-full items-center gap-1.5;
@@ -395,7 +488,7 @@
 }
 .handbook-facet-count {
   @apply inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums;
-  background: color-mix(in srgb, currentColor 11%, transparent);
+  background: color-mix(in srgb, currentColor 14%, transparent);
   opacity: 0.85;
 }
 .handbook-facet-label[data-zero="true"] .handbook-facet-text {
@@ -409,37 +502,33 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-facet-count {
   opacity: 0.92;
 }
-.handbook-tools .catalog-search {
-  --card: var(--paper-tone);
-  --border: var(--paper-edge);
-  --arkive-warm-search: var(--paper-tab);
-  --arkive-warm-search-foreground: var(--foreground);
+.handbook-tools form[role="search"] button[type="submit"] {
+  box-shadow: 0 0.25rem 0.65rem rgb(0 0 0 / 0.14);
 }
-.handbook-tools {
-  --paper-tone: var(--paper);
-  --paper-edge: var(--binding);
-  --paper-tab: var(--tab);
+.handbook-tools form[role="search"] button[type="submit"]:hover {
+  box-shadow: 0 0.35rem 0.85rem rgb(0 0 0 / 0.22);
+}
+.dark .handbook-tools form[role="search"] button[type="submit"] {
+  box-shadow: 0 0.25rem 0.65rem rgb(0 0 0 / 0.36);
 }
 .handbook-tools .handbook-track button[aria-pressed="true"] {
-  border-color: var(--binding); background: var(--tab); color: var(--foreground);
+  border-color: var(--foreground); background: var(--foreground); color: var(--background);
 }
-.handbook-rail nav a[aria-current="page"]::after {
-  content: ""; position: absolute; inset: .18rem; border: 1px dashed var(--binding); border-radius: inherit; pointer-events: none;
-}
-.handbook-rail nav a[aria-current="page"] { position: relative; }
 .recipe-tools { @apply mb-4 min-w-0 space-y-2; }
 .recipe-toolbar-row { @apply flex min-w-0 items-center gap-2; }
 .recipe-sort {
   @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold;
-  min-height: var(--arkive-catalog-control-height); border-color: var(--binding); background: var(--paper);
+  min-height: var(--arkive-catalog-control-height); border-color: var(--border); background: var(--card); color: var(--foreground);
 }
 .recipe-sort svg { @apply size-4; }
 .recipe-sort:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
-.recipe-sort:hover, .recipe-sort[data-state="open"] { background: var(--tab); }
-.recipe-sort-menu { @apply min-w-40 rounded-lg border p-1; border-color: var(--binding); }
+.recipe-sort:hover, .recipe-sort[data-state="open"] {
+  border-color: color-mix(in srgb, var(--foreground) 35%, var(--border)); background: var(--muted);
+}
+.recipe-sort-menu { @apply min-w-40 rounded-lg border p-1; border-color: var(--border); background: var(--popover); }
 .recipe-sort-menu [role="menuitem"] { @apply min-h-10 justify-between text-sm; }
-.recipe-sort-menu [data-current="true"] { @apply font-semibold; background: var(--paper); }
-.recipe-sort-menu [data-highlighted] { background: var(--tab); color: var(--foreground); }
+.recipe-sort-menu [data-current="true"] { @apply font-semibold; background: var(--muted); }
+.recipe-sort-menu [data-highlighted] { background: var(--accent); color: var(--foreground); }
 .recipe-sort-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .recipe-toolbar-row .catalog-search { @apply ml-auto min-w-0; width: min(29%, 19rem); }
 @media (max-width: 36rem) {
@@ -459,8 +548,12 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .handbook-history [data-testid="changelog-entry"] > div { @apply mb-2; }
 .handbook-history time { @apply order-first font-medium tabular-nums text-foreground; }
 .handbook-history [data-testid="changelog-entry"] > ul { @apply border-l border-border pl-3; }
+.handbook-history [data-testid="changelog-entry"] > ul > li > span:first-child {
+  background: var(--muted);
+  color: var(--foreground);
+}
 
-/* Recipe same-row balance: keep top facts grouped and anchor stamina along the row baseline. */
+/* Recipe frames share a row height; their fact grids start at the top. */
 .handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-art[data-has-badge="true"] {
   min-height: 3.75rem;
   grid-template-rows: minmax(2.4rem, 1fr) auto;
@@ -469,39 +562,36 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   max-width: 3.75rem;
   max-height: 3.75rem;
 }
-.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-fields {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  gap: 0.375rem;
-}
-.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-field + .handbook-field {
-  margin-top: 0;
-}
-.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-field[data-slot="stamina"] {
-  margin-top: auto;
-}
 
-/* Dedicated compact plants layout tailored for 1-2 short fields per plant entry. */
-.handbook-grid[data-section="plants"] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-  --plate-col: 5.1rem;
+/* Neutral monochrome chrome for Plants: shared grid/card geometry with zero green tinting. */
+.handbook-tools[data-section="plants"] .catalog-search {
+  --arkive-warm-search-foreground: var(--background);
 }
-.handbook-grid[data-section="plants"]:lang(en) {
-  --plate-col: 6.35rem;
+.handbook-tools[data-section="plants"] .handbook-track button[aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
 }
-@media (max-width: 35.99rem) {
-  .handbook-grid[data-section="plants"] {
-    grid-template-columns: minmax(0, 1fr);
-    --plate-col: 5rem;
-  }
-  .handbook-grid[data-section="plants"]:lang(en) {
-    --plate-col: 5.75rem;
-  }
+.handbook-card[data-catalog="plants"] {
+  border-color: var(--border);
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--foreground) 18%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.04);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] {
-  grid-template-columns: var(--plate-col) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+.dark .handbook-card[data-catalog="plants"] {
+  border-color: var(--border);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.handbook-card[data-catalog="plants"]:hover,
+.handbook-card[data-catalog="plants"]:focus-within {
+  border-color: color-mix(in srgb, var(--foreground) 45%, var(--border));
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--foreground) 55%, transparent),
+    0 6px 16px -10px rgb(0 0 0 / 0.16);
+}
+.handbook-card[data-catalog="plants"] .handbook-plate {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--muted) 55%, var(--card));
 }
 .handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate {
   display: flex;
@@ -510,57 +600,244 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   justify-content: flex-start;
   gap: 0.3rem;
   text-align: center;
-  border-right: 1px solid color-mix(in srgb, var(--section-ink) 14%, var(--border));
+  border-right: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   border-bottom: 0;
   padding: 0.4375rem 0.4375rem 0.4375rem 0.5625rem;
-}
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate[data-flower-plate] {
-  justify-content: center;
 }
 .handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art {
   flex: 1 0 auto;
   min-height: 3.35rem;
   height: auto;
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art[data-has-badge="true"] {
-  min-height: 3.55rem;
-  grid-template-rows: minmax(2.2rem, 1fr) auto;
+.handbook-card[data-catalog="plants"] .handbook-art {
+  border-color: var(--border);
+  background: var(--background);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art-stage {
-  padding: 0.175rem;
+.dark .handbook-card[data-catalog="plants"] .handbook-art {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--background) 60%, var(--card));
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art-stage img {
-  max-width: 2.35rem;
-  max-height: 2.35rem;
+.handbook-card[data-catalog="plants"] .handbook-art-stage img {
+  max-width: 3.75rem;
+  max-height: 3.75rem;
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-foot {
-  @apply items-center gap-0.5 text-center;
+.handbook-card[data-catalog="plants"] .handbook-corner-badge {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-title {
-  @apply text-base font-bold leading-snug;
-  text-wrap: balance;
+.dark .handbook-card[data-catalog="plants"] .handbook-corner-badge {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-copy {
-  padding: 0.5rem 0.625rem;
+.handbook-card[data-catalog="plants"] .handbook-field[data-tone="accent"] dt {
+  background: var(--muted);
+  color: var(--foreground);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-field {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 0.2rem;
+.dark .handbook-card[data-catalog="plants"] .handbook-field[data-tone="accent"] dt {
+  background: var(--accent);
+  color: var(--foreground);
 }
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-field + .handbook-field {
-  @apply mt-1.5 pt-1.5;
+.handbook-detail[data-section="plants"] .handbook-detail-art {
+  border-color: var(--border);
+  background: var(--card);
+}
+.handbook-detail-table {
+  --detail-label-col: 6rem;
+}
+.handbook-detail-table:lang(en) {
+  --detail-label-col: 7.25rem;
+}
+.handbook-detail-row {
+  @apply grid gap-4 py-3;
+  grid-template-columns: var(--detail-label-col) minmax(0, 1fr);
 }
 
 /* Narrow mobile (320px-383px): stack field labels above values so right-column values and source triggers never clip. */
 @media (max-width: 23.99rem) {
   .handbook-grid { --plate-col: 5.5rem; }
   .handbook-grid:lang(en) { --plate-col: 6.35rem; }
-  .handbook-grid[data-section="plants"] { --plate-col: 5rem; }
-  .handbook-grid[data-section="plants"]:lang(en) { --plate-col: 6.35rem; }
   .handbook-card .handbook-plate { padding-inline: 0.375rem; }
   .handbook-card .handbook-copy { padding-inline: 0.5rem; }
   .handbook-card .handbook-field {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.2rem;
   }
+  .handbook-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.35rem;
+  }
+}
+
+/* Aquatic creature ownership state and region-grouped missing fish checklist. */
+.handbook-card[data-catalog="creatures"][data-owned="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--foreground),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+.dark .handbook-card[data-catalog="creatures"][data-owned="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 42%, var(--border));
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+.handbook-card[data-catalog="creatures"][data-owned="true"]:hover,
+.handbook-card[data-catalog="creatures"][data-owned="true"]:focus-within {
+  border-color: color-mix(in srgb, var(--foreground) 64%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--foreground),
+    0 6px 16px -10px color-mix(in srgb, var(--foreground) 42%, transparent);
+}
+
+
+.fish-owned-toggle {
+  @apply relative inline-flex min-h-7 w-full max-w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  z-index: 1;
+  margin-top: 0.125rem;
+  border-color: color-mix(in srgb, var(--foreground) 26%, var(--border));
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.fish-owned-toggle svg {
+  @apply size-3 shrink-0;
+}
+.fish-owned-toggle:hover {
+  border-color: var(--border);
+  background: var(--accent);
+  color: var(--foreground);
+}
+.fish-owned-toggle[data-owned="true"] {
+  @apply font-semibold;
+  border-color: color-mix(in srgb, var(--foreground) 46%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 14%, var(--background));
+  color: var(--foreground);
+}
+.dark .fish-owned-toggle[data-owned="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 46%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 22%, var(--card));
+  color: var(--foreground);
+}
+.fish-owned-toggle[data-owned="true"]:hover {
+  border-color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 20%, var(--background));
+}
+.dark .fish-owned-toggle[data-owned="true"]:hover {
+  background: color-mix(in srgb, var(--foreground) 30%, var(--card));
+}
+.fish-owned-toggle span {
+  overflow-wrap: break-word;
+  text-align: center;
+}
+
+.fish-detail-owned-toggle {
+  @apply inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  border-color: color-mix(in srgb, var(--foreground) 36%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  color: var(--foreground);
+}
+.fish-detail-owned-toggle:hover {
+  border-color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 16%, var(--card));
+}
+.fish-detail-owned-toggle[data-owned="true"] {
+  @apply font-semibold;
+  border-color: color-mix(in srgb, var(--foreground) 50%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 15%, var(--background));
+  color: var(--foreground);
+}
+.dark .fish-detail-owned-toggle[data-owned="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 50%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 22%, var(--card));
+  color: var(--foreground);
+}
+
+.handbook-tools .handbook-track .fish-unowned-trigger {
+  @apply inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring;
+  min-height: var(--arkive-catalog-control-inner-height);
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.handbook-tools .handbook-track .fish-unowned-trigger:hover,
+.handbook-tools .handbook-track .fish-unowned-trigger[data-open="true"] {
+  border-color: var(--border);
+  background: var(--accent);
+  color: var(--foreground);
+}
+.handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"] {
+  @apply font-semibold;
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}
+.handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"]:hover,
+.handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"][data-open="true"] {
+  border-color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 88%, var(--background));
+  color: var(--background);
+}
+.handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"] .handbook-facet-count {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  opacity: 0.96;
+}
+.handbook-tools .handbook-track .fish-unowned-trigger:focus-visible {
+  z-index: var(--arkive-layer-local-control);
+}
+
+.fish-progress-header {
+  @apply flex items-baseline justify-between gap-2 text-sm;
+}
+.fish-progress-track {
+  @apply relative h-2.5 w-full overflow-hidden rounded-full;
+  background: color-mix(in srgb, var(--foreground) 10%, var(--popover));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 65%, transparent);
+}
+.dark .fish-progress-track {
+  background: color-mix(in srgb, var(--foreground) 14%, var(--popover));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 85%, transparent);
+}
+.fish-progress-fill {
+  @apply h-full rounded-full;
+  background: color-mix(in srgb, var(--foreground) 86%, var(--muted-foreground));
+  transition: width var(--arkive-motion-panel) var(--arkive-motion-easing),
+    opacity var(--arkive-motion-immediate) var(--arkive-motion-easing),
+    background-color var(--arkive-motion-standard) var(--arkive-motion-easing);
+}
+.dark .fish-progress-fill {
+  background: color-mix(in srgb, var(--foreground) 90%, var(--muted-foreground));
+}
+.fish-progress-track[data-state="empty"] .fish-progress-fill {
+  min-width: 0;
+  opacity: 0;
+}
+.fish-progress-track[data-state="partial"] .fish-progress-fill {
+  min-width: 0.625rem;
+}
+.fish-progress-track[data-state="complete"] .fish-progress-fill {
+  background: var(--foreground);
+}
+.dark .fish-progress-track[data-state="complete"] .fish-progress-fill {
+  background: var(--foreground);
+}
+
+.fish-action-btn {
+  @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm;
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  background: var(--background);
+}
+.fish-action-btn:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--accent);
+}
+@media (max-width: 36rem) {
+  .handbook-tools .handbook-track .fish-unowned-trigger { @apply px-2.5; }
+  .fish-owned-toggle { @apply gap-0.5 px-1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fish-progress-fill {
+    transition: none;
+  }
+}
+@media (max-width: 23.99rem) {
+  .fish-owned-toggle[data-owned="false"] svg { display: none; }
 }

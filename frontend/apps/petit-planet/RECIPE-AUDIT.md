@@ -1,5 +1,24 @@
 # Cooking source reconciliation
 
+## Artwork backgrounds
+
+Fact labels and icons use neutral foreground and surface tokens in either theme. An
+artwork tint describes the depicted item, not an ingredient requirement, food group,
+appliance, difficulty, or habitat. Cards and details use the same rule.
+
+For dishes, match the finished-dish grade to the cooking notebook card's explicit
+quality by numeric item ID. The recipe key to ID matches are in the audit table
+below or the numeric icon keys. Only corroborated pairs are opted in through
+`src/artworkQuality.ts`; absent, changed, and conflicting grades stay neutral.
+The notebook's blue Mushroom Soup conflicts with the catalog's white; neither
+the artwork nor this reconciliation resolves the catalog text. Kabuto Rice Bun's
+owner-confirmed +80 stamina is independent of its unknown catalog dish quality.
+
+For creatures, the catalog's 205 explicit quality fields matched the same
+numeric IDs and grades in the archived [creature notebook](https://xbgd.pid.im/creatures/).
+The six additional coastal cards have individual grade evidence in CATALOG-SOURCES.txt.
+No comparable item quality is assigned to neighbor portraits, crops or flowers.
+
 Checked December 7, 2026. The [notebook](https://xbgd.pid.im/cooking/) identifies its data version as 1.0.0-f42ad0a21234. Its 166 unique detail links identify records, not independently learned recipes. Compared every record against the original 49, the [release cooking tables](https://qingyanghuabendan.github.io/xbgd-wiki/p04.html) and the [dish index](https://qingyanghuabendan.github.io/xbgd-wiki/p07.html). The latter has 125 named rows, all labelled as obtained by cooking; its homepage counter differs. The English [Dish wiki](https://petitplanet.wiki/Dish) returned a Cloudflare interstitial on this check and was not used to approve new entries. This is not an exhaustive list of playable content.
 
 An addition requires a named fixed formula, appliance and corroborating cooking acquisition, category and difficulty. Where the cooking table supplies a formula, the unordered ingredient groups and appliance must agree. Ingredient quality thresholds and bilingual labels follow the notebook; recorded effects for new dishes are names only. A craftable dish does not establish a separately unlockable recipe, a vendor, an event date or an unlock condition. Existing rows retain their previously published evidence; matching their identities is not re-verification of every field. The subsequent [icon audit](RECIPE-ICON-SOURCES.md) identifies the matching game-item illustrations for these records.

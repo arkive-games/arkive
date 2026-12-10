@@ -15,3 +15,50 @@ https://www.miyoushe.com/dby/article/80085932
 https://www.miyoushe.com/dby/article/79212032
 No third-party diagrams, speculative alternatives or probabilities are bundled.
 Display names without a verified English equivalent retain the source name.
+
+Creature trip update, 2026-12-10
+
+Conditions and illustrations were checked against two public-launch charts:
+https://www.miyoushe.com/planet/article/80063253 (ordinary intertidal species)
+https://www.miyoushe.com/planet/article/80023308 (Hexia H83 and Taffeh T31)
+The player charts are references, not site assets. The six new rows record
+their individual versioned notebook cards and the exact standalone game icon
+URLs. Use the collection cards, not the same-name non-collection variants:
+43017 Red Egg Crab, 43036 Moon Crab and 43037 Striped Hermit Crab.
+43040 Rainbow Mantis Shrimp, 43061 Morning Sun Star (daytime, not all day)
+and 43065 Flower Crab complete this batch. No measured size is asserted for
+these six. Icon display follows ARTWORK.md; no redistribution license is implied.
+The publisher's December 10 announcement sets the event opening at 06:00
+UTC+8 on December 11: https://www.miyoushe.com/planet/article/80151618
+Event catalog membership is not a current catch or a common river location.
+
+Planet crew and purple crops, 2026-12-10
+
+Profile IDs and birthdays: https://xbgd.pid.im/neighbors/{id}/
+Community post links: https://www.miyoushe.com/planet/article/{post}
+ID    Official profile    Public-launch interactions
+3     70209344            80091918, 80110208
+5     70138052            80044749, 80064922
+7     70241014            80104297, 80116231
+16    none used           80034447, 80116231 (birthday from directory)
+1007  70172554            80020924, 80091932
+The five profiles document appearances, not invitation eligibility. Only the
+store and museum workplaces are included. No new character or crop images were
+licensed for reuse. The crew and corn use existing Lucide icons; existing
+crop portraits illustrate the base plant only, not a particular purple form.
+
+The purple carrot slot and its two eligible forms are listed at
+https://xbgd.pid.im/cooking/2110077/ and the six purple grain alternatives at
+https://xbgd.pid.im/cooking/2110104/. The grade applies to the first slot,
+not the meat or milk. These are catalog matches, not eight playtested dishes.
+The crop IDs in cropForms.ts match the individual fruit anchors at
+https://xbgd.pid.im/gardening/crops/. A color in a fruit name is not its grade.
+Daily watering and same-crop versus mixed-crop planting are supported by the
+launch guide https://www.miyoushe.com/planet/article/80153396 (early farming
+sections only). No formation, exact odds, level requirement or time guarantee.
+Post 80150152 reports unusual carrot, oversized wheat and oversized rice.
+80146907 reports using unusual wheat; 80158224 names unusual rice in a dish.
+80152442 describes retaining oversized corn. It calls the other corn a
+mutation, so the unusual corn form is not marked independently observed.
+Oversized carrot has a slot match but no unambiguous named harvest in this
+selection. English form labels describe the forms, not official item names.

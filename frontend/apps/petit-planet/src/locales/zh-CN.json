@@ -28,13 +28,42 @@
   "creatureTime": "出没时间",
   "creatureWeather": "活动天气",
   "site": "星布谷地",
+  "localRole": "身份",
+  "localPlace": "工作地点",
+  "crewPlaces": {
+    "shop": "格连商店",
+    "museum": "万象馆"
+  },
+  "localRoles": {
+    "local3": "商店店长",
+    "local5": "星海飞车手",
+    "local7": "万象馆馆长",
+    "local16": "奇迹花车实习主播",
+    "local1007": "生活协理员"
+  },
+  "cropForms": {
+    "heading": "紫色品质形态",
+    "mixed": "奇异{{name}}",
+    "same": "丰硕{{name}}",
+    "mixedTip": "每天浇水，幼苗旁混种不同作物，有机会长出奇异形态。",
+    "sameTip": "每天浇水，幼苗旁多种同一种作物，有机会长出丰硕形态。",
+    "record": "公测玩家记录",
+    "listed": "食谱列出的形态，尚缺具名收获记录。",
+    "examples": "可选作物",
+    "purpleGrain": "紫色谷物",
+    "purpleCarrot": "紫色胡萝卜",
+    "use": "紫色食材用途"
+  },
   "breeding": {
-    "listedMethods": "目录所列方式",
+    "listedMethods": "获取方式",
+    "cardObtain": "获取方式",
+    "cardRoute": "杂交路线",
+    "flowersSection": "花朵",
     "route": "杂交路线",
     "step": "第 {{n}} 步",
     "option": "路线 {{n}}",
-    "unknown": "这种花的杂交路线尚未确认。",
-    "offspring": "用这株花可以培育",
+    "unknown": "暂未收录杂交路线。",
+    "offspring": "可培育品种",
     "methods": {
       "digPlant": "挖取、种植",
       "digPlantBreed": "挖取、种植、花朵杂交",
@@ -52,7 +81,7 @@
   "home": "藏舟攻略首页",
   "encyclopedia": "百科",
   "sections": {
-    "neighbors": "友邻档案",
+    "neighbors": "友邻与伙伴",
     "recipes": "食谱图鉴",
     "ingredients": "食材图鉴",
     "plants": "植物图鉴",
@@ -68,10 +97,10 @@
   "back": "返回",
   "collapse": "收起百科目录",
   "expand": "展开百科目录",
-  "backNeighbors": "返回友邻档案",
+  "backNeighbors": "返回友邻与伙伴",
   "backRecipes": "返回食谱图鉴",
   "search": {
-    "neighbors": "搜索友邻或礼物",
+    "neighbors": "搜索人物、身份或礼物",
     "recipes": "搜索菜名或食材",
     "ingredients": "搜索食材或食谱",
     "plants": "搜索植物",
@@ -82,6 +111,7 @@
   },
   "all": "全部",
   "kinds": {
+    "starfolk": "星球伙伴",
     "produce": "果蔬",
     "dishes": "料理",
     "furniture": "家具",
@@ -122,6 +152,11 @@
   "method": "做法",
   "missing": "没有可显示的条目。",
   "names": {
+    "local3": "格连",
+    "local5": "艾莎莎尼",
+    "local7": "墨尔斯",
+    "local16": "鹊可",
+    "local1007": "莫白",
     "melon": "甜瓜",
     "dish2110025": "甜瓜珍色花茶",
     "dish2110031": "鲜风龙虾锅",
@@ -393,6 +428,12 @@
     "gold": "金色品质",
     "white": "白色品质",
     "blue": "蓝色品质"
+  },
+  "ingredientQualities": {
+    "white": "白色",
+    "blue": "≥蓝色",
+    "purple": "≥紫色",
+    "gold": "金色"
   },
   "dishQualityLabel": "菜品品质",
   "dishQualities": {
@@ -731,6 +772,12 @@
     "creature-land-44116": "蓝大角花金龟",
     "eversurgingtides": "潮涌四季",
     "intertidalzone": "潮汐带",
+    "creature-coast-43017": "正直爱洁蟹",
+    "creature-coast-43036": "胜利黎明蟹",
+    "creature-coast-43037": "红纹寄居蟹",
+    "creature-coast-43040": "彩虹螳螂虾",
+    "creature-coast-43061": "太阳海星",
+    "creature-coast-43065": "梭子蟹",
     "creature-coast-43004": "螯龙虾",
     "creature-coast-43007": "寄居蟹",
     "creature-coast-43011": "虎纹对虾",
@@ -826,5 +873,23 @@
   "friendActivitySource": "通过这位友邻的特别玩法有机会获得这道菜的食谱。",
   "miracleBadge": "奇迹盛宴",
   "miracleSource": "烹饪「{{kind}}」类菜肴时有概率触发产出。",
-  "miracleFormula": "烹饪{{kind}}概率触发"
+  "miracleFormula": "烹饪{{kind}}概率触发",
+  "fishCollection": {
+    "missing": "未拥有",
+    "menuActions": "未拥有进度与操作",
+    "progress": "进度 {{owned}}/{{total}}",
+    "progressSummary": "已拥有 {{owned}} / {{total}} · 未拥有 {{missing}}",
+    "owned": "已拥有",
+    "markOwned": "标记已拥有",
+    "markOwnedAria": "标记{{name}}为已拥有",
+    "unmarkOwnedAria": "取消{{name}}的已拥有标记",
+    "copyMissing": "复制未拥有清单",
+    "copiedMissing": "已复制清单",
+    "copyFailed": "复制失败",
+    "resetOwned": "重置已拥有",
+    "resetConfirm": "确认清空 ({{count}})",
+    "resetCancel": "取消",
+    "allCollectedTitle": "水生生物已全部收集",
+    "filteredEmpty": "当前筛选条件下没有未拥有的水生生物。"
+  }
 }

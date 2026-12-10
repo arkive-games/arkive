@@ -19,13 +19,42 @@
     }
   },
   "site": "Petit Planet",
+  "localRole": "Role",
+  "localPlace": "Workplace",
+  "crewPlaces": {
+    "shop": "General store",
+    "museum": "Museum"
+  },
+  "localRoles": {
+    "local3": "Shopkeeper",
+    "local5": "Star racer",
+    "local7": "Museum curator",
+    "local16": "Trainee float show host",
+    "local1007": "Life coordinator"
+  },
+  "cropForms": {
+    "heading": "Purple-quality forms",
+    "mixed": "Unusual {{name}}",
+    "same": "Oversized {{name}}",
+    "mixedTip": "Water daily and surround the seedling with different crops for a chance at the unusual form.",
+    "sameTip": "Water daily and plant more of the same crop around the seedling for a chance at the oversized form.",
+    "record": "Player observation",
+    "listed": "Listed for this recipe; a named harvest has not been confirmed.",
+    "examples": "Crop options",
+    "purpleGrain": "Purple grain",
+    "purpleCarrot": "Purple carrot",
+    "use": "Purple ingredient for"
+  },
   "breeding": {
-    "listedMethods": "Listed methods",
+    "listedMethods": "How to obtain",
+    "cardObtain": "Obtain",
+    "cardRoute": "Breeding",
+    "flowersSection": "Flowers",
     "route": "Breeding route",
     "step": "Step {{n}}",
     "option": "Route {{n}}",
-    "unknown": "No confirmed breeding route for this flower.",
-    "offspring": "Flowers you can grow with this one",
+    "unknown": "No breeding route recorded yet.",
+    "offspring": "Used to breed",
     "methods": {
       "digPlant": "Dig up or plant",
       "digPlantBreed": "Dig up, plant, or crossbreed",
@@ -43,7 +72,7 @@
   "home": "Arkive guide home",
   "encyclopedia": "Encyclopedia",
   "sections": {
-    "neighbors": "Neighbors",
+    "neighbors": "Neighbors & crew",
     "recipes": "Recipes",
     "ingredients": "Ingredients",
     "plants": "Plants",
@@ -59,10 +88,10 @@
   "back": "Back",
   "collapse": "Collapse directory",
   "expand": "Expand directory",
-  "backNeighbors": "Back to neighbors",
+  "backNeighbors": "Back to neighbors & crew",
   "backRecipes": "Back to recipes",
   "search": {
-    "neighbors": "Search neighbors or gifts",
+    "neighbors": "Search characters, roles or gifts",
     "recipes": "Search dishes or ingredients",
     "ingredients": "Search ingredients or recipes",
     "plants": "Search plants",
@@ -73,6 +102,7 @@
   },
   "all": "All",
   "kinds": {
+    "starfolk": "Planet crew",
     "produce": "Produce",
     "dishes": "Food",
     "furniture": "Furniture",
@@ -113,6 +143,11 @@
   "method": "Method",
   "missing": "No entries to display.",
   "names": {
+    "local3": "格连",
+    "local5": "艾莎莎尼",
+    "local7": "墨尔斯",
+    "local16": "鹊可",
+    "local1007": "莫白",
     "melon": "Melon",
     "dish2110025": "Chromabloom Melon Tea",
     "dish2110031": "Seabreeze Lobster Stew",
@@ -384,6 +419,12 @@
     "gold": "Gold quality",
     "white": "White quality",
     "blue": "Blue quality"
+  },
+  "ingredientQualities": {
+    "white": "White",
+    "blue": "≥Blue",
+    "purple": "≥Purple",
+    "gold": "Gold"
   },
   "dishQualityLabel": "Dish quality",
   "dishQualities": {
@@ -731,6 +772,12 @@
     "creature-land-44116": "Giant Flower Beetle",
     "eversurgingtides": "Ever-Surging Tides",
     "intertidalzone": "Intertidal Zone",
+    "creature-coast-43017": "Red Egg Crab",
+    "creature-coast-43036": "Moon Crab",
+    "creature-coast-43037": "Striped Hermit Crab",
+    "creature-coast-43040": "Rainbow Mantis Shrimp",
+    "creature-coast-43061": "Morning Sun Star",
+    "creature-coast-43065": "Flower Crab",
     "creature-coast-43004": "True Lobster",
     "creature-coast-43007": "Hermit Crab",
     "creature-coast-43011": "Tiger Prawn",
@@ -804,5 +851,23 @@
   "friendActivitySource": "Earned through this neighbor's special activity.",
   "miracleBadge": "Miracle Feast",
   "miracleSource": "Chance outcome when cooking dishes in the {{kind}} category.",
-  "miracleFormula": "Chance when cooking {{kind}}"
+  "miracleFormula": "Chance when cooking {{kind}}",
+  "fishCollection": {
+    "missing": "Unowned",
+    "menuActions": "Unowned progress and actions",
+    "progress": "Progress {{owned}}/{{total}}",
+    "progressSummary": "Owned {{owned}} / {{total}} · Unowned {{missing}}",
+    "owned": "Owned",
+    "markOwned": "Mark owned",
+    "markOwnedAria": "Mark {{name}} as owned",
+    "unmarkOwnedAria": "Unmark {{name}} as owned",
+    "copyMissing": "Copy unowned list",
+    "copiedMissing": "List copied",
+    "copyFailed": "Copy failed",
+    "resetOwned": "Reset owned",
+    "resetConfirm": "Confirm reset ({{count}})",
+    "resetCancel": "Cancel",
+    "allCollectedTitle": "All aquatic creatures collected",
+    "filteredEmpty": "No unowned aquatic creatures match the current filters."
+  }
 }

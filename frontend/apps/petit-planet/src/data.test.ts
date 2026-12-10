@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
+import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
 import { creatureById, creatureCategories, groupsFor, optionsFor, term } from './creatures'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+import { draftArtworkQuality, recipeArtworkQuality } from './artworkQuality'
 import { crosses, flowerAliases, flowerArt, flowers, timelines } from './flowers'
+import { cropProfile, cropsForRecipe, cropLabels } from './cropForms'
 
 describe('Petit Planet encyclopedia', () => {
+  it('uses only the verified target grade for draft previews', () => {
+    for (const row of creatures) expect(draftArtworkQuality('creatures', row.id)).toBe(row.quality)
+    for (const row of recipes) expect(draftArtworkQuality('recipes', row.id)).toBe(recipeArtworkQuality(row))
+    for (const section of ['recipes', 'creatures', 'plants', 'neighbors'] as const) {
+      expect(draftArtworkQuality(section, '')).toBeUndefined()
+    }
+    expect(draftArtworkQuality('plants', 'carrot')).toBeUndefined()
+  })
+  it('tints only corroborated finished dishes, never ingredients or conflicting records', () => {
+    const dish = (id: string) => recipes.find(recipe => recipe.id === id)!
+    expect(recipeArtworkQuality(dish('dreamy-fresh-catch-sushi'))).toBe('gold')
+    expect(recipeArtworkQuality(dish('beetle-bun'))).toBeUndefined()
+    expect(recipeArtworkQuality(dish('mushroom-soup'))).toBeUndefined()
+    expect(recipeArtworkQuality({ ...dish('dreamy-fresh-catch-sushi'), dishQuality: 'blue' })).toBeUndefined()
+  })
+
   it.each(languages)('matches species aliases without translating cultivar names in %s', language => {
     const ids = (query: string) => catalogRows('plants', language, query, 'flowers').map(row => row.id)
     const daisy = flowers.get('flower-56005')!
@@ -43,7 +61,8 @@ describe('Petit Planet encyclopedia', () => {
   })
   it.each(languages)('localizes all entries, profiles and referenced gifts in %s', language => {
     const locale = catalogText[language]
-    expect(catalogRows('neighbors', language, '', '')).toHaveLength(10)
+    expect(catalogRows('neighbors', language, '', '')).toHaveLength(15)
+    expect(neighbors).toHaveLength(10)
     expect(catalogRows('recipes', language, '', '')).toHaveLength(157)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
@@ -77,7 +96,8 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('neighbors', language, nameOf(language, 'donut'), 'taffehT31').map(r => r.id)).toEqual(['neighbor-tika'])
   })
   it.each(languages)('groups neighbors by verified encounter location while keeping Yunguo unzoned in %s', language => {
-    expect(catalogRows('neighbors', language, '', '').map(n => n.id)).toHaveLength(10)
+    expect(catalogRows('neighbors', language, '', 'starfolk')).toHaveLength(5)
+    expect(catalogRows('neighbors', language, catalogText[language].crewPlaces.museum, 'starfolk').map(n => n.id)).toEqual(['neighbor-local7'])
     expect(catalogRows('neighbors', language, '', 'taffehT31').map(n => n.id)).toEqual(['neighbor-msafiri', 'neighbor-tika', 'neighbor-harpeno'])
     expect(catalogRows('neighbors', language, '', 'hexiaH83').map(n => n.id)).toEqual(['neighbor-isaki', 'neighbor-duojielang', 'neighbor-maman'])
     expect(catalogRows('neighbors', language, '', 'hexiaH84').map(n => n.id)).toEqual(['neighbor-medowlyn', 'neighbor-heyu', 'neighbor-rebella'])
@@ -115,9 +135,9 @@ describe('Petit Planet encyclopedia', () => {
     const combo = catalogRows('recipes', language, '', 'soup', {}, { cookware: 'pot', difficulty: 'simple', hasEffect: true })
     expect(combo.map(r => r.id)).toEqual(['tomato-lobster-soup', 'four-seasons-soup'])
 
-    // Stamina sorting: ascending & descending, 6 unconfirmed always last
+    // Stamina sorting: ascending & descending, unknown values always last
     const unconfirmedIds = recipes.filter(r => r.stamina === undefined).map(r => r.id)
-    expect(unconfirmedIds).toHaveLength(6)
+    expect(unconfirmedIds).toHaveLength(5)
     const stamAsc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaAsc' }).map(r => r.id)
     const stamDesc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaDesc' }).map(r => r.id)
     expect(stamAsc[0]).toBe('mushroom-soup')
@@ -125,11 +145,12 @@ describe('Petit Planet encyclopedia', () => {
     const staminaValues = (ids: string[]) => ids.slice(0, -unconfirmedIds.length).map(id => recipes.find(r => r.id === id)?.stamina)
     expect(staminaValues(stamAsc)).toEqual(knownStamina)
     expect(staminaValues(stamDesc)).toEqual([...knownStamina].reverse())
-    expect(stamAsc.slice(-6)).toEqual(unconfirmedIds)
-    expect(stamDesc.slice(-6)).toEqual(unconfirmedIds)
+    expect(stamAsc.slice(-unconfirmedIds.length)).toEqual(unconfirmedIds)
+    expect(stamDesc.slice(-unconfirmedIds.length)).toEqual(unconfirmedIds)
 
     // Dish quality sorting (distinct from ingredient quality!): ascending & descending, unconfirmed always last
     const beetle = recipes.find(r => r.id === 'beetle-bun')!
+    expect(beetle.stamina).toBe(80)
     expect(beetle.quality).toEqual({ 0: 'purple' })
     expect(beetle.dishQuality).toBeUndefined()
     const unconfirmedQualityIds = recipes.filter(r => r.dishQuality === undefined).map(r => r.id)
@@ -145,10 +166,10 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('keeps plant entries linked and retains non-plant recipe ingredient data in %s', language => {
     const select = (section: 'plants' | 'creatures', kind: string) =>
       catalogRows(section, language, '', kind).map(row => row.id)
-    expect(ingredients.filter(i => i.kind === 'item')).toHaveLength(10)
+    expect(ingredients.filter(i => i.kind === 'item')).toHaveLength(11)
     expect(ingredients.filter(i => i.kind === 'group').map(i => i.id)).toEqual(['fruit'])
     expect(Object.keys(ingredientIcons)).toHaveLength(11)
-    expect(select('plants', 'crop')).toHaveLength(9)
+    expect(select('plants', 'crop')).toHaveLength(10)
     expect(select('plants', 'forage')).toEqual(['shoot'])
     expect(select('plants', 'scenery')).toEqual([])
     expect(select('plants', 'flowers')).toHaveLength(95)
@@ -160,11 +181,22 @@ describe('Petit Planet encyclopedia', () => {
     expect(ingredients.filter(i => i.obtain).map(i => i.id)).toEqual(['rice'])
   })
 
+  it.each(languages)('separates grain alternatives from exact crop slots in %s', language => {
+    expect(cropsForRecipe('carrot-stew')).toEqual(['carrot'])
+    expect(cropsForRecipe('grain-milk')).toEqual(['wheat', 'rice', 'corn'])
+    expect(catalogRows('plants', language, catalogText[language].cropForms.purpleGrain, 'crop').map(v => v.id).sort()).toEqual(['corn', 'rice', 'wheat'])
+    for (const crop of ['carrot', 'wheat', 'rice', 'corn']) {
+      const profile = cropProfile(crop)!
+      expect(recipes.find(r => r.id === profile.recipe)?.quality).toEqual({ 0: 'purple' })
+      for (const label of cropLabels(crop, language)) expect(catalogRows('plants', language, label, 'crop').map(v => v.id)).toEqual([crop])
+    }
+    expect(cropProfile('carrot')!.forms[1].observation).toBeUndefined()
+  })
   it.each(languages)('lists only matched creatures with bilingual names and catch conditions in %s', language => {
     const all = catalogRows('creatures',language,'','')
     expect(catalogRows('creatures', language, '001', '')).toEqual([])
-    expect(new Set(all.map(c => c.id)).size).toBe(205)
-    for (const [kind, count] of [['water',103],['land',49],['coast',53]] as const)
+    expect(new Set(all.map(c => c.id)).size).toBe(211)
+    for (const [kind, count] of [['water',103],['land',49],['coast',59]] as const)
       expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)
     for (const c of creatures) {
       expect(c.icon).toMatch(/^\/assets\/creatures\//)
@@ -178,6 +210,9 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('creatures',language,'Grass Carp','water',filters)).toHaveLength(1)
     expect(catalogRows('creatures',language,'Grass Carp','water',{...filters,habitat:'mountainlake'})).toHaveLength(0)
     expect(catalogRows('creatures',language,'Silver Arowana','')).toHaveLength(0)
+    const morning = { region: 'isletspecialtyfromhexiazoneh83', habitat: 'intertidalzone', activeTime: 'daytime' }
+    expect(catalogRows('creatures',language,'Morning Sun Star','coast',morning).map(c => c.id)).toEqual(['creature-coast-43061'])
+    expect(catalogRows('creatures',language,'Morning Sun Star','coast',{ ...morning, activeTime: 'nighttime' })).toHaveLength(0)
   })
 
   it.each(languages)('exposes complete per-category creature collection groups and scoped condition options in %s', language => {
@@ -203,12 +238,12 @@ describe('Petit Planet encyclopedia', () => {
         ['isletfluttererstaffeh', 4],
       ],
       coast: [
-        ['eversurgingtides', 18],
+        ['eversurgingtides', 20],
         ['eversurgingtidesspecialty', 3],
         ['wintertiderising', 12],
         ['springkissedshores', 11],
-        ['isletshoreshexia', 4],
-        ['isletshorestaffeh', 5],
+        ['isletshoreshexia', 7],
+        ['isletshorestaffeh', 6],
       ],
     } as const
 
@@ -301,13 +336,84 @@ describe('Petit Planet encyclopedia', () => {
     const graded = recipe.ingredients[slot], plain = recipe.ingredients[1 - slot]
     for (const language of languages) {
       const matches = (query: string) => catalogRows('recipes', language, query, '').map(row => row.id)
-      for (const grade of [catalogText[language].quality.purple, catalogText[language].dishQualities.purple]) {
+      for (const grade of [
+        catalogText[language].ingredientQualities.purple,
+        catalogText[language].quality.purple,
+        catalogText[language].dishQualities.purple,
+      ]) {
         const qualified = (key: typeof graded) => [grade, nameOf(language, key).toLowerCase()].join(language === 'zh-CN' ? '' : ' ')
         expect(matches(qualified(graded))).toContain(id)
         expect(matches(qualified(plain))).not.toContain(id)
       }
       expect(matches(nameOf(language, graded))).toContain(id)
     }
+  })
+
+  it('formats blue and purple ingredient requirements with >= while keeping gold, color groups, and dish qualities unchanged', () => {
+    expect(ingredientLabel('zh-CN', 'carrot', 'purple')).toBe('≥紫色 胡萝卜')
+    expect(ingredientLabel('zh-CN', 'grain', 'purple')).toBe('≥紫色 谷物')
+    expect(ingredientLabel('zh-CN', 'fruit', 'purple')).toBe('≥紫色 水果')
+    expect(ingredientLabel('zh-CN', 'wheat', 'purple')).toBe('≥紫色 小麦')
+    expect(ingredientLabel('zh-CN', 'seafood', 'purple')).toBe('≥紫色 海鲜')
+    expect(ingredientLabel('zh-CN', 'fish', 'purple')).toBe('≥紫色 鱼')
+    expect(ingredientLabel('zh-CN', 'vegOrMeat', 'purple')).toBe('≥紫色 素菜或荤菜')
+    expect(ingredientLabel('zh-CN', 'wheat', 'blue')).toBe('≥蓝色 小麦')
+    expect(ingredientLabel('zh-CN', 'grain', 'gold')).toBe('金色 谷物')
+    expect(ingredientLabel('zh-CN', 'blueFruit')).toBe('蓝色水果')
+
+    expect(ingredientLabel('en-US', 'carrot', 'purple')).toBe('≥Purple Carrot')
+    expect(ingredientLabel('en-US', 'wheat', 'blue')).toBe('≥Blue Wheat')
+    expect(ingredientLabel('en-US', 'grain', 'gold')).toBe('Gold Grain')
+    expect(ingredientLabel('en-US', 'blueFruit')).toBe('Blue fruit')
+
+    expect(ingredientQualityLabel('zh-CN', 'purple')).toBe('≥紫色')
+    expect(ingredientQualityLabel('zh-CN', 'blue')).toBe('≥蓝色')
+    expect(ingredientQualityLabel('zh-CN', 'gold')).toBe('金色')
+    expect(ingredientQualityLabel('en-US', 'purple')).toBe('≥Purple')
+    expect(ingredientQualityLabel('en-US', 'blue')).toBe('≥Blue')
+    expect(ingredientQualityLabel('en-US', 'gold')).toBe('Gold')
+
+    for (const language of languages) {
+      for (const value of Object.values(catalogText[language].dishQualities)) expect(value).not.toContain('≥')
+      for (const value of Object.values(catalogText[language].quality)) expect(value).not.toContain('≥')
+    }
+
+    const colorIngredients = new Set(['blueFruit', 'greenFruit', 'redFruit', 'yellowFruit', 'greenVegetable', 'redVegetable', 'yellowVegetable'])
+    for (const recipe of recipes) {
+      recipe.ingredients.forEach((key, index) => {
+        if (!colorIngredients.has(key)) return
+        expect(recipe.quality?.[index]).toBeUndefined()
+        for (const language of languages) {
+          expect(ingredientLabel(language, key, recipe.quality?.[index])).not.toContain('≥')
+        }
+      })
+    }
+
+    const zhMatch = (query: string) => catalogRows('recipes', 'zh-CN', query, '').map(row => row.id)
+    for (const query of ['紫色', '紫色胡萝卜', '紫色 胡萝卜', '≥紫色 胡萝卜', '≥紫色', '≥紫色胡萝卜']) {
+      expect(zhMatch(query)).toContain('carrot-stew')
+    }
+    for (const query of ['蓝色', '蓝色小麦', '≥蓝色', '≥蓝色小麦']) {
+      expect(zhMatch(query)).toContain('waffle-fruit-tea')
+    }
+    expect(zhMatch('≥蓝色')).toEqual(['waffle-fruit-tea'])
+    expect(zhMatch('蓝色水果')).toContain('blueberry-peach-bun')
+    expect(zhMatch('≥紫色小麦')).toContain('blueberry-peach-bun')
+    expect(zhMatch('金色谷物')).toContain('grandmas-rice')
+    expect(zhMatch('≥金色')).toEqual([])
+
+    const enMatch = (query: string) => catalogRows('recipes', 'en-US', query, '').map(row => row.id)
+    for (const query of ['Purple', 'PurpleCarrot', '≥PurpleCarrot', 'Purple Carrot', '≥Purple', '≥Purple Carrot']) {
+      expect(enMatch(query)).toContain('carrot-stew')
+    }
+    for (const query of ['Blue', 'Blue Wheat', '≥Blue', '≥Blue Wheat']) {
+      expect(enMatch(query)).toContain('waffle-fruit-tea')
+    }
+    expect(enMatch('≥Blue')).toEqual(['waffle-fruit-tea'])
+    expect(enMatch('Blue fruit')).toContain('blueberry-peach-bun')
+    expect(enMatch('≥Purple Wheat')).toContain('blueberry-peach-bun')
+    expect(enMatch('Gold Grain')).toContain('grandmas-rice')
+    expect(enMatch('≥Gold')).toEqual([])
   })
 
   it('resolves legacy aliases, bilingual titles, blue-colored fruit, and Miracle Feast dishes', () => {
