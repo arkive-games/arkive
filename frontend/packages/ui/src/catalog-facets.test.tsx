@@ -10,7 +10,9 @@ import {
   CatalogFacetOption,
   CatalogFacetTrack,
   useCatalogFacetMenus,
+  useCatalogFacetTrackMenu,
 } from './catalog-facets'
+import { Popover, PopoverContent, PopoverTrigger } from './popover'
 
 afterEach(cleanup)
 
@@ -220,4 +222,41 @@ it('cancels a pending suppressed hover-open timer on Escape or external pointerd
   // Subsequent real pointer movement inside the trigger opens normally.
   fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 180, clientY: 112 })
   await screen.findByRole('button', { name: 'Fire' })
+})
+
+function CustomTrackMenu() {
+  const { open, onOpenChange } = useCatalogFacetTrackMenu('custom')
+  return <Popover open={open} onOpenChange={onOpenChange}>
+    <PopoverTrigger asChild>
+      <button type="button" onClick={() => onOpenChange(!open)}>Custom</button>
+    </PopoverTrigger>
+    <PopoverContent align="start">Custom body</PopoverContent>
+  </Popover>
+}
+
+it('shares single-open mutual exclusion between CatalogFacetGroup and useCatalogFacetTrackMenu', async () => {
+  const OriginalResizeObserver = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as typeof ResizeObserver
+  try {
+    render(<CatalogFacetTrack>
+      <CatalogFacetGroup label="Weather" testId="weather">
+        <CatalogFacetOption active={false} label="Rainy" onClick={() => {}} />
+      </CatalogFacetGroup>
+      <CustomTrackMenu />
+    </CatalogFacetTrack>)
+    fireEvent.click(screen.getByRole('button', { name: 'Weather' }))
+    await screen.findByRole('button', { name: 'Rainy' })
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await screen.findByText('Custom body')
+    expect(screen.queryByRole('button', { name: 'Rainy' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Weather' }))
+    await screen.findByRole('button', { name: 'Rainy' })
+    expect(screen.queryByText('Custom body')).toBeNull()
+  } finally {
+    globalThis.ResizeObserver = OriginalResizeObserver
+  }
 })

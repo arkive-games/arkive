@@ -328,12 +328,17 @@ export function CatalogFacetTrack({ children, className }: { children: ReactNode
   </FacetTrackContext.Provider>
 }
 
+/** Bind a custom popover control inside CatalogFacetTrack to the track's single-open state. */
+export function useCatalogFacetTrackMenu(id: string) {
+  const fallback = useCatalogFacetMenus()
+  const menus = useContext(FacetTrackContext) ?? fallback
+  return menus(id)
+}
+
 export function CatalogFacetGroup({ label, count = 0, testId, children }: {
   label: string; count?: number; testId: string; children: ReactNode;
 }) {
-  const fallback = useCatalogFacetMenus()
-  const menus = useContext(FacetTrackContext) ?? fallback
-  return <CatalogFacetMenu {...menus(testId)} label={label} count={count} testId={testId}>
+  return <CatalogFacetMenu {...useCatalogFacetTrackMenu(testId)} label={label} count={count} testId={testId}>
     <CatalogFacetGrid>{children}</CatalogFacetGrid>
   </CatalogFacetMenu>
 }
