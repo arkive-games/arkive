@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -261,38 +260,18 @@ function LibraryToolCard({
       ? localize(tool.gameName, language)
       : ''
   return (
-    <article
-      className="tools-card"
-      style={
-        {
-          '--game-color': tool.site?.color ?? 'var(--muted-foreground)',
-        } as CSSProperties
-      }
-    >
-      <div className="tools-card-body">
-        <a className="tools-card-glyph" href={tool.href} onClick={onOpen} aria-label={name}>
-          <ToolIcon stroke={1.8} aria-hidden="true" />
-        </a>
-        <div className="tools-card-text">
-          <a className="tools-card-name" href={tool.href} onClick={onOpen}>
-            {highlight(name, query)}
-          </a>
-          {tool.description && (
-            <a className="tools-card-desc" href={tool.href} onClick={onOpen}>
-              {highlight(localize(tool.description, language), query)}
-            </a>
-          )}
-          <GuideLanguageNote site={tool.site} />
-        </div>
-      </div>
-      {failed && (
-        <div className="tools-card-error" role="alert">
-          {t('catalogStatus.failed')}{' '}
-          <button type="button" onClick={onFavorite} disabled={pending}>
-            {t('catalogStatus.retry')}
-          </button>
-        </div>
-      )}
+    <article className="tools-card">
+      <a className="tools-card-body" href={tool.href} onClick={onOpen} aria-label={name}>
+        <span className="tools-card-heading">
+          <span className="tools-card-glyph"><ToolIcon stroke={1.65} aria-hidden="true" /></span>
+          <strong className="tools-card-name">{highlight(name, query)}</strong>
+          <IconArrowRight className="tools-card-arrow" stroke={1.7} aria-hidden="true" />
+        </span>
+        {tool.description && (
+          <span className="tools-card-desc">{highlight(localize(tool.description, language), query)}</span>
+        )}
+        <GuideLanguageNote site={tool.site} />
+      </a>
       <div className="tools-card-foot">
         {gameName ? (
           <a className="tools-card-game" href={tool.gameHref ?? tool.href}>
@@ -315,6 +294,14 @@ function LibraryToolCard({
         >
           <IconBookmark className="size-5" aria-hidden="true" />
         </button>
+        {failed && (
+          <div className="tools-card-error" role="alert">
+            {t('catalogStatus.failed')}{' '}
+            <button type="button" onClick={onFavorite} disabled={pending}>
+              {t('catalogStatus.retry')}
+            </button>
+          </div>
+        )}
       </div>
     </article>
   )

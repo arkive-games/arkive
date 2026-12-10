@@ -1,41 +1,97 @@
-/* Controls, results and the empty state are the All Games page's (all-games.css). */
-.tools-filter-icon { flex: none; width: 1.125rem; height: 1.125rem; border-radius: .3rem; }
-.tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-.tools-card { position: relative; display: flex; flex-direction: column; gap: .85rem; min-width: 0; padding: 1.1rem 1.1rem 1rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); color: inherit; text-decoration: none; transition: background-color .3s; }
-.tools-card-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 1rem; }
-.tools-card-text { display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
-.tools-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.tools-card-glyph { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 1rem; background: color-mix(in srgb, var(--game-color) 14%, var(--card)); color: var(--game-color); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
-.tools-card-glyph svg { width: 1.6rem; height: 1.6rem; }
-.dark .tools-card-glyph { background: color-mix(in srgb, var(--game-color) 26%, var(--card)); color: color-mix(in srgb, var(--game-color) 55%, #fff); }
-.tools-card-name { align-self: end; min-width: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
-.tools-card-desc { margin: 0; color: var(--muted-foreground); font-size: .8125rem; line-height: 1.55; }
-.tools-card mark { border-radius: .2rem; background: color-mix(in srgb, #f5a524 35%, transparent); color: inherit; }
-.tools-card-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: auto; padding-top: .6rem; border-top: 1px dashed var(--border); color: var(--muted-foreground); font-size: .75rem; }
-.tools-card-game { display: flex; align-items: center; gap: .4rem; min-width: 0; }
-.tools-card-game img { flex: none; width: 1.125rem; height: 1.125rem; border-radius: .3rem; }
-.tools-card-open { display: flex; align-items: center; gap: .2rem; flex: none; color: var(--foreground); font-weight: 600; transition: opacity .25s, transform .35s cubic-bezier(.34,1.56,.64,1); }
+/* The search and category controls belong to all-games.css. */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.tools-card {
+  --inset: 1.125rem;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: 0;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: .875rem;
+  background: var(--card);
+  color: var(--foreground);
+  transition: border-color .16s ease;
+}
+.tools-card:has(.tools-card-error) .tools-card-foot { flex-wrap: wrap; }
+.tools-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: 1rem var(--inset);
+  min-width: 0;
+  color: inherit;
+  border-radius: .875rem .875rem 0 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tools-card-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+}
+.tools-card-glyph {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .625rem;
+  background: var(--muted);
+  transition: background-color .16s ease, color .16s ease;
+}
+.tools-card-glyph svg { width: 1.35rem; height: 1.35rem; }
+.tools-card-name { font-size: 1.125rem; line-height: 1.3; font-weight: 650; }
+.tools-card-arrow { color: var(--muted-foreground); width: 1rem; height: 1rem; transition: transform .16s ease; }
+.tools-card-desc { color: var(--muted-foreground); line-height: 1.55; font-size: .875rem; }
+.tools-card mark { background: var(--foreground); color: var(--background); border-radius: .15rem; }
+.tools-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .125rem calc(var(--inset) - .375rem) .125rem var(--inset);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 .875rem .875rem;
+  background: color-mix(in srgb, var(--muted) 42%, var(--card));
+}
+.tools-card-game {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  gap: .5rem;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.tools-card-game img { width: 1.25rem; height: 1.25rem; border-radius: .35rem; flex: none; }
+.tools-card .tools-card-favorite { position: static; width: 2.5rem; height: 2.5rem; flex: none; }
+.tools-card-error { flex-basis: 100%; color: var(--destructive); font-size: .8125rem; }
+.tools-card-error button { color: inherit; text-decoration: underline; cursor: pointer; }
+.tools-card a:focus-visible { outline: 2px solid var(--foreground); outline-offset: -2px; }
+.tools-card-body:focus-visible .tools-card-glyph { color: var(--background); background: var(--foreground); }
 @media (hover: hover) and (pointer: fine) {
-  .tools-card-open { opacity: 0; transform: translateX(-.4rem); }
-  .tools-card:hover { background: color-mix(in srgb, var(--game-color) 13%, var(--card)); }
-  .dark .tools-card:hover { background: color-mix(in srgb, var(--game-color) 22%, var(--card)); }
-  .tools-card:hover .tools-card-glyph { transform: rotate(-6deg) scale(1.06); }
-  .tools-card:hover .tools-card-open, .tools-card:focus-visible .tools-card-open { opacity: 1; transform: none; }
+  .tools-card:has(.tools-card-body:hover) { border-color: var(--muted-foreground); }
+  .tools-card-body:hover .tools-card-glyph { color: var(--background); background: var(--foreground); }
+  .tools-card-body:hover .tools-card-arrow { color: var(--foreground); transform: translateX(.15rem); }
+  .tools-card-game:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .2em; }
 }
 @media (max-width: 64rem) { .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 47.99rem) {
   .tools-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-  .tools-card { padding: .9rem .9rem .8rem; border-radius: 1rem; }
-  .tools-card-glyph { width: 2.75rem; height: 2.75rem; }
+  .tools-card { --inset: 1rem; }
+}
+@media (pointer: coarse) {
+  .tools-card-game, .tools-card .tools-card-favorite { min-height: 2.75rem; }
+  .tools-card .tools-card-favorite { width: 2.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tools-card, .tools-card-glyph, .tools-card-open { transition: none; }
+  .tools-card, .tools-card-arrow, .tools-card-glyph { transition: none; }
 }
-
-.tools-card a { text-decoration: none; }
-.tools-card a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.tools-card .tools-card-favorite { position: static; flex: none; }
-.tools-card-error { grid-column: 1 / -1; color: var(--destructive); font-size: .75rem; }
-.tools-card-error button { color: inherit; text-decoration: underline; cursor: pointer; }
-
-.tools-card-name, .tools-card-game { color: inherit; }
