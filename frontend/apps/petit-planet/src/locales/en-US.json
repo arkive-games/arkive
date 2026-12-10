@@ -66,7 +66,10 @@
     "recipes": "Search dishes or ingredients",
     "ingredients": "Search ingredients or recipes",
     "plants": "Search plants",
-    "creatures": "Search creatures"
+    "creatures": "Search creatures",
+    "water": "Search aquatic creatures",
+    "land": "Search land creatures",
+    "coast": "Search coastal creatures"
   },
   "all": "All",
   "kinds": {

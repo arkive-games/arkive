@@ -8,15 +8,67 @@ import type { Language } from './data'
 export const creatures = records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` }))
 export type Creature = typeof creatures[number]
 export const creatureById = new Map(creatures.map(c => [c.id, c]))
+export const creatureCategories = ['water', 'land', 'coast'] as const
+export type CreatureCategory = typeof creatureCategories[number]
+export const isCreatureCategory = (value: string | undefined): value is CreatureCategory =>
+  creatureCategories.includes(value as CreatureCategory)
+
+// Canonical Omnidex collection group order per creature category.
+// Groups with zero recorded entries in the current dataset are omitted at runtime.
+export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
+  water: [
+    'glidingthroughtheseasons',
+    'glidingthroughtheseasonsspecialty',
+    'intotheopensea',
+    'wintertidedenizens',
+    'springtideroamers',
+    'sereneisletwatershexia',
+    'azureisletwatershexia',
+    'sereneisletwaterstaffeh',
+    'azureisletwaterstaffeh',
+  ],
+  land: [
+    'perennialchorusground',
+    'perennialchoruseyelevel',
+    'perennialchorusoverhead',
+    'perennialchorusspecialty',
+    'winterschirpingchorus',
+    'isletflutterershexia',
+    'isletfluttererstaffeh',
+  ],
+  coast: [
+    'eversurgingtides',
+    'eversurgingtidesspecialty',
+    'wintertiderising',
+    'springkissedshores',
+    'isletshoreshexia',
+    'isletshorestaffeh',
+  ],
+}
+
 export const conditionFields = ['region', 'habitat', 'season', 'activeTime', 'weather'] as const
 export type Condition = typeof conditionFields[number]
-export type Conditions = Partial<Record<Condition, string>>
+export type Conditions = Partial<Record<Condition | 'group', string>>
 const terms: Record<Language, Record<string, string>> = { 'en-US': en.creatureTerms, 'zh-CN': zh.creatureTerms }
 export const term = (language: Language, key: string) => terms[language][key]
-export const optionsFor = (field: Condition) => field === 'season' ? ['spring', 'summer', 'autumn', 'winter']
-  : [...new Set(creatures.map(c => c[field]))]
+
+export function groupsFor(category: CreatureCategory) {
+  const present = new Set(creatures.filter(c => c.category === category).map(c => c.group))
+  const ordered = creatureGroupOrder[category].filter(group => present.has(group))
+  for (const group of present) {
+    if (!ordered.includes(group)) ordered.push(group)
+  }
+  return ordered
+}
+
+export const optionsFor = (field: Condition, category?: CreatureCategory) => {
+  if (field === 'season') return ['spring', 'summer', 'autumn', 'winter']
+  const pool = category ? creatures.filter(c => c.category === category) : creatures
+  return [...new Set(pool.map(c => c[field]))]
+}
 
 export function matchesConditions(c: Creature, filters: Conditions) {
+  if (filters.group && c.group !== filters.group) return false
   return conditionFields.every(f => {
     const selected = filters[f]
     if (!selected) return true

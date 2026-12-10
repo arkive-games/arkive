@@ -21,7 +21,7 @@
   "creatureNumber": "编号",
   "creatureQuality": "品质",
   "creatureSize": "体长",
-  "creatureGroup": "分组",
+  "creatureGroup": "图鉴分组",
   "creatureRegion": "地区",
   "creatureHabitat": "出没地",
   "creatureSeason": "活动季节",
@@ -75,7 +75,10 @@
     "recipes": "搜索菜名或食材",
     "ingredients": "搜索食材或食谱",
     "plants": "搜索植物",
-    "creatures": "搜索生物"
+    "creatures": "搜索生物",
+    "water": "搜索水生生物",
+    "land": "搜索陆地生物",
+    "coast": "搜索海岸生物"
   },
   "all": "全部",
   "kinds": {

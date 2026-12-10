@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
+import { creatureById, creatureCategories, groupsFor, optionsFor, term } from './creatures'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { crosses, flowerAliases, flowerArt, flowers, timelines } from './flowers'
 
@@ -164,6 +165,71 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('creatures',language,'Silver Arowana','')).toHaveLength(0)
   })
 
+  it.each(languages)('exposes complete per-category creature collection groups and scoped condition options in %s', language => {
+    const expectedGroups = {
+      water: [
+        ['glidingthroughtheseasons', 19],
+        ['glidingthroughtheseasonsspecialty', 6],
+        ['intotheopensea', 16],
+        ['wintertidedenizens', 18],
+        ['springtideroamers', 17],
+        ['sereneisletwatershexia', 7],
+        ['azureisletwatershexia', 7],
+        ['sereneisletwaterstaffeh', 7],
+        ['azureisletwaterstaffeh', 6],
+      ],
+      land: [
+        ['perennialchorusground', 9],
+        ['perennialchoruseyelevel', 7],
+        ['perennialchorusoverhead', 7],
+        ['perennialchorusspecialty', 5],
+        ['winterschirpingchorus', 15],
+        ['isletflutterershexia', 2],
+        ['isletfluttererstaffeh', 4],
+      ],
+      coast: [
+        ['eversurgingtides', 18],
+        ['eversurgingtidesspecialty', 3],
+        ['wintertiderising', 12],
+        ['springkissedshores', 11],
+        ['isletshoreshexia', 4],
+        ['isletshorestaffeh', 5],
+      ],
+    } as const
+
+    for (const category of creatureCategories) {
+      const expected = expectedGroups[category]
+      const groups = groupsFor(category)
+      expect(groups).toEqual(expected.map(([key]) => key))
+      let total = 0
+      for (const [groupKey, expectedCount] of expected) {
+        const label = term(language, groupKey)
+        expect(label).toBeTruthy()
+        if (language === 'en-US') expect(label).not.toMatch(/[\u3400-\u9fff]/)
+        const rows = catalogRows('creatures', language, '', category, { group: groupKey })
+        expect(rows).toHaveLength(expectedCount)
+        expect(rows.every(row => {
+          const entry = creatureById.get(row.id)
+          return entry?.group === groupKey && entry?.category === category
+        })).toBe(true)
+        total += rows.length
+      }
+      expect(total).toBe(catalogRows('creatures', language, '', category).length)
+    }
+
+    // Combined group + condition + search filtering
+    expect(catalogRows('creatures', language, '', 'water', { group: 'glidingthroughtheseasons', habitat: 'river' }).length).toBeGreaterThan(0)
+    expect(catalogRows('creatures', language, '', 'water', { group: 'intotheopensea', habitat: 'river' })).toHaveLength(0)
+    expect(catalogRows('creatures', language, 'Grass Carp', 'water', { group: 'glidingthroughtheseasons' })).toHaveLength(1)
+    expect(catalogRows('creatures', language, '', 'land', { group: 'glidingthroughtheseasons' })).toHaveLength(0)
+
+    // Condition options are scoped to each category so irrelevant habitats do not clutter subcategories
+    expect(optionsFor('habitat', 'water').sort()).toEqual(['coastalwaters', 'lowlandlake', 'mountainlake', 'river', 'waterfalldownstream'])
+    expect(optionsFor('habitat', 'land')).not.toContain('intertidalzone')
+    expect(optionsFor('habitat', 'land')).not.toContain('coastalwaters')
+    expect(optionsFor('habitat', 'coast')).toEqual(['intertidalzone'])
+  })
+
   it('safely redirects legacy ingredient routes to plant entries or live catalogs', () => {
     expect(resolvePublicRoute('ingredients')).toBe('plants')
     expect(resolvePublicRoute('ingredients/')).toBe('plants')
@@ -174,6 +240,10 @@ describe('Petit Planet encyclopedia', () => {
     expect(resolvePublicRoute('guides')).toBe('neighbors')
     expect(resolvePublicRoute('plants/tomato')).toBe('plants/tomato')
     expect(resolvePublicRoute('creatures')).toBe('creatures')
+    expect(resolvePublicRoute('creatures/water')).toBe('creatures/water')
+    expect(resolvePublicRoute('creatures/land')).toBe('creatures/land')
+    expect(resolvePublicRoute('creatures/coast')).toBe('creatures/coast')
+    expect(resolvePublicRoute('creatures/creature-water-41002')).toBe('creatures/creature-water-41002')
   })
 
   it('resolves every cross within its species and keeps both equal parent slots', () => {
