@@ -15,6 +15,12 @@ The portal directory reuses this app icon. Its separate catalog cover,
 `apps/meta/src/assets/petit-planet-catalog.jpg`, is the first promotional
 image (KV-1) from the same [publisher-supplied store listing](https://apps.apple.com/cn/app/id6776623426).
 
+The portal carousel is separate: the two `petit-planet-poster*.webp` crops
+are from an AI-assisted Arkive promotional illustration, not official key art
+or a game screenshot. The owner supplied a winter garden illustration as
+an image reference. Its neighbors appear in a newly composed reading scene.
+The reference does not constitute a publisher license or endorsement.
+
 The [44 additional icon matches](RECIPE-ICON-SOURCES.md) record the exact
 source images, per-dish detail references and hashes for the expanded catalog.
 

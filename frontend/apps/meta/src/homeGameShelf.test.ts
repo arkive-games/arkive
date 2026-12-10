@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { homeGameShortcuts, MAX_HOME_GAME_TILES } from './homeGameShelf'
 import shelf from './homeGameShelf.json'
-import { SITES, type SiteCard } from './sites'
+import { SITES, VISIBLE_SITES, siteHref, type SiteCard } from './sites'
 
 describe('homepage game shortcut policy', () => {
   it('keeps the current seven occupied slots replacement-only and within the hard ceiling', () => {
@@ -19,6 +19,16 @@ describe('homepage game shortcut policy', () => {
     const eligible = SITES.filter(site => site.id !== 'pbz')
     const order = homeGameShortcuts(eligible, selected, ['oss', 'pbz', 'palworld'])
     expect(order.map(site => site.id)).toEqual(['palworld', 'gmzz', 'vrising'])
+  })
+
+  it('features Petit Planet in place of V Rising without removing either directory destination', () => {
+    const shortcuts = homeGameShortcuts(VISIBLE_SITES).map(site => site.id)
+    expect(shortcuts.slice(2, 6)).toEqual(['petit-planet', 'ro3', 'gmzz', 'glimmith'])
+    expect(shortcuts).not.toContain('vrising')
+    for (const id of ['petit-planet', 'vrising']) {
+      const site = VISIBLE_SITES.find(game => game.id === id)
+      expect(site && siteHref(site)).toBeTruthy()
+    }
   })
 
   it('never renders a twelfth game, even with an oversized roster', () => {

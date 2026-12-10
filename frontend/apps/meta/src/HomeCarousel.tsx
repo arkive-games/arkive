@@ -10,15 +10,15 @@ import gmzzPoster from './assets/gmzz-poster.webp'
 import gmzzPosterPhone from './assets/gmzz-poster-phone.webp'
 import palworldPoster from './assets/palworld-poster.webp'
 import palworldPosterPhone from './assets/palworld-poster-phone.webp'
+import petitPlanetPoster from './assets/petit-planet-poster.webp'
+import petitPlanetPosterPhone from './assets/petit-planet-poster-phone.webp'
 
-/** The games given a slide, in order; the carousel holds five slides in all. */
-const CAROUSEL_GAMES: readonly GameId[] = ['aion2', 'palworld', 'gmzz', 'pbz']
+/** Editorial slide order, independent of the shortcut shelf and All Games. */
+const CAROUSEL_GAMES: readonly GameId[] = ['petit-planet', 'aion2', 'palworld', 'gmzz', 'pbz']
 
-/**
- * Titled carousel art that replaces a game's `banner` here only: the all-games
- * page still crops the plain key art, which these would not survive.
- */
+/** Homepage-only posters carry their own title; plain banners use a localized caption. */
 const GAME_POSTERS: Partial<Record<GameId, { banner: string; phoneBanner: string }>> = {
+  'petit-planet': { banner: petitPlanetPoster, phoneBanner: petitPlanetPosterPhone },
   palworld: { banner: palworldPoster, phoneBanner: palworldPosterPhone },
   gmzz: { banner: gmzzPoster, phoneBanner: gmzzPosterPhone },
 }
@@ -87,14 +87,15 @@ export function HomeCarousel({ sites, onOpenSite }: {
     ...CAROUSEL_GAMES.flatMap((id) => {
       const site = sites.find((candidate) => candidate.id === id)
       const href = site && siteHref(site)
-      if (!site?.banner || !href) return []
       const poster = GAME_POSTERS[id]
+      const banner = poster?.banner ?? site?.banner
+      if (!site || !banner || !href) return []
       return [{
         key: site.id,
         name: t(site.nameKey),
         desc: t(site.descKey),
         go: t('landing.carousel.enter'),
-        banner: poster?.banner ?? site.banner,
+        banner,
         bannerPosition: poster ? undefined : site.bannerPosition,
         phoneBanner: id === 'pbz' ? PBZ_ARTWORK.phoneBanner : poster?.phoneBanner,
         poster: Boolean(poster),
