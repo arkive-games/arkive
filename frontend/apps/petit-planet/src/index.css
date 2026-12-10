@@ -132,6 +132,9 @@
 .handbook-foot {
   @apply flex min-w-0 flex-none flex-col items-center gap-1;
 }
+.handbook-plate[data-flower-plate] {
+  justify-content: center;
+}
 
 /* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row. */
 .handbook-art {

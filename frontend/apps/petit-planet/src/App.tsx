@@ -8,8 +8,7 @@ import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
 import { Shell } from './Shell'
-import { Flower2 } from 'lucide-react'
-import { flowers, offspringOf, parentsOf, timelines } from './flowers'
+import { flowerArt, flowers, offspringOf, parentsOf, timelines } from './flowers'
 import { conditionFields, creatureById, optionsFor, term, type Conditions } from './creatures'
 
 function listen(fn: () => void) {
@@ -53,6 +52,21 @@ function CatalogImage({ src, icon: Icon, large = false, badge }: { src: string; 
     </span>
     {badge}
   </div>
+}
+
+function FlowerIcon({ id, card = false }: { id: string; card?: boolean }) {
+  const art = flowerArt.get(id)
+  const [failedPath, setFailedPath] = useState<string>()
+  if (!art || art.path === failedPath) return null
+  return <img src={import.meta.env.BASE_URL + art.path.slice(1)} alt="" decoding="async"
+    className={card ? 'mx-auto size-12 object-contain' : 'size-6 shrink-0 object-contain'}
+    onError={() => setFailedPath(art.path)} />
+}
+
+function FlowerLabel({ id }: { id: string }) {
+  return <span className="inline-flex max-w-full items-center gap-1 align-middle" data-flower={id}>
+    <FlowerIcon id={id}/><span>{flowers.get(id)!.name}</span>
+  </span>
 }
 
 function PhraseList({ items }: { items: (string | false | undefined)[] }) {
@@ -295,8 +309,9 @@ function CatalogCardEntry({ row, section, language }: {
   const flower = flowers.get(row.id)
   if (flower) {
     const ways = parentsOf(row.id)
-    return <HandbookCard {...props} icon={Flower2} badge={<CardBadge>{t('kinds.flowers')}</CardBadge>}>
-      <CardField tone="accent" icon={Leaf} label={t('obtain')}>{t('breeding.methods.' + flower.method)}</CardField>
+    return <HandbookCard {...props} art={<FlowerIcon id={row.id} card/>}
+      submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
+      <CardField tone="accent" icon={Leaf} label={t('breeding.listedMethods')}>{t('breeding.methods.' + flower.method)}</CardField>
       {ways.length > 0 && <CardField tone="muted" icon={Sprout} label={t('breeding.route')}>{ways.map(c =>
         c.parents[0] === c.parents[1] ? flowers.get(c.parents[0])!.name + ' ×2' : c.parents.map(k => flowers.get(k)!.name).join(' + ')
       ).join(' / ')}</CardField>}
@@ -328,13 +343,13 @@ function PlantRecipes({ids,language}: {ids: string[]; language: Language}) {
   </Popover></>}</>
 }
 
-function HandbookCard({ row, section, icon, badge, submeta, children }: {
-  row: ReturnType<typeof catalogRows>[number]; section: Section; icon: LucideIcon
+function HandbookCard({ row, section, icon, art, badge, submeta, children }: {
+  row: ReturnType<typeof catalogRows>[number]; section: Section; icon?: LucideIcon; art?: React.ReactNode
   badge?: React.ReactNode; submeta?: React.ReactNode; children: React.ReactNode
 }) {
   return <li data-record={row.id} data-catalog={section} className="handbook-card">
-    <div className="handbook-plate">
-      <CatalogImage src={row.image} icon={icon} badge={badge} />
+    <div className="handbook-plate" data-flower-plate={art ? true : undefined}>
+      {icon ? <CatalogImage src={row.image} icon={icon} badge={badge} /> : art}
       <div className="handbook-foot">
         <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
         {submeta}
@@ -486,10 +501,10 @@ function PlantPage({id,language}:{id:string;language:Language}) {
   if (flower) {
     const plans = timelines(id)
     const children = [...new Set(offspringOf(id).map(c => c.result))]
-    const link = (key: string) => <a href={'#plants/' + key} className={textLink}>{flowers.get(key)!.name}</a>
+    const link = (key: string) => <a href={'#plants/' + key} className={textLink}><FlowerLabel id={key}/></a>
     return <article className="max-w-2xl"><Back section="plants" destination="plants/flowers"/>
-      <h1 className="text-2xl font-bold">{flower.name}</h1>
-      <dl className="mt-4 text-sm"><Fact label={t('obtain')}>{t('breeding.methods.' + flower.method)}</Fact></dl>
+      <h1 className="text-2xl font-bold"><FlowerLabel id={id}/></h1>
+      <dl className="mt-4 text-sm"><Fact label={t('breeding.listedMethods')}>{t('breeding.methods.' + flower.method)}</Fact></dl>
       <h2 className="mt-6 mb-3 text-lg font-semibold">{t('breeding.route')}</h2>
       {plans.length ? plans.map((plan, index) => <section key={index}>
         {plans.length > 1 && <h3>{t('breeding.option', { n: index + 1 })}</h3>}
@@ -497,8 +512,12 @@ function PlantPage({id,language}:{id:string;language:Language}) {
           <li key={cross.result} className="flex items-baseline gap-3 py-3 text-sm" data-breeding-step>
             <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{t('breeding.step', { n: i + 1 })}</span>
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              {link(cross.parents[0])}{cross.parents[0] === cross.parents[1] ? <span>×2</span> : <><span>+</span>{link(cross.parents[1])}</>}
-              <span className="inline-flex items-baseline gap-2"><span>→</span><strong>{flowers.get(cross.result)!.name}</strong></span>
+              {cross.parents[0] === cross.parents[1]
+                ? <span className="inline-flex items-center gap-1">{link(cross.parents[0])}<span>×2</span></span>
+                : <>{link(cross.parents[0])}<span>+</span>{link(cross.parents[1])}</>}
+              <span className="inline-flex max-w-full items-center gap-2"><span>→</span><strong>
+                {cross.result === id ? <FlowerLabel id={id}/> : link(cross.result)}
+              </strong></span>
             </div>
           </li>)}</ol></section>)
         : <p className="text-sm text-muted-foreground">{t('breeding.unknown')}</p>}

@@ -1,8 +1,16 @@
 import raw from './flower-data.json'
 import names from './locales/flower-names.zh-CN.json'
+import aliases from './locales/flower-search-aliases.json'
 
 export type Cross = { result: string; parents: [string, string] }
 export const flowers = new Map(Object.entries(names).map(([key, value]) => ['flower-' + key, value]))
+// Common species names are search terms, not translations of individual cultivars.
+const speciesAliases = new Map(Object.entries(aliases))
+export const flowerAliases = (species: string): readonly string[] => speciesAliases.get(species) ?? []
+
+// Catalog visibility is not a redistribution license. Add only reviewed local files.
+type ClearedFlowerArt = { path: `/assets/flowers/${string}`; source: string; permission: string }
+export const flowerArt: ReadonlyMap<string, ClearedFlowerArt> = new Map()
 export const crosses = raw.map(([id, a, b]): Cross => ({
   result: 'flower-' + id, parents: ['flower-' + a, 'flower-' + b],
 }))

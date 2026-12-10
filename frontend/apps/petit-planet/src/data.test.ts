@@ -1,9 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import { catalogRows, catalogText, creatures, dislikedBy, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
-import { crosses, flowers, timelines } from './flowers'
+import { crosses, flowerAliases, flowerArt, flowers, timelines } from './flowers'
 
 describe('Petit Planet encyclopedia', () => {
+  it.each(languages)('matches species aliases without translating cultivar names in %s', language => {
+    const ids = (query: string) => catalogRows('plants', language, query, 'flowers').map(row => row.id)
+    const daisy = flowers.get('flower-56005')!
+    expect(ids('  dAiSy  ')).toHaveLength(6)
+    expect(ids('Daisy')).toEqual(ids(daisy.species))
+    expect(ids(daisy.name)).toEqual(['flower-56005'])
+    for (const species of new Set([...flowers.values()].map(flower => flower.species))) {
+      for (const alias of flowerAliases(species)) {
+        expect(ids(alias)).toEqual(ids(species))
+      }
+    }
+    for (const [alias, count] of [['Petunia', 6], ['Zinnia', 2]] as const) {
+      expect(ids(alias)).toHaveLength(count)
+      for (const id of ids(alias)) {
+        expect(timelines(id)).toEqual([])
+        if (alias === 'Zinnia') expect(flowers.get(id)?.method).toBe('unknown')
+      }
+    }
+    for (const [id, art] of flowerArt) {
+      expect(flowers.has(id)).toBe(true)
+      expect(art.path).toMatch(/^\/assets\/flowers\//)
+      expect(art.source.trim()).not.toBe('')
+      expect(art.permission.trim()).not.toBe('')
+    }
+  })
   it('preserves direct links to game history independently of encyclopedia aliases', () => {
     expect(resolvePublicRoute('changelog')).toBe('changelog')
     expect(resolvePublicRoute('/changelog/')).toBe('changelog')

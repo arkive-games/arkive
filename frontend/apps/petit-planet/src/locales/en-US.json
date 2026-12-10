@@ -20,6 +20,7 @@
   },
   "site": "Petit Planet",
   "breeding": {
+    "listedMethods": "Listed methods",
     "route": "Breeding route",
     "step": "Step {{n}}",
     "option": "Route {{n}}",

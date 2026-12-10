@@ -29,6 +29,7 @@
   "creatureWeather": "活动天气",
   "site": "星布谷地",
   "breeding": {
+    "listedMethods": "目录所列方式",
     "route": "杂交路线",
     "step": "第 {{n}} 步",
     "option": "路线 {{n}}",
