@@ -160,6 +160,8 @@
 .handbook-card[data-catalog="plants"]:lang(en),
 .handbook-grid[data-section="creatures"]:lang(en),
 .handbook-card[data-catalog="creatures"]:lang(en) { --label-col: 5.75rem; }
+.handbook-card[data-catalog="neighbors"] { --label-col: 5.15rem; }
+.handbook-card[data-catalog="plants"] { --label-col: 6.5rem; }
 
 @media (max-width: 47.99rem) {
   .handbook-grid { grid-template-columns: minmax(0, 1fr); }
@@ -246,12 +248,36 @@
   background: color-mix(in srgb, var(--image-ink) var(--image-tint), var(--card));
 }
 .dark .handbook-image { --image-tint: 75%; }
-.handbook-image[data-quality] { --image-tint: 36%; }
-.dark .handbook-image[data-quality] { --image-tint: 25%; }
-.handbook-image[data-quality="gold"] { --image-ink: var(--color-amber-400); }
-.handbook-image[data-quality="purple"] { --image-ink: var(--color-violet-400); }
-.handbook-image[data-quality="blue"] { --image-ink: var(--color-blue-400); }
-.handbook-image[data-quality="white"] { --image-ink: var(--color-neutral-300); }
+.handbook-image[data-quality] {
+  --plate-base: color-mix(in srgb, var(--image-ink) 88%, var(--card));
+  --plate-mark: color-mix(in srgb, var(--image-ink) 83%, #555);
+  background-color: var(--plate-base);
+  background-image: conic-gradient(from 90deg, transparent 25%, var(--plate-mark) 0 50%, transparent 0 75%, var(--plate-mark) 0);
+  background-size: 0.85rem 0.85rem;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+.handbook-image[data-quality="gold"] { --image-ink: #dfbb79; }
+.handbook-image[data-quality="purple"] { --image-ink: #bfa7c4; }
+.handbook-image[data-quality="blue"] { --image-ink: #91bbbe; }
+.handbook-image[data-quality="white"] { --image-ink: #d9d6cd; }
+.dark .handbook-image[data-quality] { --plate-base: color-mix(in srgb, var(--image-ink) 67%, var(--card)); }
+.handbook-image[data-quality] .handbook-art-stage,
+.handbook-detail-stage {
+  position: relative;
+  isolation: isolate;
+}
+.handbook-detail-stage { display: grid; width: 100%; height: 100%; place-items: center; }
+.handbook-image[data-quality] .handbook-art-stage::before,
+.handbook-image[data-quality] .handbook-detail-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle closest-side,
+    color-mix(in srgb, var(--image-ink) 36%, #fff9e8) 0 88%,
+    color-mix(in srgb, var(--image-ink) 74%, #fff9e8) 89% 94%, transparent 95%);
+  z-index: -1;
+}
 .handbook-art[data-has-badge="true"] {
   min-height: 4.15rem;
   grid-template-rows: minmax(2.75rem, 1fr) auto;
@@ -345,13 +371,17 @@
 
 /* Field label badge: exact 1.25rem height matching dd's leading-5 first line center. */
 .handbook-field dt {
-  @apply inline-flex items-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold leading-none;
-  height: 1.25rem;
+  @apply inline-flex min-w-0 max-w-full items-start gap-1 justify-self-start text-xs font-semibold;
+  min-height: 1.25rem;
+  line-height: 1rem;
+  padding-block: 0.125rem;
+  overflow-wrap: anywhere;
   padding-inline: 0.3125rem;
   border-radius: var(--arkive-radius-compact);
 }
 .handbook-field dt svg {
   @apply size-3.5 shrink-0;
+  margin-top: 0.0625rem;
 }
 .handbook-field dd {
   @apply min-w-0 text-sm leading-5 text-foreground;
@@ -611,11 +641,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .handbook-card[data-catalog="plants"] .handbook-art {
   border-color: var(--border);
-  background: var(--background);
 }
 .dark .handbook-card[data-catalog="plants"] .handbook-art {
   border-color: var(--border);
-  background: color-mix(in srgb, var(--background) 60%, var(--card));
 }
 .handbook-card[data-catalog="plants"] .handbook-art-stage img {
   max-width: 3.75rem;

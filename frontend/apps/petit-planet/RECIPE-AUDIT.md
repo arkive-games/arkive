@@ -8,16 +8,22 @@ appliance, difficulty, or habitat. Cards and details use the same rule.
 
 For dishes, match the finished-dish grade to the cooking notebook card's explicit
 quality by numeric item ID. The recipe key to ID matches are in the audit table
-below or the numeric icon keys. Only corroborated pairs are opted in through
-`src/artworkQuality.ts`; absent, changed, and conflicting grades stay neutral.
-The notebook's blue Mushroom Soup conflicts with the catalog's white; neither
-the artwork nor this reconciliation resolves the catalog text. Kabuto Rice Bun's
-owner-confirmed +80 stamina is independent of its unknown catalog dish quality.
+below or the numeric icon keys. The current reconciliation is recorded in
+`src/dish-evidence.json`: 157 routes map to 157 distinct cooking IDs.
+White is not a finished-dish grade. Blue replacements for the old white
+labels match explicit grade fields on the same numeric cards, not the recipe
+difficulty, ingredient thresholds, or a blanket white-to-blue conversion.
+The archived and current notebook agree; the owner's game capture also shows
+the blue Steamed Seafood frame. Two previously colored dish grades still
+disagree with the notebook (Granny's Veggie Fried Rice and Rainbow Salad);
+their grades are unset in the text, sort order and artwork until reconciled.
+Kabuto Rice Bun's purple grade is independent of its owner-confirmed +80 stamina.
 
 For creatures, the catalog's 205 explicit quality fields matched the same
 numeric IDs and grades in the archived [creature notebook](https://xbgd.pid.im/creatures/).
 The six additional coastal cards have individual grade evidence in CATALOG-SOURCES.txt.
-No comparable item quality is assigned to neighbor portraits, crops or flowers.
+See CATALOG-RECONCILIATION.md for additional creatures and ID-matched plant
+grades. Plant color names and the color of the illustration are not grade data.
 
 Checked December 7, 2026. The [notebook](https://xbgd.pid.im/cooking/) identifies its data version as 1.0.0-f42ad0a21234. Its 166 unique detail links identify records, not independently learned recipes. Compared every record against the original 49, the [release cooking tables](https://qingyanghuabendan.github.io/xbgd-wiki/p04.html) and the [dish index](https://qingyanghuabendan.github.io/xbgd-wiki/p07.html). The latter has 125 named rows, all labelled as obtained by cooking; its homepage counter differs. The English [Dish wiki](https://petitplanet.wiki/Dish) returned a Cloudflare interstitial on this check and was not used to approve new entries. This is not an exhaustive list of playable content.
 

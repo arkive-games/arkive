@@ -1,0 +1,628 @@
+{
+  "slushie": {
+    "id": 2110056,
+    "tier": "purple"
+  },
+  "mushroomSoup": {
+    "id": 2110065,
+    "tier": "blue"
+  },
+  "floralTea": {
+    "id": 2110024,
+    "tier": "blue"
+  },
+  "aromaticTea": {
+    "id": 2110026,
+    "tier": "blue"
+  },
+  "porkEgg": {
+    "id": 2110091,
+    "tier": "blue"
+  },
+  "gardenSalad": {
+    "id": 2110094,
+    "tier": "blue"
+  },
+  "lobsterBisque": {
+    "id": 2110076,
+    "tier": "blue"
+  },
+  "fishSoup": {
+    "id": 2110027,
+    "tier": "blue"
+  },
+  "fishShrimpSoup": {
+    "id": 2110037,
+    "tier": "blue"
+  },
+  "vegNoodles": {
+    "id": 2110507,
+    "tier": "blue"
+  },
+  "countryCongee": {
+    "id": 2110034,
+    "tier": "blue"
+  },
+  "sunnyNoodles": {
+    "id": 2110505,
+    "tier": "blue"
+  },
+  "mushroomBroth": {
+    "id": 2110041,
+    "tier": "blue"
+  },
+  "stirVeg": {
+    "id": 2110029,
+    "tier": "blue"
+  },
+  "grainCongee": {
+    "id": 2110030,
+    "tier": "blue"
+  },
+  "tomatoLobster": {
+    "id": 2110032,
+    "tier": "blue"
+  },
+  "crabStirFry": {
+    "id": 2110036,
+    "tier": "blue"
+  },
+  "steamedSeafood": {
+    "id": 2110028,
+    "tier": "blue"
+  },
+  "seafoodCongee": {
+    "id": 2110042,
+    "tier": "blue"
+  },
+  "shellfishCongee": {
+    "id": 2110039,
+    "tier": "blue"
+  },
+  "fishTomato": {
+    "id": 2110046,
+    "tier": "blue"
+  },
+  "fruitSeafood": {
+    "id": 2110096,
+    "tier": "blue"
+  },
+  "seasonsSoup": {
+    "id": 2110504,
+    "tier": "purple"
+  },
+  "carrotStew": {
+    "id": 2110077,
+    "tier": "purple"
+  },
+  "vegMash": {
+    "id": 2110093,
+    "tier": "purple"
+  },
+  "fruitNoodles": {
+    "id": 2110503,
+    "tier": "purple"
+  },
+  "pineappleRice": {
+    "id": 2110074,
+    "tier": "purple"
+  },
+  "seafoodNoodles": {
+    "id": 2110501,
+    "tier": "purple"
+  },
+  "fruitFish": {
+    "id": 2110049,
+    "tier": "purple"
+  },
+  "fruitJuice": {
+    "id": 2110100,
+    "tier": "blue"
+  },
+  "fruitGrainDrink": {
+    "id": 2110102,
+    "tier": "blue"
+  },
+  "greenJuice": {
+    "id": 2110103,
+    "tier": "blue"
+  },
+  "vegRiceDrink": {
+    "id": 2110108,
+    "tier": "blue"
+  },
+  "floralMilk": {
+    "id": 2110112,
+    "tier": "blue"
+  },
+  "pineappleJuice": {
+    "id": 2110114,
+    "tier": "blue"
+  },
+  "grainMilk": {
+    "id": 2110104,
+    "tier": "purple"
+  },
+  "grandmasRice": {
+    "id": 2110062
+  },
+  "beetleBun": {
+    "id": 2110057,
+    "tier": "purple"
+  },
+  "cordycepsStew": {
+    "id": 2110059,
+    "tier": "purple"
+  },
+  "rainbowSalad": {
+    "id": 2110033
+  },
+  "donut": {
+    "id": 2110323,
+    "tier": "purple"
+  },
+  "carapulcra": {
+    "id": 2110068,
+    "tier": "purple"
+  },
+  "cloudCookies": {
+    "id": 2110322,
+    "tier": "purple"
+  },
+  "disanxian": {
+    "id": 2110075,
+    "tier": "purple"
+  },
+  "mushroomBbq": {
+    "id": 2110058,
+    "tier": "purple"
+  },
+  "citrusBun": {
+    "id": 2110097,
+    "tier": "purple"
+  },
+  "crimsonBun": {
+    "id": 2110326,
+    "tier": "purple"
+  },
+  "campFish": {
+    "id": 2110321,
+    "tier": "purple"
+  },
+  "waffleTea": {
+    "id": 2110069,
+    "tier": "blue"
+  },
+  "dish2110025": {
+    "id": 2110025,
+    "tier": "purple"
+  },
+  "dish2110031": {
+    "id": 2110031,
+    "tier": "purple"
+  },
+  "dish2110035": {
+    "id": 2110035,
+    "tier": "purple"
+  },
+  "dish2110038": {
+    "id": 2110038,
+    "tier": "gold"
+  },
+  "dish2110040": {
+    "id": 2110040,
+    "tier": "purple"
+  },
+  "dish2110043": {
+    "id": 2110043,
+    "tier": "purple"
+  },
+  "dish2110044": {
+    "id": 2110044,
+    "tier": "purple"
+  },
+  "dish2110045": {
+    "id": 2110045,
+    "tier": "purple"
+  },
+  "dish2110047": {
+    "id": 2110047,
+    "tier": "gold"
+  },
+  "dish2110052": {
+    "id": 2110052,
+    "tier": "purple"
+  },
+  "dish2110053": {
+    "id": 2110053,
+    "tier": "purple"
+  },
+  "dish2110054": {
+    "id": 2110054,
+    "tier": "purple"
+  },
+  "dish2110055": {
+    "id": 2110055,
+    "tier": "gold"
+  },
+  "dish2110061": {
+    "id": 2110061,
+    "tier": "purple"
+  },
+  "dish2110063": {
+    "id": 2110063,
+    "tier": "gold"
+  },
+  "dish2110084": {
+    "id": 2110084,
+    "tier": "gold"
+  },
+  "dish2110101": {
+    "id": 2110101,
+    "tier": "purple"
+  },
+  "dish2110105": {
+    "id": 2110105,
+    "tier": "blue"
+  },
+  "dish2110106": {
+    "id": 2110106,
+    "tier": "purple"
+  },
+  "dish2110107": {
+    "id": 2110107,
+    "tier": "blue"
+  },
+  "dish2110109": {
+    "id": 2110109,
+    "tier": "blue"
+  },
+  "dish2110119": {
+    "id": 2110119,
+    "tier": "blue"
+  },
+  "dish2110301": {
+    "id": 2110301,
+    "tier": "purple"
+  },
+  "dish2110302": {
+    "id": 2110302,
+    "tier": "blue"
+  },
+  "dish2110303": {
+    "id": 2110303,
+    "tier": "blue"
+  },
+  "dish2110304": {
+    "id": 2110304,
+    "tier": "blue"
+  },
+  "dish2110305": {
+    "id": 2110305,
+    "tier": "blue"
+  },
+  "dish2110307": {
+    "id": 2110307,
+    "tier": "purple"
+  },
+  "dish2110308": {
+    "id": 2110308,
+    "tier": "purple"
+  },
+  "dish2110309": {
+    "id": 2110309,
+    "tier": "purple"
+  },
+  "dish2110311": {
+    "id": 2110311,
+    "tier": "blue"
+  },
+  "dish2110312": {
+    "id": 2110312,
+    "tier": "blue"
+  },
+  "dish2110313": {
+    "id": 2110313,
+    "tier": "purple"
+  },
+  "dish2110315": {
+    "id": 2110315,
+    "tier": "blue"
+  },
+  "dish2110316": {
+    "id": 2110316,
+    "tier": "blue"
+  },
+  "dish2110317": {
+    "id": 2110317,
+    "tier": "blue"
+  },
+  "dish2110319": {
+    "id": 2110319,
+    "tier": "purple"
+  },
+  "dish2110320": {
+    "id": 2110320,
+    "tier": "purple"
+  },
+  "dish2110334": {
+    "id": 2110334,
+    "tier": "gold"
+  },
+  "dish2110336": {
+    "id": 2110336,
+    "tier": "purple"
+  },
+  "dish2110500": {
+    "id": 2110500,
+    "tier": "purple"
+  },
+  "dish2110502": {
+    "id": 2110502,
+    "tier": "purple"
+  },
+  "dish2110506": {
+    "id": 2110506,
+    "tier": "blue"
+  },
+  "dish2110508": {
+    "id": 2110508,
+    "tier": "gold"
+  },
+  "dish2110048": {
+    "id": 2110048,
+    "tier": "purple"
+  },
+  "dish2110050": {
+    "id": 2110050,
+    "tier": "gold"
+  },
+  "dish2110051": {
+    "id": 2110051,
+    "tier": "gold"
+  },
+  "dish2110060": {
+    "id": 2110060,
+    "tier": "purple"
+  },
+  "dish2110064": {
+    "id": 2110064,
+    "tier": "blue"
+  },
+  "dish2110066": {
+    "id": 2110066,
+    "tier": "purple"
+  },
+  "dish2110067": {
+    "id": 2110067,
+    "tier": "gold"
+  },
+  "dish2110070": {
+    "id": 2110070,
+    "tier": "blue"
+  },
+  "dish2110071": {
+    "id": 2110071,
+    "tier": "blue"
+  },
+  "dish2110072": {
+    "id": 2110072,
+    "tier": "blue"
+  },
+  "dish2110073": {
+    "id": 2110073,
+    "tier": "blue"
+  },
+  "dish2110078": {
+    "id": 2110078,
+    "tier": "purple"
+  },
+  "dish2110079": {
+    "id": 2110079,
+    "tier": "purple"
+  },
+  "dish2110080": {
+    "id": 2110080,
+    "tier": "blue"
+  },
+  "dish2110081": {
+    "id": 2110081,
+    "tier": "gold"
+  },
+  "dish2110082": {
+    "id": 2110082,
+    "tier": "gold"
+  },
+  "dish2110083": {
+    "id": 2110083,
+    "tier": "gold"
+  },
+  "dish2110085": {
+    "id": 2110085,
+    "tier": "gold"
+  },
+  "dish2110086": {
+    "id": 2110086,
+    "tier": "gold"
+  },
+  "dish2110087": {
+    "id": 2110087,
+    "tier": "gold"
+  },
+  "dish2110088": {
+    "id": 2110088,
+    "tier": "gold"
+  },
+  "dish2110089": {
+    "id": 2110089,
+    "tier": "gold"
+  },
+  "dish2110090": {
+    "id": 2110090,
+    "tier": "purple"
+  },
+  "dish2110092": {
+    "id": 2110092,
+    "tier": "purple"
+  },
+  "dish2110095": {
+    "id": 2110095,
+    "tier": "purple"
+  },
+  "dish2110098": {
+    "id": 2110098,
+    "tier": "purple"
+  },
+  "dish2110099": {
+    "id": 2110099,
+    "tier": "purple"
+  },
+  "dish2110110": {
+    "id": 2110110,
+    "tier": "purple"
+  },
+  "dish2110111": {
+    "id": 2110111,
+    "tier": "blue"
+  },
+  "dish2110113": {
+    "id": 2110113,
+    "tier": "purple"
+  },
+  "dish2110115": {
+    "id": 2110115,
+    "tier": "purple"
+  },
+  "dish2110116": {
+    "id": 2110116,
+    "tier": "gold"
+  },
+  "dish2110117": {
+    "id": 2110117,
+    "tier": "gold"
+  },
+  "dish2110118": {
+    "id": 2110118,
+    "tier": "blue"
+  },
+  "dish2110300": {
+    "id": 2110300,
+    "tier": "purple"
+  },
+  "dish2110306": {
+    "id": 2110306,
+    "tier": "gold"
+  },
+  "dish2110310": {
+    "id": 2110310,
+    "tier": "gold"
+  },
+  "dish2110314": {
+    "id": 2110314,
+    "tier": "blue"
+  },
+  "dish2110318": {
+    "id": 2110318,
+    "tier": "blue"
+  },
+  "dish2110324": {
+    "id": 2110324,
+    "tier": "blue"
+  },
+  "dish2110325": {
+    "id": 2110325,
+    "tier": "blue"
+  },
+  "dish2110327": {
+    "id": 2110327,
+    "tier": "purple"
+  },
+  "dish2110328": {
+    "id": 2110328,
+    "tier": "gold"
+  },
+  "dish2110329": {
+    "id": 2110329,
+    "tier": "gold"
+  },
+  "dish2110330": {
+    "id": 2110330,
+    "tier": "gold"
+  },
+  "dish2110331": {
+    "id": 2110331,
+    "tier": "gold"
+  },
+  "dish2110332": {
+    "id": 2110332,
+    "tier": "gold"
+  },
+  "dish2110333": {
+    "id": 2110333,
+    "tier": "gold"
+  },
+  "dish2110335": {
+    "id": 2110335,
+    "tier": "blue"
+  },
+  "dish2110340": {
+    "id": 2110340,
+    "tier": "blue"
+  },
+  "dish2140010": {
+    "id": 2140010,
+    "tier": "blue"
+  },
+  "dish2140011": {
+    "id": 2140011,
+    "tier": "purple"
+  },
+  "dish2140012": {
+    "id": 2140012,
+    "tier": "gold"
+  },
+  "dish2140013": {
+    "id": 2140013,
+    "tier": "blue"
+  },
+  "dish2140014": {
+    "id": 2140014,
+    "tier": "purple"
+  },
+  "dish2140015": {
+    "id": 2140015,
+    "tier": "gold"
+  },
+  "dish2140020": {
+    "id": 2140020,
+    "tier": "gold"
+  },
+  "dish2140021": {
+    "id": 2140021,
+    "tier": "gold"
+  },
+  "dish2140022": {
+    "id": 2140022,
+    "tier": "gold"
+  },
+  "dish2140023": {
+    "id": 2140023,
+    "tier": "gold"
+  },
+  "dish2140024": {
+    "id": 2140024,
+    "tier": "gold"
+  },
+  "dish2140025": {
+    "id": 2140025,
+    "tier": "gold"
+  },
+  "dish2140026": {
+    "id": 2140026,
+    "tier": "gold"
+  },
+  "dish2140027": {
+    "id": 2140027,
+    "tier": "gold"
+  }
+}

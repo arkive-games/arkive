@@ -5,6 +5,7 @@ import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearch
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
+import { plantQuality, specimenByRoute, specimenName } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
 import { neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
@@ -59,19 +60,21 @@ const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEf
 const initialFilter = { query: '', kind: '', missingOnly: false, conditions: {} as Conditions, recipe: initialRecipeFilter }
 type Filter = typeof initialFilter
 
-function CatalogImage({ src, icon: Icon, large = false, badge, quality }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode }) {
+function CatalogImage({ src, icon: Icon, large = false, badge, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; missingPortrait?: boolean }) {
   const [failed, setFailed] = useState(false)
+  const { t } = useTranslation()
+  const fallback = missingPortrait ? <span className="text-center text-xs text-muted-foreground">{t('portraitMissing')}</span> : <Icon className="size-6" strokeWidth={1.5} />
   if (large) {
     return <span aria-hidden data-quality={quality} className="handbook-image relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/70 p-2 text-muted-foreground">
-      {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
+      <span className="handbook-detail-stage">{failed || !src ? fallback
         : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
             className="size-full object-contain"
-            referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
+            referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}</span>
     </span>
   }
   return <div className="handbook-art handbook-image" data-quality={quality} data-has-badge={badge ? 'true' : undefined}>
     <span aria-hidden className="handbook-art-stage">
-      {failed || !src ? <Icon className="size-6" strokeWidth={1.5} />
+      {failed || !src ? fallback
         : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
             className="size-full object-contain"
             referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
@@ -424,7 +427,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     const sep = t('separator')
     const methodText = t('breeding.methods.' + flower.method)
     const methodParts = language === 'zh-CN' ? methodText.split(sep) : [methodText]
-    return <HandbookCard {...props} icon={Flower2} submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
+    return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Flower2} submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
       <CardField icon={Leaf} label={t('breeding.cardObtain')}>
         {methodParts.map((part, i) => (
           <span key={part} className="handbook-item">
@@ -438,8 +441,14 @@ function CatalogCardEntry({ row, section, language, ownership }: {
         </div>)}</CardField>}
     </HandbookCard>
   }
+  const specimen = specimenByRoute.get(row.id)
+  if (specimen && row.id.startsWith('specimen-')) return <HandbookCard {...props} quality={specimen.grade} icon={Sprout} badge={<CardBadge>{t('kinds.' + specimen.kind)}</CardBadge>}>
+    <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
+    {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
+    {specimen.days && <CardField icon={CalendarDays} label={t('specimenMaturity')}>{t('specimenDays', { count: specimen.days })}</CardField>}
+  </HandbookCard>
   const plant = plantEntryOf(row.id)!
-  return <HandbookCard {...props} icon={Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
+  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Sprout} badge={<CardBadge>{t('kinds.' + plant.plant)}</CardBadge>}>
     {cropProfile(plant.id) && <CardField icon={Leaf} label={t('cropForms.heading')}><PhraseList items={cropLabels(plant.id, language)} /></CardField>}
     <CardField icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
     {plant.obtain && <CardField icon={Sprout} label={t('breeding.cardObtain')}>{t(plant.obtain)}</CardField>}
@@ -471,7 +480,7 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
 }) {
   return <li data-record={row.id} data-catalog={section} data-owned={ownership?.owned ? 'true' : undefined} className="handbook-card">
     <div className="handbook-plate">
-      <CatalogImage src={row.image} quality={quality} icon={icon} badge={badge} />
+      <CatalogImage src={row.image} quality={quality} icon={icon} badge={badge} missingPortrait={localById.has(row.id)} />
       <div className="handbook-foot">
         <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
         {submeta}
@@ -564,7 +573,7 @@ function NeighborPage({ id, language }: { id: string; language: Language }) {
   const { t } = useTranslation()
   const local = localById.get(id)
   if (local) return <article className="handbook-detail" data-section="neighbors"><Back section="neighbors" />
-    <div className="flex items-center gap-4"><CatalogImage src="" icon={crewIcons[local.key]} large />
+    <div className="flex items-center gap-4"><CatalogImage src="" icon={crewIcons[local.key]} missingPortrait large />
       <div className="min-w-0"><h1 className="text-2xl font-bold">{nameOf(language, local.key)}</h1>
         <Birthday neighbor={local} language={language} />
         <p className="mt-2 text-sm">{t('kinds.starfolk')} · {t('localRoles.' + local.key)}</p>
@@ -656,7 +665,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
     return <article className="handbook-detail" data-section="plants">
       <Back section="plants" destination={backDestination} label={backLabel} />
       <div className="flex items-center gap-4">
-        <CatalogImage key={id} src={flowerArt.get(id) ?? ''} icon={Flower2} large />
+        <CatalogImage key={id} quality={plantQuality(id)} src={flowerArt.get(id) ?? ''} icon={Flower2} large />
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">{flower.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -696,6 +705,20 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       </section>}
     </article>
   }
+  const specimen = specimenByRoute.get(id)
+  if (specimen && id.startsWith('specimen-')) return <article className="handbook-detail" data-section="plants">
+    <Back section="plants" />
+    <div className="flex items-center gap-4"><CatalogImage quality={specimen.grade} src="" icon={Sprout} large />
+      <h1 className="min-w-0 text-2xl font-bold">{specimenName(specimen.id, language)}</h1></div>
+    <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+      <div className="handbook-detail-row"><dt>{t('category')}</dt><dd>{t('kinds.' + specimen.kind)}</dd></div>
+      {specimen.grade && <div className="handbook-detail-row"><dt>{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
+      {specimen.days && <div className="handbook-detail-row"><dt>{t('specimenMaturity')}</dt><dd>{t('specimenDays', { count: specimen.days })}</dd></div>}
+      {specimen.family && <div className="handbook-detail-row"><dt>{t('specimenFamily')}</dt><dd>
+        <a href={'#plants/' + specimen.family} className={textLink}>{nameOf(language, specimen.family as Parameters<typeof nameOf>[1])}</a>
+      </dd></div>}
+    </dl>
+  </article>
   const item = plantEntryOf(id)
   if (!item) return <><Back section="plants" /><h1>{t('missing')}</h1></>
   const profile = cropProfile(id)
@@ -707,7 +730,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
   return <article className="handbook-detail" data-section="plants">
     <Back section="plants" />
     <div className="flex items-center gap-4">
-      <CatalogImage key={item.id} src={ingredientImage(item.id)} icon={Sprout} large />
+      <CatalogImage key={item.id} quality={plantQuality(id)} src={ingredientImage(item.id)} icon={Sprout} large />
       <div className="min-w-0">
         <h1 className="text-2xl font-bold">{nameOf(language, item.id)}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + item.plant)}</p>

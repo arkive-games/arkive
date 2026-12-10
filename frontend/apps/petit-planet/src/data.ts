@@ -1,5 +1,6 @@
 import zh from './locales/zh-CN.json'
 import { flowerAliases, flowerArt, flowers } from './flowers'
+import { additionalSpecimens, specimenName } from './specimens'
 import en from './locales/en-US.json'
 import { locals, localId } from './locals'
 import { cropLabels, cropProfile } from './cropForms'
@@ -38,7 +39,7 @@ export const preferenceNotes: Record<Neighbor['key'], PreferenceNotes> = {
   rebella: { positive: ['green','teal','stone','fridge','meat'], negative: ['vegetarian','plastic','classic'] },
 }
 type Quality = keyof typeof zh.quality
-export type DishQuality = keyof typeof zh.dishQualities
+export type DishQuality = 'blue' | 'purple' | 'gold'
 export type RecipeDifficulty = keyof typeof zh.difficulties
 export type RecipeEffect = keyof typeof zh.recipeEffects
 export type RecipeSort = keyof typeof zh.sorts
@@ -106,49 +107,49 @@ export const neighbors: Neighbor[] = [
 
 export const recipes: Recipe[] = [
   { id: 'bamboo-apple-ice', key: 'slushie', kind: 'dessert', cookware: 'pot', difficulty: 'special', dishQuality: 'purple', stamina: 60, effect: 'chop1', ingredients: ['shoot', 'fruit'], quality: { 1: 'purple' }, eventNeighbor: 'yunguo', unlock: 'friend' },
-  { id: 'mushroom-soup', key: 'mushroomSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 30, ingredients: ['mushroom', 'mushroom'] },
-  { id: 'floral-fruit-tea', key: 'floralTea', kind: 'drink', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 30, ingredients: ['fruitOrFlower', 'flower'] },
-  { id: 'aromatic-fruit-tea', key: 'aromaticTea', kind: 'drink', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 30, ingredients: ['fruit', 'fruit'] },
+  { id: 'mushroom-soup', key: 'mushroomSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 30, ingredients: ['mushroom', 'mushroom'] },
+  { id: 'floral-fruit-tea', key: 'floralTea', kind: 'drink', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 30, ingredients: ['fruitOrFlower', 'flower'] },
+  { id: 'aromatic-fruit-tea', key: 'aromaticTea', kind: 'drink', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 30, ingredients: ['fruit', 'fruit'] },
   { id: 'pork-egg-custard', key: 'porkEgg', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['meat', 'egg'] },
-  { id: 'garden-salad', key: 'gardenSalad', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['fruitOrFlower', 'mushroom'] },
-  { id: 'sea-urchin-lobster-bisque', key: 'lobsterBisque', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['urchin', 'lobster'] },
-  { id: 'seasonal-fish-soup', key: 'fishSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['fish', 'fish'] },
-  { id: 'fish-shrimp-soup', key: 'fishShrimpSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['saltwaterFish', 'shrimp'] },
-  { id: 'vegetable-wheat-noodles', key: 'vegNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['wheat', 'vegetable'] },
-  { id: 'country-congee', key: 'countryCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['vegetable', 'grain'] },
-  { id: 'sunny-noodle-soup', key: 'sunnyNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['wheat', 'wheat'] },
-  { id: 'mushroom-fish-broth', key: 'mushroomBroth', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, ingredients: ['mushroom', 'fish'] },
-  { id: 'stir-fried-vegetables', key: 'stirVeg', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, effect: 'sow1', ingredients: ['vegetable', 'vegetable'] },
-  { id: 'grain-congee', key: 'grainCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, effect: 'chop1', ingredients: ['grain', 'grain'] },
-  { id: 'tomato-lobster-soup', key: 'tomatoLobster', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 40, effect: 'sow1', ingredients: ['tomato', 'lobster'] },
-  { id: 'crab-shellfish-stir-fry', key: 'crabStirFry', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['crab', 'shellfish'] },
-  { id: 'steamed-seafood', key: 'steamedSeafood', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['seafood', 'seafood'] },
-  { id: 'seafood-congee', key: 'seafoodCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['seafood', 'grain'] },
-  { id: 'shellfish-congee', key: 'shellfishCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['shellfish', 'grain'] },
-  { id: 'fish-tomato-sauce', key: 'fishTomato', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['tomato', 'freshwaterFish'] },
+  { id: 'garden-salad', key: 'gardenSalad', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['fruitOrFlower', 'mushroom'] },
+  { id: 'sea-urchin-lobster-bisque', key: 'lobsterBisque', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['urchin', 'lobster'] },
+  { id: 'seasonal-fish-soup', key: 'fishSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['fish', 'fish'] },
+  { id: 'fish-shrimp-soup', key: 'fishShrimpSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['saltwaterFish', 'shrimp'] },
+  { id: 'vegetable-wheat-noodles', key: 'vegNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['wheat', 'vegetable'] },
+  { id: 'country-congee', key: 'countryCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['vegetable', 'grain'] },
+  { id: 'sunny-noodle-soup', key: 'sunnyNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['wheat', 'wheat'] },
+  { id: 'mushroom-fish-broth', key: 'mushroomBroth', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, ingredients: ['mushroom', 'fish'] },
+  { id: 'stir-fried-vegetables', key: 'stirVeg', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, effect: 'sow1', ingredients: ['vegetable', 'vegetable'] },
+  { id: 'grain-congee', key: 'grainCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, effect: 'chop1', ingredients: ['grain', 'grain'] },
+  { id: 'tomato-lobster-soup', key: 'tomatoLobster', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 40, effect: 'sow1', ingredients: ['tomato', 'lobster'] },
+  { id: 'crab-shellfish-stir-fry', key: 'crabStirFry', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['crab', 'shellfish'] },
+  { id: 'steamed-seafood', key: 'steamedSeafood', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['seafood', 'seafood'] },
+  { id: 'seafood-congee', key: 'seafoodCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['seafood', 'grain'] },
+  { id: 'shellfish-congee', key: 'shellfishCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['shellfish', 'grain'] },
+  { id: 'fish-tomato-sauce', key: 'fishTomato', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['tomato', 'freshwaterFish'] },
   { id: 'fruit-seafood', key: 'fruitSeafood', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['fruit', 'seafood'] },
   { id: 'four-seasons-soup', key: 'seasonsSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['fruit', 'vegetable'], quality: { 0: 'purple' } },
   { id: 'carrot-stew', key: 'carrotStew', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'chop1', ingredients: ['carrot', 'meat'], quality: { 0: 'purple' } },
-  { id: 'vegetable-mash', key: 'vegMash', kind: 'main', cookware: 'pot', difficulty: 'simple', ingredients: ['potato', 'vegetable'], quality: { 0: 'purple' } },
+  { id: 'vegetable-mash', key: 'vegMash', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', ingredients: ['potato', 'vegetable'], quality: { 0: 'purple' } },
   { id: 'chilled-fruit-noodles', key: 'fruitNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 60, effect: 'sow1', ingredients: ['fruit', 'wheat'], quality: { 1: 'purple' } },
-  { id: 'pineapple-rice', key: 'pineappleRice', kind: 'main', cookware: 'pot', difficulty: 'simple', ingredients: ['pineapple', 'grain'], quality: { 0: 'purple' } },
+  { id: 'pineapple-rice', key: 'pineappleRice', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', ingredients: ['pineapple', 'grain'], quality: { 0: 'purple' } },
   { id: 'seafood-noodles', key: 'seafoodNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'sneak1', ingredients: ['seafood', 'wheat'], quality: { 0: 'purple' } },
   { id: 'fruit-fish-pot', key: 'fruitFish', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'fish1', ingredients: ['fruit', 'fish'], quality: { 1: 'purple' } },
-  { id: 'bright-fruit-juice', key: 'fruitJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 30, ingredients: ['fruit', 'fruit'] },
-  { id: 'berry-rice-delight', key: 'fruitGrainDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['fruit', 'grain'] },
-  { id: 'green-juice', key: 'greenJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['fruit', 'vegetable'] },
-  { id: 'vegetable-rice-drink', key: 'vegRiceDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['rice', 'vegetable'] },
+  { id: 'bright-fruit-juice', key: 'fruitJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 30, ingredients: ['fruit', 'fruit'] },
+  { id: 'berry-rice-delight', key: 'fruitGrainDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['fruit', 'grain'] },
+  { id: 'green-juice', key: 'greenJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['fruit', 'vegetable'] },
+  { id: 'vegetable-rice-drink', key: 'vegRiceDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['rice', 'vegetable'] },
   { id: 'floral-milk', key: 'floralMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['milk', 'fruitOrFlower'] },
   { id: 'pineapple-carrot-juice', key: 'pineappleJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', ingredients: ['pineapple', 'carrot'] },
   { id: 'grain-milk', key: 'grainMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['grain', 'milk'], quality: { 0: 'purple' } },
-  { id: 'grandmas-rice', key: 'grandmasRice', kind: 'main', cookware: 'pot', difficulty: 'banquet', dishQuality: 'gold', stamina: 160, effect: 'till3', ingredients: ['grain', 'tomato', 'carrot', 'cabbage'], quality: { 0: 'gold' }, unlock: 'banquet' },
-  { id: 'beetle-bun', key: 'beetleBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', stamina: 80, ingredients: ['rice', 'fruit'], quality: { 0: 'purple' }, eventNeighbor: 'isaki', unlock: 'friend' },
-  { id: 'cordyceps-stew', key: 'cordycepsStew', kind: 'stew', cookware: 'pot', ingredients: ['vegetable', 'mushroom', 'rice'], quality: { 0: 'purple' }, eventNeighbor: 'duojielang', unlock: 'friend' },
-  { id: 'rainbow-salad', key: 'rainbowSalad', kind: 'main', cookware: 'pot', difficulty: 'signature', dishQuality: 'purple', stamina: 60, ingredients: ['yellowFruit', 'redFruit', 'greenFruit'] },
+  { id: 'grandmas-rice', key: 'grandmasRice', kind: 'main', cookware: 'pot', difficulty: 'banquet', stamina: 160, effect: 'till3', ingredients: ['grain', 'tomato', 'carrot', 'cabbage'], quality: { 0: 'gold' }, unlock: 'banquet' },
+  { id: 'beetle-bun', key: 'beetleBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', stamina: 80, dishQuality: 'purple', ingredients: ['rice', 'fruit'], quality: { 0: 'purple' }, eventNeighbor: 'isaki', unlock: 'friend' },
+  { id: 'cordyceps-stew', key: 'cordycepsStew', kind: 'stew', cookware: 'pot', dishQuality: 'purple', ingredients: ['vegetable', 'mushroom', 'rice'], quality: { 0: 'purple' }, eventNeighbor: 'duojielang', unlock: 'friend' },
+  { id: 'rainbow-salad', key: 'rainbowSalad', kind: 'main', cookware: 'pot', difficulty: 'signature', stamina: 60, ingredients: ['yellowFruit', 'redFruit', 'greenFruit'] },
   { id: 'fruit-doughnut', key: 'donut', kind: 'dessert', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 80, ingredients: ['fruit', 'wheat'], quality: { 0: 'purple' }, eventNeighbor: 'tika', unlock: 'friend' },
   { id: 'carapulcra-stew', key: 'carapulcra', kind: 'stew', cookware: 'pot', difficulty: 'special', dishQuality: 'purple', stamina: 90, effect: 'till2', ingredients: ['meat', 'grain'], quality: { 0: 'purple' }, eventNeighbor: 'harpeno', unlock: 'friend' },
   { id: 'cloud-cookies', key: 'cloudCookies', kind: 'dessert', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 70, ingredients: ['wheat', 'milk'], quality: { 0: 'purple' }, eventNeighbor: 'medowlyn', unlock: 'friend' },
-  { id: 'di-san-xian', key: 'disanxian', kind: 'stirFry', cookware: 'pot', difficulty: 'special', ingredients: ['eggplant', 'pepper', 'potato'], quality: { 0: 'purple' }, eventNeighbor: 'heyu', unlock: 'friend' },
+  { id: 'di-san-xian', key: 'disanxian', kind: 'stirFry', cookware: 'pot', difficulty: 'special', dishQuality: 'purple', ingredients: ['eggplant', 'pepper', 'potato'], quality: { 0: 'purple' }, eventNeighbor: 'heyu', unlock: 'friend' },
   { id: 'mushroom-bbq', key: 'mushroomBbq', kind: 'fried', cookware: 'pot', difficulty: 'special', dishQuality: 'purple', stamina: 90, effect: 'chop2', ingredients: ['seafood', 'mushroom'], quality: { 0: 'purple' }, eventNeighbor: 'rebella', unlock: 'friend' },
   { id: 'citrus-peach-bun', key: 'citrusBun', kind: 'dessert', cookware: 'pot', difficulty: 'special', dishQuality: 'purple', stamina: 80, effect: 'sow1', ingredients: ['wheat', 'yellowFruit'], quality: { 0: 'purple' }, unlock: 'friend', eventNeighbor: 'maman' },
   { id: 'crimson-tassel-peach-bun', key: 'crimsonBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', dishQuality: 'purple', stamina: 80, effect: 'sow1', ingredients: ['wheat', 'redFruit'], quality: { 0: 'purple' }, unlock: 'friend', eventNeighbor: 'maman' },
@@ -305,7 +306,7 @@ export function resolvePublicRoute(rawRoute: string): string {
   }
   return 'neighbors'
 }
-const dishQualityRank: Record<DishQuality, number> = { white: 1, blue: 2, purple: 3, gold: 4 }
+const dishQualityRank: Record<DishQuality, number> = { blue: 2, purple: 3, gold: 4 }
 export function ingredientQualityLabel(language: Language, quality: Quality) {
   return catalogText[language].ingredientQualities[quality]
 }
@@ -377,6 +378,9 @@ export function catalogRows(section: Section, language: Language, query: string,
       id: i.id, title: name(i.id), tags: [...i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)), ...cropLabels(i.id, language),
         ...(cropProfile(i.id) ? [catalogText[language].cropForms[i.id === 'carrot' ? 'purpleCarrot' : 'purpleGrain']] : [])],
       kinds: [i.plant!], image: ingredientImage(i.id),
+    })), ...additionalSpecimens.map(item => ({
+      id: item.route, title: specimenName(item.id, language), tags: languages.map(lang => specimenName(item.id, lang)),
+      kinds: [item.kind], image: '',
     })), ...Array.from(flowers, ([id, flower]) => ({
       id, title: flower.name, tags: [flower.species, ...flowerAliases(flower.species)], kinds: ['flowers'],
       image: flowerArt.get(id) ?? '',

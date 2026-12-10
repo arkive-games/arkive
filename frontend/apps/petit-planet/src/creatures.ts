@@ -1,11 +1,15 @@
 import records from './creature-records.json'
+import supplement from './creature-supplement.json'
 import en from './locales/en-US.json'
 import zh from './locales/zh-CN.json'
 import type { Language } from './data'
 
 // Keep the source URL in each record for provenance, but render the archived
 // image from the app's own static asset tree.
-export const creatures = records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` }))
+export const creatures = [
+  ...records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
+  ...supplement.map(record => ({ ...record, icon: '', lengthLi: undefined })),
+]
 export type Creature = typeof creatures[number]
 export const creatureById = new Map(creatures.map(c => [c.id, c]))
 export const creatureCategories = ['water', 'land', 'coast'] as const
