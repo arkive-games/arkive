@@ -6,7 +6,10 @@
 }
 
 .tools-card {
-  --tools-inset: 1.125rem;
+  --tools-inset: 0.625rem;
+  --tools-copy-inset: 1.125rem;
+  --tools-tint: var(--tool-hover-light, var(--muted));
+  --tools-border-hover: color-mix(in srgb, var(--tool-accent, var(--foreground)) 48%, var(--border));
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span 2;
@@ -18,7 +21,7 @@
   color: var(--foreground);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--background) 85%, transparent),
-    0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+    0 2px 6px -3px color-mix(in srgb, var(--foreground) 8%, transparent);
   transition:
     border-color var(--arkive-motion-standard) var(--arkive-motion-easing),
     background-color var(--arkive-motion-standard) var(--arkive-motion-easing),
@@ -27,7 +30,8 @@
 }
 
 .dark .tools-card {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
+  --tools-tint: var(--tool-hover-dark, var(--muted));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 
 .tools-card:has(.tools-card-error) .tools-card-foot {
@@ -35,11 +39,9 @@
 }
 
 .tools-card-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: 0.9375rem;
-  padding: 1.125rem var(--tools-inset) 0.875rem;
+  display: flex;
+  flex-direction: column;
+  padding: var(--tools-inset) var(--tools-inset) 0.9375rem;
   min-width: 0;
   color: inherit;
   border-radius: var(--arkive-radius-card) var(--arkive-radius-card) 0 0;
@@ -47,52 +49,718 @@
   overflow-wrap: anywhere;
 }
 
-.tools-card-glyph {
+/* ============================================================================
+ * Game-grounded functional preview stage
+ * Uniform height across every card so tool titles align horizontally per row.
+ * ========================================================================== */
+.tools-stage {
+  --stage-base: #162433;
+  --stage-glow: #4a9ad0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 7.25rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--arkive-radius-media);
+  background: var(--stage-base);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  isolation: isolate;
+}
+
+.tools-stage[data-tool-visual="palworld-breeding"] {
+  --stage-base: #103247;
+  --stage-glow: #38bdf8;
+}
+
+.tools-stage[data-tool-visual="palworld-stat-simulator"] {
+  --stage-base: #13313d;
+  --stage-glow: #34d399;
+}
+
+.tools-stage[data-tool-visual="gmzz-build"] {
+  --stage-base: #1a1523;
+  --stage-glow: #d4a45a;
+}
+
+.tools-stage[data-tool-visual="gmzz-score"] {
+  --stage-base: #171a21;
+  --stage-glow: #e0b464;
+}
+
+.tools-stage[data-tool-visual="gmzz-league-points"] {
+  --stage-base: #141c24;
+  --stage-glow: #5eead4;
+}
+
+.tools-stage[data-tool-visual="gmzz-traintrade-station"] {
+  --stage-base: #181626;
+  --stage-glow: #c084fc;
+}
+
+.tools-stage[data-tool-visual="ro3-builds"] {
+  --stage-base: #142c4c;
+  --stage-glow: #60a5fa;
+}
+
+.tools-stage-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--stage-pos, center);
+  transform: scale(var(--stage-zoom, 1));
+  transition: transform var(--arkive-motion-panel) var(--arkive-motion-easing);
+  pointer-events: none;
+}
+
+/* Portrait-focused art sits cleanly in the right half so the tool HUD never covers faces. */
+.tools-stage-art.is-side-framed {
+  inset: 0 0 0 auto;
+  width: 62%;
+  transform-origin: var(--stage-pos, center);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.92) 28%, #000 50%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.92) 28%, #000 50%);
+}
+
+.tools-stage[data-tool-visual="ro3-builds"] .tools-stage-art.is-side-framed {
+  width: 60%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.92) 26%, #000 46%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.92) 26%, #000 46%);
+}
+
+.tools-stage-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      98deg,
+      color-mix(in srgb, var(--stage-base) 92%, transparent) 0%,
+      color-mix(in srgb, var(--stage-base) 74%, transparent) 44%,
+      color-mix(in srgb, var(--stage-base) 16%, transparent) 72%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle at 14% 20%,
+      color-mix(in srgb, var(--stage-glow) 28%, transparent) 0%,
+      transparent 58%
+    );
+  pointer-events: none;
+}
+
+.tools-stage:has(.tools-stage-art.is-side-framed) .tools-stage-scrim {
+  background:
+    linear-gradient(
+      96deg,
+      var(--stage-base) 0%,
+      color-mix(in srgb, var(--stage-base) 82%, transparent) 38%,
+      transparent 66%
+    ),
+    radial-gradient(
+      circle at 16% 24%,
+      color-mix(in srgb, var(--stage-glow) 26%, transparent) 0%,
+      transparent 56%
+    );
+}
+
+.tools-stage-scene {
+  position: relative;
+  z-index: var(--arkive-layer-local-control);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 0.875rem;
+  color: #f8fafc;
+}
+
+/* 1. Palworld Breeding Calculator: A + B -> Target Pal + shortest path steps */
+.ts-breed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ts-breed-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ts-orb {
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 999rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: rgba(15, 38, 56, 0.78);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #f8fafc;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+}
+
+.ts-orb--a {
+  border-color: #fb923c;
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.5), rgba(124, 45, 18, 0.9));
+}
+
+.ts-orb--b {
+  border-color: #7dd3fc;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.48), rgba(14, 58, 92, 0.9));
+}
+
+.ts-orb--out {
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border: 2px solid #ffd166;
+  background: #fde047;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.25), 0 6px 14px -4px rgba(0, 0, 0, 0.5);
+}
+
+.ts-orb--out img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ts-op {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ts-arrow {
+  position: relative;
+  display: inline-block;
+  width: 1.125rem;
+  height: 2px;
+  border-radius: 999rem;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.5), #ffd166);
+}
+
+.ts-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-top: 2px solid #ffd166;
+  border-right: 2px solid #ffd166;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.ts-breed-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999rem;
+  background: rgba(8, 22, 34, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ts-step {
+  display: block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.ts-step.is-lit {
+  background: #7dd3fc;
+}
+
+.ts-step.is-goal {
+  background: #ffd166;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.32);
+}
+
+.ts-wire {
+  display: block;
+  width: 1.125rem;
+  height: 2px;
+  border-radius: 999rem;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* 2. Palworld Stat Simulator: LV / IV / Condense stars + HP / ATK / DEF bars */
+.ts-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  width: 11.25rem;
+  max-width: 72%;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(9, 24, 34, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+}
+
+.ts-stats-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-chip {
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--arkive-radius-compact);
+  background: rgba(56, 189, 248, 0.24);
+  color: #bae6fd;
+}
+
+.ts-chip.is-gold {
+  background: rgba(250, 204, 21, 0.24);
+  color: #fef08a;
+}
+
+.ts-stars {
+  margin-left: auto;
+  color: #fbbf24;
+  letter-spacing: 0.04em;
+}
+
+.ts-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.ts-bar-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ts-bar-row b {
+  color: rgba(241, 245, 249, 0.86);
+  font-weight: 700;
+}
+
+.ts-track {
+  display: block;
+  height: 0.375rem;
+  border-radius: 999rem;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.ts-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999rem;
+}
+
+.ts-fill.is-hp {
+  width: 88%;
+  background: linear-gradient(90deg, #34d399, #6ee7b7);
+}
+
+.ts-fill.is-atk {
+  width: 96%;
+  background: linear-gradient(90deg, #fb923c, #fde047);
+}
+
+.ts-fill.is-def {
+  width: 72%;
+  background: linear-gradient(90deg, #38bdf8, #93c5fd);
+}
+
+/* 3. Lord of Mysteries Build Simulator: 4-slot loadout + one-click combo chain */
+.ts-loadout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.ts-sockets {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ts-socket {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--arkive-radius-compact);
+  border: 1.5px solid rgba(212, 164, 90, 0.45);
+  background: rgba(24, 18, 34, 0.84);
+  color: rgba(245, 232, 202, 0.86);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(45deg);
+}
+
+.ts-socket b {
+  display: block;
+  transform: rotate(-45deg);
+}
+
+.ts-socket.is-active {
+  border-color: #e8be74;
+  background: linear-gradient(145deg, rgba(212, 164, 90, 0.38), rgba(40, 26, 52, 0.92));
+  color: #fff6dc;
+  box-shadow: 0 0 0 2px rgba(232, 190, 116, 0.2);
+}
+
+.ts-socket.is-relic {
+  border-color: #c084fc;
+  background: linear-gradient(145deg, rgba(168, 85, 247, 0.42), rgba(34, 18, 56, 0.92));
+  color: #f3e8ff;
+}
+
+.ts-link {
+  display: block;
+  width: 0.625rem;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(232, 190, 116, 0.35), rgba(232, 190, 116, 0.85));
+}
+
+.ts-combo-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--arkive-radius-compact);
+  background: rgba(18, 14, 28, 0.74);
+  border: 1px solid rgba(232, 190, 116, 0.3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-combo-pill {
+  color: #f1e6cf;
+}
+
+.ts-combo-pill.is-gold {
+  color: #fcd34d;
+}
+
+.ts-combo-sep {
+  color: rgba(232, 190, 116, 0.65);
+}
+
+/* 4. Lord of Mysteries Beyonder Rating Calculator: 14-item benchmark segments */
+.ts-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 11.5rem;
+  max-width: 76%;
+  padding: 0.5625rem 0.6875rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(14, 16, 22, 0.72);
+  border: 1px solid rgba(224, 180, 100, 0.32);
+  backdrop-filter: blur(6px);
+}
+
+.ts-rating-top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ts-rating-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.ts-rating-cap {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(241, 245, 249, 0.74);
+}
+
+.ts-segments {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.1875rem;
+  align-items: end;
+  height: 1.375rem;
+}
+
+.ts-seg {
+  display: block;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ts-seg.is-done {
+  height: 0.875rem;
+  background: linear-gradient(180deg, #fcd34d, #d97706);
+}
+
+.ts-seg.is-mark {
+  height: 1.375rem;
+  background: #fef08a;
+  box-shadow: 0 0 8px rgba(254, 240, 138, 0.65);
+}
+
+/* 5. Lord of Mysteries League Points Simulator: Top-4 qualification ladder */
+.ts-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  width: 11rem;
+  max-width: 72%;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(12, 18, 26, 0.74);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  backdrop-filter: blur(6px);
+}
+
+.ts-rank-row {
+  display: grid;
+  grid-template-columns: 1.625rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-rank-row.is-top b {
+  color: #a7f3d0;
+}
+
+.ts-rank-row.is-cut {
+  padding-top: 0.2rem;
+  border-top: 1px dashed rgba(253, 224, 71, 0.58);
+}
+
+.ts-rank-row.is-cut b {
+  color: #fde047;
+}
+
+.ts-rank-bar {
+  display: block;
+  height: 0.375rem;
+  border-radius: 999rem;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.ts-rank-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999rem;
+  background: linear-gradient(90deg, #2dd4bf, #5eead4);
+}
+
+.ts-rank-row.is-cut .ts-rank-bar i {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+
+/* 6. Lord of Mysteries Train Tycoon Station Planner: 3-station line + probability */
+.ts-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  width: 11.25rem;
+  max-width: 74%;
+  padding: 0.5625rem 0.6875rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(16, 14, 28, 0.74);
+  border: 1px solid rgba(192, 132, 252, 0.32);
+  backdrop-filter: blur(6px);
+}
+
+.ts-rail-line {
+  display: flex;
+  align-items: center;
+}
+
+.ts-station {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  border-radius: 999rem;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: #1e1b2e;
+}
+
+.ts-station.is-lit {
+  border-color: #fcd34d;
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24);
+}
+
+.ts-station.is-target {
+  width: 1rem;
+  height: 1rem;
+  border-color: #e9d5ff;
+  background: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.32);
+}
+
+.ts-rail-span {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, #f59e0b, #fcd34d);
+}
+
+.ts-rail-span.is-dashed {
+  height: 0;
+  border-top: 2px dashed rgba(216, 180, 254, 0.72);
+  background: none;
+}
+
+.ts-prob-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-prob-pill {
+  padding: 0.15rem 0.4375rem;
+  border-radius: 999rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(241, 245, 249, 0.86);
+}
+
+.ts-prob-pill.is-primary {
+  background: rgba(168, 85, 247, 0.35);
+  border: 1px solid rgba(216, 180, 254, 0.55);
+  color: #f5f3ff;
+}
+
+/* 7. Ragnarok Online 3 Build Handbook: real RO3 crest + skill/talent branch */
+.ts-ro3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ts-ro3-crest {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  flex: none;
+  padding: 0.25rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(12, 32, 60, 0.72);
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+}
+
+.ts-ro3-crest img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ts-ro3-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(12, 30, 56, 0.66);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+}
+
+.ts-tree-row {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ts-tree-row.is-sub {
+  padding-left: 0.875rem;
+}
+
+.ts-node {
+  display: block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.ts-node.is-lit {
+  border-color: #93c5fd;
+  background: #3b82f6;
+}
+
+.ts-node.is-gold {
+  border-color: #fef08a;
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+}
+
+.ts-branch {
+  display: block;
+  width: 1rem;
+  height: 2px;
+  background: rgba(147, 197, 253, 0.6);
+}
+
+/* Fallback for future tools */
+.ts-fallback {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ts-fallback-badge {
   display: grid;
   place-items: center;
   width: 3rem;
   height: 3rem;
-  flex: none;
-  border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--border));
-  border-radius: var(--arkive-radius-media);
-  background: linear-gradient(
-    180deg,
-    var(--background) 0%,
-    color-mix(in srgb, var(--muted) 72%, var(--background)) 100%
-  );
-  color: var(--foreground);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 90%, transparent),
-    0 2px 5px -2px color-mix(in srgb, var(--foreground) 12%, transparent);
-  transition:
-    background-color var(--arkive-motion-standard) var(--arkive-motion-easing),
-    border-color var(--arkive-motion-standard) var(--arkive-motion-easing),
-    color var(--arkive-motion-standard) var(--arkive-motion-easing),
-    box-shadow var(--arkive-motion-standard) var(--arkive-motion-easing);
+  border-radius: var(--arkive-radius-standard);
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #f8fafc;
 }
 
-.dark .tools-card-glyph {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--muted) 92%, var(--foreground)) 0%,
-    var(--muted) 100%
-  );
-  border-color: color-mix(in srgb, var(--foreground) 14%, var(--border));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent),
-    0 2px 6px -2px rgba(0, 0, 0, 0.5);
+.ts-fallback-badge svg {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
-.tools-card-glyph svg {
-  width: 1.45rem;
-  height: 1.45rem;
-}
-
+/* ============================================================================
+ * Card text copy: aligned tool title + full untruncated description
+ * ========================================================================== */
 .tools-card-copy {
   display: flex;
   flex-direction: column;
-  gap: 0.3125rem;
+  gap: 0.375rem;
   min-width: 0;
+  padding: 0.875rem 0.5rem 0;
 }
 
 .tools-card-title-row {
@@ -105,22 +773,20 @@
 
 .tools-card-name {
   min-width: 0;
-  padding-top: 0.125rem;
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--foreground);
 }
 
-/* Aligns optical center with the 2.25rem favorite button below. */
 .tools-card-open {
   display: grid;
   place-items: center;
   flex: none;
   width: 1.875rem;
   height: 1.875rem;
-  margin: -0.0625rem -0.25rem 0 0;
+  margin: -0.125rem -0.25rem 0 0;
   border-radius: 999rem;
   color: var(--muted-foreground);
   transition:
@@ -150,13 +816,16 @@
   border-radius: var(--arkive-radius-compact);
 }
 
+/* ============================================================================
+ * Footer: independent game link + independent favorite button
+ * ========================================================================== */
 .tools-card-foot {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.4375rem calc(var(--tools-inset) - 0.4375rem) 0.4375rem calc(var(--tools-inset) - 0.375rem);
+  padding: 0.4375rem calc(var(--tools-copy-inset) - 0.4375rem) 0.5rem calc(var(--tools-copy-inset) - 0.375rem);
   border-radius: 0 0 var(--arkive-radius-card) var(--arkive-radius-card);
 }
 
@@ -164,8 +833,8 @@
   content: "";
   position: absolute;
   top: 0;
-  left: var(--tools-inset);
-  right: var(--tools-inset);
+  left: var(--tools-copy-inset);
+  right: var(--tools-copy-inset);
   height: 1px;
   background: color-mix(in srgb, var(--border) 72%, transparent);
 }
@@ -180,7 +849,7 @@
   border-radius: var(--arkive-radius-standard);
   color: var(--muted-foreground);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 550;
   line-height: 1.35;
   text-decoration: none;
   transition:
@@ -190,12 +859,12 @@
 
 .tools-card-game-icon {
   display: block;
-  width: 1.3125rem;
-  height: 1.3125rem;
+  width: 1.375rem;
+  height: 1.375rem;
   flex: none;
   overflow: hidden;
   border-radius: var(--arkive-radius-compact);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 14%, transparent);
   background: var(--muted);
 }
 
@@ -246,21 +915,22 @@
   cursor: pointer;
 }
 
+/* ============================================================================
+ * Focus & fine-pointer hover states (game-tinted, <= 2px lift, no bloom)
+ * ========================================================================== */
 .tools-card a:focus-visible,
 .tools-card button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
 
-.tools-card-body:focus-visible .tools-card-glyph {
-  background: var(--foreground);
-  border-color: var(--foreground);
-  color: var(--background);
-  box-shadow: none;
+.tools-card:has(.tools-card-body:focus-visible) {
+  border-color: var(--tools-border-hover);
+  background: color-mix(in srgb, var(--tools-tint) 38%, var(--card));
 }
 
 .tools-card-body:focus-visible .tools-card-open {
-  background: var(--muted);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
   color: var(--foreground);
 }
 
@@ -280,26 +950,28 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tools-card:has(.tools-card-body:hover) {
-    border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
-    background: var(--background);
-    box-shadow: 0 0.75rem 1.75rem -1rem color-mix(in srgb, var(--foreground) 22%, transparent);
-    transform: translateY(-1px);
+    border-color: var(--tools-border-hover);
+    background: color-mix(in srgb, var(--tools-tint) 42%, var(--card));
+    box-shadow: 0 0.75rem 1.75rem -1.125rem color-mix(in srgb, var(--foreground) 22%, transparent);
+    transform: translateY(-2px);
   }
 
   .dark .tools-card:has(.tools-card-body:hover) {
-    background: color-mix(in srgb, var(--muted) 52%, var(--card));
+    background: color-mix(in srgb, var(--tools-tint) 46%, var(--card));
     box-shadow: 0 0.75rem 1.75rem -1rem rgba(0, 0, 0, 0.7);
   }
 
-  .tools-card-body:hover .tools-card-glyph {
-    background: var(--foreground);
-    border-color: var(--foreground);
-    color: var(--background);
-    box-shadow: none;
+  .tools-card:has(.tools-card-body:hover) .tools-card-desc,
+  .tools-card:has(.tools-card-body:focus-visible) .tools-card-desc {
+    color: color-mix(in srgb, var(--foreground) 72%, var(--muted-foreground));
+  }
+
+  .tools-card-body:hover .tools-stage-art {
+    transform: scale(calc(var(--stage-zoom, 1) * 1.04));
   }
 
   .tools-card-body:hover .tools-card-open {
-    background: var(--muted);
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
     color: var(--foreground);
   }
 
@@ -309,7 +981,7 @@
   }
 
   .tools-card-game:hover {
-    background: var(--muted);
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
     color: var(--foreground);
   }
 
@@ -319,6 +991,9 @@
   }
 }
 
+/* ============================================================================
+ * Responsive reflow, touch targets, and reduced motion
+ * ========================================================================== */
 @media (max-width: 64rem) {
   .tools-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -329,27 +1004,31 @@
 @media (max-width: 47.99rem) {
   .tools-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
+    gap: 0.875rem;
   }
 
   .tools-card {
-    --tools-inset: 1rem;
+    --tools-inset: 0.5rem;
+    --tools-copy-inset: 1rem;
     border-radius: var(--arkive-radius-floating);
   }
 
   .tools-card-body {
     border-radius: var(--arkive-radius-floating) var(--arkive-radius-floating) 0 0;
-    padding: 1rem var(--tools-inset) 0.8125rem;
-    column-gap: 0.75rem;
+    padding: var(--tools-inset) var(--tools-inset) 0.8125rem;
+  }
+
+  .tools-stage {
+    height: 6.75rem;
+    border-radius: calc(var(--arkive-radius-floating) - 0.25rem);
+  }
+
+  .tools-card-copy {
+    padding: 0.75rem 0.5rem 0;
   }
 
   .tools-card-foot {
     border-radius: 0 0 var(--arkive-radius-floating) var(--arkive-radius-floating);
-  }
-
-  .tools-card-glyph {
-    width: 2.625rem;
-    height: 2.625rem;
   }
 
   .tools-card-name {
@@ -370,7 +1049,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tools-card,
-  .tools-card-glyph,
+  .tools-stage-art,
   .tools-card-open,
   .tools-card-arrow,
   .tools-card-game,
@@ -381,6 +1060,10 @@
 
   .tools-card:has(.tools-card-body:hover) {
     transform: none;
+  }
+
+  .tools-card-body:hover .tools-stage-art {
+    transform: scale(var(--stage-zoom, 1));
   }
 
   .tools-card-body:hover .tools-card-arrow {

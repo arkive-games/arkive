@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -13,7 +14,6 @@ import {
   IconBookmark,
   IconChevronRight,
   IconSearch,
-  IconTool,
   IconX,
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +26,7 @@ import {
   type CatalogTool,
   type ToolFilter,
 } from './toolCatalog'
-import { TOOL_ICONS } from './toolIcons'
+import { ToolCardVisual } from './ToolCardVisual'
 import { useCatalogFavorite } from './useCatalogFavorite'
 import { useUserSystem } from './UserSystemState'
 import './all-games.css'
@@ -254,24 +254,28 @@ function LibraryToolCard({
   onOpen: () => void
 }) {
   const { t } = useTranslation()
-  const ToolIcon = TOOL_ICONS[tool.id] ?? IconTool
   const name = localize(tool.name, language)
   const gameName = tool.site
     ? t(tool.site.nameKey)
     : tool.gameName
       ? localize(tool.gameName, language)
       : ''
+  const cardStyle = tool.site
+    ? ({
+        '--tool-hover-light': tool.site.catalogHover.light,
+        '--tool-hover-dark': tool.site.catalogHover.dark,
+        '--tool-accent': tool.site.color ?? tool.site.menuTint ?? 'var(--arkive-nav-active)',
+      } as CSSProperties)
+    : undefined
   return (
-    <article className="tools-card">
+    <article className="tools-card" style={cardStyle}>
       <a
         className="tools-card-body"
         href={tool.href}
         onClick={onOpen}
         aria-label={name}
       >
-        <span className="tools-card-glyph" aria-hidden="true">
-          <ToolIcon stroke={1.75} />
-        </span>
+        <ToolCardVisual tool={tool} />
         <span className="tools-card-copy">
           <span className="tools-card-title-row">
             <strong className="tools-card-name">{highlight(name, query)}</strong>
