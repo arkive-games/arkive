@@ -11,7 +11,7 @@ const authState = vi.hoisted(() => ({
 
 const userSystem = vi.hoisted(() => ({
   favoriteToolIds: [] as string[],
-  toggleFavoriteTool: vi.fn(async (_id: string) => true),
+  toggleFavoriteTool: vi.fn<(id: string) => Promise<boolean>>(async () => true),
 }))
 
 vi.mock('@gamemap/auth', () => ({
