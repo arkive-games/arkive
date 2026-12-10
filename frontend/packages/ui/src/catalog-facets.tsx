@@ -43,7 +43,7 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         {count > 0 && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-xs tabular-nums text-background">{count}</span>}
       </button>
     </PopoverTrigger>
-    <PopoverContent ref={contentRef} align="start" sideOffset={8} collisionPadding={16}
+    <PopoverContent ref={contentRef} data-catalog-facet-panel="" align="start" sideOffset={8} collisionPadding={16}
       onPointerEnter={cancelClose} onPointerLeave={leave}
       onOpenAutoFocus={event => { if (hoverOpen.current) event.preventDefault() }}
       onCloseAutoFocus={event => {
@@ -167,7 +167,7 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
     document.fonts?.ready.then(measure)
     return () => { active = false; observer.disconnect(); window.removeEventListener('resize', measure) }
   }, [children])
-  return <div ref={root} className="grid max-w-full items-center justify-items-start gap-y-2"
+  return <div ref={root} data-catalog-facet-grid="" className="grid max-w-full items-center justify-items-start gap-y-2"
     style={{ width: layout?.width }}>
     {options.map((option, index) => <div key={(option as { key?: string }).key ?? index}
       className="flex w-max min-w-0 max-w-[var(--facet-option-budget)] [&>button]:max-w-full"
