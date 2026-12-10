@@ -5,7 +5,7 @@ import { FilterChip } from './filter-controls'
 import { cn } from './utils'
 import { balanceFacetRows } from './catalog-facet-layout'
 
-export type CatalogFacetPreviewVariant = 'A' | 'B' | 'C'
+export type CatalogFacetPreviewVariant = 'A' | 'B' | 'C' | 'ABC'
 
 const PREVIEW_CHANGE_EVENT = 'arkive:catalog-facet-preview-change'
 
@@ -13,7 +13,7 @@ const PREVIEW_CHANGE_EVENT = 'arkive:catalog-facet-preview-change'
 export function readCatalogFacetPreview(search?: string): CatalogFacetPreviewVariant | null {
   const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
   const value = new URLSearchParams(raw).get('facetPreview')?.trim().toUpperCase()
-  return value === 'A' || value === 'B' || value === 'C' ? value : null
+  return value === 'A' || value === 'B' || value === 'C' || value === 'ABC' ? value : null
 }
 
 /** True only when the URL explicitly opts into the local facet preview mode. */
@@ -64,6 +64,7 @@ const PREVIEW_POPOVER_PROPS: Record<
   A: { align: 'start', sideOffset: 12, collisionPadding: 12 },
   B: { align: 'start', sideOffset: 4, collisionPadding: 12 },
   C: { align: 'center', sideOffset: 10, collisionPadding: 12 },
+  ABC: { align: 'start', sideOffset: 10, collisionPadding: 12 },
 }
 
 const TrackElementContext = createContext<RefObject<HTMLDivElement | null> | null>(null)
@@ -95,10 +96,18 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
     if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChange(false), 160)
   }
   useEffect(() => { if (!open) initialAutoOpen.current = false }, [open])
+  useEffect(() => {
+    const onPreviewChange = () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current)
+      hoverOpen.current = false
+    }
+    window.addEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
+    return () => window.removeEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
+  }, [])
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
 
   useLayoutEffect(() => {
-    if (!open || (preview !== 'B' && preview !== 'C')) return
+    if (!open || (preview !== 'B' && preview !== 'C' && preview !== 'ABC')) return
     const syncAnchors = () => {
       const trigger = triggerRef.current
       if (!trigger) return
@@ -109,25 +118,54 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
           setTrackAlignOffset(current => current === delta ? current : delta)
         }
       }
-      if (preview === 'C') {
+      if (preview === 'C' || preview === 'ABC') {
         const panel = contentRef.current
         if (panel) {
           const triggerRect = trigger.getBoundingClientRect()
           const panelRect = panel.getBoundingClientRect()
-          const center = triggerRect.left + triggerRect.width / 2 - panelRect.left
-          const clamped = Math.max(20, Math.min(panelRect.width - 20, center))
-          panel.style.setProperty('--facet-caret-x', `${Math.round(clamped)}px`)
+          const panelWidth = panel.offsetWidth || panelRect.width
+          if (panelWidth <= 0) return
+          const scaleX = panelRect.width > 0 ? panelRect.width / panelWidth : 1
+          const innerWidth = panel.clientWidth || panelWidth
+          const center = (triggerRect.left + triggerRect.width / 2 - panelRect.left) / (scaleX || 1) - panel.clientLeft
+          const inset = Math.min(preview === 'ABC' ? 18 : 20, innerWidth / 2)
+          const clamped = Math.max(inset, Math.min(innerWidth - inset, center))
+          panel.style.setProperty('--facet-caret-x', `${Math.round(clamped * 2) / 2}px`)
         }
       }
     }
     syncAnchors()
     const frame = requestAnimationFrame(syncAnchors)
-    const timer = setTimeout(syncAnchors, 50)
+    const timerFast = setTimeout(syncAnchors, 50)
+    const timerSettled = setTimeout(syncAnchors, 180)
+    const panel = contentRef.current
+    const trigger = triggerRef.current
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncAnchors) : null
+    if (resizeObserver) {
+      if (panel) resizeObserver.observe(panel)
+      if (trigger) resizeObserver.observe(trigger)
+    }
+    const mutationObserver = typeof MutationObserver !== 'undefined' && panel
+      ? new MutationObserver(syncAnchors)
+      : null
+    if (mutationObserver && panel) {
+      mutationObserver.observe(panel, { attributes: true, attributeFilter: ['data-side', 'data-align'] })
+      if (panel.parentElement) {
+        mutationObserver.observe(panel.parentElement, { attributes: true, attributeFilter: ['style'] })
+      }
+    }
+    panel?.addEventListener('animationend', syncAnchors)
     window.addEventListener('resize', syncAnchors)
+    window.addEventListener('scroll', syncAnchors, { capture: true, passive: true })
     return () => {
       cancelAnimationFrame(frame)
-      clearTimeout(timer)
+      clearTimeout(timerFast)
+      clearTimeout(timerSettled)
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+      panel?.removeEventListener('animationend', syncAnchors)
       window.removeEventListener('resize', syncAnchors)
+      window.removeEventListener('scroll', syncAnchors, true)
     }
   }, [open, preview, trackRef])
 
@@ -181,8 +219,21 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
       }}
       className={cn('z-[var(--arkive-layer-nested-overlay)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-max max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-4', contentClassName)}
       aria-label={label}>
-      {preview === 'C' && <span className="arkive-facet-preview-caret" aria-hidden="true" />}
-      {children}
+      {preview === 'ABC' ? (
+        <>
+          <span className="arkive-facet-preview-caret-hybrid" aria-hidden="true">
+            <svg width="14" height="8" viewBox="0 0 14 8" fill="none" focusable="false">
+              <path d="M0 8V7L6.2 0.8C6.64 0.36 7.36 0.36 7.8 0.8L14 7V8H0Z" fill="currentColor" />
+            </svg>
+          </span>
+          <div data-catalog-facet-scroll="">{children}</div>
+        </>
+      ) : (
+        <>
+          {preview === 'C' && <span className="arkive-facet-preview-caret" aria-hidden="true" />}
+          {children}
+        </>
+      )}
     </PopoverContent>
   </Popover>
 }
@@ -291,10 +342,13 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
         return
       }
       const style = getComputedStyle(panel)
+      const scrollBox = element.closest<HTMLElement>('[data-catalog-facet-scroll]')
+      const scrollStyle = scrollBox ? getComputedStyle(scrollBox) : null
       const inset = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
+        + (scrollStyle ? parseFloat(scrollStyle.paddingLeft) + parseFloat(scrollStyle.paddingRight) : 0)
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const capRem = panelPreview === 'A' ? 19.5 : 22
+      const capRem = panelPreview === 'A' || panelPreview === 'ABC' ? 19.5 : 22
       const budget = Math.max(1, Math.min(capRem * rem, window.innerWidth - 2 * rem) - inset)
       element.style.setProperty('--facet-option-budget', `${budget}px`)
       const nodes = Array.from(element.children) as HTMLElement[]

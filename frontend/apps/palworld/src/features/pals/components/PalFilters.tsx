@@ -19,6 +19,7 @@ function LocalFacetPreviewSwitcher({ language }: { language: string }) {
   const copy = language.startsWith('zh') ? previewCopy['zh-CN'] : previewCopy['en-US']
   const targetFacet = readInitialOpenFacet() ?? 'works'
   const choices: readonly { value: CatalogFacetPreviewVariant | null; label: string }[] = [
+    { value: 'ABC', label: copy.ABC },
     { value: 'A', label: copy.A },
     { value: 'B', label: copy.B },
     { value: 'C', label: copy.C },
