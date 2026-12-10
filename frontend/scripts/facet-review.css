@@ -83,3 +83,24 @@
 @media (pointer: coarse) {
   :root[data-facet-review] [data-catalog-facet-grid] button { min-height: max(44px,2.75rem); }
 }
+.facet-review-label {
+  position: fixed; inset: auto 1rem 1rem auto; z-index: 60; display:flex; align-items:center;
+  flex-wrap:wrap; gap:.65rem; padding:.4rem .7rem; border:1px solid var(--border);
+  border-radius:.45rem; background:var(--card); color:var(--foreground); font: 500 .875rem/1.5 system-ui,sans-serif;
+}
+.facet-review-label a { color:inherit; text-decoration:underline; }
+:root[data-facet-review] [data-testid=creature-group-filters] { display:none; }
+:root[data-review-frame] { background:var(--background); }
+:root[data-review-frame], :root[data-review-frame] body { overflow:hidden; }
+:root[data-review-frame] #root { visibility:hidden; }
+:root[data-review-frame] .facet-review-label {
+  top:.25rem; bottom:auto; left:.5rem; right:auto; border:0; padding:.15rem 0; color:var(--muted-foreground); background:none;
+}
+:root[data-review-frame] .facet-review-label strong { display:none; }
+:root[data-review-frame] .handbook-track {
+  visibility:visible; position:fixed; z-index:1; top:2.25rem; left:.5rem; right:.5rem; width:calc(100% - 1rem);
+}
+:root[data-review-frame] .handbook-track > :not([data-testid=creature-filter-all]):not([data-testid=review-classification]) { display:none; }
+:root[data-review-frame] [data-catalog-facet-panel]:has([data-catalog-facet-grid]) {
+  max-height:min(calc(100dvh - 6rem),var(--radix-popover-content-available-height));
+}

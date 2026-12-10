@@ -9,6 +9,7 @@ if (!['ro3', 'palworld', 'petit-planet', 'gmzz', 'aion2', 'pbz', 'vrising'].incl
     !Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Expected a game and a local port')
 
 const root = fileURLToPath(new URL('../apps/' + app + '/', import.meta.url))
+const read = name => readFileSync(new URL(name, import.meta.url), 'utf8')
 process.chdir(root)
 const server = await createServer({
   root,
@@ -20,6 +21,36 @@ const server = await createServer({
   plugins: [{
     name: 'local-catalog-facet-review',
     apply: 'serve',
+    enforce: 'pre',
+    configureServer(server) {
+      if (app !== 'petit-planet') return
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split('?')[0]
+        const asset = {
+          '/facet-compare': ['text/html', './facet-review-compare.html'],
+          '/__facet-review/copy.json': ['application/json', './facet-review.locale.json'],
+          '/__facet-review/entry.js': ['text/javascript', './facet-review-client.js'],
+        }[path]
+        if (!Array.isArray(asset)) return next()
+        res.setHeader('Content-Type', asset[0] + '; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(read(asset[1]))
+      })
+    },
+    transform(code, id) {
+      if (app !== 'petit-planet' || !id.replaceAll('\\','/').endsWith('/petit-planet/src/App.tsx')) return
+      // Preview-only adapter to the live taxonomy, counts and filter callback.
+      // Fail loudly if the owning toolbar changes; never serve an empty comparison.
+      const anchor = '{!creatureCategory && <CatalogFacetGroup'
+      if (code.split(anchor).length !== 2) throw new Error('Review fixture no longer matches the creature toolbar')
+      const group = `{document.documentElement.dataset.facetReview && creatureGroups.length > 0 &&
+        <CatalogFacetGroup testId="review-classification" label={t('category')} count={Number(Boolean(filter.conditions.group))}>
+          {creatureGroups.map(key => <CatalogFacetOption key={key} active={filter.conditions.group === key}
+            label={<FacetLabel label={term(language, key)} count={facetCounts.groups[key] ?? 0} />}
+            onClick={() => onChange({ ...filter, conditions: { ...filter.conditions, group: filter.conditions.group === key ? '' : key } })} />)}
+        </CatalogFacetGroup>}`
+      return { code: code.replace(anchor, group + anchor), map: null }
+    },
     transformIndexHtml() {
       const css = readFileSync(new URL('./facet-review.css', import.meta.url), 'utf8')
       return [{ tag: 'script', injectTo: 'head', children: `
@@ -29,6 +60,7 @@ const server = await createServer({
           const style = document.createElement('style');
           style.textContent = ${JSON.stringify(css)};
           document.head.append(style);
+          ${app === 'petit-planet' ? "import('/__facet-review/entry.js')" : ''}
         }` }]
     },
   }],

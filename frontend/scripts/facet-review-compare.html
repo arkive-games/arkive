@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Catalog facet review</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:light;--bg:#fafafa;--ink:#202020;--muted:#626262;--line:#d8d8d8}
+html.dark{color-scheme:dark;--bg:#1c1c1c;--ink:#eee;--muted:#bbb;--line:#444}
+body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.45 system-ui,sans-serif}
+main{max-width:96rem;margin:auto;padding:1.25rem}header,aside,section>div{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+h1{font-size:1.5rem;margin:0}p{margin:.25rem 0 1rem;color:var(--muted)}button,a{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);padding:.35rem .7rem;border-radius:.4rem;cursor:pointer}
+article{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+section{min-width:0;border-top:2px solid var(--ink);padding-top:.5rem}h2{font-size:1.1rem;margin:0}a{font-size:.875rem}
+iframe{display:block;width:100%;height:34rem;border:0;margin-top:.25rem}
+@media(max-width:56rem){article{grid-template-columns:1fr}main{padding:1rem}iframe{height:34rem}}
+</style></head><body><main><header><h1></h1><aside><button id="language"></button><button id="theme"></button></aside></header><p></p><article></article></main>
+<script type="module">
+const copy = await (await fetch('/__facet-review/copy.json')).json()
+const params=new URLSearchParams(location.search)
+let lng=params.get('lng')==='en-US'?'en-US':'zh-CN', dark=params.get('theme')==='dark'
+function render(){
+  const c=copy[lng], root=document.documentElement
+  root.lang=lng;root.classList.toggle('dark',dark);document.title=c.title
+  document.querySelector('h1').textContent=c.title;document.querySelector('p').textContent=c.source
+  document.querySelector('#language').textContent=c.switchLanguage
+  document.querySelector('#theme').textContent=dark?c.light:c.theme
+  const container=document.querySelector('article')
+  container.replaceChildren(...['A','B','C'].map((v,i)=>{
+    const section=document.createElement('section'), heading=document.createElement('div'), h=document.createElement('h2'), link=document.createElement('a'), frame=document.createElement('iframe')
+    h.textContent=v+' · '+c.names[i];link.textContent=c.whole
+    const url=new URL('/',location.origin);url.searchParams.set('facet',v);url.searchParams.set('lng',lng);url.searchParams.set('theme',dark?'dark':'light');url.hash='creatures/water'
+    link.href=url.href;url.searchParams.set('compareFrame','1');frame.src=url.href;frame.title=h.textContent
+    heading.append(h,link);section.append(heading,frame);return section
+  }))
+}
+document.querySelector('#language').onclick=()=>{lng=lng==='en-US'?'zh-CN':'en-US';render()}
+document.querySelector('#theme').onclick=()=>{dark=!dark;render()}
+render()
+</script></body></html>
