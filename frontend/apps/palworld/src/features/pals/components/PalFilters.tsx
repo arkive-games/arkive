@@ -3,58 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-  toggleValue, CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, CatalogFacetGrid, CatalogSelectedFilters,
-  hasCatalogFacetPreviewParam, readInitialOpenFacet, setCatalogFacetPreview, useCatalogFacetMenus, useCatalogFacetPreview,
-  type CatalogFacetPreviewVariant,
+  toggleValue, CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, CatalogFacetGrid, CatalogSelectedFilters, useCatalogFacetMenus,
 } from '@gamemap/ui'
 import { elementIconUrl, itemIconUrl, workIconUrl } from '../../../lib/assets'
 import { SIZE_ORDER, type PalsBundle } from '../../../lib/pals'
-import previewCopy from '../facetPreviewLocale.json'
 import { filterStrings } from '../filterStrings'
 import { type PalFilter } from '../useFilteredPals'
-
-function LocalFacetPreviewSwitcher({ language }: { language: string }) {
-  const active = useCatalogFacetPreview()
-  if (!import.meta.env.DEV || !hasCatalogFacetPreviewParam()) return null
-  const copy = language.startsWith('zh') ? previewCopy['zh-CN'] : previewCopy['en-US']
-  const targetFacet = readInitialOpenFacet() ?? 'works'
-  const choices: readonly { value: CatalogFacetPreviewVariant | null; label: string }[] = [
-    { value: 'ABC', label: copy.ABC },
-    { value: 'A', label: copy.A },
-    { value: 'B', label: copy.B },
-    { value: 'C', label: copy.C },
-    { value: null, label: copy.default },
-  ]
-  return (
-    <div
-      data-facet-preview-switcher=""
-      role="region"
-      aria-label={copy.region}
-      className="fixed right-4 bottom-4 z-[var(--arkive-layer-popover)] flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-1 rounded-full border border-border bg-popover/95 p-1.5 text-xs shadow-lg backdrop-blur-md"
-    >
-      <span className="px-2 font-medium text-muted-foreground">{copy.label}</span>
-      {choices.map((choice) => {
-        const pressed = active === choice.value
-        return (
-          <button
-            key={choice.value ?? 'default'}
-            type="button"
-            aria-pressed={pressed}
-            data-facet-preview-choice={choice.value ?? 'default'}
-            onClick={() => setCatalogFacetPreview(choice.value, targetFacet)}
-            className={
-              pressed
-                ? 'min-h-8 cursor-pointer rounded-full bg-foreground px-3 font-semibold text-background transition-colors focus-visible:outline-2 focus-visible:outline-ring'
-                : 'min-h-8 cursor-pointer rounded-full px-3 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
-            }
-          >
-            {choice.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 function Glyph({ src, size = 20 }: { src: string; size?: number }) {
   const [ok, setOk] = useState(true)
@@ -143,6 +97,5 @@ export function PalFilters({ bundle, filter, onChange, search }: {
       choices={choices.map(choice => ({ key: choice.key, label: choice.label, onRemove: choice.remove,
         icon: choice.icon ? <Glyph src={choice.icon} size={16} /> : undefined }))}
       onClear={() => onChange({ ...filter, elements: [], works: [], reactions: [], sizes: [], nocturnal: false, loot: null })} />
-    <LocalFacetPreviewSwitcher language={i18n.resolvedLanguage ?? 'en-US'} />
   </div>
 }

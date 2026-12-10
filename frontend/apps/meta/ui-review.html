@@ -4,9 +4,7 @@
   <body><div id="root"></div><script type="module">
     if (import.meta.env.DEV) {
       const q = new URLSearchParams(location.search)
-      if (q.has('facets-explore')) import('/src/dev/facet-explore.tsx')
-      else if (q.has('facets')) import('/src/dev/facet-study.tsx')
-      else if (q.has('moderation')) import('/src/dev/moderation-review.tsx')
+      if (q.has('moderation')) import('/src/dev/moderation-review.tsx')
       else import('/src/dev/ui-review.tsx')
     }
   </script></body>

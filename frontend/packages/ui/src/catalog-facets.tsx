@@ -1,152 +1,79 @@
-import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Children, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { FilterChip } from './filter-controls'
 import { cn } from './utils'
 import { balanceFacetRows } from './catalog-facet-layout'
 
-export type CatalogFacetPreviewVariant = 'A' | 'B' | 'C' | 'ABC'
-
-const PREVIEW_CHANGE_EVENT = 'arkive:catalog-facet-preview-change'
-
-/** Opt-in URL preview parameter; default popover behavior stays unchanged when absent. */
-export function readCatalogFacetPreview(search?: string): CatalogFacetPreviewVariant | null {
-  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
-  const value = new URLSearchParams(raw).get('facetPreview')?.trim().toUpperCase()
-  return value === 'A' || value === 'B' || value === 'C' || value === 'ABC' ? value : null
-}
-
-/** True only when the URL explicitly opts into the local facet preview mode. */
-export function hasCatalogFacetPreviewParam(search?: string): boolean {
-  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
-  return new URLSearchParams(raw).has('facetPreview')
-}
-
-/** Optional URL parameter to open a real facet menu on initial load for review. */
-export function readInitialOpenFacet(search?: string): string | null {
-  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
-  const value = new URLSearchParams(raw).get('openFacet')?.trim()
-  return value ? value : null
-}
-
-/** Updates the active opt-in preview variant in-place and notifies mounted facet menus. */
-export function setCatalogFacetPreview(variant: CatalogFacetPreviewVariant | null, openFacet?: string): void {
-  if (typeof window === 'undefined') return
-  const url = new URL(window.location.href)
-  url.searchParams.set('facetPreview', variant ?? 'default')
-  if (openFacet) url.searchParams.set('openFacet', openFacet)
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
-  window.dispatchEvent(new CustomEvent<{ variant: CatalogFacetPreviewVariant | null; openFacet?: string }>(
-    PREVIEW_CHANGE_EVENT,
-    { detail: { variant, openFacet } },
-  ))
-}
-
-/** Reactive reader for the opt-in URL preview variant; returns null outside preview URLs. */
-export function useCatalogFacetPreview(): CatalogFacetPreviewVariant | null {
-  const [variant, setVariant] = useState<CatalogFacetPreviewVariant | null>(() => readCatalogFacetPreview())
-  useEffect(() => {
-    const sync = () => setVariant(readCatalogFacetPreview())
-    window.addEventListener(PREVIEW_CHANGE_EVENT, sync)
-    window.addEventListener('popstate', sync)
-    return () => {
-      window.removeEventListener(PREVIEW_CHANGE_EVENT, sync)
-      window.removeEventListener('popstate', sync)
-    }
-  }, [])
-  return variant
-}
-
-const PREVIEW_POPOVER_PROPS: Record<
-  CatalogFacetPreviewVariant,
-  Pick<ComponentProps<typeof PopoverContent>, 'align' | 'sideOffset' | 'collisionPadding'>
-> = {
-  A: { align: 'start', sideOffset: 12, collisionPadding: 12 },
-  B: { align: 'start', sideOffset: 4, collisionPadding: 12 },
-  C: { align: 'center', sideOffset: 10, collisionPadding: 12 },
-  ABC: { align: 'start', sideOffset: 10, collisionPadding: 12 },
-}
-
-const TrackElementContext = createContext<RefObject<HTMLDivElement | null> | null>(null)
-
-function isPreviewSwitcherEvent(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest('[data-facet-preview-switcher]'))
-}
+const FACET_OPEN_EVENT = 'arkive:catalog-facet-open'
 
 /** Pointer hover opens without stealing input focus; keyboard and touch remain supported. */
-export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, popoverProps, children }: {
+export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, children }: {
   label: string; count: number; testId: string; open: boolean;
-  onOpenChange: (open: boolean) => void; restoreFocus?: boolean; contentClassName?: string;
-  popoverProps?: Pick<ComponentProps<typeof PopoverContent>, 'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionPadding' | 'style' | 'onOpenAutoFocus'>;
-  children: ReactNode;
+  onOpenChange: (open: boolean) => void; restoreFocus?: boolean; contentClassName?: string; children: ReactNode;
 }) {
+  const menuId = useId()
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hoverOpen = useRef(false)
-  const initialAutoOpen = useRef(open)
   const skipFocusOpen = useRef(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const trackRef = useContext(TrackElementContext)
-  const preview = useCatalogFacetPreview()
-  const [trackAlignOffset, setTrackAlignOffset] = useState(0)
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
 
   const cancelClose = () => { if (closeTimer.current) clearTimeout(closeTimer.current) }
-  const leave = () => {
+  const leave = (pointerType?: string) => {
+    if (pointerType && pointerType !== 'mouse') return
     cancelClose()
-    if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChange(false), 160)
+    if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChangeRef.current(false), 160)
   }
-  useEffect(() => { if (!open) initialAutoOpen.current = false }, [open])
+
+  // Enforce mutual exclusion even when a page renders multiple independent facet tracks.
   useEffect(() => {
-    const onPreviewChange = () => {
+    if (!open || typeof window === 'undefined') return
+    window.dispatchEvent(new CustomEvent<string>(FACET_OPEN_EVENT, { detail: menuId }))
+    const onOtherOpen = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === menuId) return
       if (closeTimer.current) clearTimeout(closeTimer.current)
       hoverOpen.current = false
+      onOpenChangeRef.current(false)
     }
-    window.addEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
-    return () => window.removeEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
-  }, [])
+    window.addEventListener(FACET_OPEN_EVENT, onOtherOpen)
+    return () => window.removeEventListener(FACET_OPEN_EVENT, onOtherOpen)
+  }, [open, menuId])
+
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
 
   useLayoutEffect(() => {
-    if (!open || (preview !== 'B' && preview !== 'C' && preview !== 'ABC')) return
-    const syncAnchors = () => {
+    if (!open) return
+    const syncCaret = () => {
       const trigger = triggerRef.current
-      if (!trigger) return
-      if (preview === 'B') {
-        const track = trackRef?.current
-        if (track) {
-          const delta = Math.round(track.getBoundingClientRect().left - trigger.getBoundingClientRect().left)
-          setTrackAlignOffset(current => current === delta ? current : delta)
-        }
-      }
-      if (preview === 'C' || preview === 'ABC') {
-        const panel = contentRef.current
-        if (panel) {
-          const triggerRect = trigger.getBoundingClientRect()
-          const panelRect = panel.getBoundingClientRect()
-          const panelWidth = panel.offsetWidth || panelRect.width
-          if (panelWidth <= 0) return
-          const scaleX = panelRect.width > 0 ? panelRect.width / panelWidth : 1
-          const innerWidth = panel.clientWidth || panelWidth
-          const center = (triggerRect.left + triggerRect.width / 2 - panelRect.left) / (scaleX || 1) - panel.clientLeft
-          const inset = Math.min(preview === 'ABC' ? 18 : 20, innerWidth / 2)
-          const clamped = Math.max(inset, Math.min(innerWidth - inset, center))
-          panel.style.setProperty('--facet-caret-x', `${Math.round(clamped * 2) / 2}px`)
-        }
-      }
+      const panel = contentRef.current
+      if (!trigger || !panel) return
+      const triggerRect = trigger.getBoundingClientRect()
+      const panelRect = panel.getBoundingClientRect()
+      const panelWidth = panel.offsetWidth || panelRect.width
+      if (panelWidth <= 0) return
+      const scaleX = panelRect.width > 0 ? panelRect.width / panelWidth : 1
+      const innerWidth = panel.clientWidth || panelWidth
+      const center = (triggerRect.left + triggerRect.width / 2 - panelRect.left) / (scaleX || 1) - panel.clientLeft
+      const inset = Math.min(18, innerWidth / 2)
+      const clamped = Math.max(inset, Math.min(innerWidth - inset, center))
+      panel.style.setProperty('--facet-caret-x', `${Math.round(clamped * 2) / 2}px`)
     }
-    syncAnchors()
-    const frame = requestAnimationFrame(syncAnchors)
-    const timerFast = setTimeout(syncAnchors, 50)
-    const timerSettled = setTimeout(syncAnchors, 180)
+    syncCaret()
+    const frame = requestAnimationFrame(syncCaret)
+    const timerFast = setTimeout(syncCaret, 50)
+    const timerSettled = setTimeout(syncCaret, 180)
     const panel = contentRef.current
     const trigger = triggerRef.current
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncAnchors) : null
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncCaret) : null
     if (resizeObserver) {
       if (panel) resizeObserver.observe(panel)
       if (trigger) resizeObserver.observe(trigger)
     }
     const mutationObserver = typeof MutationObserver !== 'undefined' && panel
-      ? new MutationObserver(syncAnchors)
+      ? new MutationObserver(syncCaret)
       : null
     if (mutationObserver && panel) {
       mutationObserver.observe(panel, { attributes: true, attributeFilter: ['data-side', 'data-align'] })
@@ -154,38 +81,43 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         mutationObserver.observe(panel.parentElement, { attributes: true, attributeFilter: ['style'] })
       }
     }
-    panel?.addEventListener('animationend', syncAnchors)
-    window.addEventListener('resize', syncAnchors)
-    window.addEventListener('scroll', syncAnchors, { capture: true, passive: true })
+    panel?.addEventListener('animationend', syncCaret)
+    window.addEventListener('resize', syncCaret)
+    window.addEventListener('scroll', syncCaret, { capture: true, passive: true })
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(timerFast)
       clearTimeout(timerSettled)
       resizeObserver?.disconnect()
       mutationObserver?.disconnect()
-      panel?.removeEventListener('animationend', syncAnchors)
-      window.removeEventListener('resize', syncAnchors)
-      window.removeEventListener('scroll', syncAnchors, true)
+      panel?.removeEventListener('animationend', syncCaret)
+      window.removeEventListener('resize', syncCaret)
+      window.removeEventListener('scroll', syncCaret, true)
     }
-  }, [open, preview, trackRef])
+  }, [open])
 
-  const previewAlignOffset = preview === 'B' ? trackAlignOffset : 0
-
-  return <Popover open={open} onOpenChange={onOpenChange}>
+  return <Popover open={open} onOpenChange={next => {
+    cancelClose()
+    if (!next) hoverOpen.current = false
+    onOpenChange(next)
+  }}>
     <PopoverTrigger asChild>
       <button ref={triggerRef} type="button" aria-label={label} data-testid={testId}
         onPointerEnter={event => {
           if (event.pointerType !== 'mouse') return
           cancelClose(); hoverOpen.current = true; onOpenChange(true)
-        }} onPointerLeave={leave}
+        }} onPointerLeave={event => leave(event.pointerType)}
+        onPointerDown={event => {
+          if (event.pointerType !== 'mouse') { cancelClose(); hoverOpen.current = false }
+        }}
         onFocus={event => {
           if (skipFocusOpen.current) { skipFocusOpen.current = false; return }
           if (!event.currentTarget.matches(':focus-visible')) return
-          hoverOpen.current = false; onOpenChange(true)
+          cancelClose(); hoverOpen.current = false; onOpenChange(true)
         }}
         onKeyDown={event => {
           if (event.key !== 'ArrowDown') return
-          event.preventDefault(); hoverOpen.current = false; onOpenChange(true)
+          event.preventDefault(); cancelClose(); hoverOpen.current = false; onOpenChange(true)
           setTimeout(() => contentRef.current?.querySelector<HTMLElement>('button, input')?.focus(), 0)
         }}
         className={cn('flex min-h-[var(--arkive-catalog-control-inner-height)] items-center justify-center gap-2 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:!bg-foreground hover:!text-background focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:!bg-foreground data-[state=open]:!text-background',
@@ -194,46 +126,23 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         {count > 0 && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-xs tabular-nums text-background">{count}</span>}
       </button>
     </PopoverTrigger>
-    <PopoverContent ref={contentRef} data-catalog-facet-panel="" data-facet-preview={preview ?? undefined}
-      align="start" sideOffset={8} collisionPadding={16}
-      {...(preview ? PREVIEW_POPOVER_PROPS[preview] : undefined)}
-      alignOffset={preview ? previewAlignOffset : undefined}
-      {...popoverProps}
-      onPointerEnter={cancelClose} onPointerLeave={leave}
-      onPointerDownOutside={event => {
-        if (isPreviewSwitcherEvent(event.target)) event.preventDefault()
-      }}
-      onInteractOutside={event => {
-        if (isPreviewSwitcherEvent(event.target)) event.preventDefault()
-      }}
-      onOpenAutoFocus={event => {
-        popoverProps?.onOpenAutoFocus?.(event)
-        if (hoverOpen.current || initialAutoOpen.current) {
-          event.preventDefault()
-          initialAutoOpen.current = false
-        }
-      }}
+    <PopoverContent ref={contentRef} data-catalog-facet-panel=""
+      align="start" sideOffset={10} collisionPadding={12}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') cancelClose() }}
+      onPointerLeave={event => leave(event.pointerType)}
+      onOpenAutoFocus={event => { if (hoverOpen.current) event.preventDefault() }}
       onCloseAutoFocus={event => {
         if (hoverOpen.current || !restoreFocus) event.preventDefault()
         else skipFocusOpen.current = true
       }}
-      className={cn('z-[var(--arkive-layer-nested-overlay)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-max max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-4', contentClassName)}
+      className={cn('z-[var(--arkive-layer-nested-overlay)] w-max p-0', contentClassName)}
       aria-label={label}>
-      {preview === 'ABC' ? (
-        <>
-          <span className="arkive-facet-preview-caret-hybrid" aria-hidden="true">
-            <svg width="14" height="8" viewBox="0 0 14 8" fill="none" focusable="false">
-              <path d="M0 8V7L6.2 0.8C6.64 0.36 7.36 0.36 7.8 0.8L14 7V8H0Z" fill="currentColor" />
-            </svg>
-          </span>
-          <div data-catalog-facet-scroll="">{children}</div>
-        </>
-      ) : (
-        <>
-          {preview === 'C' && <span className="arkive-facet-preview-caret" aria-hidden="true" />}
-          {children}
-        </>
-      )}
+      <span className="arkive-facet-caret" aria-hidden="true">
+        <svg width="14" height="8" viewBox="0 0 14 8" fill="none" focusable="false">
+          <path d="M0 8V7L6.2 0.8C6.64 0.36 7.36 0.36 7.8 0.8L14 7V8H0Z" fill="currentColor" />
+        </svg>
+      </span>
+      <div data-catalog-facet-scroll="">{children}</div>
     </PopoverContent>
   </Popover>
 }
@@ -253,16 +162,7 @@ export function CatalogFacetOption({ active, label, icon, onClick, testId, inlin
 
 /** One open selector across the whole track, including delayed pointer dismissal. */
 export function useCatalogFacetMenus() {
-  const [openFacet, setOpenFacet] = useState<string | null>(() => readInitialOpenFacet())
-  useEffect(() => {
-    const onPreviewChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ openFacet?: string }>).detail
-      if (!detail?.openFacet) return
-      setOpenFacet(current => current ?? detail.openFacet ?? null)
-    }
-    window.addEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
-    return () => window.removeEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
-  }, [])
+  const [openFacet, setOpenFacet] = useState<string | null>(null)
   return (id: string) => ({ open: openFacet === id, restoreFocus: openFacet === null || openFacet === id, onOpenChange: (next: boolean) => {
     setOpenFacet(current => next ? id : current === id ? null : current)
   } })
@@ -272,12 +172,9 @@ const FacetTrackContext = createContext<ReturnType<typeof useCatalogFacetMenus> 
 
 export function CatalogFacetTrack({ children, className }: { children: ReactNode; className?: string }) {
   const menus = useCatalogFacetMenus()
-  const trackRef = useRef<HTMLDivElement>(null)
-  return <TrackElementContext.Provider value={trackRef}>
-    <FacetTrackContext.Provider value={menus}>
-      <div ref={trackRef} className={cn('flex w-fit max-w-full min-h-[var(--arkive-catalog-control-height)] flex-wrap items-center gap-1 rounded-2xl bg-muted p-1 lg:rounded-[calc(var(--arkive-catalog-control-height)/2)]', className)}>{children}</div>
-    </FacetTrackContext.Provider>
-  </TrackElementContext.Provider>
+  return <FacetTrackContext.Provider value={menus}>
+    <div className={cn('flex w-fit max-w-full min-h-[var(--arkive-catalog-control-height)] flex-wrap items-center gap-1 rounded-2xl bg-muted p-1 lg:rounded-[calc(var(--arkive-catalog-control-height)/2)]', className)}>{children}</div>
+  </FacetTrackContext.Provider>
 }
 
 export function CatalogFacetGroup({ label, count = 0, testId, children }: {
@@ -325,7 +222,6 @@ export function CatalogSelectedFilters({ label, clearLabel, choices, onClear }: 
 
 export function CatalogFacetGrid({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
-  const preview = useCatalogFacetPreview()
   const options = Children.toArray(children)
   const [layout, setLayout] = useState<{ width: number; positions: { row: number; left: number }[] } | null>(null)
   useLayoutEffect(() => {
@@ -336,11 +232,6 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       if (!active) return
       const panel = element.closest<HTMLElement>('[data-slot="popover-content"]')
       if (!panel) return
-      const panelPreview = panel.dataset.facetPreview
-      if (panelPreview === 'B' || panelPreview === 'C') {
-        setLayout(previous => previous === null ? previous : null)
-        return
-      }
       const style = getComputedStyle(panel)
       const scrollBox = element.closest<HTMLElement>('[data-catalog-facet-scroll]')
       const scrollStyle = scrollBox ? getComputedStyle(scrollBox) : null
@@ -348,8 +239,7 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
         + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
         + (scrollStyle ? parseFloat(scrollStyle.paddingLeft) + parseFloat(scrollStyle.paddingRight) : 0)
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const capRem = panelPreview === 'A' || panelPreview === 'ABC' ? 19.5 : 22
-      const budget = Math.max(1, Math.min(capRem * rem, window.innerWidth - 2 * rem) - inset)
+      const budget = Math.max(1, Math.min(19.5 * rem, window.innerWidth - 2 * rem) - inset)
       element.style.setProperty('--facet-option-budget', `${budget}px`)
       const nodes = Array.from(element.children) as HTMLElement[]
       // Computed widths ignore the popover's opening scale animation.
@@ -367,15 +257,16 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next)
     }
     measure()
-    const observer = new ResizeObserver(measure)
-    for (const child of element.children) observer.observe(child)
-    observer.observe(document.documentElement)
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (observer) {
+      for (const child of element.children) observer.observe(child)
+      observer.observe(document.documentElement)
+    }
     window.addEventListener('resize', measure)
     document.fonts?.ready.then(measure)
-    return () => { active = false; observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [children, preview])
-  const countTier = options.length <= 3 ? 'few' : options.length <= 8 ? 'medium' : 'many'
-  return <div ref={root} data-catalog-facet-grid="" data-option-count={options.length} data-option-tier={countTier}
+    return () => { active = false; observer?.disconnect(); window.removeEventListener('resize', measure) }
+  }, [children])
+  return <div ref={root} data-catalog-facet-grid=""
     className="grid max-w-full items-center justify-items-start gap-y-2"
     style={layout ? { width: layout.width } : undefined}>
     {options.map((option, index) => <div key={(option as { key?: string }).key ?? index}

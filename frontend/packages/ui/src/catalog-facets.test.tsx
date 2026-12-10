@@ -2,7 +2,15 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, hasCatalogFacetPreviewParam, readCatalogFacetPreview, readInitialOpenFacet, setCatalogFacetPreview, useCatalogFacetMenus } from './catalog-facets'
+import {
+  CatalogFacetChoice,
+  CatalogFacetGrid,
+  CatalogFacetGroup,
+  CatalogFacetMenu,
+  CatalogFacetOption,
+  CatalogFacetTrack,
+  useCatalogFacetMenus,
+} from './catalog-facets'
 
 afterEach(cleanup)
 
@@ -13,11 +21,30 @@ function Catalog() {
     <input aria-label="Search records" defaultValue="ore" />
     <CatalogFacetTrack>
       <CatalogFacetMenu {...menu('elements')} label="Elements" count={Number(selected)} testId="elements">
-        <CatalogFacetOption active={selected} label="Fire" onClick={() => setSelected(value => !value)} />
+        <CatalogFacetGrid>
+          <CatalogFacetOption active={selected} label="Fire" onClick={() => setSelected(value => !value)} />
+        </CatalogFacetGrid>
       </CatalogFacetMenu>
       <CatalogFacetMenu {...menu('types')} label="Types" count={0} testId="types">
-        <CatalogFacetOption active={false} label="Ranged" onClick={() => {}} />
+        <CatalogFacetGrid>
+          <CatalogFacetOption active={false} label="Ranged" onClick={() => {}} />
+        </CatalogFacetGrid>
       </CatalogFacetMenu>
+    </CatalogFacetTrack>
+  </>
+}
+
+function MultiTrackCatalog() {
+  return <>
+    <CatalogFacetTrack>
+      <CatalogFacetGroup label="Primary" testId="primary">
+        <CatalogFacetChoice active={false} onClick={() => {}}>Alpha</CatalogFacetChoice>
+      </CatalogFacetGroup>
+    </CatalogFacetTrack>
+    <CatalogFacetTrack>
+      <CatalogFacetGroup label="Secondary" testId="secondary">
+        <CatalogFacetChoice active={false} onClick={() => {}}>Beta</CatalogFacetChoice>
+      </CatalogFacetGroup>
     </CatalogFacetTrack>
   </>
 }
@@ -39,48 +66,81 @@ it('keeps selection and search when switching panels, and restores focus without
   expect((screen.getByRole('textbox', { name: 'Search records' }) as HTMLInputElement).value).toBe('ore')
 })
 
-it('parses opt-in preview and initial open facet query parameters without changing defaults', async () => {
-  expect(readCatalogFacetPreview('')).toBeNull()
-  expect(readCatalogFacetPreview('?facetPreview=invalid')).toBeNull()
-  expect(readCatalogFacetPreview('?facetPreview=default')).toBeNull()
-  expect(readCatalogFacetPreview('?facetPreview=a')).toBe('A')
-  expect(readCatalogFacetPreview('?facetPreview=B')).toBe('B')
-  expect(readCatalogFacetPreview('?facetPreview=C')).toBe('C')
-  expect(readCatalogFacetPreview('?facetPreview=abc')).toBe('ABC')
-  expect(readCatalogFacetPreview('?facetPreview=ABC')).toBe('ABC')
-  expect(hasCatalogFacetPreviewParam('')).toBe(false)
-  expect(hasCatalogFacetPreviewParam('?facetPreview=default')).toBe(true)
-  expect(hasCatalogFacetPreviewParam('?facetPreview=C')).toBe(true)
-  expect(hasCatalogFacetPreviewParam('?facetPreview=ABC')).toBe(true)
-  expect(readInitialOpenFacet('')).toBeNull()
-  expect(readInitialOpenFacet('?openFacet=elements')).toBe('elements')
+it('renders the finalized default panel frame, caret, and scroll container without URL preview parameters', async () => {
+  render(<Catalog />)
+  const trigger = screen.getByRole('button', { name: 'Elements' })
+  fireEvent.click(trigger)
+  const fire = await screen.findByRole('button', { name: 'Fire' })
+  const panel = fire.closest<HTMLElement>('[data-catalog-facet-panel]')
+  expect(panel).not.toBeNull()
+  expect(panel?.hasAttribute('data-facet-preview')).toBe(false)
+  expect(panel?.querySelector('.arkive-facet-caret > svg')).not.toBeNull()
+  expect(panel?.querySelector('[data-catalog-facet-scroll]')).not.toBeNull()
+  expect(panel?.querySelector('[data-catalog-facet-grid]')).not.toBeNull()
+})
 
-  window.history.replaceState({}, '', '/?facetPreview=B&openFacet=elements')
-  try {
-    render(<Catalog />)
-    const fire = await screen.findByRole('button', { name: 'Fire' })
-    const panel = fire.closest('[data-catalog-facet-panel]')
-    expect(panel?.getAttribute('data-facet-preview')).toBe('B')
-    fireEvent.click(fire)
-    expect(fire.getAttribute('aria-pressed')).toBe('true')
-    setCatalogFacetPreview('ABC', 'elements')
-    await waitFor(() => expect(panel?.getAttribute('data-facet-preview')).toBe('ABC'))
-    expect(window.location.search).toBe('?facetPreview=ABC&openFacet=elements')
-    expect(panel?.querySelector('.arkive-facet-preview-caret-hybrid')).not.toBeNull()
-    expect(panel?.querySelector('[data-catalog-facet-scroll]')).not.toBeNull()
-    expect(fire.getAttribute('aria-pressed')).toBe('true')
-    setCatalogFacetPreview('C', 'elements')
-    await waitFor(() => expect(panel?.getAttribute('data-facet-preview')).toBe('C'))
-    expect(window.location.search).toBe('?facetPreview=C&openFacet=elements')
-    expect(panel?.querySelector('.arkive-facet-preview-caret')).not.toBeNull()
-    expect(panel?.querySelector('.arkive-facet-preview-caret-hybrid')).toBeNull()
-    expect(fire.getAttribute('aria-pressed')).toBe('true')
-    setCatalogFacetPreview(null, 'elements')
-    await waitFor(() => expect(panel?.getAttribute('data-facet-preview')).toBeNull())
-    expect(panel?.querySelector('.arkive-facet-preview-caret-hybrid')).toBeNull()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull())
-  } finally {
-    window.history.replaceState({}, '', '/')
-  }
+it('computes and clamps the caret position relative to the trigger center inside the panel bounds', async () => {
+  render(<Catalog />)
+  const trigger = screen.getByRole('button', { name: 'Elements' })
+  trigger.getBoundingClientRect = () => ({ left: 100, right: 180, top: 20, bottom: 60, width: 80, height: 40, x: 100, y: 20, toJSON: () => ({}) })
+
+  fireEvent.click(trigger)
+  const fire = await screen.findByRole('button', { name: 'Fire' })
+  const panel = fire.closest<HTMLElement>('[data-catalog-facet-panel]')!
+
+  Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 260 })
+  Object.defineProperty(panel, 'clientWidth', { configurable: true, value: 258 })
+  Object.defineProperty(panel, 'clientLeft', { configurable: true, value: 1 })
+  panel.getBoundingClientRect = () => ({ left: 100, right: 360, top: 70, bottom: 200, width: 260, height: 130, x: 100, y: 70, toJSON: () => ({}) })
+
+  fireEvent(window, new Event('resize'))
+  // Trigger center is 140, panel border-left is 100, clientLeft is 1 => 39px.
+  expect(panel.style.getPropertyValue('--facet-caret-x')).toBe('39px')
+
+  // Simulate extreme collision shift where trigger center is left of the panel edge.
+  panel.getBoundingClientRect = () => ({ left: 150, right: 410, top: 70, bottom: 200, width: 260, height: 130, x: 150, y: 70, toJSON: () => ({}) })
+  fireEvent(window, new Event('resize'))
+  expect(panel.style.getPropertyValue('--facet-caret-x')).toBe('18px')
+
+  // Simulate extreme shift where trigger center is past the panel right edge.
+  panel.getBoundingClientRect = () => ({ left: -200, right: 60, top: 70, bottom: 200, width: 260, height: 130, x: -200, y: 70, toJSON: () => ({}) })
+  fireEvent(window, new Event('resize'))
+  expect(panel.style.getPropertyValue('--facet-caret-x')).toBe('240px')
+})
+
+it('enforces mutual exclusion across multiple independent facet tracks', async () => {
+  render(<MultiTrackCatalog />)
+  fireEvent.click(screen.getByRole('button', { name: 'Primary' }))
+  await screen.findByRole('button', { name: 'Alpha' })
+
+  fireEvent.pointerEnter(screen.getByRole('button', { name: 'Secondary' }), { pointerType: 'mouse' })
+  await screen.findByRole('button', { name: 'Beta' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull())
+})
+
+it('opens on mouse hover without stealing input focus, ignores touch hover events, and supports ArrowDown keyboard entry', async () => {
+  render(<Catalog />)
+  const search = screen.getByRole('textbox', { name: 'Search records' })
+  const elements = screen.getByRole('button', { name: 'Elements' })
+
+  // Touch pointerEnter must not hover-open the menu.
+  fireEvent.pointerEnter(elements, { pointerType: 'touch' })
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+
+  // Mouse hover opens without taking focus away from search input.
+  search.focus()
+  fireEvent.pointerEnter(elements, { pointerType: 'mouse' })
+  await screen.findByRole('button', { name: 'Fire' })
+  expect(document.activeElement).toBe(search)
+
+  // Keyboard ArrowDown opens and moves focus into the first option, and Escape restores trigger focus.
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull())
+  elements.focus()
+  fireEvent.keyDown(elements, { key: 'ArrowDown' })
+  const fire = await screen.findByRole('button', { name: 'Fire' })
+  await waitFor(() => expect(document.activeElement).toBe(fire))
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull())
+  expect(document.activeElement).toBe(elements)
 })
