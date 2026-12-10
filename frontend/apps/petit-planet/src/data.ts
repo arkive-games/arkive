@@ -52,14 +52,14 @@ export interface Recipe {
   key: keyof typeof recipeIcons
   kind: RecipeCategory
   ingredients: Name[]
-  cookware: 'pot' | 'blender' | 'oven'
+  cookware: 'pot' | 'blender' | 'oven' | 'any'
   difficulty?: RecipeDifficulty
   dishQuality?: DishQuality
   stamina?: number
   effect?: RecipeEffect
   quality?: Partial<Record<number, Quality>>
   eventNeighbor?: Neighbor['key']
-  unlock?: 'friend' | 'banquet' | 'story'
+  unlock?: 'friend' | 'friendActivity' | 'banquet' | 'story' | 'miracle'
 }
 export interface Ingredient {
   id: keyof typeof ingredientIcons
@@ -125,20 +125,20 @@ export const recipes: Recipe[] = [
   { id: 'shellfish-congee', key: 'shellfishCongee', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['shellfish', 'grain'] },
   { id: 'fish-tomato-sauce', key: 'fishTomato', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'white', stamina: 45, ingredients: ['tomato', 'freshwaterFish'] },
   { id: 'fruit-seafood', key: 'fruitSeafood', kind: 'stirFry', cookware: 'pot', difficulty: 'simple', dishQuality: 'blue', stamina: 45, ingredients: ['fruit', 'seafood'] },
-  { id: 'four-seasons-soup', key: 'seasonsSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['fruit', 'vegetable'] },
-  { id: 'carrot-stew', key: 'carrotStew', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'chop1', ingredients: ['carrot', 'meat'] },
+  { id: 'four-seasons-soup', key: 'seasonsSoup', kind: 'soup', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['fruit', 'vegetable'], quality: { 0: 'purple' } },
+  { id: 'carrot-stew', key: 'carrotStew', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'chop1', ingredients: ['carrot', 'meat'], quality: { 0: 'purple' } },
   { id: 'vegetable-mash', key: 'vegMash', kind: 'main', cookware: 'pot', difficulty: 'simple', ingredients: ['potato', 'vegetable'], quality: { 0: 'purple' } },
-  { id: 'chilled-fruit-noodles', key: 'fruitNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 60, effect: 'sow1', ingredients: ['fruit', 'wheat'] },
+  { id: 'chilled-fruit-noodles', key: 'fruitNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 60, effect: 'sow1', ingredients: ['fruit', 'wheat'], quality: { 1: 'purple' } },
   { id: 'pineapple-rice', key: 'pineappleRice', kind: 'main', cookware: 'pot', difficulty: 'simple', ingredients: ['pineapple', 'grain'], quality: { 0: 'purple' } },
-  { id: 'seafood-noodles', key: 'seafoodNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'sneak1', ingredients: ['seafood', 'wheat'] },
-  { id: 'fruit-fish-pot', key: 'fruitFish', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'fish1', ingredients: ['fruit', 'fish'] },
+  { id: 'seafood-noodles', key: 'seafoodNoodles', kind: 'main', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'sneak1', ingredients: ['seafood', 'wheat'], quality: { 0: 'purple' } },
+  { id: 'fruit-fish-pot', key: 'fruitFish', kind: 'stew', cookware: 'pot', difficulty: 'simple', dishQuality: 'purple', stamina: 70, effect: 'fish1', ingredients: ['fruit', 'fish'], quality: { 1: 'purple' } },
   { id: 'bright-fruit-juice', key: 'fruitJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 30, ingredients: ['fruit', 'fruit'] },
   { id: 'berry-rice-delight', key: 'fruitGrainDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['fruit', 'grain'] },
   { id: 'green-juice', key: 'greenJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['fruit', 'vegetable'] },
   { id: 'vegetable-rice-drink', key: 'vegRiceDrink', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'white', stamina: 35, ingredients: ['rice', 'vegetable'] },
   { id: 'floral-milk', key: 'floralMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', stamina: 35, ingredients: ['milk', 'fruitOrFlower'] },
   { id: 'pineapple-carrot-juice', key: 'pineappleJuice', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'blue', ingredients: ['pineapple', 'carrot'] },
-  { id: 'grain-milk', key: 'grainMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['grain', 'milk'] },
+  { id: 'grain-milk', key: 'grainMilk', kind: 'drink', cookware: 'blender', difficulty: 'simple', dishQuality: 'purple', stamina: 50, effect: 'till1', ingredients: ['grain', 'milk'], quality: { 0: 'purple' } },
   { id: 'grandmas-rice', key: 'grandmasRice', kind: 'main', cookware: 'pot', difficulty: 'banquet', dishQuality: 'gold', stamina: 160, effect: 'till3', ingredients: ['grain', 'tomato', 'carrot', 'cabbage'], quality: { 0: 'gold' }, unlock: 'banquet' },
   { id: 'beetle-bun', key: 'beetleBun', kind: 'dessert', cookware: 'oven', difficulty: 'special', ingredients: ['rice', 'fruit'], quality: { 0: 'purple' }, eventNeighbor: 'isaki', unlock: 'friend' },
   { id: 'cordyceps-stew', key: 'cordycepsStew', kind: 'stew', cookware: 'pot', ingredients: ['vegetable', 'mushroom', 'rice'], quality: { 0: 'purple' }, eventNeighbor: 'duojielang', unlock: 'friend' },
@@ -196,6 +196,70 @@ export const recipes: Recipe[] = [
   { id: "spicy-lobster-soup", key: "dish2110502", kind: "stew", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 90, ingredients: ["fruit", "pepper", "lobster"], quality: {"2": "purple"}, effect: "lightSneak" },
   { id: "rice-cake-noodles-with-veggies-mushrooms", key: "dish2110506", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "blue", stamina: 80, ingredients: ["wheat", "rice", "mushroom", "vegetable"], effect: "mightyStrike" },
   { id: "dreamy-tomato-noodle-soup", key: "dish2110508", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 190, ingredients: ["garlic", "wheat", "milk", "tomato"], quality: {"3": "gold"}, effect: "quickTilling" },
+  { id: "floral-melon-pie", key: "dish2110048", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["melon", "wheat", "flower"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "dreamy-ruby-emerald-fish-feast", key: "dish2110050", kind: "stew", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 140, ingredients: ["freshwaterFish", "greenVegetable", "redVegetable"], quality: {"0": "gold"}, effect: "fishingPower" },
+  { id: "dreamy-shellfish-seafood-platter", key: "dish2110051", kind: "stew", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["lobster", "mushroom", "crab", "shellfish"], quality: {"3": "gold"}, effect: "lightSneak" },
+  { id: "glistening-fruit-pie", key: "dish2110060", kind: "dessert", cookware: "oven", difficulty: "special", dishQuality: "purple", stamina: 80, ingredients: ["wheat", "fruit", "milk"], quality: {"1": "purple"}, effect: "mightyStrike", unlock: "friend" },
+  { id: "homestyle-claypot-medley", key: "dish2110064", kind: "stew", cookware: "pot", difficulty: "simple", dishQuality: "blue", stamina: 30, ingredients: ["vegOrMeat", "vegOrMeat"] },
+  { id: "rare-claypot-medley", key: "dish2110066", kind: "stew", cookware: "pot", difficulty: "simple", dishQuality: "purple", stamina: 50, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "purple"}, effect: "fishingPower" },
+  { id: "dreamy-claypot-medley", key: "dish2110067", kind: "stew", cookware: "pot", difficulty: "simple", dishQuality: "gold", stamina: 110, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "gold"}, effect: "lightSneak" },
+  { id: "spring-revel-dumplings", key: "dish2110070", kind: "main", cookware: "pot", difficulty: "special", dishQuality: "blue", stamina: 60, ingredients: ["grain", "fish"] },
+  { id: "spring-revel-tangyuan", key: "dish2110071", kind: "main", cookware: "pot", difficulty: "special", dishQuality: "blue", stamina: 50, ingredients: ["rice", "rice"] },
+  { id: "baa-rilliant-cake", key: "dish2110072", kind: "dessert", cookware: "pot", difficulty: "special", dishQuality: "blue", stamina: 50, ingredients: ["fruit", "rice"] },
+  { id: "net-fortune-braised-fish", key: "dish2110073", kind: "soup", cookware: "pot", difficulty: "special", dishQuality: "blue", stamina: 60, ingredients: ["fish", "rice"] },
+  { id: "spicy-smashatouille-rice", key: "dish2110078", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["eggplant", "pepper", "rice"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "golden-jade-salad", key: "dish2110079", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["tomato", "cucumber", "cabbage"], quality: {"1": "purple"}, effect: "powerSow" },
+  { id: "pitaya-berry-bowl", key: "dish2110080", kind: "dessert", cookware: "pot", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["dragonFruit", "blueberry", "milk"], effect: "spreadJoy" },
+  { id: "dreamy-urchin-jungle-feast", key: "dish2110081", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 150, ingredients: ["vegetable", "fruit", "potato", "urchin"], quality: {"3": "gold"}, effect: "lightSneak" },
+  { id: "dreamy-carrot-borscht", key: "dish2110082", kind: "soup", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["potato", "tomato", "meat", "carrot"], quality: {"3": "gold"}, effect: "quickTilling" },
+  { id: "dreamy-eggplant-meatball-feast", key: "dish2110083", kind: "fried", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["meat", "mushroom", "shoot", "eggplant"], quality: {"3": "gold"}, effect: "mightyStrike" },
+  { id: "dreamy-cabbage-spring-rolls", key: "dish2110085", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 160, ingredients: ["meat", "meat", "vegetable", "cabbage"], quality: {"3": "gold"}, effect: "fishingPower" },
+  { id: "dreamy-volcano-seafood-rice", key: "dish2110086", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 190, ingredients: ["seafood", "vegetable", "rice", "pepper"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-all-in-one-taco", key: "dish2110087", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["shrimp", "meat", "vegetable", "corn"], quality: {"3": "gold"}, effect: "lightSneak" },
+  { id: "dreamy-light-salad", key: "dish2110088", kind: "main", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["pepper", "shrimp", "egg", "cucumber"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-chili-garlic-crab-pot", key: "dish2110089", kind: "stew", cookware: "pot", difficulty: "banquet", dishQuality: "gold", stamina: 190, ingredients: ["garlic", "pepper", "meat", "crab"], quality: {"3": "gold"}, effect: "lightSneak" },
+  { id: "chakalaka-clam-chowder", key: "dish2110090", kind: "soup", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 80, ingredients: ["pepper", "vegetable", "shellfish"], quality: {"2": "purple"}, effect: "quickTilling" },
+  { id: "spicy-salsa-wrap", key: "dish2110092", kind: "main", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["pepper", "meat", "grain"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "mille-feuille-cabbage-pot", key: "dish2110095", kind: "soup", cookware: "pot", difficulty: "signature", dishQuality: "purple", stamina: 60, ingredients: ["cabbage", "meat", "garlic"], quality: {"0": "purple"}, effect: "quickTilling" },
+  { id: "pandan-peach-bun", key: "dish2110098", kind: "dessert", cookware: "pot", difficulty: "special", dishQuality: "purple", stamina: 80, ingredients: ["wheat", "greenFruit"], quality: {"0": "purple"}, effect: "quickTilling", eventNeighbor: "maman", unlock: "friendActivity" },
+  { id: "blueberry-peach-bun", key: "dish2110099", kind: "dessert", cookware: "pot", difficulty: "special", dishQuality: "purple", stamina: 80, ingredients: ["wheat", "blueFruit"], quality: {"0": "purple"}, effect: "powerSow", eventNeighbor: "maman", unlock: "friendActivity" },
+  { id: "tidal-wave-yogurt", key: "dish2110110", kind: "drink", cookware: "blender", difficulty: "special", dishQuality: "purple", stamina: 90, ingredients: ["fruit", "shellfish"], quality: {"0": "purple"}, effect: "quickTilling", unlock: "friend" },
+  { id: "hexian-fruit-blend", key: "dish2110111", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "blue", stamina: 40, ingredients: ["apple", "plum", "melon"] },
+  { id: "dragon-fruit-mango-yogurt", key: "dish2110113", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "purple", stamina: 60, ingredients: ["dragonFruit", "mango", "milk"], quality: {"0": "purple"}, effect: "powerSow" },
+  { id: "berry-bloom-milk", key: "dish2110115", kind: "drink", cookware: "blender", difficulty: "signature", dishQuality: "purple", stamina: 60, ingredients: ["strawberry", "flower", "milk"], quality: {"0": "purple"}, effect: "spreadJoy" },
+  { id: "dreamy-passionfruit-splash", key: "dish2110116", kind: "drink", cookware: "blender", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["blueberry", "mango", "melon", "passionFruit"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-melonberry-juice", key: "dish2110117", kind: "drink", cookware: "blender", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["strawberry", "blueberry", "apple", "melon"], quality: {"3": "gold"}, effect: "quickTilling" },
+  { id: "orchard-party-no-1", key: "dish2110118", kind: "drink", cookware: "blender", difficulty: "banquet", dishQuality: "blue", stamina: 60, ingredients: ["mango", "plum", "avocado", "apple"] },
+  { id: "fruit-crusted-baked-fish", key: "dish2110300", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "purple", stamina: 70, ingredients: ["fruit", "fish"], quality: {"1": "purple"}, effect: "fishingPower" },
+  { id: "dreamy-grilled-shrimp-with-fruit", key: "dish2110306", kind: "bbq", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 140, ingredients: ["fruit", "shrimp", "shrimp"], quality: {"0": "gold"}, effect: "lightSneak" },
+  { id: "dreamy-miracle-garlic-lobster", key: "dish2110310", kind: "bbq", cookware: "oven", difficulty: "signature", dishQuality: "gold", stamina: 140, ingredients: ["lobster", "vegetable", "garlic"], quality: {"0": "gold"}, effect: "lightSneak" },
+  { id: "mushroom-fruit-veggie-skewers", key: "dish2110314", kind: "bbq", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 40, ingredients: ["mushroom", "vegetable", "fruit"] },
+  { id: "baked-rice-pudding", key: "dish2110318", kind: "dessert", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 35, ingredients: ["rice", "milk"], effect: "mightyStrike" },
+  { id: "tomato-potato-cakes", key: "dish2110324", kind: "fried", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 35, ingredients: ["potato", "tomato"] },
+  { id: "fruity-popcorn", key: "dish2110325", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 50, ingredients: ["corn", "redFruit", "yellowFruit"] },
+  { id: "blueberry-souffle", key: "dish2110327", kind: "dessert", cookware: "oven", difficulty: "signature", dishQuality: "purple", stamina: 70, ingredients: ["blueberry", "wheat", "milk"], quality: {"0": "purple"}, effect: "quickTilling" },
+  { id: "dreamy-strawberry-shortcake", key: "dish2110328", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["egg", "milk", "wheat", "strawberry"], quality: {"3": "gold"}, effect: "mightyStrike" },
+  { id: "dreamy-cottage-pie", key: "dish2110329", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["milk", "grain", "meat", "potato"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-pineapple-lava-tart", key: "dish2110330", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["egg", "wheat", "milk", "pineapple"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-dragon-lava-cake", key: "dish2110331", kind: "dessert", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 180, ingredients: ["wheat", "milk", "egg", "dragonFruit"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-wheatstack-burger", key: "dish2110332", kind: "main", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["cabbage", "egg", "meat", "wheat"], quality: {"3": "gold"}, effect: "powerSow" },
+  { id: "dreamy-minced-garlic-seafood-platter", key: "dish2110333", kind: "bbq", cookware: "oven", difficulty: "banquet", dishQuality: "gold", stamina: 170, ingredients: ["lobster", "seafood", "crab", "garlic"], quality: {"3": "gold"}, effect: "lightSneak" },
+  { id: "crispy-stuffed-eggplant", key: "dish2110335", kind: "fried", cookware: "oven", difficulty: "signature", dishQuality: "blue", stamina: 45, ingredients: ["eggplant", "meat", "grain"] },
+  { id: "gingerbread-cookie", key: "dish2110340", kind: "dessert", cookware: "oven", difficulty: "special", dishQuality: "blue", stamina: 50, ingredients: ["egg", "milk", "wheat"] },
+  { id: "homestyle-blend", key: "dish2140010", kind: "drink", cookware: "blender", difficulty: "simple", dishQuality: "blue", stamina: 30, ingredients: ["vegOrMeat", "vegOrMeat"] },
+  { id: "rare-blend", key: "dish2140011", kind: "drink", cookware: "blender", difficulty: "simple", dishQuality: "purple", stamina: 50, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "purple"}, effect: "mightyStrike" },
+  { id: "dreamy-blend", key: "dish2140012", kind: "drink", cookware: "blender", difficulty: "simple", dishQuality: "gold", stamina: 110, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "gold"}, effect: "powerSow" },
+  { id: "homestyle-mixed-grill", key: "dish2140013", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "blue", stamina: 30, ingredients: ["vegOrMeat", "vegOrMeat"] },
+  { id: "rare-mixed-grill", key: "dish2140014", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "purple", stamina: 50, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "purple"}, effect: "fishingPower" },
+  { id: "dreamy-mixed-grill", key: "dish2140015", kind: "bbq", cookware: "oven", difficulty: "simple", dishQuality: "gold", stamina: 110, ingredients: ["vegOrMeat", "vegOrMeat"], quality: {"0": "gold"}, effect: "quickTilling" },
+  { id: "miracle-feast-stew", key: "dish2140020", kind: "stew", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-mega-skewer", key: "dish2140021", kind: "bbq", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-bountiful-rice", key: "dish2140022", kind: "main", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-blazing-stir-fry", key: "dish2140023", kind: "stirFry", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-dessert-tower", key: "dish2140024", kind: "dessert", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-claypot-soup", key: "dish2140025", kind: "soup", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-golden-fry-bowl", key: "dish2140026", kind: "fried", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
+  { id: "miracle-feast-barrel-punch", key: "dish2140027", kind: "drink", cookware: "any", difficulty: "simple", dishQuality: "gold", stamina: 180, ingredients: [], unlock: "miracle" },
 ]
 
 export const ingredients: Ingredient[] = (Object.keys(ingredientIcons) as Ingredient['id'][]).map(id => ({
@@ -239,6 +303,18 @@ export function resolvePublicRoute(rawRoute: string): string {
   return 'neighbors'
 }
 const dishQualityRank: Record<DishQuality, number> = { white: 1, blue: 2, purple: 3, gold: 4 }
+export function ingredientLabel(language: Language, key: Name, quality?: Quality, short = false) {
+  const name = nameOf(language, key)
+  if (!quality) return name
+  const grade = (short ? catalogText[language].dishQualities : catalogText[language].quality)[quality]
+  return language === 'zh-CN' ? grade + name : grade + ' ' + name.toLowerCase()
+}
+function recipeSearchAliases(key: Recipe['key']): string[] {
+  return languages.flatMap(lang => {
+    const map = catalogText[lang].recipeAliases as Record<string, string[]>
+    return map[key] ?? []
+  })
+}
 export function compareOptionalNumber(a: number | undefined, b: number | undefined, dir: 'asc' | 'desc') {
   if (a === undefined && b === undefined) return 0
   if (a === undefined) return 1
@@ -270,7 +346,16 @@ export function catalogRows(section: Section, language: Language, query: string,
       return 0
     }).map(r => ({
       id: r.id, title: name(r.key),
-      tags: [name(r.cookware), ...new Set(r.ingredients.map(name)), ...(r.effect ? [catalogText[language].recipeEffects[r.effect]] : [])],
+      tags: [
+        name(r.cookware),
+        ...languages.map(lang => nameOf(lang, r.key)),
+        ...recipeSearchAliases(r.key),
+        ...new Set(r.ingredients.flatMap((key, i) => [
+          ingredientLabel(language, key, r.quality?.[i]),
+          ingredientLabel(language, key, r.quality?.[i], true),
+        ])),
+        ...(r.effect ? [catalogText[language].recipeEffects[r.effect]] : []),
+      ],
       kinds: [r.kind],
       image: recipeIcons[r.key].url,
     })) : section === 'plants' ? [...ingredients.filter(i => i.plant).map(i => ({

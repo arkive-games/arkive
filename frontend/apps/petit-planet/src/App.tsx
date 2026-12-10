@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Gift, Heart, HeartCrack, Leaf, MapPin, Ruler, Shell as ShellIcon, Soup, Sparkles, Sprout, Users, type LucideIcon } from 'lucide-react'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
-import { catalogRows, catalogText, creatureName, creatures, dislikedBy, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
+import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
@@ -37,10 +37,10 @@ const facetKeys = {
   recipes: ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'],
   plants: ['crop','flowers','scenery','forage'], creatures: ['water','land','coast'],
 } as const
-const recipeCookwares = ['blender', 'oven', 'pot'] as const
+const recipeCookwares = ['blender', 'oven', 'pot', 'any'] as const
 const recipeDifficulties = ['simple', 'signature', 'banquet', 'special'] as const
 const sortFields = ['default', 'quality', 'stamina'] as const
-const cookingMethod = { pot: 'methodPot', oven: 'methodOven', blender: 'methodBlender' } as const
+const cookingMethod = { pot: 'methodPot', oven: 'methodOven', blender: 'methodBlender', any: 'methodAny' } as const
 const conditionLabel = { region: 'creatureRegion', habitat: 'creatureHabitat', season: 'creatureSeason', activeTime: 'creatureTime', weather: 'creatureWeather' } as const
 const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEffect: false, sort: 'default' }
 const initialFilter = { query: '', kind: '', conditions: {} as Conditions, recipe: initialRecipeFilter }
@@ -331,7 +331,9 @@ function CatalogCardEntry({ row, section, language }: {
   if (section === 'recipes') {
     const r = recipes.find(x => x.id === row.id)!
     return <HandbookCard {...props} icon={CookingPot} badge={<CardBadge>{t('kinds.' + r.kind)}</CardBadge>}>
-      <CardField tone="accent" icon={Soup} label={t('ingredients')}>{recipeIngredients(r, language, true)}</CardField>
+      <CardField tone="accent" icon={Soup} label={t('ingredients')}>
+        {r.ingredients.length > 0 ? recipeIngredients(r, language, true) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
+      </CardField>
       <CardField tone="muted" icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
         r.difficulty && t('difficulties.' + r.difficulty), r.dishQuality && t('dishQualities.' + r.dishQuality)]} /></CardField>
       {r.unlock && <CardField slot="source" tone="muted" icon={BookOpen} label={t('cardSource')}><CardSource recipe={r} language={language} /></CardField>}
@@ -417,7 +419,12 @@ function CardField({ tone, slot, icon: Icon, label, children }: {
 function CardSource({ recipe, language }: { recipe: Recipe; language: Language }) {
   const { t } = useTranslation()
   const neighbor = neighbors.find(n => n.key === recipe.eventNeighbor)
-  const label = neighbor ? t('stoveEvent') : recipe.unlock === 'banquet' ? t('difficulties.banquet') : ''
+  const label = recipe.unlock === 'friendActivity'
+    ? t('friendActivity')
+    : neighbor ? t('stoveEvent')
+    : recipe.unlock === 'banquet' ? t('difficulties.banquet')
+    : recipe.unlock === 'miracle' ? t('miracleBadge')
+    : ''
   if (!label) return <RecipeSource recipe={recipe} language={language} />
   return <>{neighbor && <><a href={'#neighbors/' + neighbor.id} className={textLink}>{nameOf(language, neighbor.key)}</a>{' '}</>}
     <Popover><PopoverTrigger className="recipe-source-trigger">{label}<ChevronDown aria-hidden /></PopoverTrigger>
@@ -439,7 +446,11 @@ function Birthday({neighbor, language}: {neighbor: typeof neighbors[number]; lan
 function RecipeSource({recipe, language}: {recipe: Recipe; language: Language}) {
   const { t } = useTranslation()
   const n = neighbors.find(n => n.key === recipe.eventNeighbor)
-  if (n) return <><a href={'#neighbors/' + n.id} className={textLink}>{nameOf(language, n.key)}</a><span> · {t('eventSource')}</span></>
+  if (n) {
+    const detail = recipe.unlock === 'friendActivity' ? t('friendActivitySource') : t('eventSource')
+    return <><a href={'#neighbors/' + n.id} className={textLink}>{nameOf(language, n.key)}</a><span> · {detail}</span></>
+  }
+  if (recipe.unlock === 'miracle') return t('miracleSource', { kind: t('kinds.' + recipe.kind) })
   return t(recipe.unlock === 'story' ? 'storySource' : recipe.unlock === 'banquet' ? 'unlockBanquet' : 'unlockFriend')
 }
 function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[number]; language: Language }) {
@@ -496,9 +507,7 @@ function recipeIngredients(recipe: Recipe, language: Language, compact = false) 
   const commonGrade = compact && firstGrade && recipe.ingredients.length > 1 &&
     recipe.ingredients.every((_, index) => recipe.quality?.[index] === firstGrade) ? firstGrade : undefined
   recipe.ingredients.forEach((key,i)=>{
-    const q=recipe.quality?.[i], name=nameOf(language,key)
-    const grade = q && !commonGrade && catalogText[language].quality[q]
-    const label=grade ? (language==='zh-CN' ? grade+name : grade+' '+name.toLowerCase()) : name
+    const label = ingredientLabel(language, key, commonGrade ? undefined : recipe.quality?.[i])
     const prev=slots.get(label)
     if(prev) prev.count++; else slots.set(label,{key,label,count:1})
   })
@@ -521,11 +530,11 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
     ...(r.difficulty ? [[t('difficultyLabel'), t('difficulties.' + r.difficulty)] as [string, React.ReactNode]] : []),
     ...(r.stamina !== undefined ? [[t('staminaLabel'), <span key="stamina" className="tabular-nums">+{r.stamina}</span>] as [string, React.ReactNode]] : []),
     ...(r.effect ? [[t('effectLabel'), t('recipeEffects.' + r.effect)] as [string, React.ReactNode]] : []),
-    [t('ingredients'), recipeIngredients(r, language)],
+    [t('ingredients'), r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })],
     [t('cookware'), nameOf(language, r.cookware)],
     [t('method'), t(cookingMethod[r.cookware])],
   ]
-  if (r.unlock) facts.push([t('unlock'), <RecipeSource recipe={r} language={language} />])
+  facts.push([t('unlock'), r.unlock ? <RecipeSource recipe={r} language={language} /> : t('unlockUnknown')])
   return <article><Back section="recipes" />
     <div className="flex items-center gap-4">
       <CatalogImage key={r.id} src={recipeIcons[r.key].url} icon={CookingPot} large />

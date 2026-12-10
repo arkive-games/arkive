@@ -6,7 +6,25 @@ An addition requires a named fixed formula, appliance and corroborating cooking 
 
 The notebook's separate food panel lists five fruits and expired food, not six additional recipes. The four mysterious results have no verified fixed formula; they are not asserted to be impossible to produce. The eight Miracle Feast outcomes are chance products, not eight independent unlocks. The nine mixed dishes are three quality tiers in each of three free-cooking families. Event and secret records without corroboration remain out. No independently verified non-craftable dish is counted as a recipe.
 
-Original: 49. Added: 44. New local total: 93. Record dispositions: existing: 49, added: 44, unconfirmed: 55, quality-family: 9, chance-result: 8, same-dish: 1.
+Original: 49. Added on Dec 7: 44 (total 93). Added on Dec 10: 64 (final total: 157, matching the full in-game Omnipedia dish collection counter).
+
+### December 10 slot, acquisition, and full 157-dish expansion review
+
+- **Slot-level purple thresholds (6 dishes):** Verified against `https://xbgd.pid.im/cooking/` (`1.0.0-fd3d9de7db80`) and the release cooking table (`p04.html`): `Carrot & Meat Stew` (`2110077`) requires purple carrot + meat; `Cloud-Froth Wheat Milk` (`2110104`) requires purple grain + milk; `Four Seasons Soup` (`2110504`) requires purple fruit + vegetable; `Chilled Fruit Noodles` (`2110503`) requires fruit + purple wheat; `Seafood Combo Noodle Soup` (`2110501`) requires purple seafood + wheat; `Fruit-Infused Fish Stew` (`2110049`) requires fruit + purple fish and uses the updated Chinese spelling while retaining its legacy spelling as a search alias.
+- **Full 157 in-game collection reconciliation:** The live notebook (`1.0.0-fd3d9de7db80`) exposes the exact 157 Omnipedia dish IDs (`data-hub-category="cooking" data-total="157"`), and the updated release cooking guide (`p04.html`) confirms 157 craftable dishes. All 93 previously published entries belong to that 157-ID set. The remaining 64 entries were audited individually via their live detail pages (`https://xbgd.pid.im/cooking/<id>/`), `p04.html`, and `p07.html`, and imported with verified 128x128 standalone PNG icons (`RECIPE-ICON-SOURCES.md`):
+  - 42 standard/signature/banquet fixed-formula dishes;
+  - 9 free-cooking Medley (`Homestyle` / `Rare` / `Dreamy` across Claypot, Blend, and Mixed Grill);
+  - 8 `Miracle Feast` chance-outcome dishes (`2140020`–`2140027`, one per dish category, `any` cookware, +180 stamina);
+  - 5 Season of Snowfall (`2110070`–`2110073`, `2110340`) secret dishes;
+  - 4 neighbor-related secret dishes (`2110060` Glistening Fruit Pie, `2110110` Tidal Wave Yogurt, `2110098` Pandan Peach Bun, `2110099` Blueberry Peach Bun).
+- **Excluded 9 non-collection notebook entries:** 4 birthday cakes (`2110337`–`2110339`, `2110341`), 4 Mysterious failed-cooking outcomes (`2140000`, `2140001`, `2140003`, `2140004`), and duplicate `2140101` Grain Porridge.
+- **Documented source discrepancies (client data in `xbgd.pid.im` used as primary):**
+  - `2110048` Floral Melon Pie and `2110051` Dreamy Shellfish & Seafood Platter: client data specifies `oven`, whereas `p04.html` lists `pot`.
+  - `2110328` Dreamy Strawberry Shortcake: client data specifies `egg + milk + wheat + gold strawberry` (+170 stamina), whereas `p04.html` lists `strawberry + wheat + milk + milk` (+130 stamina).
+  - Medley stamina (`2110064`/`2110066`/`2140010`–`2140014`): client data uses uniform 30/50/110 tiers, whereas `p04.html` lists 40/45/60/70/100.
+  - `2110050`, `2110306`, `2110314`, `2110078`: minor category/difficulty differences in `p07.html`; `p04.html` agrees with client data.
+  - `2110118` (`Orchard Party No. 1`): English title is blank in `xbgd.pid.im`; cross-checked against public English guides (`gameta.gg`, `insider-gaming.com`).
+  - `Granny's Veggie Fried Rice` (`2110062`) and `Waffle Fruit Tea` (`2110069`) retain prior documented values pending direct in-game screenshot verification.
 
 | Detail | Notebook English label | Disposition | Evidence or reason |
 | --- | --- | --- | --- |

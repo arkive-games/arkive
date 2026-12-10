@@ -44,10 +44,16 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('localizes all entries, profiles and referenced gifts in %s', language => {
     const locale = catalogText[language]
     expect(catalogRows('neighbors', language, '', '')).toHaveLength(10)
-    expect(catalogRows('recipes', language, '', '')).toHaveLength(93)
+    expect(catalogRows('recipes', language, '', '')).toHaveLength(157)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length)
+    const recipeAssetFiles = new Set(
+      Object.keys(import.meta.glob('../public/assets/recipes/*.png')).map(p => p.replace('../public', '')),
+    )
+    for (const recipe of recipes) {
+      expect(recipeAssetFiles.has(recipeIcons[recipe.key].url)).toBe(true)
+    }
     for (const { key } of recipes.filter(r => /^dish\d+$/.test(r.key))) {
       expect(recipeIcons[key]).toEqual({ url: `/assets/recipes/${key}.png`, source: `https://xbgd.pid.im/cooking/${key.slice(4)}/` })
     }
@@ -60,8 +66,13 @@ describe('Petit Planet encyclopedia', () => {
       }
     }
     for (const recipe of recipes) {
-      expect(nameOf(language, recipe.key)).toBeTruthy()
-      expect(recipe.ingredients.every(ingredient => !!nameOf(language, ingredient))).toBe(true)
+      const label = nameOf(language, recipe.key)
+      expect(label).toBeTruthy()
+      if (language === 'en-US') expect(label).not.toMatch(/[\u3400-\u9fff]/)
+      expect(recipe.ingredients.every(ingredient => {
+        const ing = nameOf(language, ingredient)
+        return Boolean(ing) && (language !== 'en-US' || !/[\u3400-\u9fff]/.test(ing))
+      })).toBe(true)
     }
     expect(catalogRows('neighbors', language, nameOf(language, 'donut'), 'taffehT31').map(r => r.id)).toEqual(['neighbor-tika'])
   })
@@ -86,11 +97,15 @@ describe('Petit Planet encyclopedia', () => {
   })
 
   it.each(languages)('filters recipes by cookware, difficulty, effect toggle and sorts with unknowns last in %s', language => {
-    for (const filter of [{ hasEffect: true }, { cookware: 'oven' }, { difficulty: 'banquet' }, { difficulty: 'signature' }, { difficulty: 'special' }] as const) {
+    for (const filter of [{ hasEffect: true }, { cookware: 'oven' }, { cookware: 'any' }, { difficulty: 'banquet' }, { difficulty: 'signature' }, { difficulty: 'special' }] as const) {
       const expected = recipes.filter(r => 'hasEffect' in filter ? Boolean(r.effect) : 'cookware' in filter ? r.cookware === filter.cookware : r.difficulty === filter.difficulty)
       expect(expected.length).toBeGreaterThan(0)
       expect(catalogRows('recipes', language, '', '', {}, filter).map(r => r.id)).toEqual(expected.map(r => r.id))
     }
+    // Every recipe is partitioned cleanly by the four cookware values
+    const cookwareIds = (['blender', 'oven', 'pot', 'any'] as const).flatMap(c =>
+      catalogRows('recipes', language, '', '', {}, { cookware: c }).map(r => r.id))
+    expect(cookwareIds.sort()).toEqual(recipes.map(r => r.id).sort())
     // Special/secret recipes are not forced into simple/signature/banquet
     const standardDiffIds = (['simple', 'signature', 'banquet'] as const).flatMap(d =>
       catalogRows('recipes', language, '', '', {}, { difficulty: d }).map(r => r.id))
@@ -272,6 +287,49 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipes.find(r => r.id === 'pineapple-rice')).toMatchObject({ difficulty: 'simple', quality: { 0: 'purple' } })
   })
 
+  it.each([
+    ['carrot-stew', 'carrot', 'meat', 0],
+    ['grain-milk', 'grain', 'milk', 0],
+    ['four-seasons-soup', 'fruit', 'vegetable', 0],
+    ['chilled-fruit-noodles', 'fruit', 'wheat', 1],
+    ['seafood-noodles', 'seafood', 'wheat', 0],
+    ['fruit-fish-pot', 'fruit', 'fish', 1],
+  ] as const)('indexes only the documented purple slot in %s', (id, first, second, slot) => {
+    const recipe = recipes.find(r => r.id === id)!
+    expect(recipe.ingredients).toEqual([first, second])
+    expect(recipe.quality).toEqual({ [slot]: 'purple' })
+    const graded = recipe.ingredients[slot], plain = recipe.ingredients[1 - slot]
+    for (const language of languages) {
+      const matches = (query: string) => catalogRows('recipes', language, query, '').map(row => row.id)
+      for (const grade of [catalogText[language].quality.purple, catalogText[language].dishQualities.purple]) {
+        const qualified = (key: typeof graded) => [grade, nameOf(language, key).toLowerCase()].join(language === 'zh-CN' ? '' : ' ')
+        expect(matches(qualified(graded))).toContain(id)
+        expect(matches(qualified(plain))).not.toContain(id)
+      }
+      expect(matches(nameOf(language, graded))).toContain(id)
+    }
+  })
+
+  it('resolves legacy aliases, bilingual titles, blue-colored fruit, and Miracle Feast dishes', () => {
+    for (const language of languages) {
+      expect(catalogRows('recipes', language, '果香鱼壶', '').map(r => r.id)).toContain('fruit-fish-pot')
+      expect(catalogRows('recipes', language, '果香鱼盅', '').map(r => r.id)).toContain('fruit-fish-pot')
+      expect(catalogRows('recipes', language, '梦幻甜莓甜梦汁', '').map(r => r.id)).toContain('dreamy-melonberry-juice')
+      expect(catalogRows('recipes', language, 'Orchard Party No. 1', '').map(r => r.id)).toEqual(['orchard-party-no-1'])
+      expect(catalogRows('recipes', language, '树果一号派对', '').map(r => r.id)).toEqual(['orchard-party-no-1'])
+    }
+    expect(recipes.find(r => r.id === 'blueberry-peach-bun')).toMatchObject({
+      ingredients: ['wheat', 'blueFruit'],
+      quality: { 0: 'purple' },
+      eventNeighbor: 'maman',
+      unlock: 'friendActivity',
+    })
+    const miracles = recipes.filter(r => r.unlock === 'miracle')
+    expect(miracles).toHaveLength(8)
+    expect(new Set(miracles.map(r => r.kind)).size).toBe(8)
+    expect(miracles.every(r => r.cookware === 'any' && r.stamina === 180 && r.dishQuality === 'gold' && r.ingredients.length === 0)).toBe(true)
+  })
+
   it.each(languages)('keeps gift sentiment, labels and backlinks distinct in %s', language => {
     for (const n of neighbors) {
       const notes = preferenceNotes[n.key]
@@ -327,15 +385,24 @@ describe('Petit Planet encyclopedia', () => {
 
   it('keeps complete bilingual source labels and unlock copy for every unlockable recipe', () => {
     const withUnlock = recipes.filter(r => Boolean(r.unlock))
-    expect(withUnlock.filter(r => Boolean(r.eventNeighbor))).toHaveLength(11)
+    expect(withUnlock.filter(r => r.unlock === 'friend' && Boolean(r.eventNeighbor))).toHaveLength(11)
+    expect(withUnlock.filter(r => r.unlock === 'friendActivity' && Boolean(r.eventNeighbor))).toHaveLength(2)
+    expect(withUnlock.filter(r => r.unlock === 'friend' && !r.eventNeighbor)).toHaveLength(2)
     expect(withUnlock.filter(r => r.unlock === 'banquet')).toHaveLength(1)
     expect(withUnlock.filter(r => r.unlock === 'story')).toHaveLength(1)
+    expect(withUnlock.filter(r => r.unlock === 'miracle')).toHaveLength(8)
     for (const lang of languages) {
       expect(catalogText[lang].stoveEvent.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].friendActivity.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].friendActivitySource.trim().length).toBeGreaterThan(0)
       expect(catalogText[lang].difficulties.banquet.trim().length).toBeGreaterThan(0)
       expect(catalogText[lang].eventSource.trim().length).toBeGreaterThan(0)
       expect(catalogText[lang].unlockBanquet.trim().length).toBeGreaterThan(0)
       expect(catalogText[lang].storySource.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].unlockUnknown.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].miracleBadge.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].miracleSource.trim().length).toBeGreaterThan(0)
+      expect(catalogText[lang].miracleFormula.trim().length).toBeGreaterThan(0)
     }
   })
 })
