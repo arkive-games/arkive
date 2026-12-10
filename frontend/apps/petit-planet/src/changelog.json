@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-10",
+      "commit": "76046a5153e52cd61429ed6344325c09ebbe0e04",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Browse Aquatic, Land, and Coastal creatures from the sidebar with per-category collection group filters and live counts.",
+            "zh-CN": "生物图鉴在左侧栏展开水生、陆地、海岸三个子分类，并为三类生物分别提供独立图鉴分组筛选与实时计数。",
+            "zh-TW": "生物圖鑑在左側欄展開水生、陸地、海岸三個子分類，並為三類生物分別提供獨立圖鑑分組篩選與即時數目。"
+          }
+        },
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Completed all 157 in-game collection recipes with matching dish icons, including Medley, Miracle Feast, seasonal, and neighbor recipes.",
+            "zh-CN": "补全游戏内万象收藏全部 157 道菜肴食谱及对应图标，涵盖常规、什锦、奇迹盛宴、暖冬沐雪与友邻秘方。",
+            "zh-TW": "補齊遊戲內萬象收藏全部 157 道菜餚食譜及對應圖示，涵蓋常規、什錦、奇蹟盛宴、暖冬沐雪與友鄰秘方。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Qualified exact purple ingredient slots on six dishes, clarified neighbor unlock conditions, enabled bilingual and legacy-name recipe search, and aligned catalog cards to equal height per row.",
+            "zh-CN": "修正 6 道料理的紫色食材槽位要求，明确友邻灶台与特别玩法解锁说明，支持中英文与旧名别名检索，并统一全图鉴同行卡片等高对齐。",
+            "zh-TW": "修正 6 道料理的紫色食材欄位要求，明確友鄰灶台與特別玩法解鎖說明，支援中英文與舊名別名搜尋，並統一全圖鑑同行卡片等高對齊。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.2",
       "date": "2026-12-10",
       "commit": "01d0868fc4a6e59dc5b8ce8be365838966a96d0f",
