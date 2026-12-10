@@ -60,7 +60,6 @@ export function ToolCardVisual({ tool }: { tool: CatalogTool }) {
           className={`tools-stage-art${backdrop.sideFraming ? ' is-side-framed' : ''}`}
           src={backdrop.src}
           alt=""
-          loading="lazy"
           decoding="async"
           style={backdropStyle}
         />
@@ -215,7 +214,7 @@ function renderToolScene(
       return (
         <span className="ts-ro3">
           <span className="ts-ro3-crest">
-            <img src={ro3BuildCrest} alt="" loading="lazy" decoding="async" />
+            <img src={ro3BuildCrest} alt="" decoding="async" />
           </span>
           <span className="ts-ro3-tree">
             <span className="ts-tree-row">
