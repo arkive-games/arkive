@@ -6,7 +6,12 @@ decision is not a publisher license and is not a grant to redistribute an art
 pack. No official endorsement is claimed.
 
 Neighbor, ingredient and other recipe source pages are recorded in
-`src/artwork.ts`. Creature rows retain their source URLs in
+`src/artwork.ts` (including the 5 planet crew portraits `local3.png` Glenn,
+`local5.png` Elsasani, `local7.png` Mors, `local16.png` Trixie and
+`local1007.png` Mobai downloaded from `https://petitplanet.wiki/` and
+cross-checked against `https://xbgd.pid.im/neighbors/{id}/`; wiki text is
+CC BY-NC-SA 4.0 while in-game character icons are tagged Fair Use on the wiki
+and belong to the game's rights holder with no separate publisher license). Creature rows retain their source URLs in
 `src/creature-records.json`. The header uses the game's app icon as shown in
 its [App Store listing](https://apps.apple.com/cn/app/id6776623426), not an
 Apple badge. All displayed images are served by the guide itself.

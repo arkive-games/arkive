@@ -44,12 +44,8 @@ export function FishOwnedButton({
 }) {
   const { t } = useTranslation()
   const label = owned
-    ? variant === 'slot'
-      ? t('fishCollection.ownedShort')
-      : t('fishCollection.owned')
-    : variant === 'slot'
-      ? t('fishCollection.markOwnedShort')
-      : t('fishCollection.markOwned')
+    ? t('fishCollection.owned')
+    : t('fishCollection.markOwned')
   const ariaLabel = t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
   const className = variant === 'detail'
     ? 'fish-detail-owned-toggle'

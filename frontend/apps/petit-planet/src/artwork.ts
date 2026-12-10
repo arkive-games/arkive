@@ -12,6 +12,14 @@ export const neighborPortraits = {
   rebella: { url: "/assets/neighbors/rebella.png", source: "https://petitplanet.wiki/Rebella" },
 }
 
+export const crewPortraits = {
+  local3: { url: "/assets/neighbors/local3.png", source: "https://petitplanet.wiki/Glenn" },
+  local5: { url: "/assets/neighbors/local5.png", source: "https://petitplanet.wiki/Elsasani" },
+  local7: { url: "/assets/neighbors/local7.png", source: "https://petitplanet.wiki/Mors" },
+  local16: { url: "/assets/neighbors/local16.png", source: "https://petitplanet.wiki/Trixie" },
+  local1007: { url: "/assets/neighbors/local1007.png", source: "https://petitplanet.wiki/Mobai" },
+} as const
+
 export const recipeIcons = {
   dish2110025: { url: "/assets/recipes/dish2110025.png", source: "https://xbgd.pid.im/cooking/2110025/" },
   dish2110031: { url: "/assets/recipes/dish2110031.png", source: "https://xbgd.pid.im/cooking/2110031/" },

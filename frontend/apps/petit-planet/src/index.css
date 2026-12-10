@@ -256,7 +256,7 @@
 }
 
 /* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row,
- * with a micro top-left triangle report icon that never covers the centered subject or grows the card. */
+ * with a micro bottom-left triangle report icon that never covers the centered subject or grows the card. */
 .handbook-art {
   @apply relative grid w-full overflow-hidden border text-muted-foreground;
   flex: 1 0 auto;
@@ -268,14 +268,14 @@
 }
 .handbook-art-report-btn {
   @apply absolute inline-grid cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  top: 0.2rem;
+  bottom: 0.2rem;
   left: 0.2rem;
   z-index: 2;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: var(--arkive-radius-compact);
   border-color: color-mix(in srgb, var(--border) 90%, transparent);
-  background: color-mix(in srgb, var(--card) 88%, transparent);
+  background: color-mix(in srgb, var(--card) 90%, transparent);
   color: var(--muted-foreground);
 }
 .handbook-art-report-btn::before {
@@ -352,9 +352,11 @@
   max-height: 3.5rem;
 }
 
-/* Category corner stamp docked cleanly at the bottom-right of the artwork bay without covering the subject. */
+/* Category corner stamp docked cleanly at the bottom-right of the artwork bay, clear of the bottom-left report icon. */
 .handbook-corner-badge {
-  @apply justify-self-end self-end max-w-full border-t border-l px-1.5 py-0.5 text-right text-xs font-medium leading-tight;
+  @apply justify-self-end self-end border-t border-l px-1.5 py-0.5 text-right text-xs font-medium leading-tight;
+  max-width: calc(100% - 1.65rem);
+  margin-left: 1.65rem;
   border-top-left-radius: var(--arkive-radius-compact);
   border-color: var(--border);
   background: var(--card);
@@ -676,15 +678,18 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   grid-template-columns: var(--detail-label-col) minmax(0, 1fr);
 }
 
-/* Compact Crop & Flower Series Cards: 2-column desktop shelf with horizontal variant slots,
- * bottom-left owned pill & bottom-right triangle report icon inside each image slot, and
- * practical player details (summary, recipes, breeding routes) below. */
+/* Compact Crop & Flower Series Cards: equal-height 2-column desktop shelf with horizontal variant slots,
+ * bottom-left triangle report icon & bottom-right collection pill inside each image slot, inline crop variant
+ * inspector (score, description, growth stages), and width-adaptive inline-expandable recipes. */
 .series-grid {
-  @apply grid items-start gap-3 md:gap-4;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  @apply grid items-stretch gap-3 md:gap-4;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 31.5rem), 1fr));
+}
+.series-grid:lang(en) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34.5rem), 1fr));
 }
 .series-card {
-  @apply min-w-0 rounded-xl border p-3 transition-[border-color,box-shadow];
+  @apply flex h-full min-w-0 flex-col rounded-xl border p-3 transition-[border-color,box-shadow];
   border-color: var(--border);
   background: var(--card);
   box-shadow: 0 1px 2px rgb(24 34 26 / 0.04);
@@ -726,25 +731,22 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 
 .series-slot-grid {
-  @apply grid min-w-0 gap-2;
+  @apply grid min-w-0 gap-1.5;
 }
 .series-slot-grid[data-slot-layout="crop"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .series-slot-grid[data-slot-layout="flowers"] {
-  gap: 0.375rem;
   grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
 }
-@media (min-width: 48rem) {
-  .series-slot-grid[data-slot-layout="flowers"] {
-    grid-template-columns: repeat(auto-fill, minmax(4.85rem, 1fr));
-  }
+.series-slot-grid[data-slot-layout="flowers"]:lang(en) {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
 }
 @media (max-width: 35.99rem) {
   .series-slot-grid[data-slot-layout="crop"] {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(5.5rem, 1fr);
+    grid-auto-columns: minmax(6.5rem, 1fr);
     overflow-x: auto;
     scroll-snap-type: x proximity;
     padding-bottom: 0.25rem;
@@ -752,6 +754,12 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   }
   .series-slot-grid[data-slot-layout="crop"] > .series-slot {
     scroll-snap-align: start;
+  }
+  .series-slot-grid[data-slot-layout="flowers"] {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+  .series-slot-grid[data-slot-layout="flowers"]:lang(en) {
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
   }
 }
 
@@ -767,19 +775,32 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--pp-owned-stripe);
   box-shadow: inset 0 0 0 1px var(--pp-owned-stripe);
 }
+.series-slot[data-selected="true"] .series-slot-frame {
+  border-color: var(--pp-accent);
+  box-shadow: 0 0 0 1.5px var(--pp-accent);
+}
+.series-slot[data-selected="true"][data-owned="true"] .series-slot-frame {
+  border-color: var(--pp-accent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--pp-owned-stripe),
+    0 0 0 1.5px var(--pp-accent);
+}
 .series-slot:has(:focus-visible) .series-slot-frame {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.series-slot-art-link {
-  @apply grid w-full place-items-center focus-visible:outline-none;
+.series-slot-art-link,
+.series-slot-art-btn {
+  @apply grid w-full cursor-pointer place-items-center border-0 bg-transparent focus-visible:outline-none;
   min-height: 4.5rem;
   padding: 0.35rem 0.25rem 1.55rem;
 }
-.series-slot-art-link .handbook-art-stage {
+.series-slot-art-link .handbook-art-stage,
+.series-slot-art-btn .handbook-art-stage {
   @apply p-0;
 }
-.series-slot-art-link img {
+.series-slot-art-link img,
+.series-slot-art-btn img {
   width: 2.75rem;
   height: 2.75rem;
   max-width: 2.75rem;
@@ -791,7 +812,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-owned-btn {
   @apply pointer-events-auto relative inline-flex cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full border px-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  height: 1.3rem;
+  height: 1.25rem;
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   color: var(--foreground);
@@ -818,8 +839,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-report-btn {
   @apply pointer-events-auto relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: var(--arkive-radius-compact);
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
   background: color-mix(in srgb, var(--card) 90%, transparent);
@@ -844,14 +865,96 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 
 .series-slot-name {
-  @apply max-w-full text-xs font-semibold leading-tight text-foreground transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring;
+  @apply max-w-full cursor-pointer border-0 bg-transparent p-0 text-center text-xs font-semibold leading-tight text-foreground transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring;
   overflow-wrap: break-word;
   text-wrap: balance;
+}
+.series-slot[data-selected="true"] .series-slot-name {
+  color: var(--arkive-nav-active);
+  @apply font-bold underline decoration-current/60 underline-offset-2;
 }
 .series-slot:hover .series-slot-name,
 .series-slot-name:hover {
   color: var(--arkive-nav-active);
   @apply underline decoration-current/45 underline-offset-2;
+}
+
+/* Integrated crop variant inspector (switches dynamically on slot click without leaving the card). */
+.crop-card-inspector {
+  @apply mt-2.5 rounded-lg border px-2.5 py-2;
+  border-color: color-mix(in srgb, var(--border) 78%, transparent);
+  background: color-mix(in srgb, var(--muted) 42%, var(--card));
+}
+.crop-inspector-head {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+.crop-inspector-title-group {
+  @apply inline-flex min-w-0 items-center gap-1.5;
+}
+.crop-quality-dot {
+  @apply inline-block size-2.5 shrink-0 rounded-full border;
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  background: var(--muted);
+}
+.crop-quality-dot[data-quality="white"] { background: #d9d6cd; }
+.crop-quality-dot[data-quality="blue"] { background: #5da6c2; }
+.crop-quality-dot[data-quality="purple"] { background: #a87fb8; }
+.crop-quality-dot[data-quality="gold"] { background: #d9a441; }
+.crop-active-name {
+  @apply text-sm font-bold leading-snug text-foreground;
+}
+.crop-inline-score {
+  @apply inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold leading-none;
+  border-color: var(--pp-honey-border);
+  background: var(--pp-honey-bg);
+  color: var(--pp-honey-ink);
+}
+.crop-active-desc {
+  @apply mt-1.5 text-xs leading-5 text-muted-foreground;
+  overflow-wrap: break-word;
+}
+.crop-inline-stages {
+  @apply mt-2 flex flex-wrap items-center gap-1 border-t pt-2;
+  border-color: color-mix(in srgb, var(--border) 62%, transparent);
+}
+.crop-inline-stage-item {
+  @apply inline-flex items-center gap-1;
+}
+.crop-inline-stage-chip {
+  @apply inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5;
+  border-color: color-mix(in srgb, var(--border) 72%, transparent);
+  background: var(--card);
+}
+.crop-inline-stage-art {
+  @apply grid size-6 shrink-0 place-items-center;
+}
+.crop-inline-stage-art img {
+  @apply size-full object-contain;
+}
+.crop-inline-stage-label {
+  @apply whitespace-nowrap text-xs font-medium text-muted-foreground;
+}
+
+.series-recipes {
+  @apply min-w-0;
+}
+.series-recipes-body {
+  @apply text-xs leading-5 text-foreground;
+  overflow-wrap: break-word;
+}
+.series-recipes-body[data-expanded="false"] {
+  max-height: 2.65rem;
+  overflow: hidden;
+}
+.series-recipes-toggle {
+  @apply mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-tight text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  border-color: var(--border);
+  background: var(--muted);
+}
+.series-recipes-toggle:hover {
+  border-color: var(--pp-accent-border);
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
 }
 
 .series-facts {
@@ -1051,7 +1154,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
     );
   }
   .handbook-grid .handbook-card:hover .handbook-art-stage img,
-  .series-slot:hover .series-slot-art-link img {
+  .series-slot:hover .series-slot-art-link img,
+  .series-slot:hover .series-slot-art-btn img {
     transform: scale(1.04);
   }
   .series-card:hover {
@@ -1209,8 +1313,10 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .series-card,
   .series-slot-frame,
   .series-slot-art-link img,
+  .series-slot-art-btn img,
   .series-slot-owned-btn,
   .series-slot-report-btn,
+  .series-recipes-toggle,
   .crop-variant-pill,
   .fish-owned-toggle,
   .fish-detail-owned-toggle,

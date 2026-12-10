@@ -7,7 +7,7 @@ import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredie
 import { recipeArtworkQuality } from './artworkQuality'
 import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenName, type PlantCategory } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
-import { neighborPortraits, recipeIcons } from './artwork'
+import { crewPortraits, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
 import { Shell } from './Shell'
@@ -73,7 +73,7 @@ function plantCategoryOfId(id: string): PlantCategory | undefined {
   return plantEntryOf(id)?.plant
 }
 
-function CatalogImage({ src, icon: Icon, large = false, badge, topLeftAction, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; topLeftAction?: React.ReactNode; missingPortrait?: boolean }) {
+function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; bottomLeftAction?: React.ReactNode; missingPortrait?: boolean }) {
   const [failed, setFailed] = useState(false)
   const { t } = useTranslation()
   const fallback = missingPortrait ? <span className="text-center text-xs text-muted-foreground">{t('portraitMissing')}</span> : <Icon className="size-6" strokeWidth={1.5} />
@@ -86,13 +86,13 @@ function CatalogImage({ src, icon: Icon, large = false, badge, topLeftAction, qu
     </span>
   }
   return <div className="handbook-art handbook-image" data-quality={quality} data-has-badge={badge ? 'true' : undefined}>
-    {topLeftAction}
     <span aria-hidden className="handbook-art-stage">
       {failed || !src ? fallback
         : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
             className="size-full object-contain"
             referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
     </span>
+    {bottomLeftAction}
     {badge}
   </div>
 }
@@ -655,8 +655,8 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
         quality={quality}
         icon={icon}
         badge={badge}
-        topLeftAction={<EntryCorrection section={section} id={row.id} name={row.title} variant="card-corner" />}
-        missingPortrait={localById.has(row.id)}
+        bottomLeftAction={<EntryCorrection section={section} id={row.id} name={row.title} variant="card-corner" />}
+        missingPortrait={localById.has(row.id) && !row.image}
       />
       <div className="handbook-foot">
         <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
@@ -750,7 +750,7 @@ function NeighborPage({ id, language }: { id: string; language: Language }) {
   const { t } = useTranslation()
   const local = localById.get(id)
   if (local) return <article className="handbook-detail" data-section="neighbors"><Back section="neighbors" />
-    <div className="flex items-center gap-4"><CatalogImage src="" icon={crewIcons[local.key]} missingPortrait large />
+    <div className="flex items-center gap-4"><CatalogImage key={local.key} src={crewPortraits[local.key].url} icon={crewIcons[local.key]} large />
       <div className="min-w-0"><h1 className="text-2xl font-bold">{nameOf(language, local.key)}</h1>
         <Birthday neighbor={local} language={language} />
         <p className="mt-2 text-sm">{t('kinds.starfolk')} · {t('localRoles.' + local.key)}</p>

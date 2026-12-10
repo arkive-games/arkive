@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
 import { creatureById, creatureCategories, groupsFor, optionsFor, term } from './creatures'
-import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { draftArtworkQuality, recipeArtworkQuality } from './artworkQuality'
 import { crosses, flowerAliases, flowerArt, flowers, timelines } from './flowers'
 import { cropProfile, cropsForRecipe, cropLabels } from './cropForms'
@@ -67,6 +67,15 @@ describe('Petit Planet encyclopedia', () => {
     expect(neighbors).toHaveLength(10)
     expect(catalogRows('recipes', language, '', '')).toHaveLength(157)
     expect(new Set(neighbors.map(n => neighborPortraits[n.key].url)).size).toBe(neighbors.length)
+    const neighborAssetFiles = new Set(
+      Object.keys(import.meta.glob('../public/assets/neighbors/*.png')).map(p => p.replace('../public', '')),
+    )
+    for (const portrait of [...Object.values(neighborPortraits), ...Object.values(crewPortraits)]) {
+      expect(neighborAssetFiles.has(portrait.url)).toBe(true)
+    }
+    for (const row of catalogRows('neighbors', language, '', 'starfolk')) {
+      expect(row.image).toMatch(/^\/assets\/neighbors\/local\d+\.png$/)
+    }
     expect(new Set(recipes.map(r => recipeIcons[r.key].source)).size).toBe(recipes.length)
     expect(new Set(recipes.map(r => recipeIcons[r.key].url).filter(Boolean)).size).toBe(recipes.length)
     const recipeAssetFiles = new Set(

@@ -4,7 +4,7 @@ import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenImage, s
 import en from './locales/en-US.json'
 import { locals, localId } from './locals'
 import { cropLabels, cropProfile } from './cropForms'
-import { ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
+import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { creatures, matchesConditions, term, type Conditions, type Creature } from './creatures'
 
 export const languages = ['zh-CN', 'en-US'] as const
@@ -341,7 +341,7 @@ export function catalogRows(section: Section, language: Language, query: string,
     })), ...locals.map(n => ({
       id: localId(n.key), title: name(n.key), tags: [catalogText[language].localRoles[n.key], catalogText[language].kinds.starfolk,
         ...('place' in n ? [catalogText[language].crewPlaces[n.place]] : [])],
-      kinds: ['starfolk'], image: '',
+      kinds: ['starfolk'], image: crewPortraits[n.key].url,
     }))]
     : section === 'recipes' ? recipes.filter(r =>
       (!recipeFilters.cookware || r.cookware === recipeFilters.cookware) &&

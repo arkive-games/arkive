@@ -11,6 +11,8 @@ import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
 import { cropFamilies, plantQuality, specimenByRoute } from './specimens'
 import { flowerFamilies } from './flowers'
+import { CropFamilyList } from './CropCatalogView'
+import { catalogText } from './data'
 
 const send = vi.hoisted(() => vi.fn())
 const session = vi.hoisted(() => ({ enabled: true, user: { id: 'player' }, status: 'authenticated', client: { requestClient: {} } }))
@@ -170,4 +172,54 @@ it('groups all 95 verified flowers into 15 species families without assigning na
   expect(zinnia.members).toHaveLength(2)
   expect(zinnia.crosses).toHaveLength(0)
   for (const m of zinnia.members) expect(plantQuality(m.id)).toBeUndefined()
+})
+
+it('uses unified collected/uncollected copy in both locales and switches crop slots inline without navigating', async () => {
+  expect(catalogText['zh-CN'].fishCollection.owned).toBe('已收集')
+  expect(catalogText['zh-CN'].fishCollection.markOwned).toBe('未收集')
+  expect(catalogText['en-US'].fishCollection.owned).toBe('Collected')
+  expect(catalogText['en-US'].fishCollection.markOwned).toBe('Uncollected')
+
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const toggled: string[] = []
+  const tomato = cropFamilies.find(f => f.key === 'tomato')!
+  const matchingIds = new Set(tomato.members.map(m => m.route))
+  const fakeCollection = {
+    selection: 'crop' as const,
+    allOwned: new Set<string>(),
+    ownedSet: new Set<string>(),
+    isOwned: (id: string) => toggled.includes(id),
+    toggleOwned: (id: string) => { toggled.push(id) },
+    resetOwned: () => {},
+    ownedCount: 0,
+    totalCount: 85,
+    missingCount: 85,
+  }
+  const initialHash = location.hash
+  try {
+    await act(() => root.render(
+      <CropFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
+    ))
+    const card = host.querySelector('[data-crop-family="tomato"]')!
+    expect(card.getAttribute('data-selected-crop')).toBe('tomato')
+    expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('番茄')
+
+    const plumpBtn = host.querySelector<HTMLButtonElement>('[data-testid="crop-slot-select-specimen-30222"]')!
+    await act(async () => { plumpBtn.click() })
+    expect(location.hash).toBe(initialHash)
+    expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
+    expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('丰硕番茄')
+    expect(host.querySelector('[data-testid="crop-card-score-tomato"]')?.textContent).toContain('+15')
+
+    // Toggling collection on another slot targets that slot and keeps active selection unchanged.
+    const dreamToggle = host.querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-specimen-30223"]')!
+    await act(async () => { dreamToggle.click() })
+    expect(toggled).toEqual(['specimen-30223'])
+    expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
 })
