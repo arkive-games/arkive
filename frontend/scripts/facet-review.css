@@ -1,87 +1,111 @@
-/* The shared grid normally measures balanced intrinsic rows. Here the review
-   stylesheet replaces only its presentation; option DOM and events stay intact. */
+/* Review-only experiments on the same controlled menu and option elements. */
 :root[data-facet-review] [data-catalog-facet-panel]:has([data-catalog-facet-grid]) {
-  width: fit-content;
-  max-width: min(24rem, calc(100vw - 2rem), var(--radix-popover-content-available-width));
-  padding: .5rem;
+  --review-cap: min(100vw - 1.5rem, var(--radix-popover-content-available-width));
+  max-width: min(var(--panel-width), var(--review-cap));
+  width: max-content;
+  max-height: min(var(--panel-height), 62dvh, var(--radix-popover-content-available-height));
+  overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 :root[data-facet-review] [data-catalog-facet-grid] {
+  display: flex;
   width: max-content !important;
   max-width: 100%;
-  gap: .25rem;
-  align-items: stretch;
-  justify-items: stretch;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
 }
 :root[data-facet-review] [data-catalog-facet-grid] > div {
   grid-area: auto !important;
   margin: 0 !important;
-  width: auto;
+  width: max-content;
   max-width: 100%;
 }
 :root[data-facet-review] [data-catalog-facet-grid] button {
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
-  min-height: 2.625rem;
-  justify-content: start;
-  padding: .375rem .625rem;
+  padding: .25rem .55rem;
+  min-height: 1.95rem;
+  font-size: .8125rem;
+  line-height: 1.3;
   box-shadow: none;
   overflow-wrap: anywhere;
 }
-:root[data-facet-review] [data-catalog-facet-grid] button > span:last-child {
-  flex: 1 1 auto;
-  white-space: normal;
-}
 :root[data-facet-review] [data-catalog-facet-grid] span:has(> [data-facet-count]) {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  gap: .375rem;
+  display: inline-flex; align-items:baseline; gap:.3rem; max-width:100%; white-space:normal;
 }
-:root[data-facet-review=A] [data-catalog-facet-grid] { grid-template-columns: repeat(2,minmax(0,1fr)); }
-:root[data-facet-review=A] [data-catalog-facet-grid] button { border-radius: 2rem; }
-:root[data-facet-review=B] [data-catalog-facet-grid] { min-width: min(13rem,100%); gap: 0; }
+:root[data-facet-review] [data-catalog-facet-grid] [data-facet-count] {
+  flex:none; font:500 .72rem/1.25 ui-monospace,monospace; font-variant-numeric:tabular-nums;
+}
+
+/* A: individual soft tags; the panel hugs the trigger and natural label widths. */
+:root[data-facet-review=A] [data-catalog-facet-panel] {
+  --panel-width: 20rem; --panel-height: 15rem;
+  padding:.45rem; border-radius:.85rem; box-shadow:0 .3rem .9rem color-mix(in srgb,var(--foreground) 10%,transparent);
+}
+:root[data-facet-review=A] [data-catalog-facet-grid] { gap:.3rem; }
+:root[data-facet-review=A] [data-catalog-facet-grid] button {
+  border:0; border-radius:2rem; background:var(--muted); font-weight:550;
+}
+:root[data-facet-review=A] [data-catalog-facet-grid] button[aria-pressed=true] {
+  background:var(--foreground); color:var(--background);
+}
+:root[data-facet-review=A] [data-catalog-facet-grid] [data-facet-count] { padding:0; background:transparent; }
+
+/* B: an attached, height-bounded index. Each column is only as wide as its
+   longest label; long words can still shrink on phones. */
+:root[data-facet-review=B] [data-catalog-facet-panel] {
+  --panel-width: 24rem; --panel-height: 9.75rem;
+  padding:.2rem .35rem; border-radius:0 0 .45rem .45rem;
+  border-top:.16rem solid var(--foreground); box-shadow:0 .2rem .5rem color-mix(in srgb,var(--foreground) 8%,transparent);
+}
+:root[data-facet-review=B] [data-catalog-facet-grid] {
+  display:grid; grid-template-columns:repeat(2,minmax(0,auto)); gap:0 .4rem; align-items:stretch;
+}
+:root[data-facet-review=B] [data-catalog-facet-grid] > div { width:auto; border-bottom:1px solid var(--border); }
 :root[data-facet-review=B] [data-catalog-facet-grid] button {
-  border: none;
-  border-radius: .375rem;
+  width:100%; min-height:2.05rem; padding:.24rem .3rem; gap:.25rem;
+  border:0; border-radius:.15rem; background:none; font-weight:450; text-align:start;
 }
-:root[data-facet-review=B] [data-catalog-facet-grid] button:not(:hover):not([aria-pressed=true]),
-:root[data-facet-review=C] [data-catalog-facet-grid] button:not(:hover):not([aria-pressed=true]) { background: transparent; }
 :root[data-facet-review=B] [data-catalog-facet-grid] button::before {
-  content: '';
-  width: .625rem;
-  height: .625rem;
-  flex: none;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+  content:''; width:.37rem; height:.37rem; flex:none; border-radius:50%; background:transparent;
 }
-:root[data-facet-review=B] [data-catalog-facet-grid] button[aria-pressed=true]::before {
-  background: currentColor;
-  box-shadow: inset 0 0 0 .125rem var(--foreground);
+:root[data-facet-review=B] [data-catalog-facet-grid] button[aria-pressed=true] { background:var(--muted); color:var(--foreground); font-weight:700; }
+:root[data-facet-review=B] [data-catalog-facet-grid] button[aria-pressed=true]::before { background:currentColor; }
+:root[data-facet-review=B] [data-catalog-facet-grid] button > span:last-child,
+:root[data-facet-review=B] [data-catalog-facet-grid] span:has(> [data-facet-count]) { width:100%; justify-content:space-between; }
+:root[data-facet-review=B] [data-catalog-facet-grid] [data-facet-count] { background:transparent; padding:0; }
+
+/* C: an inverse side note. Superscript counts sit next to the word they
+   describe; line breaks follow the words rather than predefined cells. */
+:root[data-facet-review=C] [data-catalog-facet-panel] {
+  --panel-width: 15rem; --panel-height: 15rem;
+  color:var(--background); background:var(--foreground); padding:.55rem .45rem;
+  border:1px solid var(--foreground); border-inline-start:.25rem double var(--background);
+  border-radius:.25rem; box-shadow:.2rem .35rem 0 color-mix(in srgb,var(--foreground) 13%,transparent);
 }
-:root[data-facet-review=C] [data-catalog-facet-grid] {
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
-  width: min(23rem,calc(100vw - 4rem)) !important;
-  gap: 0;
-  background: var(--muted);
-  border-radius: .5rem;
-}
-:root[data-facet-review=C] [data-catalog-facet-grid] > div { padding: .125rem; border-bottom: 1px solid var(--border); }
-:root[data-facet-review=C] [data-catalog-facet-grid] button { border: 0; border-radius: .375rem; }
-:root[data-facet-review=C] [data-catalog-facet-grid] span:has(> [data-facet-count]) {
-  flex-direction: column;
-  align-items: start;
-  gap: .125rem;
+:root[data-facet-review=C] [data-catalog-facet-grid] { gap:.16rem .22rem; }
+:root[data-facet-review=C] [data-catalog-facet-grid] button {
+  font:600 .9375rem/1.35 Georgia,"Songti SC",SimSun,serif;
+  color:inherit; background:none; border:1px solid transparent; border-radius:.12rem;
+  padding:.2rem .3rem;
 }
 :root[data-facet-review=C] [data-catalog-facet-grid] [data-facet-count] {
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-variant-numeric: tabular-nums;
+  background:transparent; color:inherit; padding:0; align-self:flex-start; font-size:.66rem;
 }
-:root[data-facet-review=C] [data-catalog-facet-grid] button[aria-pressed=true] { box-shadow: inset .2rem 0 var(--arkive-nav-accent); }
-@media (pointer: coarse) {
-  :root[data-facet-review] [data-catalog-facet-grid] button { min-height: max(44px,2.75rem); }
+:root[data-facet-review=C] [data-catalog-facet-grid] button:is(:hover,:focus-visible) {
+  outline:1px solid currentColor; outline-offset:-1px;
+}
+:root[data-facet-review=C] [data-catalog-facet-grid] button[aria-pressed=true] {
+  background:var(--background); color:var(--foreground);
+}
+@media(max-width:23rem) {
+  :root[data-facet-review=B] [data-catalog-facet-grid] { grid-template-columns:minmax(0,1fr); }
+}
+@media(pointer:coarse) {
+  :root[data-facet-review] [data-catalog-facet-grid] button { min-height:max(44px,2.6rem); }
 }
 .facet-review-label {
   position: fixed; inset: auto 1rem 1rem auto; z-index: 60; display:flex; align-items:center;
@@ -101,6 +125,3 @@
   visibility:visible; position:fixed; z-index:1; top:2.25rem; left:.5rem; right:.5rem; width:calc(100% - 1rem);
 }
 :root[data-review-frame] .handbook-track > :not([data-testid=creature-filter-all]):not([data-testid=review-classification]) { display:none; }
-:root[data-review-frame] [data-catalog-facet-panel]:has([data-catalog-facet-grid]) {
-  max-height:min(calc(100dvh - 6rem),var(--radix-popover-content-available-height));
-}

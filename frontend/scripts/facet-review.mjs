@@ -38,6 +38,21 @@ const server = await createServer({
       })
     },
     transform(code, id) {
+      if (id.replaceAll('\\','/').endsWith('/ui/src/catalog-facets.tsx')) {
+        const anchor = 'data-catalog-facet-panel="" align="start" sideOffset={8}'
+        if (!code.includes(anchor)) throw new Error('Review placement no longer matches the shared popover')
+        return {code:code.replace(anchor, `data-catalog-facet-panel="" align="start" {...(() => {
+          const shape = document.documentElement.dataset.facetReview
+          if (!shape || !open) return { sideOffset:8 }
+          const button = document.querySelector('button[data-testid="' + CSS.escape(testId) + '"]')
+          if (!button) return { sideOffset:8 }
+          const box = button.getBoundingClientRect()
+          const available = document.documentElement.clientWidth - box.right
+          if (shape === 'B') return { sideOffset:2, alignOffset:(button.parentElement?.getBoundingClientRect().left ?? box.left) - box.left }
+          if (shape === 'C' && available > 208) return { side:'right' as const, sideOffset:5 }
+          return { sideOffset:shape === 'C' ? 3 : 5 }
+        })()}`),map:null}
+      }
       if (app !== 'petit-planet' || !id.replaceAll('\\','/').endsWith('/petit-planet/src/App.tsx')) return
       // Preview-only adapter to the live taxonomy, counts and filter callback.
       // Fail loudly if the owning toolbar changes; never serve an empty comparison.
