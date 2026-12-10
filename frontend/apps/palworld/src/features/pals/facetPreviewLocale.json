@@ -1,0 +1,18 @@
+{
+  "zh-CN": {
+    "region": "帕鲁筛选浮层样式预览切换",
+    "label": "浮层预览",
+    "A": "方案 A · 轻胶囊",
+    "B": "方案 B · 贴栏索引",
+    "C": "方案 C · 居中图卡",
+    "default": "原版"
+  },
+  "en-US": {
+    "region": "Palworld facet popover preview switcher",
+    "label": "Preview",
+    "A": "A · Pill Cloud",
+    "B": "B · Track Ledger",
+    "C": "C · Tile Deck",
+    "default": "Default"
+  }
+}

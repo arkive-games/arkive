@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
 import { RotateCcw, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { FilterChip } from './filter-controls'
@@ -7,11 +7,19 @@ import { balanceFacetRows } from './catalog-facet-layout'
 
 export type CatalogFacetPreviewVariant = 'A' | 'B' | 'C'
 
+const PREVIEW_CHANGE_EVENT = 'arkive:catalog-facet-preview-change'
+
 /** Opt-in URL preview parameter; default popover behavior stays unchanged when absent. */
 export function readCatalogFacetPreview(search?: string): CatalogFacetPreviewVariant | null {
   const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
   const value = new URLSearchParams(raw).get('facetPreview')?.trim().toUpperCase()
   return value === 'A' || value === 'B' || value === 'C' ? value : null
+}
+
+/** True only when the URL explicitly opts into the local facet preview mode. */
+export function hasCatalogFacetPreviewParam(search?: string): boolean {
+  const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '')
+  return new URLSearchParams(raw).has('facetPreview')
 }
 
 /** Optional URL parameter to open a real facet menu on initial load for review. */
@@ -21,13 +29,47 @@ export function readInitialOpenFacet(search?: string): string | null {
   return value ? value : null
 }
 
+/** Updates the active opt-in preview variant in-place and notifies mounted facet menus. */
+export function setCatalogFacetPreview(variant: CatalogFacetPreviewVariant | null, openFacet?: string): void {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  url.searchParams.set('facetPreview', variant ?? 'default')
+  if (openFacet) url.searchParams.set('openFacet', openFacet)
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  window.dispatchEvent(new CustomEvent<{ variant: CatalogFacetPreviewVariant | null; openFacet?: string }>(
+    PREVIEW_CHANGE_EVENT,
+    { detail: { variant, openFacet } },
+  ))
+}
+
+/** Reactive reader for the opt-in URL preview variant; returns null outside preview URLs. */
+export function useCatalogFacetPreview(): CatalogFacetPreviewVariant | null {
+  const [variant, setVariant] = useState<CatalogFacetPreviewVariant | null>(() => readCatalogFacetPreview())
+  useEffect(() => {
+    const sync = () => setVariant(readCatalogFacetPreview())
+    window.addEventListener(PREVIEW_CHANGE_EVENT, sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener(PREVIEW_CHANGE_EVENT, sync)
+      window.removeEventListener('popstate', sync)
+    }
+  }, [])
+  return variant
+}
+
 const PREVIEW_POPOVER_PROPS: Record<
   CatalogFacetPreviewVariant,
   Pick<ComponentProps<typeof PopoverContent>, 'align' | 'sideOffset' | 'collisionPadding'>
 > = {
   A: { align: 'start', sideOffset: 6, collisionPadding: 12 },
   B: { align: 'start', sideOffset: 4, collisionPadding: 12 },
-  C: { align: 'start', sideOffset: 8, collisionPadding: 16 },
+  C: { align: 'center', sideOffset: 10, collisionPadding: 12 },
+}
+
+const TrackElementContext = createContext<RefObject<HTMLDivElement | null> | null>(null)
+
+function isPreviewSwitcherEvent(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('[data-facet-preview-switcher]'))
 }
 
 /** Pointer hover opens without stealing input focus; keyboard and touch remain supported. */
@@ -41,8 +83,12 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
   const hoverOpen = useRef(false)
   const initialAutoOpen = useRef(open)
   const skipFocusOpen = useRef(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const preview = readCatalogFacetPreview()
+  const trackRef = useContext(TrackElementContext)
+  const preview = useCatalogFacetPreview()
+  const [trackAlignOffset, setTrackAlignOffset] = useState(0)
+
   const cancelClose = () => { if (closeTimer.current) clearTimeout(closeTimer.current) }
   const leave = () => {
     cancelClose()
@@ -50,9 +96,46 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
   }
   useEffect(() => { if (!open) initialAutoOpen.current = false }, [open])
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
+
+  useLayoutEffect(() => {
+    if (!open || (preview !== 'B' && preview !== 'C')) return
+    const syncAnchors = () => {
+      const trigger = triggerRef.current
+      if (!trigger) return
+      if (preview === 'B') {
+        const track = trackRef?.current
+        if (track) {
+          const delta = Math.round(track.getBoundingClientRect().left - trigger.getBoundingClientRect().left)
+          setTrackAlignOffset(current => current === delta ? current : delta)
+        }
+      }
+      if (preview === 'C') {
+        const panel = contentRef.current
+        if (panel) {
+          const triggerRect = trigger.getBoundingClientRect()
+          const panelRect = panel.getBoundingClientRect()
+          const center = triggerRect.left + triggerRect.width / 2 - panelRect.left
+          const clamped = Math.max(20, Math.min(panelRect.width - 20, center))
+          panel.style.setProperty('--facet-caret-x', `${Math.round(clamped)}px`)
+        }
+      }
+    }
+    syncAnchors()
+    const frame = requestAnimationFrame(syncAnchors)
+    const timer = setTimeout(syncAnchors, 50)
+    window.addEventListener('resize', syncAnchors)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      window.removeEventListener('resize', syncAnchors)
+    }
+  }, [open, preview, trackRef])
+
+  const previewAlignOffset = preview === 'B' ? trackAlignOffset : 0
+
   return <Popover open={open} onOpenChange={onOpenChange}>
     <PopoverTrigger asChild>
-      <button type="button" aria-label={label} data-testid={testId}
+      <button ref={triggerRef} type="button" aria-label={label} data-testid={testId}
         onPointerEnter={event => {
           if (event.pointerType !== 'mouse') return
           cancelClose(); hoverOpen.current = true; onOpenChange(true)
@@ -75,8 +158,16 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
     </PopoverTrigger>
     <PopoverContent ref={contentRef} data-catalog-facet-panel="" data-facet-preview={preview ?? undefined}
       align="start" sideOffset={8} collisionPadding={16}
-      {...(preview ? PREVIEW_POPOVER_PROPS[preview] : undefined)} {...popoverProps}
+      {...(preview ? PREVIEW_POPOVER_PROPS[preview] : undefined)}
+      alignOffset={preview ? previewAlignOffset : undefined}
+      {...popoverProps}
       onPointerEnter={cancelClose} onPointerLeave={leave}
+      onPointerDownOutside={event => {
+        if (isPreviewSwitcherEvent(event.target)) event.preventDefault()
+      }}
+      onInteractOutside={event => {
+        if (isPreviewSwitcherEvent(event.target)) event.preventDefault()
+      }}
       onOpenAutoFocus={event => {
         popoverProps?.onOpenAutoFocus?.(event)
         if (hoverOpen.current || initialAutoOpen.current) {
@@ -89,7 +180,10 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         else skipFocusOpen.current = true
       }}
       className={cn('z-[var(--arkive-layer-nested-overlay)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-max max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-4', contentClassName)}
-      aria-label={label}>{children}</PopoverContent>
+      aria-label={label}>
+      {preview === 'C' && <span className="arkive-facet-preview-caret" aria-hidden="true" />}
+      {children}
+    </PopoverContent>
   </Popover>
 }
 
@@ -109,6 +203,15 @@ export function CatalogFacetOption({ active, label, icon, onClick, testId, inlin
 /** One open selector across the whole track, including delayed pointer dismissal. */
 export function useCatalogFacetMenus() {
   const [openFacet, setOpenFacet] = useState<string | null>(() => readInitialOpenFacet())
+  useEffect(() => {
+    const onPreviewChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ openFacet?: string }>).detail
+      if (!detail?.openFacet) return
+      setOpenFacet(current => current ?? detail.openFacet ?? null)
+    }
+    window.addEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
+    return () => window.removeEventListener(PREVIEW_CHANGE_EVENT, onPreviewChange)
+  }, [])
   return (id: string) => ({ open: openFacet === id, restoreFocus: openFacet === null || openFacet === id, onOpenChange: (next: boolean) => {
     setOpenFacet(current => next ? id : current === id ? null : current)
   } })
@@ -118,7 +221,12 @@ const FacetTrackContext = createContext<ReturnType<typeof useCatalogFacetMenus> 
 
 export function CatalogFacetTrack({ children, className }: { children: ReactNode; className?: string }) {
   const menus = useCatalogFacetMenus()
-  return <FacetTrackContext.Provider value={menus}><div className={cn('flex w-fit max-w-full min-h-[var(--arkive-catalog-control-height)] flex-wrap items-center gap-1 rounded-2xl bg-muted p-1 lg:rounded-[calc(var(--arkive-catalog-control-height)/2)]', className)}>{children}</div></FacetTrackContext.Provider>
+  const trackRef = useRef<HTMLDivElement>(null)
+  return <TrackElementContext.Provider value={trackRef}>
+    <FacetTrackContext.Provider value={menus}>
+      <div ref={trackRef} className={cn('flex w-fit max-w-full min-h-[var(--arkive-catalog-control-height)] flex-wrap items-center gap-1 rounded-2xl bg-muted p-1 lg:rounded-[calc(var(--arkive-catalog-control-height)/2)]', className)}>{children}</div>
+    </FacetTrackContext.Provider>
+  </TrackElementContext.Provider>
 }
 
 export function CatalogFacetGroup({ label, count = 0, testId, children }: {
@@ -166,6 +274,7 @@ export function CatalogSelectedFilters({ label, clearLabel, choices, onClear }: 
 
 export function CatalogFacetGrid({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
+  const preview = useCatalogFacetPreview()
   const options = Children.toArray(children)
   const [layout, setLayout] = useState<{ width: number; positions: { row: number; left: number }[] } | null>(null)
   useLayoutEffect(() => {
@@ -176,8 +285,8 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       if (!active) return
       const panel = element.closest<HTMLElement>('[data-slot="popover-content"]')
       if (!panel) return
-      const preview = panel.dataset.facetPreview
-      if (preview === 'B') {
+      const panelPreview = panel.dataset.facetPreview
+      if (panelPreview === 'B' || panelPreview === 'C') {
         setLayout(previous => previous === null ? previous : null)
         return
       }
@@ -185,7 +294,7 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
       const inset = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const capRem = preview === 'A' ? 20.5 : 22
+      const capRem = panelPreview === 'A' ? 19 : 22
       const budget = Math.max(1, Math.min(capRem * rem, window.innerWidth - 2 * rem) - inset)
       element.style.setProperty('--facet-option-budget', `${budget}px`)
       const nodes = Array.from(element.children) as HTMLElement[]
@@ -210,7 +319,7 @@ export function CatalogFacetGrid({ children }: { children: ReactNode }) {
     window.addEventListener('resize', measure)
     document.fonts?.ready.then(measure)
     return () => { active = false; observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [children])
+  }, [children, preview])
   const countTier = options.length <= 3 ? 'few' : options.length <= 8 ? 'medium' : 'many'
   return <div ref={root} data-catalog-facet-grid="" data-option-count={options.length} data-option-tier={countTier}
     className="grid max-w-full items-center justify-items-start gap-y-2"
