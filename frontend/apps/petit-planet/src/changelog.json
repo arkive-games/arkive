@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.3.1",
+      "date": "2026-12-10",
+      "commit": "59019ce1aff8a0bf053d488f36d960aac86a28ba",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Find flowers by species names such as Daisy in either language, and open intermediate flowers directly from a breeding route.",
+            "zh-CN": "中英文界面均可用 Daisy 等花种名检索，并可直接点开杂交路线中的中间花株。",
+            "zh-TW": "中英文介面均可用 Daisy 等花種名搜尋，並可直接點開雜交路線中的中間花株。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-09",
       "commit": "46823256253697e2742ebbbb02aab7c536a61543",
