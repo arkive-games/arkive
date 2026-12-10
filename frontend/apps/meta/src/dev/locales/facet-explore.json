@@ -1,0 +1,96 @@
+{
+  "zh-CN": {
+    "title": "全站筛选浮层探索",
+    "presets": {
+      "sections": "长列表：攻略栏目",
+      "games": "中列表：所属游戏",
+      "kinds": "短列表：内容分类"
+    },
+    "facets": {
+      "kinds": "内容分类",
+      "games": "所属游戏",
+      "sections": "攻略栏目"
+    },
+    "kinds": {
+      "all": "全部",
+      "tool": "工具",
+      "wiki": "百科",
+      "map": "地图"
+    },
+    "proposals": {
+      "flow": {
+        "name": "流式词阵",
+        "meta": "触发器左对齐，分组紧凑词块，反色实底选中"
+      },
+      "ledger": {
+        "name": "轨道双栏",
+        "meta": "筛选轨左对齐，双栏对齐计数，左侧墨条选中"
+      },
+      "deck": {
+        "name": "居中速览",
+        "meta": "触发器居中尖角，置顶已选与快搜，描边圆徽选中"
+      }
+    },
+    "selected": "已选",
+    "selectedCount": "已选 {{count}} 项",
+    "clearFacet": "清空此项",
+    "clearAll": "重置全部",
+    "searchPlaceholder": "快速筛选当前列表",
+    "searchLabel": "快速筛选当前列表",
+    "clearSearch": "清空筛选词",
+    "empty": "无匹配选项",
+    "results": "匹配攻略",
+    "activeFilters": "已选条件",
+    "light": "浅色",
+    "dark": "深色",
+    "language": "English",
+    "open": "单独打开"
+  },
+  "en-US": {
+    "title": "Site-wide facet popover study",
+    "presets": {
+      "sections": "Long: Sections",
+      "games": "Medium: Games",
+      "kinds": "Short: Types"
+    },
+    "facets": {
+      "kinds": "Type",
+      "games": "Game",
+      "sections": "Section"
+    },
+    "kinds": {
+      "all": "All",
+      "tool": "Tools",
+      "wiki": "Guides",
+      "map": "Maps"
+    },
+    "proposals": {
+      "flow": {
+        "name": "Flow Matrix",
+        "meta": "Trigger-start anchor, grouped compact tiles, solid ink active state"
+      },
+      "ledger": {
+        "name": "Track Ledger",
+        "meta": "Track-flush anchor, two-column tabular index, left ink bar"
+      },
+      "deck": {
+        "name": "Centered Focus Deck",
+        "meta": "Centered trigger caret, pinned picks with filter, ringed check badge"
+      }
+    },
+    "selected": "Selected",
+    "selectedCount": "{{count}} selected",
+    "clearFacet": "Clear group",
+    "clearAll": "Reset all",
+    "searchPlaceholder": "Filter current options",
+    "searchLabel": "Filter options in this facet",
+    "clearSearch": "Clear filter text",
+    "empty": "No matching options",
+    "results": "Matching entries",
+    "activeFilters": "Active filters",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "简体中文",
+    "open": "Open standalone"
+  }
+}

@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { RotateCcw, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { FilterChip } from './filter-controls'
@@ -6,9 +6,11 @@ import { cn } from './utils'
 import { balanceFacetRows } from './catalog-facet-layout'
 
 /** Pointer hover opens without stealing input focus; keyboard and touch remain supported. */
-export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, children }: {
+export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, popoverProps, children }: {
   label: string; count: number; testId: string; open: boolean;
-  onOpenChange: (open: boolean) => void; restoreFocus?: boolean; contentClassName?: string; children: ReactNode;
+  onOpenChange: (open: boolean) => void; restoreFocus?: boolean; contentClassName?: string;
+  popoverProps?: Pick<ComponentProps<typeof PopoverContent>, 'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionPadding' | 'style' | 'onOpenAutoFocus'>;
+  children: ReactNode;
 }) {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hoverOpen = useRef(false)
@@ -43,9 +45,9 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
         {count > 0 && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-xs tabular-nums text-background">{count}</span>}
       </button>
     </PopoverTrigger>
-    <PopoverContent ref={contentRef} data-catalog-facet-panel="" align="start" sideOffset={8} collisionPadding={16}
+    <PopoverContent ref={contentRef} data-catalog-facet-panel="" align="start" sideOffset={8} collisionPadding={16} {...popoverProps}
       onPointerEnter={cancelClose} onPointerLeave={leave}
-      onOpenAutoFocus={event => { if (hoverOpen.current) event.preventDefault() }}
+      onOpenAutoFocus={event => { popoverProps?.onOpenAutoFocus?.(event); if (hoverOpen.current) event.preventDefault() }}
       onCloseAutoFocus={event => {
         if (hoverOpen.current || !restoreFocus) event.preventDefault()
         else skipFocusOpen.current = true
