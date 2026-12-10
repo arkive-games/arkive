@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.7.0",
+      "date": "2026-12-11",
+      "commit": "c79e832a4f778cd40d76a3cb6d8382c9198102c9",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Track owned recipes, plants, flowers and creatures, and report errors from individual entries. Fish with conflicting grade evidence now have neutral frames.",
+            "zh-CN": "食谱、植物、花卉和生物均可标记已拥有，条目详情可反馈错误。品阶依据冲突的鱼类改用中性底框。",
+            "zh-TW": "食譜、植物、花卉和生物均可標記已擁有，條目詳情可回報錯誤。品階依據衝突的魚類改用中性底框。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.6.0",
       "date": "2026-12-11",
       "commit": "92d1e36dfeb5a9bcfa63fc69dd448261028a2c97",
