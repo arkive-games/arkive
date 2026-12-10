@@ -22,8 +22,8 @@ function DirectoryGroup({ group, collapsed, active, compactGroups, children }: {
   if (collapsed && compactGroups && group.collapsible) return <section className="mb-4">
     <button type="button" aria-label={group.label} title={group.label} aria-expanded={open} aria-controls={id}
       onClick={() => setOpen(value => !value)}
-      className="mx-auto mb-2 grid size-9 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-      <span className="grid size-7 place-items-center" aria-hidden>{group.icon}</span>
+      className="mb-2 flex min-h-11 w-full items-center rounded-lg px-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+      <span className="grid size-7 shrink-0 place-items-center" aria-hidden>{group.icon}</span>
     </button>
     <div id={id} hidden={!open} className="space-y-1">{children}</div>
   </section>
@@ -67,7 +67,7 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
   return <TooltipProvider delayDuration={150}><div data-encyclopedia-workspace data-collapsed={collapsed}
     className="lg:grid lg:grid-cols-[var(--arkive-encyclopedia-rail-size)_minmax(0,1fr)] lg:items-start lg:gap-8"
     style={{ '--arkive-encyclopedia-rail-size': collapsed ? 'var(--arkive-encyclopedia-rail-collapsed)' : 'var(--arkive-encyclopedia-rail-expanded)' } as CSSProperties}>
-    <aside className={cn('arkive-page-rail hidden flex-col [scrollbar-width:none] lg:flex', collapsed && appearance === 'quiet' && 'px-2', railClassName)} data-testid="encyclopedia-rail">
+    <aside className={cn('arkive-page-rail hidden flex-col [scrollbar-width:none] lg:flex', railClassName)} data-testid="encyclopedia-rail">
       <div className={cn('flex gap-2', appearance === 'quiet' ? 'mb-4 items-start' : 'mb-3 min-h-10 items-center', collapsed ? 'justify-center' : 'justify-between px-2')}>
         {!collapsed && <h2 className="flex items-center gap-2 text-2xl font-extrabold leading-tight">
           <span aria-hidden className="h-[1.15em] w-1.5 shrink-0 rounded-full bg-[image:var(--arkive-warm-search)]" />{label}</h2>}
@@ -91,9 +91,9 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
             return <div key={entry.key}>
             {entryLink(entry, cn('group flex items-center px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
               appearance === 'quiet' ? 'min-h-10 rounded-lg font-medium' : 'min-h-12 rounded-xl font-semibold',
-              iconOnly ? appearance === 'quiet' ? 'mx-auto size-11 justify-center rounded-lg px-0' : 'justify-center' : 'gap-3',
+              iconOnly ? appearance === 'quiet' ? 'size-11' : 'justify-center' : 'gap-3',
               currentEntry(entry, active) ? appearance === 'quiet' ? 'bg-[color:var(--arkive-filter-active)] font-semibold text-[color:var(--arkive-nav-active)]' : 'bg-card text-[color:var(--arkive-nav-active)] shadow-sm ring-1 ring-border' : 'text-muted-foreground hover:bg-muted hover:text-foreground'),
-              <><span className={cn('grid shrink-0 place-items-center', appearance === 'quiet' ? iconOnly ? 'size-8' : 'size-6' : 'size-9 rounded-lg', appearance === 'framed' && (currentEntry(entry, active) ? 'bg-[color:var(--arkive-filter-active)]' : 'bg-muted group-hover:bg-card'))}>{entry.icon}</span>
+              <><span className={cn('grid shrink-0 place-items-center', appearance === 'quiet' ? 'size-6' : 'size-9 rounded-lg', appearance === 'framed' && (currentEntry(entry, active) ? 'bg-[color:var(--arkive-filter-active)]' : 'bg-muted group-hover:bg-card'))}>{entry.icon}</span>
                 <span className={iconOnly ? 'sr-only' : 'min-w-0 break-words'}>{entry.label}</span></>, iconOnly)}
             {!iconOnly && currentEntry(entry, active) && entry.children && <div className="my-1 ml-6 space-y-1 border-l-2 border-border pl-2">
               {entry.children.map(child => <div key={child.key}>{renderLink(child,

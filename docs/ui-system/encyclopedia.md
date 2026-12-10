@@ -24,6 +24,8 @@ and results together. Give both viewport edges the same compact gutter, fluid
 between space-4 and space-6; balance any reserved scrollbar space as well.
 Keep the directory's internal padding and the gap to the results. When the
 directory is hidden, retain the ordinary mobile page gutters.
+Folding a quiet directory keeps its leading guide and each top-level icon
+center on the same horizontal coordinate; nested entries retain their hierarchy.
 Shared states come from [States](state-matrix.md);
 loading reserves geometry and errors retain query/filters.
 The complete filter region, including any selected-condition row, ends one
