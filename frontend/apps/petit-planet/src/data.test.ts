@@ -22,12 +22,11 @@ describe('Petit Planet encyclopedia', () => {
         if (alias === 'Zinnia') expect(flowers.get(id)?.method).toBe('unknown')
       }
     }
-    for (const [id, art] of flowerArt) {
-      expect(flowers.has(id)).toBe(true)
-      expect(art.path).toMatch(/^\/assets\/flowers\//)
-      expect(art.source.trim()).not.toBe('')
-      expect(art.permission.trim()).not.toBe('')
-    }
+  })
+  it('ships only the matching local icons and leaves both zinnias unillustrated', () => {
+    expect(flowerArt.size).toBe(93)
+    expect([...flowers.keys()].filter(id => !flowerArt.has(id)).sort()).toEqual(['flower-50146', 'flower-50148'])
+    for (const [id, path] of flowerArt) expect(path).toBe('/assets/flowers/' + id + '.webp')
   })
   it('preserves direct links to game history independently of encyclopedia aliases', () => {
     expect(resolvePublicRoute('changelog')).toBe('changelog')

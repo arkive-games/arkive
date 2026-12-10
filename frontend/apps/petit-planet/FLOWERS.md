@@ -8,11 +8,12 @@ had 93 distinct decodable flower images; plants 50146 and 50148 had none.
 The site's [linked repository](https://github.com/jesongit/planet_wiki) did not
 provide an asset redistribution grant. The official creator image pack reviewed
 for this batch contained promotional scenes, not individually identifiable icons.
-No source icons are bundled or hotlinked.
-
-Register artwork in `flowerArt` only for the exact flower ID, with a local path,
-an original source, and documented reuse permission covering the game artwork.
-A missing or broken icon leaves a readable name and working route links.
+The site serves 93 lossless WebP files locally. Each file is named for the
+catalog flower ID, not the source filename. The internal batch record keeps
+the exact source URL, original and derived hashes, and the site owner's
+confirmation for these images only; this is not a third-party license claim.
+No images are hotlinked. Missing or broken icons leave readable names and
+working route links.
 
 The search alias catalog contains common species names and botanical names,
 **not** claimed English game-localization strings for individual colors.

@@ -1,9 +1,15 @@
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, expect } from 'vitest'
 import { preview } from 'vite'
+import { flowerArt } from '../apps/petit-planet/src/flowers'
+
+test('every registered flower icon ships as a local asset', async () => {
+  const files = await readdir(new URL('../apps/petit-planet/public/assets/flowers/', import.meta.url))
+  expect(files.sort()).toEqual([...flowerArt.keys()].map(id => id + '.webp').sort())
+})
 
 test('standalone preview serves assets below the portal mount instead of the HTML fallback', async () => {
   const root = fileURLToPath(new URL('../apps/petit-planet/', import.meta.url))

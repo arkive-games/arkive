@@ -57,10 +57,10 @@ function CatalogImage({ src, icon: Icon, large = false, badge }: { src: string; 
 function FlowerIcon({ id, card = false }: { id: string; card?: boolean }) {
   const art = flowerArt.get(id)
   const [failedPath, setFailedPath] = useState<string>()
-  if (!art || art.path === failedPath) return null
-  return <img src={import.meta.env.BASE_URL + art.path.slice(1)} alt="" decoding="async"
+  if (!art || art === failedPath) return card ? <span className="mx-auto size-12" aria-hidden /> : null
+  return <img src={import.meta.env.BASE_URL + art.slice(1)} alt="" decoding="async" loading="lazy"
     className={card ? 'mx-auto size-12 object-contain' : 'size-6 shrink-0 object-contain'}
-    onError={() => setFailedPath(art.path)} />
+    onError={() => setFailedPath(art)} />
 }
 
 function FlowerLabel({ id }: { id: string }) {
@@ -312,9 +312,10 @@ function CatalogCardEntry({ row, section, language }: {
     return <HandbookCard {...props} art={<FlowerIcon id={row.id} card/>}
       submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
       <CardField tone="accent" icon={Leaf} label={t('breeding.listedMethods')}>{t('breeding.methods.' + flower.method)}</CardField>
-      {ways.length > 0 && <CardField tone="muted" icon={Sprout} label={t('breeding.route')}>{ways.map(c =>
-        c.parents[0] === c.parents[1] ? flowers.get(c.parents[0])!.name + ' ×2' : c.parents.map(k => flowers.get(k)!.name).join(' + ')
-      ).join(' / ')}</CardField>}
+      {ways.length > 0 && <CardField tone="muted" icon={Sprout} label={t('breeding.route')}>{ways.map(({ parents: [a, b] }) =>
+        <div key={a + ':' + b} className="flex flex-wrap items-center gap-1">
+          <FlowerLabel id={a}/>{a === b ? '×2' : <>+ <FlowerLabel id={b}/></>}
+        </div>)}</CardField>}
     </HandbookCard>
   }
   const plant = plantEntryOf(row.id)!

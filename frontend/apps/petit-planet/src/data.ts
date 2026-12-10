@@ -278,7 +278,7 @@ export function catalogRows(section: Section, language: Language, query: string,
       kinds: [i.plant!], image: ingredientIcons[i.id].url,
     })), ...Array.from(flowers, ([id, flower]) => ({
       id, title: flower.name, tags: [flower.species, ...flowerAliases(flower.species)], kinds: ['flowers'],
-      image: flowerArt.get(id)?.path ?? '',
+      image: flowerArt.get(id) ?? '',
     }))] : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
       id: creature.id,
       title: creatureName(language, creature),
