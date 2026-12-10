@@ -1,0 +1,12 @@
+{
+  "zh-CN": {
+    "title":"攻略目录筛选", "names":{"A":"标签盘","B":"勾选清单","C":"检索面板"},
+    "games":"游戏","entries":"条目","all":"不限","clear":"重置","search":"查找选项","empty":"无匹配选项",
+    "selected":"已选","results":"匹配条目","light":"浅色","dark":"深色","language":"English","open":"独立查看"
+  },
+  "en-US": {
+    "title":"Guide directory filters","names":{"A":"Tag tray","B":"Checklist","C":"Search palette"},
+    "games":"Games","entries":"Entries","all":"Any","clear":"Reset","search":"Find an option","empty":"No matching options",
+    "selected":"Selected","results":"Matching entries","light":"Light","dark":"Dark","language":"简体中文","open":"Open separately"
+  }
+}
