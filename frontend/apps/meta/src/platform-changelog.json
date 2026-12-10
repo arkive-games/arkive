@@ -1,6 +1,56 @@
 {
   "entries": [
     {
+      "date": "2026-12-11",
+      "commit": "be2dea9a866346aa7185e98bed7cb824835cad78",
+      "targets": [
+        "aion2",
+        "gmzz",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Folding the encyclopedia directory keeps its guide and top-level icons in place.",
+            "zh-CN": "收起或展开百科目录时，目录线和一级图标不再左右移动。",
+            "zh-TW": "收合或展開百科目錄時，目錄線和第一層圖示不再左右移動。",
+            "ja-JP": "百科事典の目次を開閉しても、ガイド線と最上位のアイコンが左右にずれなくなりました。",
+            "ko-KR": "백과사전 목차를 접거나 펼쳐도 안내선과 최상위 아이콘의 위치가 바뀌지 않습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "commit": "e8c090045f3f6905044a8034cab343c1e6577354",
+      "targets": [
+        "aion2",
+        "gmzz",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Desktop encyclopedia pages use the available width with balanced margins on both sides.",
+            "zh-CN": "桌面百科目录与内容共同利用页面宽度，两侧保留均衡的留白。",
+            "zh-TW": "桌面百科目錄與內容共同利用頁面寬度，兩側保留均衡的留白。",
+            "ja-JP": "デスクトップ版の百科事典では、左右に均等な余白を残し、目次と本文が画面幅を活用します。",
+            "ko-KR": "데스크톱 백과사전에서 목차와 본문이 화면 너비를 활용하고 양쪽에 같은 여백을 둡니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-07",
       "commit": "cb9fb8c477d656e7e7389865ab9777337ed5e6be",
       "targets": [
