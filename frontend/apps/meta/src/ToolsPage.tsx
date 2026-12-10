@@ -269,23 +269,30 @@ function LibraryToolCard({
         } as CSSProperties
       }
     >
-      <a
-        className="tools-card-glyph"
-        href={tool.href}
-        onClick={onOpen}
-        aria-label={name}
-      >
-        <ToolIcon stroke={1.8} aria-hidden="true" />
-      </a>
-      <a className="tools-card-name" href={tool.href} onClick={onOpen}>
-        {highlight(name, query)}
-      </a>
-      {tool.description && (
-        <a className="tools-card-desc" href={tool.href} onClick={onOpen}>
-          {highlight(localize(tool.description, language), query)}
+      <div className="tools-card-body">
+        <a className="tools-card-glyph" href={tool.href} onClick={onOpen} aria-label={name}>
+          <ToolIcon stroke={1.8} aria-hidden="true" />
         </a>
+        <div className="tools-card-text">
+          <a className="tools-card-name" href={tool.href} onClick={onOpen}>
+            {highlight(name, query)}
+          </a>
+          {tool.description && (
+            <a className="tools-card-desc" href={tool.href} onClick={onOpen}>
+              {highlight(localize(tool.description, language), query)}
+            </a>
+          )}
+          <GuideLanguageNote site={tool.site} />
+        </div>
+      </div>
+      {failed && (
+        <div className="tools-card-error" role="alert">
+          {t('catalogStatus.failed')}{' '}
+          <button type="button" onClick={onFavorite} disabled={pending}>
+            {t('catalogStatus.retry')}
+          </button>
+        </div>
       )}
-      <GuideLanguageNote site={tool.site} />
       <div className="tools-card-foot">
         {gameName ? (
           <a className="tools-card-game" href={tool.gameHref ?? tool.href}>
@@ -309,14 +316,6 @@ function LibraryToolCard({
           <IconBookmark className="size-5" aria-hidden="true" />
         </button>
       </div>
-      {failed && (
-        <div className="tools-card-error" role="alert">
-          {t('catalogStatus.failed')}{' '}
-          <button type="button" onClick={onFavorite} disabled={pending}>
-            {t('catalogStatus.retry')}
-          </button>
-        </div>
-      )}
     </article>
   )
 }
