@@ -18,13 +18,12 @@ icon/name chip, then game-owned links (RO3: Home, Encyclopedia, Build Manual),
 with current section active. Flush-top geometry and ordinary footer follow
 [Visual foundations](visual-direction.md#shells-footers-and-boundaries).
 
-One primary document scroller; detail surfaces may scroll internally. Use the
-wide-data foundation width for the desktop directory and content together,
-matching the RO3 skills page rather than centering the directory in a narrower
-standard-width column. At the desktop directory breakpoint, anchor the column
-to the viewport start, with no outer start gutter beyond the device safe area.
-Keep the directory's internal padding, the gap to the results and the end gutter.
-When the directory is hidden, retain the ordinary mobile page gutters.
+One primary document scroller; detail surfaces may scroll internally. At the
+desktop directory breakpoint, use the full workspace width for the directory
+and results together. Give both viewport edges the same compact gutter, fluid
+between space-4 and space-6; balance any reserved scrollbar space as well.
+Keep the directory's internal padding and the gap to the results. When the
+directory is hidden, retain the ordinary mobile page gutters.
 Shared states come from [States](state-matrix.md);
 loading reserves geometry and errors retain query/filters.
 The complete filter region, including any selected-condition row, ends one

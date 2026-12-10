@@ -216,12 +216,16 @@ textarea {
   padding-inline: var(--arkive-page-gutter);
 }
 
-/* Only game content columns with a desktop directory start at the viewport
-   edge. Embedded directories (such as moderation) keep their host geometry. */
 @media (min-width: 64rem) {
+  /* Mirror the reserved scrollbar gutter so the workspace is centered in the
+     viewport on systems with classic scrollbars as well as overlay scrollbars. */
+  [data-content-scroll]:has(.arkive-content-column [data-encyclopedia-workspace]) {
+    scrollbar-gutter: stable both-edges;
+  }
+
   .arkive-content-column:has([data-encyclopedia-workspace]) {
-    margin-inline-start: 0;
-    padding-inline-start: env(safe-area-inset-left, 0px);
+    max-width: none;
+    padding-inline: max(clamp(1rem, 1.25vw, 1.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 
