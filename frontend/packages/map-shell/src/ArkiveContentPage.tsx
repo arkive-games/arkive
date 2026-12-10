@@ -154,7 +154,7 @@ export function ArkiveContentPage({
             {hero}
             <main
               className={cn(
-                "arkive-content-page mx-auto w-full flex-1 pb-6",
+                "arkive-content-page arkive-content-column mx-auto w-full flex-1 pb-6",
                 hideMobileFooter && "pb-[calc(env(safe-area-inset-bottom)+4rem)] md:pb-6",
                 contentWidth,
                 contentClassName,

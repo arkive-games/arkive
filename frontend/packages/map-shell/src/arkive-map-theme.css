@@ -216,6 +216,15 @@ textarea {
   padding-inline: var(--arkive-page-gutter);
 }
 
+/* Only game content columns with a desktop directory start at the viewport
+   edge. Embedded directories (such as moderation) keep their host geometry. */
+@media (min-width: 64rem) {
+  .arkive-content-column:has([data-encyclopedia-workspace]) {
+    margin-inline-start: 0;
+    padding-inline-start: env(safe-area-inset-left, 0px);
+  }
+}
+
 @media (min-width: 48rem) {
   .arkive-page-rail {
     position: sticky;

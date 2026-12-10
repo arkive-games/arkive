@@ -21,7 +21,10 @@ with current section active. Flush-top geometry and ordinary footer follow
 One primary document scroller; detail surfaces may scroll internally. Use the
 wide-data foundation width for the desktop directory and content together,
 matching the RO3 skills page rather than centering the directory in a narrower
-standard-width column. Keep the shared page gutter at the viewport edges.
+standard-width column. At the desktop directory breakpoint, anchor the column
+to the viewport start, with no outer start gutter beyond the device safe area.
+Keep the directory's internal padding, the gap to the results and the end gutter.
+When the directory is hidden, retain the ordinary mobile page gutters.
 Shared states come from [States](state-matrix.md);
 loading reserves geometry and errors retain query/filters.
 The complete filter region, including any selected-condition row, ends one
