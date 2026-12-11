@@ -2,6 +2,48 @@
   "entries": [
     {
       "date": "2026-12-11",
+      "commit": "7cba6feb0fafa74026e42f9990d468e7db2e0b84",
+      "targets": [
+        "palworld",
+        "petit-planet",
+        "ro3"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Encyclopedia filter menus arrange choices in compact rows and keep long lists scrollable.",
+            "zh-CN": "百科筛选菜单将选项紧凑排列，较长的列表可在浮层内滚动。",
+            "zh-TW": "百科篩選選單將選項緊湊排列，較長的清單可在浮層內捲動。",
+            "ja-JP": "百科事典の絞り込み項目がコンパクトに並び、長い一覧はメニュー内でスクロールできます。",
+            "ko-KR": "백과사전 필터 항목이 촘촘하게 정렬되며 긴 목록은 메뉴 안에서 스크롤할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "commit": "f4a2275621008c1d80078e08a75e17e3f3c9a707",
+      "targets": [
+        "gmzz",
+        "palworld",
+        "ro3"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Tool Library cards show each tool's game and purpose, with a separate bookmark button on the artwork.",
+            "zh-CN": "工具库卡片展示所属游戏和用途，封面上的收藏按钮可单独操作。",
+            "zh-TW": "工具庫卡片顯示所屬遊戲和用途，可單獨操作封面上的收藏按鈕。",
+            "ja-JP": "ツール一覧のカードで対象ゲームと用途を確認でき、画像上のボタンから個別にお気に入りに登録できます。",
+            "ko-KR": "도구 목록 카드에서 게임과 용도를 확인하고 이미지 위의 버튼으로 즐겨찾기에 추가할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
       "commit": "be2dea9a866346aa7185e98bed7cb824835cad78",
       "targets": [
         "aion2",
