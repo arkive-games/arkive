@@ -2,6 +2,34 @@
   "entries": [
     {
       "date": "2026-12-11",
+      "commit": "4df1565b8ae624fcd3078d3bf3cd8648b235e6fa",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Connect unified moderation report and appeal cases, administrator trust governance, and private moderation outcome notifications.",
+            "zh-CN": "接通全站统一审核举报与申诉工单、管理员信任治理以及审核结果私信通知。",
+            "zh-TW": "接通全站統一審核檢舉與申訴案件、管理員信任治理以及審核結果私訊通知。",
+            "ja-JP": "統一モデレーションの通報・異議申し立て案件、管理者の信頼ステータス管理、および審査結果の個別通知を接続しました。",
+            "ko-KR": "통합 검토 신고·이의 신청 케이스, 관리자 신뢰 등급 관리 및 검토 결과 개별 알림을 연동했습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
       "commit": "4a237216b5bf7ee9e365ffa47bd277f8e957a418",
       "targets": [
         "petit-planet",

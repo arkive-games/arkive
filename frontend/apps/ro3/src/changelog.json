@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.27.0",
+      "date": "2026-12-11",
+      "commit": "2334f4cefb2c36badefa6ffb38f7a21feca032d9",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Save private build drafts to your Arkive account, publish or submit builds for review, share public links, and bookmark favorite builds.",
+            "zh-CN": "流派手册接入藏舟账号云端方案，支持私有草稿保存、审核发布、公开链接分享与收藏。",
+            "zh-TW": "流派手冊接入藏舟帳號雲端方案，支援私有草稿儲存、審核發布、公開連結分享與收藏。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.26.8",
       "date": "2026-12-02",
       "commit": "bcdf88a8353e8dbe4558ab8a5d4cbea01fc9b8ae",
