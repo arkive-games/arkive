@@ -85,6 +85,7 @@
     "option": "Route {{n}}",
     "unknown": "No breeding route recorded yet.",
     "offspring": "Used to breed",
+    "otherCrosses": "Other crosses",
     "methods": {
       "digPlant": "Dig up or plant",
       "digPlantBreed": "Dig up, plant, or crossbreed",

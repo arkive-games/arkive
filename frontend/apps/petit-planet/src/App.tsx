@@ -584,6 +584,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   const flower = flowers.get(row.id)
   if (flower) {
     const ways = parentsOf(row.id)
+    const offspringIds = [...new Set(offspringOf(row.id).map(c => c.result))]
     const sep = t('separator')
     const methodText = t('breeding.methods.' + flower.method)
     const methodParts = language === 'zh-CN' ? methodText.split(sep) : [methodText]
@@ -599,6 +600,14 @@ function CatalogCardEntry({ row, section, language, ownership }: {
         <div key={a + ':' + b} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
           <FlowerLabel id={a} language={language} compact />{a === b ? <span className="font-medium tabular-nums">×2</span> : <><span className="text-muted-foreground">+</span><FlowerLabel id={b} language={language} compact /></>}
         </div>)}</CardField>}
+      {offspringIds.length > 0 && <CardField slot="offspring" icon={Flower2} label={t('breeding.offspring')}>
+        {offspringIds.map((childId, i) => (
+          <span key={childId} className="handbook-item">
+            <RouteLink className={textLink} to={'plants/' + childId}>{flowerName(childId, language)}</RouteLink>
+            {i < offspringIds.length - 1 && <span className="handbook-sep">{sep}</span>}
+          </span>
+        ))}
+      </CardField>}
     </HandbookCard>
   }
   const specimen = specimenByRoute.get(row.id)
@@ -732,7 +741,7 @@ type FieldSlot =
   | 'love' | 'like' | 'dislike' | 'role' | 'place'
   | 'ingredients' | 'cookware' | 'source' | 'effect' | 'stamina'
   | 'group' | 'habitat' | 'time' | 'weather' | 'size'
-  | 'category' | 'quality' | 'drops' | 'origin' | 'growth' | 'forms' | 'recipes' | 'obtain' | 'route'
+  | 'category' | 'quality' | 'drops' | 'origin' | 'growth' | 'forms' | 'recipes' | 'obtain' | 'route' | 'offspring'
 
 function CardField({ slot, icon: Icon, label, children }: {
   slot?: FieldSlot; icon: LucideIcon; label: string; children: React.ReactNode
@@ -927,7 +936,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
   const flower = flowers.get(id)
   if (flower) {
     const plans = timelines(id)
-    const children = [...new Set(offspringOf(id).map(c => c.result))]
+    const offspringCrosses = offspringOf(id)
     const back = plantBackTarget('flowers')
     const showBreedingSection = plans.length > 0 || flower.method !== 'digPlant'
     const link = (key: string) => <RouteLink to={'plants/' + key} className={textLink}><FlowerLabel id={key} language={language} /></RouteLink>
@@ -951,7 +960,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
           <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>
         ))}
       </dl>
-      {showBreedingSection && <section className="mt-6 max-w-2xl">
+      {showBreedingSection && <section className="mt-6 max-w-2xl" data-testid="flower-detail-routes">
         <h2 className={subheading}>{t('breeding.route')}</h2>
         {plans.length ? plans.map((plan, index) => <div key={index} className={index > 0 ? 'mt-4' : undefined}>
           {plans.length > 1 && <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{t('breeding.option', { n: index + 1 })}</h3>}
@@ -970,10 +979,31 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
         </div>)
           : <p className="text-sm text-muted-foreground">{t('breeding.unknown')}</p>}
       </section>}
-      {children.length > 0 && <section className="mt-6 max-w-2xl">
+      {offspringCrosses.length > 0 && <section className="mt-6 max-w-2xl" data-testid="flower-detail-offspring">
         <h2 className={subheading}>{t('breeding.offspring')}</h2>
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
-          {children.map(k => <li key={k}>{link(k)}</li>)}
+        <ul className="handbook-detail-table text-sm">
+          {offspringCrosses.map(({ parents: [a, b], result }) => (
+            <li key={`${a}:${b}:${result}`} className="handbook-detail-row flower-offspring-row items-center" data-breeding-offspring>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                {a === b ? (
+                  <span className="inline-flex items-center gap-1">
+                    {a === id ? <strong><FlowerLabel id={a} language={language} /></strong> : link(a)}
+                    <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                  </span>
+                ) : (
+                  <>
+                    {a === id ? <strong><FlowerLabel id={a} language={language} /></strong> : link(a)}
+                    <span className="text-muted-foreground">+</span>
+                    {b === id ? <strong><FlowerLabel id={b} language={language} /></strong> : link(b)}
+                  </>
+                )}
+                <span className="inline-flex max-w-full items-center gap-2">
+                  <span className="text-muted-foreground" aria-hidden>→</span>
+                  {link(result)}
+                </span>
+              </div>
+            </li>
+          ))}
         </ul>
       </section>}
     </article>

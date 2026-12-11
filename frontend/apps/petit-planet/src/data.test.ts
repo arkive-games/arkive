@@ -5,7 +5,7 @@ import { compareCreatures, creatureById, creatureCategories, creatureGroupOrder,
 import creatureRecords from './creature-records.json'
 import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { draftArtworkQuality, recipeArtworkQuality } from './artworkQuality'
-import { crosses, flowerAliases, flowerArt, flowerName, flowers, flowerSpeciesLabel, timelines } from './flowers'
+import { crosses, flowerAliases, flowerArt, flowerName, flowers, flowerSpeciesLabel, offspringOf, parentsOf, timelines } from './flowers'
 import { cropProfile, cropsForRecipe, cropLabels } from './cropForms'
 
 describe('Petit Planet encyclopedia', () => {
@@ -52,13 +52,16 @@ describe('Petit Planet encyclopedia', () => {
         expect([...ids(alias)].sort()).toEqual([...ids(species)].sort())
       }
     }
-    for (const [alias, count] of [['Petunia', 6], ['Zinnia', 2]] as const) {
-      expect(ids(alias)).toHaveLength(count)
-      for (const id of ids(alias)) {
-        expect(timelines(id)).toEqual([])
-        if (alias === 'Zinnia') expect(flowers.get(id)?.method).toBe('unknown')
-      }
+    expect(ids('Zinnia')).toHaveLength(2)
+    for (const id of ids('Zinnia')) {
+      expect(timelines(id)).toEqual([])
+      expect(flowers.get(id)?.method).toBe('unknown')
     }
+    expect(ids('Petunia')).toHaveLength(6)
+    expect(timelines('flower-56048')).toHaveLength(1)
+    expect(timelines('flower-56049')).toHaveLength(1)
+    expect(timelines('flower-56050')).toHaveLength(1)
+    expect(timelines('flower-56050')[0]).toHaveLength(3)
   })
   it('ships only the matching local icons and leaves both zinnias unillustrated', () => {
     expect(flowerArt.size).toBe(93)
@@ -720,17 +723,49 @@ describe('Petit Planet encyclopedia', () => {
     expect(resolvePublicRoute('creatures/creature-water-41002')).toBe('creatures/creature-water-41002')
   })
 
-  it('resolves every cross within its species and keeps both equal parent slots', () => {
-    expect(crosses).toHaveLength(48)
+  it('resolves all 52 crosses within species, supports Bellflower dual paths and Petunia chain, and guards cyclic ancestry safely', () => {
+    expect(crosses).toHaveLength(52)
     expect(new Set([...flowers.values()].map(f => f.species)).size).toBe(15)
     for (const c of crosses) {
       expect(flowers.has(c.result)).toBe(true)
       for (const p of c.parents) expect(flowers.get(p)?.species).toBe(flowers.get(c.result)?.species)
-      expect(timelines(c.result)[0].at(-1)).toEqual(c)
+      expect(timelines(c.result).some(plan => {
+        const last = plan.at(-1)
+        return last?.result === c.result && last.parents[0] === c.parents[0] && last.parents[1] === c.parents[1]
+      })).toBe(true)
     }
+
+    // Starlace Bellflower supports both Sky Blue + Rose Pink and Rose Pink x2 routes.
+    expect(parentsOf('flower-56016')).toEqual([
+      { result: 'flower-56016', parents: ['flower-56014', 'flower-56015'] },
+      { result: 'flower-56016', parents: ['flower-56015', 'flower-56015'] },
+    ])
+    const starlacePlans = timelines('flower-56016')
+    expect(starlacePlans).toHaveLength(2)
+    expect(starlacePlans.map(p => p.at(-1)?.parents)).toEqual([
+      ['flower-56014', 'flower-56015'],
+      ['flower-56015', 'flower-56015'],
+    ])
+    expect(offspringOf('flower-56015')).toEqual([
+      { result: 'flower-56016', parents: ['flower-56014', 'flower-56015'] },
+      { result: 'flower-56016', parents: ['flower-56015', 'flower-56015'] },
+    ])
+
+    // Petunia full 3-cross breeding chain.
+    expect(parentsOf('flower-56049')).toEqual([{ result: 'flower-56049', parents: ['flower-52072', 'flower-52075'] }])
+    expect(parentsOf('flower-56048')).toEqual([{ result: 'flower-56048', parents: ['flower-52078', 'flower-52078'] }])
+    expect(parentsOf('flower-56050')).toEqual([{ result: 'flower-56050', parents: ['flower-56049', 'flower-56048'] }])
+    expect(timelines('flower-56050')[0].map(c => c.result)).toEqual(['flower-56049', 'flower-56048', 'flower-56050'])
+
     const choose = (id: string, a: string, b: string) => ({result: id, parents: [a, b] as [string, string]})
     const alternatives = [choose('x','a','b'), choose('x','c','c'), choose('z','x','x')]
     expect(timelines('z', alternatives)).toEqual([[alternatives[0],alternatives[2]], [alternatives[1],alternatives[2]]])
+
+    // Cyclic ancestry is pruned cleanly without throwing, preserving any valid acyclic route.
+    const cyclicOnly = [choose('a', 'b', 'b'), choose('b', 'a', 'a')]
+    expect(timelines('a', cyclicOnly)).toEqual([])
+    const cyclicWithFallback = [choose('a', 'b', 'b'), choose('b', 'a', 'a'), choose('a', 'base1', 'base2')]
+    expect(timelines('a', cyclicWithFallback)).toEqual([[cyclicWithFallback[2]]])
   })
 
   it('uses the recorded pot and ingredient slots for the slushie', () => {

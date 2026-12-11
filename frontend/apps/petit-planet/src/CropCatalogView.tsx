@@ -19,6 +19,7 @@ import {
   flowerSpeciesLabel,
   offspringOf,
   timelines,
+  type Cross,
   type FlowerFamilyGroup,
   type FlowerFamilyMember,
 } from './flowers'
@@ -395,6 +396,12 @@ function FlowerFamilyCard({
   const activeQuality = plantQuality(activeMember.id)
   const activePlans = timelines(activeMember.id)
   const activeOffspringCrosses = offspringOf(activeMember.id)
+  const crossKey = (c: Cross) => `${c.result}:${c.parents[0]}:${c.parents[1]}`
+  const shownCrossKeys = new Set([
+    ...activePlans.flat().map(crossKey),
+    ...activeOffspringCrosses.map(crossKey),
+  ])
+  const otherFamilyCrosses = group.crosses.filter(c => !shownCrossKeys.has(crossKey(c)))
   const selectIfVisible = (id: string) => (visibleIdSet.has(id) ? () => setSelectedId(id) : undefined)
 
   return (
@@ -487,9 +494,13 @@ function FlowerFamilyCard({
         <div className="crop-inspector-head">
           <span className="crop-inspector-title-group">
             {activeQuality && <span className="crop-quality-dot" data-quality={activeQuality} aria-hidden />}
-            <strong className="crop-active-name" data-testid={`flower-card-active-name-${group.species}`}>
+            <RouteLink
+              to={'plants/' + activeMember.id}
+              className="crop-active-name crop-active-name-link"
+              data-testid={`flower-card-active-name-${group.species}`}
+            >
               {flowerName(activeMember.id, language)}
-            </strong>
+            </RouteLink>
           </span>
           <span className="flower-inline-method" data-testid={`flower-card-method-${group.species}`}>
             {t('breeding.methods.' + activeMember.method)}
@@ -563,7 +574,30 @@ function FlowerFamilyCard({
             </div>
           )}
 
-          {activePlans.length === 0 && activeOffspringCrosses.length === 0 && (
+          {otherFamilyCrosses.length > 0 && (
+            <div className="series-fact" data-slot="family-crosses">
+              <dt><Flower2 aria-hidden />{t('breeding.otherCrosses')}</dt>
+              <dd className="series-cross-list" data-testid={`flower-card-family-crosses-${group.species}`}>
+                {otherFamilyCrosses.map(({ parents: [a, b], result }) => (
+                  <div key={`fam:${a}:${b}:${result}`} className="series-cross-row">
+                    <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
+                    {a === b ? (
+                      <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                    ) : (
+                      <>
+                        <span className="text-muted-foreground">+</span>
+                        <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
+                      </>
+                    )}
+                    <span className="text-muted-foreground" aria-hidden>→</span>
+                    <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
+                  </div>
+                ))}
+              </dd>
+            </div>
+          )}
+
+          {activePlans.length === 0 && activeOffspringCrosses.length === 0 && otherFamilyCrosses.length === 0 && (
             <div className="series-fact" data-slot="route">
               <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
               <dd className="text-muted-foreground" data-testid={`flower-card-unknown-${group.species}`}>

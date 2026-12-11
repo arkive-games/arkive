@@ -742,6 +742,7 @@ body {
 .handbook-field[data-slot="like"] dt,
 .handbook-field[data-slot="drops"] dt,
 .handbook-field[data-slot="forms"] dt,
+.handbook-field[data-slot="offspring"] dt,
 .series-fact[data-slot="offspring"] dt {
   color: var(--pp-sem-meadow-ink);
   background: var(--pp-sem-meadow-bg);
@@ -749,6 +750,7 @@ body {
 .handbook-field[data-slot="like"] dt svg,
 .handbook-field[data-slot="drops"] dt svg,
 .handbook-field[data-slot="forms"] dt svg,
+.handbook-field[data-slot="offspring"] dt svg,
 .series-fact[data-slot="offspring"] dt svg {
   color: var(--pp-sem-meadow-ink);
 }
@@ -828,14 +830,16 @@ body {
 .handbook-field[data-slot="dislike"] dt,
 .handbook-field[data-slot="role"] dt,
 .handbook-field[data-slot="cookware"] dt,
-.handbook-field[data-slot="quality"] dt {
+.handbook-field[data-slot="quality"] dt,
+.series-fact[data-slot="family-crosses"] dt {
   color: var(--pp-sem-slate-ink);
   background: var(--pp-sem-slate-bg);
 }
 .handbook-field[data-slot="dislike"] dt svg,
 .handbook-field[data-slot="role"] dt svg,
 .handbook-field[data-slot="cookware"] dt svg,
-.handbook-field[data-slot="quality"] dt svg {
+.handbook-field[data-slot="quality"] dt svg,
+.series-fact[data-slot="family-crosses"] dt svg {
   color: var(--pp-sem-slate-ink);
 }
 
@@ -1119,6 +1123,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .handbook-detail-row > dd {
   color: var(--foreground);
   @apply justify-self-end text-right font-medium;
+}
+.flower-offspring-row {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Compact Crop & Flower Series Cards: unobstructed silky oval specimen pedestals (matching ref-08.jpg),
@@ -1444,6 +1451,12 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .crop-active-name {
   @apply text-sm font-bold leading-snug text-foreground;
 }
+.crop-active-name-link {
+  @apply transition-colors hover:underline hover:decoration-current/45 hover:underline-offset-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring;
+}
+.crop-active-name-link:hover {
+  color: var(--arkive-nav-active);
+}
 .crop-inline-score {
   @apply inline-flex shrink-0 items-center justify-center gap-1 rounded-full border text-xs font-semibold leading-none tabular-nums;
   padding: 0.28rem 0.55rem;
@@ -1525,6 +1538,11 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .series-fact {
   @apply grid min-w-0 items-start gap-x-2;
   grid-template-columns: minmax(var(--series-label-col), max-content) minmax(0, 1fr);
+}
+.series-fact[data-slot="family-crosses"]:not(:first-child) {
+  margin-top: 0.2rem;
+  padding-top: 0.4rem;
+  border-top: 1px dotted color-mix(in srgb, var(--pp-dot-rule) 78%, transparent);
 }
 .series-fact dt {
   @apply inline-flex items-center justify-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold leading-none;

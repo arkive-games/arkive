@@ -94,6 +94,7 @@
     "option": "路线 {{n}}",
     "unknown": "暂未收录杂交路线。",
     "offspring": "可培育品种",
+    "otherCrosses": "其余配方",
     "methods": {
       "digPlant": "挖取、种植",
       "digPlantBreed": "挖取、种植、花朵杂交",

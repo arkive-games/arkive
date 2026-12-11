@@ -89,9 +89,10 @@ export function flowerSpeciesLabel(species: string, language: 'zh-CN' | 'en-US')
 }
 
 // One timeline per combination of compatible parent routes, prerequisites first.
+// Cyclic ancestry branches are pruned safely instead of throwing during render.
 export function timelines(id: string, choices = crosses): Cross[][] {
   function expand(target: string, plan: Cross[], path: Set<string>): Cross[][] {
-    if (path.has(target)) throw new Error('Cyclic flower ancestry: ' + target)
+    if (path.has(target)) return []
     const ways = choices.filter(c => c.result === target)
     if (!ways.length || plan.some(c => c.result === target)) return [plan]
     const seen = new Set(path).add(target)

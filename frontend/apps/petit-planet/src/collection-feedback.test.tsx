@@ -21,6 +21,7 @@ import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
 import { cropFamilies, plantQuality, specimenByRoute } from './specimens'
 import { flowerFamilies } from './flowers'
+import { App } from './App'
 import { CropFamilyList, FlowerFamilyList } from './CropCatalogView'
 import { catalogRows, catalogText } from './data'
 
@@ -52,16 +53,21 @@ vi.mock('@gamemap/api-core', async (importOriginal) => {
 vi.mock('@gamemap/auth', () => ({
   useAuth: () => session,
   authStringsFor: () => ({}),
+  ArkiveAccountControl: () => null,
   AccountDialog: (props: { open: boolean; onOpenChange: (open: boolean) => void }) => {
     accountDialogProps.last = props
     return props.open ? <div data-testid="mock-account-dialog" /> : null
   },
 }))
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string) => key,
     i18n: { resolvedLanguage: 'zh-CN' },
   }),
+}))
+vi.mock('./Shell', () => ({
+  Shell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 vi.mock('@gamemap/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@gamemap/ui')>()
@@ -1166,7 +1172,11 @@ it('shows cloud reset warning and distinguishes local-only vs synced status in F
 it('groups all 95 verified flowers into 15 species families without assigning natural color as tier', () => {
   expect(flowerFamilies).toHaveLength(15)
   expect(flowerFamilies.reduce((sum, g) => sum + g.members.length, 0)).toBe(95)
-  expect(flowerFamilies.reduce((sum, g) => sum + g.crosses.length, 0)).toBe(48)
+  expect(flowerFamilies.reduce((sum, g) => sum + g.crosses.length, 0)).toBe(52)
+  const bellflower = flowerFamilies.find(g => g.species === '风铃草')!
+  expect(bellflower.crosses).toHaveLength(5)
+  const petunia = flowerFamilies.find(g => g.species === '矮牵牛')!
+  expect(petunia.crosses).toHaveLength(3)
   const zinnia = flowerFamilies.find(g => g.species === '百日菊')!
   expect(zinnia.members).toHaveLength(2)
   expect(zinnia.crosses).toHaveLength(0)
@@ -1277,18 +1287,64 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
     expect(toggled).toEqual(['flower-56000'])
     expect(card.getAttribute('data-selected-flower')).toBe('flower-56002')
 
-    // In en-US, every flower slot, active heading, breeding route, and offspring label renders in English with zero CJK characters.
+    // In en-US, every flower slot, active heading, breeding route, offspring, and remaining family cross renders in English with zero CJK characters.
     const allFlowerIds = new Set(flowerFamilies.flatMap(g => g.members.map(m => m.id)))
     await act(() => root.render(
       <FlowerFamilyList matchingIds={allFlowerIds} language="en-US" collection={fakeCollection} />,
     ))
     expect(/[\u3400-\u9fff\uf900-\ufaff]/.test(host.textContent ?? '')).toBe(false)
     expect(host.querySelector('[data-testid="flower-card-active-name-雏菊"]')?.textContent).toBe('White Daisy')
+    // On first load without clicking, Bellflower exposes all 5 crosses (1 active offspring + 4 remaining) and Petunia exposes all 3 crosses.
+    const bellCard = host.querySelector('[data-flower-species="风铃草"]')!
+    expect(bellCard.querySelectorAll('.series-cross-row')).toHaveLength(5)
+    expect(bellCard.querySelector('[data-testid="flower-card-family-crosses-风铃草"]')?.textContent).toContain('Starlace Bellflower')
+    const petuniaCard = host.querySelector('[data-flower-species="矮牵牛"]')!
+    expect(petuniaCard.querySelectorAll('.series-cross-row')).toHaveLength(3)
+    expect(petuniaCard.querySelector('[data-testid="flower-card-unknown-矮牵牛"]')).toBeNull()
     const yellowDaisy = host.querySelector<HTMLButtonElement>('[data-testid="flower-slot-select-flower-50202"]')!
     await act(async () => { yellowDaisy.click() })
     expect(host.querySelector('[data-testid="flower-card-active-name-雏菊"]')?.textContent).toBe('Yellow Daisy')
     expect(host.querySelector('[data-testid="flower-card-offspring-雏菊"]')?.textContent).toContain('Pastel Pink Daisy')
   } finally {
     await act(() => root.unmount()); host.remove()
+  }
+})
+
+it('renders full non-deduplicated offspring formulas and dual parent routes on flower detail pages', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  session.status = 'anonymous'
+  session.user = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const prevPath = window.location.pathname + window.location.search + window.location.hash
+  try {
+    // Rose Pink Bellflower (flower-56015) participates in BOTH Sky Blue + Rose Pink -> Starlace and Rose Pink x2 -> Starlace.
+    window.history.replaceState(null, '', '/plants/flower-56015')
+    await act(() => root.render(<App />))
+    const offspringRows = [...host.querySelectorAll('[data-breeding-offspring]')]
+    expect(offspringRows).toHaveLength(2)
+    expect(offspringRows[0].textContent).toContain('淡蓝风铃草')
+    expect(offspringRows[0].textContent).toContain('绯粉风铃草')
+    expect(offspringRows[0].textContent).toContain('星漫风铃草')
+    expect(offspringRows[1].textContent).toContain('绯粉风铃草')
+    expect(offspringRows[1].textContent).toContain('×2')
+    expect(offspringRows[1].textContent).toContain('星漫风铃草')
+
+    // Starlace Bellflower (flower-56016) shows both breeding route options in full.
+    await act(async () => {
+      window.history.replaceState(null, '', '/plants/flower-56016')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await Promise.resolve()
+    })
+    const routeSection = host.querySelector('[data-testid="flower-detail-routes"]')!
+    expect(routeSection.querySelectorAll('ol')).toHaveLength(2)
+    expect(routeSection.querySelectorAll('[data-breeding-step]')).toHaveLength(7)
+    expect(routeSection.textContent).toContain('淡蓝风铃草')
+    expect(routeSection.textContent).toContain('绯粉风铃草')
+  } finally {
+    window.history.replaceState(null, '', prevPath)
+    await act(() => root.unmount())
+    host.remove()
   }
 })
