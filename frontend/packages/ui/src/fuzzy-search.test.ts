@@ -12,12 +12,14 @@ import { hanPinyinReadings } from './pinyin'
 interface SampleItem {
   id: string
   title: string
+  aliases?: string[]
   tags?: string[]
   description?: string
 }
 
 const fieldsOf = (item: SampleItem) => [
   { text: item.title, weight: 1 },
+  ...(item.aliases ?? []).map((text) => ({ text, weight: 0.85 })),
   ...(item.tags ?? []).map((text) => ({ text, weight: 0.65 })),
   ...(item.description ? [{ text: item.description, weight: 0.45 }] : []),
 ]
@@ -203,6 +205,79 @@ describe('fuzzyFilter', () => {
     expect(typo).toBeGreaterThan(0)
     expect(exact).toBeLessThanOrEqual(1)
     expect(miss).toBe(0)
+  })
+
+  it('normalizes diacritics bidirectionally while keeping Kana and Hangul intact', () => {
+    expect(normalizeSearchText('Café')).toBe('cafe')
+    expect(normalizeSearchText('Pokémon')).toBe('pokemon')
+    expect(normalizeSearchText('über naïve jalapeño')).toBe('uber naive jalapeno')
+    expect(normalizeSearchText('ガパ')).toBe('ガパ')
+    expect(normalizeSearchText('가나다')).toBe('가나다')
+
+    const items: SampleItem[] = [
+      { id: 'cafe', title: 'Café Mocha' },
+      { id: 'pokemon', title: 'Pokémon Center' },
+      { id: 'plain', title: 'Cafe Latte' },
+      { id: 'jalapeno', title: 'Jalapeño Pepper' },
+    ]
+    expect(fuzzyFilter(items, 'cafe', fieldsOf).map((i) => i.id)).toEqual(['cafe', 'plain'])
+    expect(fuzzyFilter(items, 'café', fieldsOf).map((i) => i.id)).toEqual(['cafe', 'plain'])
+    expect(fuzzyFilter(items, 'pokemon', fieldsOf).map((i) => i.id)).toEqual(['pokemon'])
+    expect(fuzzyFilter(items, 'pokémon', fieldsOf).map((i) => i.id)).toEqual(['pokemon'])
+    expect(fuzzyFilter(items, 'jalapeno', fieldsOf).map((i) => i.id)).toEqual(['jalapeno'])
+  })
+
+  it('ranks exact complete pinyin initials above accidental short Latin mid-word fragments and blocks space-glued noise', () => {
+    const aquatic: SampleItem[] = [
+      { id: 'cichlid', title: 'Electric Yellow Cichlid', aliases: ['淡黑镊丽鱼'] },
+      { id: 'dascyllus', title: 'Whitetail Dascyllus', aliases: ['宅泥鱼'] },
+      { id: 'grass-carp', title: 'Grass Carp', aliases: ['草鱼'] },
+    ]
+    const cyHits = fuzzyFilter(aquatic, 'cy', fieldsOf)
+    expect(cyHits[0]?.id).toBe('grass-carp')
+    expect(cyHits.map((i) => i.id)).not.toContain('cichlid')
+
+    const pals: SampleItem[] = [
+      { id: 'noise-desc', title: 'Alpine Meadow', tags: ['Mountain Yellow Yak Pasture'] },
+      { id: 'noise-landmark', title: 'Old Misty Yellow Yonder Valley Ruins' },
+      { id: 'statue', title: '棉悠悠雕像', aliases: ['Lamball Statue'] },
+      { id: 'lamball', title: '棉悠悠', aliases: ['Lamball'] },
+    ]
+    const myyHits = fuzzyFilter(pals, 'myy', fieldsOf)
+    expect(myyHits.map((i) => i.id)).toEqual(['lamball', 'statue'])
+  })
+
+  it('supports combineWith OR while ranking multi-token matches first', () => {
+    const items: SampleItem[] = [
+      { id: 'alpha-only', title: 'Alpha Fox' },
+      { id: 'both', title: 'Alpha Forest' },
+      { id: 'forest-only', title: 'Deep Forest' },
+      { id: 'neither', title: 'Desert Stone' },
+    ]
+    expect(fuzzyFilter(items, 'Alpha Forest', fieldsOf, { combineWith: 'AND' }).map((i) => i.id)).toEqual(['both'])
+    expect(fuzzyFilter(items, 'Alpha Forest', fieldsOf, { combineWith: 'OR' }).map((i) => i.id)).toEqual([
+      'both',
+      'alpha-only',
+      'forest-only',
+    ])
+  })
+
+  it('handles 2,000-character queries and unusual Unicode safely without hanging or crashing', () => {
+    const items: SampleItem[] = [
+      { id: 'cafe', title: 'Café', tags: ['🐟草鱼'] },
+      { id: 'mantis', title: '兰花螳螂', aliases: ['Orchid Mantis'] },
+    ]
+    const longSingle = 'a'.repeat(2000)
+    const longMulti = Array.from({ length: 400 }, (_, i) => `tok${i}`).join(' ')
+    const zalgo = `c${'\u0301'.repeat(200)}afe`
+
+    const start = performance.now()
+    expect(fuzzyFilter(items, longSingle, fieldsOf)).toEqual([])
+    expect(fuzzyFilter(items, longMulti, fieldsOf)).toEqual([])
+    expect(fuzzyFilter(items, zalgo, fieldsOf).map((i) => i.id)).toEqual(['cafe'])
+    expect(fuzzyFilter(items, '🐟\u200b\ufeff草鱼', fieldsOf).map((i) => i.id)).toEqual(['cafe'])
+    expect(fuzzyFilter(items, '.*+?^${}()|[]\\', fieldsOf)).toEqual([])
+    expect(performance.now() - start).toBeLessThan(100)
   })
 
   it('searches 2,000 items quickly on warm cache', () => {

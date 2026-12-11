@@ -398,6 +398,59 @@ describe("SearchPanel", () => {
     expect(screen.queryByText("海獭")).toBeNull()
   })
 
+  it("searchOptions fuzzy:false disables typo, pinyin, and subsequence matches", () => {
+    renderSearchPanel(
+      [
+        item({ id: "t", name: "云海鹿" }),
+        item({ id: "lamball", name: "棉悠悠" }),
+        item({ id: "alpha", name: "Alpha Forest" }),
+      ],
+      { searchFields: ["name"], searchOptions: { combineWith: "AND", fuzzy: false } },
+    )
+
+    // Strict direct/prefix queries still match.
+    searchFor("云海")
+    expect(screen.getByText("云海鹿")).toBeTruthy()
+
+    // Typos and pinyin shorthands are rejected when fuzzy:false is configured.
+    searchFor("云海路")
+    expect(screen.queryByText("云海鹿")).toBeNull()
+
+    searchFor("myy")
+    expect(screen.queryByText("棉悠悠")).toBeNull()
+
+    searchFor("Alfha Forest")
+    expect(screen.queryByText("Alpha Forest")).toBeNull()
+
+    // Multi-word AND strictly requires all tokens to match directly.
+    searchFor("Alpha Forest")
+    expect(screen.getByText("Alpha Forest")).toBeTruthy()
+    searchFor("Alpha Stone")
+    expect(screen.queryByText("Alpha Forest")).toBeNull()
+  })
+
+  it("searchOptions combineWith:OR matches any query token while ranking full hits first", () => {
+    renderSearchPanel(
+      [
+        item({ id: "a", name: "Alpha Fox" }),
+        item({ id: "both", name: "Alpha Forest" }),
+        item({ id: "b", name: "Deep Forest" }),
+      ],
+      { searchFields: ["name"], searchOptions: { combineWith: "OR" } },
+    )
+
+    searchFor("Alpha Forest")
+
+    const resultButtons = screen
+      .getAllByRole("button")
+      .filter((b) => /Alpha|Forest/.test(b.textContent ?? ""))
+    expect(resultButtons.map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Alpha Forest"),
+      expect.stringContaining("Alpha Fox"),
+      expect.stringContaining("Deep Forest"),
+    ])
+  })
+
   it("a per-query resolver still overrides the searchOptions base", () => {
     // Base sets AND, but the Paldeck resolver takes over for an explicit query.
     renderSearchPanel(

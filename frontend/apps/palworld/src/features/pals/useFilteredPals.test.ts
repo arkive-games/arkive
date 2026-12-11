@@ -156,3 +156,26 @@ describe('filterPals — size filter', () => {
     expect(isFilterActive(merged)).toBe(false)
   })
 })
+
+describe('filterPals — fuzzy & pinyin search', () => {
+  it('ranks exact pinyin shorthand myy to 棉悠悠 without noisy English or multi-word hits', () => {
+    const roster = [
+      pal({ id: 'SheepBall', zukanIndex: 1 }),
+      pal({ id: 'PinkCat', zukanIndex: 2 }),
+      pal({ id: 'MountainYak', zukanIndex: 3 }),
+      pal({ id: 'MistyYard', zukanIndex: 4 }),
+    ]
+    const bundle = {
+      pals: roster,
+      text: {
+        SheepBall: { name: '棉悠悠', description: '绵软的帕鲁' },
+        PinkCat: { name: '捣蛋猫', description: 'Mountain Yellow Yak companion' },
+        MountainYak: { name: 'Mountain Yellow Yak', description: 'Highland beast' },
+        MistyYard: { name: 'Misty Yonder Yard Guardian', description: 'Ancient sentinel' },
+      },
+      breedingPower: new Map<string, number>(),
+    }
+    const hits = filterPals(bundle, { ...EMPTY_FILTER, query: 'myy' })
+    expect(hits.map((p) => p.id)).toEqual(['SheepBall'])
+  })
+})

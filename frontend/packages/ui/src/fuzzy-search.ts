@@ -30,6 +30,12 @@ export interface FuzzyFilterOptions<T> {
   tieBreak?: (a: T, b: T) => number
   /** Disable fuzzy tiers (Exact / Prefix / Substring only). */
   strict?: boolean
+  /**
+   * How multiple space-separated query tokens are combined.
+   * Defaults to `'AND'` (every token must match); `'OR'` matches any token
+   * while still ranking items that match more tokens higher.
+   */
+  combineWith?: 'AND' | 'OR'
   /** Cap returned result count after ranking. */
   limit?: number
   /**
@@ -76,11 +82,15 @@ interface PreparedField {
 }
 
 const MAX_FIELD_CACHE = 30000
+const MAX_QUERY_TOKENS = 32
+const MAX_FUZZY_TOKEN_LEN = 64
 const fieldCache = new Map<string, PreparedField>()
 
 const NON_WORD_RE = /[^\p{L}\p{N}]+/gu
 const NON_COMPACT_RE = /[^\p{L}\p{N}≥≤><=]+/gu
 const OPERATOR_RE = /[≥≤><=]/
+const COMBINING_DIACRITICS_RE = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\ufe20-\ufe2f]+/g
+const ZERO_WIDTH_RE = /[\u200b-\u200d\ufeff]+/g
 const WHITESPACE_RE = /\s+/g
 const NUMERIC_RE = /^\d+$/
 const ASCII_ALPHA_RE = /^[a-z]+$/
@@ -101,11 +111,21 @@ function ensureDlBuffers(size: number) {
 }
 
 /**
- * Normalize a string for search: NFKC (full-width -> half-width), lowercase,
- * collapsed whitespace.
+ * Normalize a string for search: NFKC (full-width -> half-width), NFD + strip
+ * combining diacritical marks (e.g. "café" -> "cafe", "Pokémon" -> "pokemon"),
+ * NFC (keeps Korean Hangul and Japanese Kana intact), lowercase, and collapsed
+ * whitespace.
  */
 export function normalizeSearchText(value: string): string {
-  return value.normalize('NFKC').toLowerCase().replace(WHITESPACE_RE, ' ').trim()
+  return value
+    .normalize('NFKC')
+    .normalize('NFD')
+    .replace(COMBINING_DIACRITICS_RE, '')
+    .normalize('NFC')
+    .replace(ZERO_WIDTH_RE, '')
+    .toLowerCase()
+    .replace(WHITESPACE_RE, ' ')
+    .trim()
 }
 
 function compactText(norm: string): string {
@@ -172,12 +192,12 @@ function prepareToken(raw: string): PreparedQueryToken | null {
     raw,
     norm,
     compact: effective,
-    pinyinQuery: isAsciiAlpha ? effective.replace(/v/g, 'u') : '',
+    pinyinQuery: isAsciiAlpha && effective.length <= MAX_FUZZY_TOKEN_LEN ? effective.replace(/v/g, 'u') : '',
     isNumeric: NUMERIC_RE.test(effective),
     isAsciiAlpha,
     hasHan,
-    hanOnly: hasHan ? extractHanOnly(effective) : '',
-    charCounts: countChars(effective),
+    hanOnly: hasHan && effective.length <= MAX_FUZZY_TOKEN_LEN ? extractHanOnly(effective) : '',
+    charCounts: effective.length <= MAX_FUZZY_TOKEN_LEN ? countChars(effective) : new Map(),
   }
 }
 
@@ -188,9 +208,10 @@ export function prepareFuzzyQuery(query: string): PreparedQuery {
     return { raw: query, norm: '', compact: '', tokens: [], isEmpty: true }
   }
   const parts = norm.split(' ').filter(Boolean)
+  const limit = Math.min(parts.length, MAX_QUERY_TOKENS)
   const tokens: PreparedQueryToken[] = []
-  for (const part of parts) {
-    const token = prepareToken(part)
+  for (let i = 0; i < limit; i += 1) {
+    const token = prepareToken(parts[i])
     if (token) tokens.push(token)
   }
   return {
@@ -272,21 +293,25 @@ function sharedCharCount(queryCounts: Map<string, number>, candidate: string): n
 function scoreDirectMatch(field: PreparedField, normQuery: string, compactQuery: string, weight: number): number {
   if (!field.norm || !normQuery) return 0
   const primary = weight >= 0.9
+  const isShortAscii = normQuery.length <= 3 && ASCII_ALPHA_RE.test(normQuery)
+  // Avoid gluing unrelated words across spaces for 1-3 char ASCII queries
+  // (e.g. "Electric Yellow" must not glue into a fake "cy" match).
+  const allowCompact = Boolean(compactQuery) && !isShortAscii
 
   // Tier 6: Exact match
-  if (field.norm === normQuery || (compactQuery && field.compact === compactQuery)) {
+  if (field.norm === normQuery || (allowCompact && field.compact === compactQuery)) {
     return primary ? 6500 + weight * 400 : 4600 + weight * 300
   }
 
   // Tier 5: Prefix match (field-start > word-start)
-  if (field.norm.startsWith(normQuery) || (compactQuery && field.compact.startsWith(compactQuery))) {
+  if (field.norm.startsWith(normQuery) || (allowCompact && field.compact.startsWith(compactQuery))) {
     const ratio = Math.min(1, normQuery.length / Math.max(1, field.norm.length))
     return primary ? 6000 + weight * 350 + ratio * 50 : 4350 + weight * 250 + ratio * 40
   }
 
   for (let i = 0; i < field.words.length; i += 1) {
     const w = field.words[i]
-    if (w.startsWith(normQuery) || (compactQuery && w.startsWith(compactQuery))) {
+    if (w.startsWith(normQuery) || (allowCompact && w.startsWith(compactQuery))) {
       const posPenalty = Math.min(40, i * 8)
       return primary ? 5600 + weight * 300 - posPenalty : 4200 + weight * 160 - posPenalty
     }
@@ -295,13 +320,21 @@ function scoreDirectMatch(field: PreparedField, normQuery: string, compactQuery:
   // Tier 4: Contiguous substring match
   let idx = field.norm.indexOf(normQuery)
   let baseLen = field.norm.length
-  if (idx < 0 && compactQuery) {
+  if (idx < 0 && allowCompact) {
     idx = field.compact.indexOf(compactQuery)
     baseLen = field.compact.length
   }
   if (idx >= 0) {
     const ratio = Math.min(1, normQuery.length / Math.max(1, baseLen))
     const posBonus = Math.max(0, 40 - idx * 2)
+    // Short 2-3 letter ASCII fragments buried mid-word (e.g. "cy" in "Dascyllus")
+    // rank below exact complete pinyin initials (e.g. "cy" === "草鱼"), while
+    // exact/prefix/word-start matches stay at the top.
+    if (isShortAscii) {
+      return primary
+        ? 4150 + weight * 200 + ratio * 40 + posBonus * 0.5
+        : 3500 + weight * 150 + ratio * 30
+    }
     return primary
       ? 5000 + weight * 350 + ratio * 60 + posBonus
       : 3900 + weight * 200 + ratio * 40 + posBonus * 0.5
@@ -323,7 +356,7 @@ function matchFullPinyin(
 ): { kind: number; start: number } | null {
   const n = syllables.length
   const qLen = query.length
-  if (n === 0 || qLen < 2) return null
+  if (n === 0 || qLen < 2 || qLen > MAX_FUZZY_TOKEN_LEN || n > 64) return null
 
   const matchFrom = (start: number): { endIdx: number; partial: boolean } | null => {
     // Bounded DFS with visited set to avoid blowup on repeated polyphones.
@@ -372,12 +405,28 @@ function matchInitialsPinyin(
 ): { kind: number; start: number } | null {
   const n = syllables.length
   const qLen = query.length
-  if (qLen < 2 || qLen > n) return null
-  // Guard 2-letter shorthands against mid-paragraph false positives while still
-  // matching short primary titles.
-  if (qLen === 2 && n > 12) return null
+  if (qLen < 2 || qLen > n || qLen > MAX_FUZZY_TOKEN_LEN) return null
 
-  const maxStart = qLen === 2 ? (weight >= 0.8 && n <= 6 ? n - qLen : 0) : n - qLen
+  // Guard 2-3 letter shorthands against mid-paragraph and secondary-field noise
+  // while keeping exact/prefix initials on concise titles and bilingual aliases.
+  let maxStart: number
+  if (weight < 0.8) {
+    if (qLen <= 3) {
+      if (n > 6) return null
+      maxStart = 0
+    } else {
+      maxStart = n - qLen
+    }
+  } else if (qLen === 2) {
+    if (n > 8) return null
+    maxStart = n <= 5 ? n - qLen : 0
+  } else if (qLen === 3) {
+    if (n > 12) return null
+    maxStart = n <= 7 ? n - qLen : 0
+  } else {
+    maxStart = n - qLen
+  }
+
   for (let start = 0; start <= maxStart; start += 1) {
     let ok = true
     for (let k = 0; k < qLen; k += 1) {
@@ -409,18 +458,21 @@ function scorePinyinMatch(field: PreparedField, token: PreparedQueryToken, weigh
   const syllables = getFieldSyllables(field)
   if (syllables.length === 0) return 0
 
-  const primary = weight >= 0.9
+  // Treat both primary titles (>= 0.9) and bilingual name aliases (>= 0.8) as
+  // name-level matches so exact pinyin shorthands like "cy" === "草鱼" rank
+  // ahead of accidental mid-word 2-letter fragments on English titles.
+  const nameField = weight >= 0.8
   const full = matchFullPinyin(syllables, token.pinyinQuery)
   if (full) {
-    if (full.kind === 3) return (primary ? 4300 : 3700) + weight * 200
-    if (full.kind === 2) return (primary ? 3750 : 3450) + weight * 180
+    if (full.kind === 3) return (nameField ? 4700 : 3900) + weight * 200
+    if (full.kind === 2) return (nameField ? 3850 : 3450) + weight * 180
     return 3300 + weight * 150 - Math.min(30, full.start * 3)
   }
 
   const initials = matchInitialsPinyin(syllables, token.pinyinQuery, weight)
   if (initials) {
-    if (initials.kind === 3) return (primary ? 4150 : 3200) + weight * 150
-    if (initials.kind === 2) return 3100 + weight * 100
+    if (initials.kind === 3) return (nameField ? 4500 : 3350) + weight * 180
+    if (initials.kind === 2) return (nameField ? 3450 : 3100) + weight * 140
     return 3000 + weight * 80 - Math.min(20, initials.start * 2)
   }
 
@@ -428,7 +480,7 @@ function scorePinyinMatch(field: PreparedField, token: PreparedQueryToken, weigh
 }
 
 function scoreHomophoneMatch(field: PreparedField, token: PreparedQueryToken, weight: number): number {
-  if (!field.hasHan || !token.hasHan || token.hanOnly.length < 2) return 0
+  if (!field.hasHan || !token.hasHan || token.hanOnly.length < 2 || token.hanOnly.length > MAX_FUZZY_TOKEN_LEN) return 0
   const q = token.hanOnly
   const qLen = q.length
   const target = field.hanOnly
@@ -495,9 +547,10 @@ function findTightestSubsequence(query: string, target: string, maxSpan: number)
 function scoreSubsequenceMatch(field: PreparedField, token: PreparedQueryToken, weight: number): number {
   const q = token.compact
   const qLen = q.length
-  if (qLen < 2 || token.isNumeric) return 0
+  if (qLen < 2 || qLen > MAX_FUZZY_TOKEN_LEN || token.isNumeric) return 0
 
   if (token.hasHan && field.hasHan) {
+    if (field.compact.length > 160) return 0
     const maxSpan = Math.max(qLen * 3, qLen + 4)
     const hit = findTightestSubsequence(q, field.compact, maxSpan)
     if (hit) {
@@ -508,25 +561,45 @@ function scoreSubsequenceMatch(field: PreparedField, token: PreparedQueryToken, 
     return 0
   }
 
-  // For pure ASCII Latin queries, prefer word-initial acronym matching (e.g. "om" -> "Orchid Mantis")
-  // and only allow arbitrary character subsequence for length >= 4 with tight span.
+  // For pure ASCII Latin queries, prefer anchored word-initial acronym matching
+  // (e.g. "om" -> "Orchid Mantis") and strictly gate short <= 3 char acronyms
+  // to concise name/alias fields so descriptions and multi-word landmarks do
+  // not emit noisy hits. Arbitrary subsequence requires length >= 4.
   if (token.isAsciiAlpha) {
     if (field.words.length >= qLen && qLen >= 2) {
-      for (let start = 0; start <= field.words.length - qLen; start += 1) {
-        let ok = true
-        for (let k = 0; k < qLen; k += 1) {
-          if (field.words[start + k][0] !== q[k]) {
-            ok = false
-            break
+      if (qLen <= 3) {
+        const allowShortAcronym =
+          weight >= 0.8 && (field.words.length === qLen || (qLen === 3 && field.words.length <= 4))
+        if (allowShortAcronym) {
+          let ok = true
+          for (let k = 0; k < qLen; k += 1) {
+            if (field.words[k][0] !== q[k]) {
+              ok = false
+              break
+            }
+          }
+          if (ok) {
+            const exactWords = field.words.length === qLen
+            return 2550 + weight * 240 + (exactWords ? 80 : 40)
           }
         }
-        if (ok) {
-          const exactWords = start === 0 && field.words.length === qLen
-          return 2550 + weight * 240 + (exactWords ? 80 : start === 0 ? 40 : 0)
+      } else {
+        for (let start = 0; start <= field.words.length - qLen; start += 1) {
+          let ok = true
+          for (let k = 0; k < qLen; k += 1) {
+            if (field.words[start + k][0] !== q[k]) {
+              ok = false
+              break
+            }
+          }
+          if (ok) {
+            const exactWords = start === 0 && field.words.length === qLen
+            return 2550 + weight * 240 + (exactWords ? 80 : start === 0 ? 40 : 0)
+          }
         }
       }
     }
-    if (qLen >= 4) {
+    if (qLen >= 4 && field.compact.length <= 160) {
       const hit = findTightestSubsequence(q, field.compact, qLen + 3)
       if (hit) {
         const tightness = qLen / hit.span
@@ -541,7 +614,7 @@ function scoreSubsequenceMatch(field: PreparedField, token: PreparedQueryToken, 
 function scoreTypoMatch(field: PreparedField, token: PreparedQueryToken, weight: number): number {
   const q = token.compact
   const qLen = q.length
-  if (token.isNumeric || qLen < 2) return 0
+  if (token.isNumeric || qLen < 2 || qLen > MAX_FUZZY_TOKEN_LEN) return 0
 
   if (token.hasHan) {
     if (!field.hasHan) return 0
@@ -681,11 +754,12 @@ interface DetailedScore {
 function scoreFuzzyFieldsDetailed(
   fields: readonly SearchFieldInput[],
   prepared: PreparedQuery,
-  options?: { strict?: boolean; matchAllTokensInSameField?: boolean },
+  options?: { strict?: boolean; combineWith?: 'AND' | 'OR'; matchAllTokensInSameField?: boolean },
 ): DetailedScore {
   if (prepared.isEmpty) return { score: 1, minTokenScore: 1 }
 
   const strict = options?.strict ?? false
+  const combineWith = options?.combineWith ?? 'AND'
   const sameField = options?.matchAllTokensInSameField ?? false
   const readyFields: Array<{ field: PreparedField; weight: number }> = []
   for (let i = 0; i < fields.length; i += 1) {
@@ -726,6 +800,7 @@ function scoreFuzzyFieldsDetailed(
   }
 
   let totalScore = 0
+  let matchedCount = 0
   let minTokenScore = Infinity
   for (let t = 0; t < prepared.tokens.length; t += 1) {
     const token = prepared.tokens[t]
@@ -735,16 +810,25 @@ function scoreFuzzyFieldsDetailed(
       const s = scoreTokenOnField(field, token, weight, strict)
       if (s > bestForToken) bestForToken = s
     }
-    if (bestForToken <= 0) return { score: 0, minTokenScore: 0 }
+    if (bestForToken <= 0) {
+      if (combineWith === 'AND') return { score: 0, minTokenScore: 0 }
+      continue
+    }
+    matchedCount += 1
     totalScore += bestForToken
     if (bestForToken < minTokenScore) minTokenScore = bestForToken
   }
 
-  let finalScore = totalScore / prepared.tokens.length
+  if (matchedCount === 0) return { score: 0, minTokenScore: 0 }
+
+  let finalScore =
+    combineWith === 'OR' && matchedCount < prepared.tokens.length
+      ? (totalScore / matchedCount) * (0.65 + 0.35 * (matchedCount / prepared.tokens.length))
+      : totalScore / prepared.tokens.length
 
   // Multi-term phrase bonus: a direct match of the full phrase on one field
   // outranks scattered token hits across unrelated fields.
-  if (prepared.tokens.length > 1) {
+  if (prepared.tokens.length > 1 && matchedCount === prepared.tokens.length) {
     let bestPhrase = 0
     for (let f = 0; f < readyFields.length; f += 1) {
       const { field, weight } = readyFields[f]
@@ -764,7 +848,7 @@ function scoreFuzzyFieldsDetailed(
 export function scoreFuzzyFields(
   fields: readonly SearchFieldInput[],
   query: string | PreparedQuery,
-  options?: { strict?: boolean; matchAllTokensInSameField?: boolean },
+  options?: { strict?: boolean; combineWith?: 'AND' | 'OR'; matchAllTokensInSameField?: boolean },
 ): number {
   const prepared = typeof query === 'string' ? prepareFuzzyQuery(query) : query
   return scoreFuzzyFieldsDetailed(fields, prepared, options).score
@@ -774,7 +858,7 @@ export function scoreFuzzyFields(
 export function matchesFuzzy(
   fields: readonly SearchFieldInput[],
   query: string | PreparedQuery,
-  options?: { strict?: boolean; matchAllTokensInSameField?: boolean },
+  options?: { strict?: boolean; combineWith?: 'AND' | 'OR'; matchAllTokensInSameField?: boolean },
 ): boolean {
   return scoreFuzzyFields(fields, query, options) > 0
 }
@@ -798,6 +882,7 @@ export function fuzzyFilter<T>(
   }
 
   const strict = options?.strict ?? false
+  const combineWith = options?.combineWith ?? 'AND'
   const sameField = options?.matchAllTokensInSameField ?? false
   const scored: Array<{ item: T; score: number; minTokenScore: number; index: number }> = []
   let hasDirect = false
@@ -805,6 +890,7 @@ export function fuzzyFilter<T>(
     const item = items[i]
     const { score, minTokenScore } = scoreFuzzyFieldsDetailed(getFields(item), prepared, {
       strict,
+      combineWith,
       matchAllTokensInSameField: sameField,
     })
     if (score > 0) {

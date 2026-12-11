@@ -240,10 +240,13 @@ export function SearchPanel({
     }
 
     const resolved = resolveSearchOptions?.(q)
-    const activeFields = (resolved?.fields as SearchField[] | undefined) ?? searchFields
+    const effectiveOptions =
+      searchOptions || resolved ? { ...searchOptions, ...resolved } : undefined
+    const activeFields =
+      (effectiveOptions?.fields as SearchField[] | undefined) ?? searchFields
 
-    // Explicit exact-id lookup override (e.g. Palworld "No.123").
-    if (resolved && resolved.prefix === false && resolved.fuzzy === false) {
+    // Explicit exact-id / exact-match override (e.g. Palworld "No.123").
+    if (effectiveOptions?.prefix === false && effectiveOptions?.fuzzy === false) {
       const normQ = normalizeSearchText(q)
       const results = items
         .filter((item) =>
@@ -257,7 +260,9 @@ export function SearchPanel({
       return { results, numericTarget: null, exactCount: 0 }
     }
 
-    const strict = resolved?.fuzzy === false
+    const strict = effectiveOptions?.fuzzy === false
+    const combineWith =
+      effectiveOptions?.combineWith?.toUpperCase() === "OR" ? "OR" : "AND"
     const results = fuzzyFilter(
       items,
       q,
@@ -276,7 +281,7 @@ export function SearchPanel({
         }
         return fields
       },
-      { strict, limit: 50 },
+      { strict, combineWith, limit: 50 },
     )
     return { results, numericTarget: null, exactCount: 0 }
     // fieldsKey tracks searchFields by value so a fresh array literal with the

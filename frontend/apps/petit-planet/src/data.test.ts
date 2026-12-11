@@ -236,6 +236,11 @@ describe('Petit Planet encyclopedia', () => {
     const filters = {region:'hexia', habitat:'river', season:'winter', activeTime:'nighttime', weather:'rainy'}
     expect(catalogRows('creatures',language,'Grass Carp','water',filters)).toHaveLength(1)
     expect(catalogRows('creatures',language,'Grass Carp','water',{...filters,habitat:'mountainlake'})).toHaveLength(0)
+    const cyWater = catalogRows('creatures', language, 'cy', 'water')
+    expect(cyWater[0]?.id).toBe('creature-water-41002')
+    expect(cyWater.map(c => c.id)).not.toContain('creature-water-41071')
+    expect(catalogRows('creatures', language, 'caoyu', 'water')[0]?.id).toBe('creature-water-41002')
+    expect(catalogRows('creatures', language, '兰螳', 'land')[0]?.id).toBe('creature-land-44056')
     expect(catalogRows('creatures',language,'Silver Arowana','water',{group:'overtheflowingstreamssnowfall',quality:'gold'}).map(c => c.id)).toEqual(['creature-water-41104'])
     expect(catalogRows('creatures',language,'Sheepshead Wrasse','water',{group:'overtheabyssaldeepssnowfall',quality:'gold'}).map(c => c.id)).toEqual(['creature-water-41329'])
     expect(catalogRows('creatures',language,'Blizzard Leopard Gecko','land',{group:'entomicchorusoftheforestsnowfall',habitat:'cliff',quality:'gold'}).map(c => c.id)).toEqual(['creature-land-44164'])
