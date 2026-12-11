@@ -59,7 +59,7 @@ keeps category search on the right; it must not fork the interaction or styling.
 Facet popover sizing and balanced row layout follow
 `catalog_controls_and_copy.facet_popovers` in the
 [UI foundations](../ARKIVE_UI_FOUNDATIONS_SPEC.yaml): content-sized surfaces,
-a 22rem outer width cap, and automatic row counts instead of per-facet columns.
+a 19.5rem outer width cap, and automatic row counts instead of per-facet columns.
 Searchable drop results use the documented large-set exception. The current
 single-facet rule is authoritative: item, building, merchant and research pages
 render their options directly in the shared track and omit the repeated facet

@@ -33,3 +33,48 @@ test('the encyclopedia workspace leaves balanced viewport gutters', async ({ pag
   await expect(rail).toBeHidden()
   expect((await results.boundingBox())!.x).toBeGreaterThan(0)
 })
+
+for (const locale of ['zh-CN', 'en-US'] as const) {
+  test(`collapsing the directory at 1280x900 (${locale}) does not open a facet popover under a stationary pointer`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 }, locale })
+    const page = await context.newPage()
+    try {
+      await page.goto('/pals')
+      const rail = page.getByTestId('encyclopedia-rail')
+      const toggle = rail.locator(':scope > div > button')
+      const elementsTrigger = page.getByTestId('pal-filter-elements')
+      const worksTrigger = page.getByTestId('pal-filter-works')
+      await expect(elementsTrigger).toBeVisible()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+      // Collapse the directory and leave the pointer stationary in place.
+      await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await page.waitForTimeout(250)
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(0)
+
+      // Real pointer movement into the trigger that slid under the cursor opens its popover.
+      const shiftedTrigger = locale === 'zh-CN' ? worksTrigger : elementsTrigger
+      const adjacentTrigger = locale === 'zh-CN' ? elementsTrigger : worksTrigger
+      const shiftedLabel = await shiftedTrigger.getAttribute('aria-label')
+      const adjacentLabel = await adjacentTrigger.getAttribute('aria-label')
+
+      await shiftedTrigger.hover()
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(1)
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveAttribute('aria-label', shiftedLabel!)
+
+      // Moving the pointer to another trigger switches smoothly.
+      await adjacentTrigger.hover()
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(1)
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveAttribute('aria-label', adjacentLabel!)
+
+      // Re-expanding the directory with a stationary pointer also keeps popovers closed.
+      await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await page.waitForTimeout(250)
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
+  })
+}

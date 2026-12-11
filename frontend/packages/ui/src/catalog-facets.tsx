@@ -6,6 +6,89 @@ import { cn } from './utils'
 import { balanceFacetRows } from './catalog-facet-layout'
 
 const FACET_OPEN_EVENT = 'arkive:catalog-facet-open'
+const SUPPRESSED_HOVER_DWELL_MS = 80
+
+type PointerPoint = { x: number; y: number }
+
+let mountedFacetMenus = 0
+let lastMousePointer: PointerPoint | null = null
+let mouseMovedSinceReset = false
+let resetMovedFrame: number | null = null
+
+const isSamePointerPoint = (a: PointerPoint, x: number, y: number) =>
+  Math.abs(a.x - x) < 0.5 && Math.abs(a.y - y) < 0.5
+
+function clearMouseMoved() {
+  mouseMovedSinceReset = false
+  if (resetMovedFrame !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(resetMovedFrame)
+    resetMovedFrame = null
+  }
+}
+
+function handleWindowPointerMove(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  const x = event.clientX
+  const y = event.clientY
+  if (lastMousePointer && isSamePointerPoint(lastMousePointer, x, y)) return
+  lastMousePointer = { x, y }
+  mouseMovedSinceReset = true
+  if (resetMovedFrame !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(resetMovedFrame)
+  }
+  if (typeof requestAnimationFrame === 'function') {
+    resetMovedFrame = requestAnimationFrame(() => {
+      resetMovedFrame = null
+      mouseMovedSinceReset = false
+    })
+  }
+}
+
+function handleWindowPointerButton(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  lastMousePointer = { x: event.clientX, y: event.clientY }
+  clearMouseMoved()
+}
+
+function handleWindowStaticInteraction() {
+  clearMouseMoved()
+}
+
+function subscribeMousePointerTracker() {
+  if (typeof window === 'undefined') return () => {}
+  if (mountedFacetMenus === 0) {
+    window.addEventListener('pointermove', handleWindowPointerMove, { capture: true, passive: true })
+    window.addEventListener('pointerdown', handleWindowPointerButton, { capture: true, passive: true })
+    window.addEventListener('pointerup', handleWindowPointerButton, { capture: true, passive: true })
+    window.addEventListener('click', handleWindowStaticInteraction, { capture: true, passive: true })
+    window.addEventListener('keydown', handleWindowStaticInteraction, { capture: true, passive: true })
+    window.addEventListener('wheel', handleWindowStaticInteraction, { capture: true, passive: true })
+    window.addEventListener('scroll', handleWindowStaticInteraction, { capture: true, passive: true })
+    window.addEventListener('resize', handleWindowStaticInteraction, { capture: true, passive: true })
+  }
+  mountedFacetMenus += 1
+  return () => {
+    mountedFacetMenus = Math.max(0, mountedFacetMenus - 1)
+    if (mountedFacetMenus === 0) {
+      window.removeEventListener('pointermove', handleWindowPointerMove, true)
+      window.removeEventListener('pointerdown', handleWindowPointerButton, true)
+      window.removeEventListener('pointerup', handleWindowPointerButton, true)
+      window.removeEventListener('click', handleWindowStaticInteraction, true)
+      window.removeEventListener('keydown', handleWindowStaticInteraction, true)
+      window.removeEventListener('wheel', handleWindowStaticInteraction, true)
+      window.removeEventListener('scroll', handleWindowStaticInteraction, true)
+      window.removeEventListener('resize', handleWindowStaticInteraction, true)
+      clearMouseMoved()
+      lastMousePointer = null
+    }
+  }
+}
+
+function hasMovedMousePointer(x: number, y: number): boolean {
+  if (lastMousePointer === null) return true
+  if (mouseMovedSinceReset) return true
+  return !isSamePointerPoint(lastMousePointer, x, y)
+}
 
 /** Pointer hover opens without stealing input focus; keyboard and touch remain supported. */
 export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, restoreFocus = true, contentClassName, children }: {
@@ -14,6 +97,8 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
 }) {
   const menuId = useId()
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dwellTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const suppressedEnter = useRef<PointerPoint | null>(null)
   const hoverOpen = useRef(false)
   const skipFocusOpen = useRef(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -21,20 +106,37 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
   const onOpenChangeRef = useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
 
-  const cancelClose = () => { if (closeTimer.current) clearTimeout(closeTimer.current) }
+  const cancelClose = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+  }
+  const cancelDwellOpen = () => {
+    if (dwellTimer.current) {
+      clearTimeout(dwellTimer.current)
+      dwellTimer.current = null
+    }
+  }
   const leave = (pointerType?: string) => {
     if (pointerType && pointerType !== 'mouse') return
     cancelClose()
     if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChangeRef.current(false), 160)
   }
 
+  useEffect(() => subscribeMousePointerTracker(), [])
+
   // Enforce mutual exclusion even when a page renders multiple independent facet tracks.
   useEffect(() => {
     if (!open || typeof window === 'undefined') return
+    cancelDwellOpen()
+    suppressedEnter.current = null
     window.dispatchEvent(new CustomEvent<string>(FACET_OPEN_EVENT, { detail: menuId }))
     const onOtherOpen = (event: Event) => {
       if ((event as CustomEvent<string>).detail === menuId) return
-      if (closeTimer.current) clearTimeout(closeTimer.current)
+      cancelClose()
+      cancelDwellOpen()
+      suppressedEnter.current = null
       hoverOpen.current = false
       onOpenChangeRef.current(false)
     }
@@ -42,7 +144,10 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
     return () => window.removeEventListener(FACET_OPEN_EVENT, onOtherOpen)
   }, [open, menuId])
 
-  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
+  useEffect(() => () => {
+    cancelClose()
+    cancelDwellOpen()
+  }, [])
 
   useLayoutEffect(() => {
     if (!open) return
@@ -98,6 +203,8 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
 
   return <Popover open={open} onOpenChange={next => {
     cancelClose()
+    cancelDwellOpen()
+    suppressedEnter.current = null
     if (!next) hoverOpen.current = false
     onOpenChange(next)
   }}>
@@ -105,9 +212,37 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
       <button ref={triggerRef} type="button" aria-label={label} data-testid={testId}
         onPointerEnter={event => {
           if (event.pointerType !== 'mouse') return
-          cancelClose(); hoverOpen.current = true; onOpenChange(true)
-        }} onPointerLeave={event => leave(event.pointerType)}
+          cancelClose()
+          if (open) return
+          if (!hasMovedMousePointer(event.clientX, event.clientY)) {
+            suppressedEnter.current = { x: event.clientX, y: event.clientY }
+            return
+          }
+          cancelDwellOpen()
+          suppressedEnter.current = null
+          hoverOpen.current = true
+          onOpenChange(true)
+        }}
+        onPointerMove={event => {
+          if (event.pointerType !== 'mouse' || open || !suppressedEnter.current) return
+          if (Math.abs(event.clientX - suppressedEnter.current.x) < 1 && Math.abs(event.clientY - suppressedEnter.current.y) < 1) return
+          if (dwellTimer.current) return
+          dwellTimer.current = setTimeout(() => {
+            dwellTimer.current = null
+            suppressedEnter.current = null
+            cancelClose()
+            hoverOpen.current = true
+            onOpenChangeRef.current(true)
+          }, SUPPRESSED_HOVER_DWELL_MS)
+        }}
+        onPointerLeave={event => {
+          cancelDwellOpen()
+          suppressedEnter.current = null
+          leave(event.pointerType)
+        }}
         onPointerDown={event => {
+          cancelDwellOpen()
+          suppressedEnter.current = null
           if (event.pointerType !== 'mouse') { cancelClose(); hoverOpen.current = false }
         }}
         onFocus={event => {

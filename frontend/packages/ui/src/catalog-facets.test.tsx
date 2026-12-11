@@ -144,3 +144,43 @@ it('opens on mouse hover without stealing input focus, ignores touch hover event
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull())
   expect(document.activeElement).toBe(elements)
 })
+
+it('suppresses layout-shift pointerenter under a stationary cursor until real pointer movement occurs', async () => {
+  render(<>
+    <button type="button">Collapse directory</button>
+    <Catalog />
+  </>)
+  const collapse = screen.getByRole('button', { name: 'Collapse directory' })
+  const elements = screen.getByRole('button', { name: 'Elements' })
+  const types = screen.getByRole('button', { name: 'Types' })
+
+  // Move to the collapse button and click it without moving the mouse afterwards.
+  fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerDown(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerUp(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.click(collapse, { clientX: 206, clientY: 102 })
+
+  // Layout shifts a facet trigger underneath the stationary cursor at the same coordinates.
+  fireEvent.pointerEnter(elements, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+
+  // Moving through the suppressed trigger and leaving immediately must not flash it open.
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 206, clientY: 112 })
+  fireEvent.pointerLeave(elements, { pointerType: 'mouse', clientX: 206, clientY: 140 })
+  await new Promise(resolve => setTimeout(resolve, 110))
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+
+  // Real pointer movement into another facet trigger opens immediately.
+  fireEvent.pointerEnter(types, { pointerType: 'mouse', clientX: 300, clientY: 102 })
+  await screen.findByRole('button', { name: 'Ranged' })
+
+  // Dismiss and verify real movement inside a suppressed trigger opens after the dwell window.
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Ranged' })).toBeNull())
+  fireEvent.pointerDown(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerUp(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerEnter(elements, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 180, clientY: 112 })
+  await screen.findByRole('button', { name: 'Fire' })
+})
