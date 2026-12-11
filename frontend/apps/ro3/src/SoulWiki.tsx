@@ -1,6 +1,6 @@
 import { useWikiState, useWikiReady, useWikiOptional } from './wikiMemory'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, cn } from '@gamemap/ui'
+import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, cn, fuzzyFilter } from '@gamemap/ui'
 import { Notice } from './components/wiki'
 import { HeaderAction } from './components/SectionNav'
 import { LevelStepper } from './components/LevelStepper'
@@ -41,8 +41,8 @@ export function SoulWiki() {
 
   const souls = useMemo(() => (data?.souls.souls ?? []).filter((soul) => soul.name?.['zh-CN'] && soul.icon), [data])
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return souls.filter((soul) => (quality === null || soul.quality === quality) && (!needle || (soul.name?.['zh-CN'] ?? '').toLowerCase().includes(needle)))
+    const scoped = souls.filter((soul) => quality === null || soul.quality === quality)
+    return fuzzyFilter(scoped, query, (soul) => [soul.name?.['zh-CN'] ?? ''])
   }, [souls, quality, query])
   const resonance = useMemo(() => (data?.souls.resonance ?? []).filter((row) => row.name?.['zh-CN']), [data])
   return (

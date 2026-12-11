@@ -3,7 +3,7 @@ import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { CatalogFacetChoice, CatalogFacetGroup, CatalogFacetTrack, CatalogSelectedFilters, Hint, CatalogSearchInput, toggleValue, TooltipProvider } from '@gamemap/ui'
+import { CatalogFacetChoice, CatalogFacetGroup, CatalogFacetTrack, CatalogSelectedFilters, Hint, CatalogSearchInput, fuzzyFilter, toggleValue, TooltipProvider } from '@gamemap/ui'
 import { ArrowRight, Coins, Dna, Dices, PawPrint, Sparkles, Stethoscope, TreePine } from 'lucide-react'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
@@ -244,23 +244,29 @@ export default function PassivesPage() {
   const hasInnate = useMemo(() => all.some((p) => p.pals.length > 0), [all])
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (
-      all
-        .filter((r) => raritySel.length === 0 || raritySel.includes(rarityKey(r.rank)))
-        .filter(
-          (r) =>
-            categorySel.length === 0 ||
-            categorySel.some((c) => r.categories.includes(c as PassiveCategory)),
-        )
-        .filter((r) => !mutationOnly || r.mutation)
-        .filter((r) => !innateOnly || r.pals.length > 0)
-        .filter(
-          (r) => !q || r.name.toLowerCase().includes(q) || r.search.includes(q) || r.id.toLowerCase().includes(q),
-        )
-        // Best rarity first, then by id so the order is identical in every
-        // language (localized names would reshuffle per locale).
-        .sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id))
+    const baseOrder = (a: (typeof all)[number], b: (typeof all)[number]) =>
+      b.rank - a.rank || a.id.localeCompare(b.id)
+    const scoped = all
+      .filter((r) => raritySel.length === 0 || raritySel.includes(rarityKey(r.rank)))
+      .filter(
+        (r) =>
+          categorySel.length === 0 ||
+          categorySel.some((c) => r.categories.includes(c as PassiveCategory)),
+      )
+      .filter((r) => !mutationOnly || r.mutation)
+      .filter((r) => !innateOnly || r.pals.length > 0)
+      // Best rarity first, then by id so the order is identical in every
+      // language (localized names would reshuffle per locale).
+      .sort(baseOrder)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (r) => [
+        { text: r.name, weight: 1 },
+        { text: r.id, weight: 0.75 },
+        { text: r.search, weight: 0.5 },
+      ],
+      { tieBreak: baseOrder },
     )
   }, [all, query, raritySel, categorySel, mutationOnly, innateOnly])
   const mobilePaging = useMobilePagination(list, {

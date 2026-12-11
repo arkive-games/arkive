@@ -2,7 +2,7 @@ import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { CatalogSearchInput, CatalogFacetTrack, CatalogFacetGroup, CatalogFacetChoice } from '@gamemap/ui'
+import { CatalogSearchInput, CatalogFacetTrack, CatalogFacetGroup, CatalogFacetChoice, fuzzyFilter } from '@gamemap/ui'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import { loadQuests, type QuestsBundle } from '../../lib/catalog'
@@ -43,11 +43,20 @@ export default function QuestListPage() {
 
   const list = useMemo(() => {
     if (!bundle) return []
-    const q = query.trim().toLowerCase()
-    return bundle.quests
+    const baseOrder = (a: (typeof bundle.quests)[number], b: (typeof bundle.quests)[number]) =>
+      a.order - b.order
+    const scoped = bundle.quests
       .filter((quest) => type === 'all' || quest.type === type)
-      .filter((quest) => !q || (bundle.text[quest.id]?.title ?? quest.id).toLowerCase().includes(q))
-      .sort((a, b) => a.order - b.order)
+      .sort(baseOrder)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (quest) => [
+        { text: bundle.text[quest.id]?.title ?? quest.id, weight: 1 },
+        { text: quest.id, weight: 0.75 },
+      ],
+      { tieBreak: baseOrder },
+    )
   }, [bundle, query, type])
 
   const tabs = ['all', ...types]

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import { cn, FilterChip, FilterGroup, Input, PageSkeleton, SearchInput, useDocumentTitle } from '@gamemap/ui'
+import { cn, FilterChip, FilterGroup, Input, PageSkeleton, SearchInput, fuzzyFilter, useDocumentTitle } from '@gamemap/ui'
 
 import { ContentPage } from '@/components/ContentPage'
 import CatalogPagination from '@/features/traintrade/CatalogPagination'
@@ -648,11 +648,19 @@ function CommissionsSection({ data, t, type, setType, query, setQuery, page, set
   )
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase()
-    return data.commissions
+    const byLoad = (a: Commission, b: Commission) => perLoad(b) - perLoad(a)
+    const scoped = data.commissions
       .filter((row) => type === 'all' || String(row.type) === type)
-      .filter((row) => !needle || `${row.name} ${goodsById.get(row.goodsId)?.name ?? ''}`.toLocaleLowerCase().includes(needle))
-      .sort((a, b) => perLoad(b) - perLoad(a))
+      .sort(byLoad)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (row) => [
+        { text: row.name, weight: 1 },
+        { text: goodsById.get(row.goodsId)?.name ?? '', weight: 0.8 },
+      ],
+      { tieBreak: byLoad },
+    )
   }, [data.commissions, goodsById, perLoad, query, type])
   const pageCount = Math.max(1, Math.ceil(filtered.length / COMMISSION_PAGE))
   const current = Math.min(page, pageCount)

@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import MiniSearch, { type SearchResult } from "minisearch";
 
-import { CatalogSearchInput } from "@gamemap/ui";
+import { CatalogSearchInput, fuzzyFilter } from "@gamemap/ui";
 import {
   defineMemoryRecord,
   isString,
@@ -25,7 +24,6 @@ type SearchDoc = {
   name: string;
   level: number;
 };
-type SearchHit = SearchResult & Omit<SearchDoc, "id">;
 
 const queryRecord = defineMemoryRecord({
   id: "query",
@@ -86,39 +84,31 @@ export default function WikiCatalogToolbar({
   const hasQuery = query.trim().length > 0;
   useEffect(() => { if (hasQuery) searchIntent.current?.(); }, [hasQuery, scope]);
 
-  const buildSearch = useCallback(() => {
-    const index = new MiniSearch<SearchDoc>({
-      fields: ["name"],
-      storeFields: ["entityId", "type", "name", "level"],
-      searchOptions: { prefix: true, fuzzy: 0.2 },
-      tokenize: (text) => [...text],
-    });
-    index.addAll(
-      sources.flatMap(({ type, docs }) =>
-        docs.map((doc) => ({
-          id: `${type}:${doc.id}`,
-          entityId: doc.id,
-          type,
-          name: t(`wiki/${type}:${doc.id}.name`),
-          level: doc.level,
-        })),
-      ),
-    );
-    return index;
-  }, [sources, t]);
-
   /*
-   * Built once the visitor reaches for search, not on mount.
+   * Materialized once the visitor reaches for search, not on mount.
    *
-   * On /wiki this index spans 18,850 docs and was rebuilt every time `t` changed
-   * as namespaces resolved, all for a control most visits never touch. Armed
-   * from the same handlers that report intent, so `useMemo` keeps its normal
-   * invalidation -- `sources` or `t` moving still discards it.
+   * On /wiki this catalog spans 18,850 docs and was rebuilt every time `t`
+   * changed as namespaces resolved. Armed from the same handlers that report
+   * intent so `useMemo` keeps normal invalidation when `sources` or `t` move.
    */
-  const search = useMemo(() => (armed || hasQuery ? buildSearch() : null), [armed, hasQuery, buildSearch]);
+  const searchDocs = useMemo<SearchDoc[]>(() => {
+    if (!armed && !hasQuery) return [];
+    return sources.flatMap(({ type, docs }) =>
+      docs.map((doc) => ({
+        id: `${type}:${doc.id}`,
+        entityId: doc.id,
+        type,
+        name: t(`wiki/${type}:${doc.id}.name`),
+        level: doc.level,
+      })),
+    );
+  }, [armed, hasQuery, sources, t]);
+
   const trimmed = query.trim();
-  const hits: SearchHit[] =
-    search && trimmed ? (search.search(trimmed).slice(0, 20) as SearchHit[]) : [];
+  const hits: SearchDoc[] = useMemo(
+    () => (trimmed ? fuzzyFilter(searchDocs, trimmed, (doc) => [doc.name], { limit: 20 }) : []),
+    [searchDocs, trimmed],
+  );
 
   return (
     <header className="border-b border-border pb-4">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Check, MapPin, Swords } from 'lucide-react'
-import { SearchInput } from '@gamemap/ui'
+import { SearchInput, fuzzyFilter } from '@gamemap/ui'
 import { defineMemoryRecord, isBoolean, isString, memoryPolicy, useMemoryState } from '@gamemap/state-memory'
 import { ContentPage } from '../../components/ContentPage'
 import { loadVBloodBosses, useCompletedVBlood, type VBloodBoss } from '../../lib/vblood'
@@ -125,13 +125,16 @@ export default function VBloodListPage() {
   }, [bosses])
 
   const shown = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase()
-    return (bosses ?? []).filter((boss) => {
+    const scoped = (bosses ?? []).filter((boss) => {
       if (activeAct && boss.act !== activeAct) return false
       if (hideCompleted && completed.has(boss.id)) return false
-      if (!needle) return true
-      return `${boss.name} ${boss.region ?? ''} ${boss.id}`.toLocaleLowerCase().includes(needle)
+      return true
     })
+    return fuzzyFilter(scoped, query, (boss) => [
+      { text: boss.name, weight: 1 },
+      { text: boss.id, weight: 0.8 },
+      { text: boss.region, weight: 0.6 },
+    ])
   }, [bosses, query, activeAct, hideCompleted, completed])
 
   return (

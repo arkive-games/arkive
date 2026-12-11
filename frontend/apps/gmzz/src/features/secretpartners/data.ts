@@ -1,3 +1,4 @@
+import { fuzzyFilter } from '@gamemap/ui'
 import { dataUrl, RES_BASE } from '../../lib/urls'
 
 export interface SecretPartner {
@@ -93,9 +94,11 @@ export const portraitUrl = (portrait: string) => `${RES_BASE}/secretpartners/${p
 export const plainText = (value: string) => value.replace(/<[^>]*>/g, '').trim()
 
 export function filterPartners(records: SecretPartner[], query: string, category: string, quality = 0, attribute = '') {
-  const needle = query.trim().toLocaleLowerCase()
-  return records.filter((record) => (!category || record.category === category)
+  const scoped = records.filter((record) => (!category || record.category === category)
     && (!quality || record.quality === quality)
-    && (!attribute || (record.attributes ?? []).some((entry) => entry.key === attribute))
-    && (!needle || `${record.name} ${record.skill.name}`.toLocaleLowerCase().includes(needle)))
+    && (!attribute || (record.attributes ?? []).some((entry) => entry.key === attribute)))
+  return fuzzyFilter(scoped, query, (record) => [
+    { text: record.name, weight: 1 },
+    { text: record.skill.name, weight: 0.75 },
+  ])
 }

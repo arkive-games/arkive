@@ -2,7 +2,7 @@ import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { CatalogFacetOption, CatalogFacetTrack, HoverCard, HoverCardTrigger, CatalogSearchInput, toggleValue } from '@gamemap/ui'
+import { CatalogFacetOption, CatalogFacetTrack, HoverCard, HoverCardTrigger, CatalogSearchInput, fuzzyFilter, toggleValue } from '@gamemap/ui'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import {
@@ -80,18 +80,27 @@ export default function ItemListPage() {
   const noSourceActive = noSourceOnly && cats.includes('Blueprint')
   const list = useMemo(() => {
     if (!bundle) return []
-    const q = query.trim().toLowerCase()
-    return bundle.items
+    const baseOrder = (a: (typeof bundle.items)[number], b: (typeof bundle.items)[number]) =>
+      a.sortId - b.sortId || a.id.localeCompare(b.id)
+    const scoped = bundle.items
       // bLegalInGame=false dead data (deprecated dupes, debug rows) is never
       // shown — except through the no-source blueprint filter, whose matches
       // are exactly such rows; real specials (effigies, Key Spheres) arrive
       // unflagged.
       .filter((i) => (noSourceActive ? i.noSource : !i.illegal))
       .filter((i) => cats.length === 0 || cats.includes(i.typeA))
-      .filter((i) => !q || (bundle.text[i.id]?.name ?? i.id).toLowerCase().includes(q))
       // Stable game order (SortId), identical across languages, rather than by
       // localized name which would reshuffle per locale.
-      .sort((a, b) => a.sortId - b.sortId || a.id.localeCompare(b.id))
+      .sort(baseOrder)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (i) => [
+        { text: bundle.text[i.id]?.name ?? i.id, weight: 1 },
+        { text: i.id, weight: 0.75 },
+      ],
+      { tieBreak: baseOrder },
+    )
   }, [bundle, query, cats, noSourceActive])
 
   // Auto-scroll reveal: the full list is in memory, but mounting ~1,900

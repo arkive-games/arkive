@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { Check, Minus } from 'lucide-react'
-import { CatalogSearchInput, toggleValue, useIsMobile, CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, CatalogFacetGrid, CatalogSelectedFilters, useCatalogFacetMenus } from '@gamemap/ui'
+import { CatalogSearchInput, fuzzyFilter, toggleValue, useIsMobile, CatalogFacetMenu, CatalogFacetOption, CatalogFacetTrack, CatalogFacetGrid, CatalogSelectedFilters, useCatalogFacetMenus } from '@gamemap/ui'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import {
@@ -59,25 +59,26 @@ export default function ActiveSkillsPage() {
   }, [all])
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return all
+    const baseOrder = (a: (typeof all)[number], b: (typeof all)[number]) =>
+      ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element) ||
+      b.power - a.power ||
+      a.wazaId.localeCompare(b.wazaId)
+    const scoped = all
       .filter((s) => elementSel.length === 0 || elementSel.includes(s.element))
       .filter((s) => typeSel.length === 0 || typeSel.includes(s.melee ? 'melee' : 'ranged'))
       .filter((s) => sourceSel.length === 0 || sourceSel.includes(s.isFruit ? 'fruit' : 'default'))
-      .filter(
-        (s) =>
-          !q ||
-          s.name.toLowerCase().includes(q) ||
-          s.wazaId.toLowerCase().includes(q) ||
-          s.description.toLowerCase().includes(q),
-      )
       // Canonical, locale-stable order: by element, then power desc, then id.
-      .sort(
-        (a, b) =>
-          ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element) ||
-          b.power - a.power ||
-          a.wazaId.localeCompare(b.wazaId),
-      )
+      .sort(baseOrder)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (s) => [
+        { text: s.name, weight: 1 },
+        { text: s.wazaId, weight: 0.75 },
+        { text: s.description, weight: 0.45 },
+      ],
+      { tieBreak: baseOrder },
+    )
   }, [all, query, elementSel, typeSel, sourceSel])
   const mobilePaging = useMobilePagination(list, {
     pageSize: 20,

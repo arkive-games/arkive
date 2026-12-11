@@ -1,3 +1,5 @@
+import { fuzzyFilter, type SearchFieldInput } from '@gamemap/ui'
+
 export const GAME_CATEGORIES = [
   'all',
   'mmorpg',
@@ -27,6 +29,7 @@ export interface CatalogEntry {
   id: string
   categories: readonly SpecificGameCategory[]
   searchText: string
+  searchFields?: readonly SearchFieldInput[]
 }
 
 /** Stable favorite-first order, applied only after result membership is resolved. */
@@ -44,14 +47,10 @@ export function filterCatalogEntries<T extends CatalogEntry>(
   category: GameCategory,
   query: string,
 ): T[] {
-  const normalize = (value: string) => value.toLocaleLowerCase().replace(/\s+/g, '')
-  const normalizedQuery = normalize(query)
-
-  return entries.filter((entry) => {
-    const matchesCategory = category === 'all' || entry.categories.includes(category)
-    const matchesQuery = !normalizedQuery || normalize(entry.searchText).includes(normalizedQuery)
-    return matchesCategory && matchesQuery
-  })
+  const inCategory = category === 'all'
+    ? entries
+    : entries.filter((entry) => entry.categories.includes(category))
+  return fuzzyFilter(inCategory, query, (entry) => entry.searchFields ?? [entry.searchText])
 }
 
 export function countCatalogCategories(entries: readonly CatalogEntry[]): Record<GameCategory, number> {

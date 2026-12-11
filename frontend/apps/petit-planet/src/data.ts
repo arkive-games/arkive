@@ -1,3 +1,4 @@
+import { fuzzyFilter, type SearchFieldInput } from '@gamemap/ui'
 import zh from './locales/zh-CN.json'
 import { flowerAliases, flowerArt, flowerName, flowers } from './flowers'
 import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenDropName, specimenImage, specimenName } from './specimens'
@@ -333,15 +334,22 @@ export function catalogRows(section: Section, language: Language, query: string,
   const name = (key: Name) => nameOf(language, key)
   const rows = section === 'neighbors'
     ? [...neighbors.map(n => ({
-      id: n.id, title: name(n.key), tags: [...n.gifts, ...(preferenceNotes[n.key].avoid ?? [])].map(g => name(g.key)).concat(
+      id: n.id,
+      title: name(n.key),
+      aliases: languages.map(lang => nameOf(lang, n.key)),
+      tags: [...n.gifts, ...(preferenceNotes[n.key].avoid ?? [])].map(g => name(g.key)).concat(
         [...preferenceNotes[n.key].positive, ...preferenceNotes[n.key].negative].map(tag => catalogText[language].prefTags[tag]),
         n.encounterZone ? [catalogText[language].kinds[n.encounterZone]] : []),
       kinds: n.encounterZone ? [n.encounterZone] : [],
       image: neighborPortraits[n.key].url,
     })), ...locals.map(n => ({
-      id: localId(n.key), title: name(n.key), tags: [catalogText[language].localRoles[n.key], catalogText[language].kinds.starfolk,
+      id: localId(n.key),
+      title: name(n.key),
+      aliases: languages.map(lang => nameOf(lang, n.key)),
+      tags: [catalogText[language].localRoles[n.key], catalogText[language].kinds.starfolk,
         ...('place' in n ? [catalogText[language].crewPlaces[n.place]] : [])],
-      kinds: ['starfolk'], image: crewPortraits[n.key].url,
+      kinds: ['starfolk'],
+      image: crewPortraits[n.key].url,
     }))]
     : section === 'recipes' ? recipes.filter(r =>
       (!recipeFilters.cookware || r.cookware === recipeFilters.cookware) &&
@@ -357,11 +365,14 @@ export function catalogRows(section: Section, language: Language, query: string,
       }
       return 0
     }).map(r => ({
-      id: r.id, title: name(r.key),
-      tags: [
-        name(r.cookware),
+      id: r.id,
+      title: name(r.key),
+      aliases: [
         ...languages.map(lang => nameOf(lang, r.key)),
         ...recipeSearchAliases(r.key),
+      ],
+      tags: [
+        name(r.cookware),
         ...new Set(r.ingredients.flatMap((key, i) => {
           const grade = r.quality?.[i]
           if (!grade) return [name(key)]
@@ -382,43 +393,63 @@ export function catalogRows(section: Section, language: Language, query: string,
         : []
       const specNames = spec ? languages.map(lang => specimenName(spec.id, lang)) : []
       return {
-        id: i.id, title: name(i.id),
+        id: i.id,
+        title: name(i.id),
+        aliases: [...languages.map(lang => nameOf(lang, i.id)), ...specNames],
         tags: [
-          ...specNames,
           ...(spec?.number ? [spec.number] : []),
           ...originTags,
           ...i.recipes.map(id => name(recipes.find(r => r.id === id)!.key)),
           ...cropLabels(i.id, language),
           ...(cropProfile(i.id) ? [catalogText[language].cropForms[i.id === 'carrot' ? 'purpleCarrot' : 'purpleGrain']] : []),
         ],
-        kinds: [i.plant!], image: specimenImage(i.id) || ingredientImage(i.id),
+        kinds: [i.plant!],
+        image: specimenImage(i.id) || ingredientImage(i.id),
       }
     }), ...additionalSpecimens.map(item => ({
-      id: item.route, title: specimenName(item.id, language),
+      id: item.route,
+      title: specimenName(item.id, language),
+      aliases: languages.map(lang => specimenName(item.id, lang)),
       tags: [
-        ...languages.map(lang => specimenName(item.id, lang)),
         ...(item.number ? [item.number] : []),
         ...(item.family ? languages.map(lang => nameOf(lang, item.family as Name)) : []),
         ...(item.subtype ? languages.map(lang => catalogText[lang].plantSubtypes[item.subtype!]) : []),
         ...(item.origin ? languages.map(lang => catalogText[lang].cropCatalog.origins[item.origin as keyof typeof zh.cropCatalog.origins]).filter(Boolean) : []),
         ...(item.drops ? item.drops.flatMap(d => languages.map(lang => specimenDropName(d.key, lang))) : []),
       ],
-      kinds: [item.kind], image: item.image ?? '',
+      kinds: [item.kind],
+      image: item.image ?? '',
     })), ...Array.from(flowers, ([id, flower]) => ({
       id,
       title: flowerName(id, language),
-      tags: [flower.name, flower.nameEn, flower.species, ...flowerAliases(flower.species)],
+      aliases: [flower.name, flower.nameEn, ...flowerAliases(flower.species)],
+      tags: [flower.species],
       kinds: ['flowers'],
       image: flowerArt.get(id) ?? '',
     }))] : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
       id: creature.id,
       title: creatureName(language, creature),
+      aliases: languages.map(l => term(l, creature.id)),
       tags: [creature.id, creature.quality, creature.group, creature.region, creature.habitat, creature.season, creature.activeTime, creature.weather].flatMap(k => languages.map(l => term(l, k))),
       kinds: [creature.category],
       image: creature.icon ?? '',
       creature,
     }))
-  const needle = query.trim().toLocaleLowerCase(language)
-  return rows.filter(r => (!kind || r.kinds.some(k => k === kind)) &&
-    [r.title, ...r.tags].some(s => s.toLocaleLowerCase(language).includes(needle)))
+
+  const scoped = kind ? rows.filter(r => r.kinds.some(k => k === kind)) : rows
+  const preserveOrder = section === 'recipes' && Boolean(recipeFilters.sort && recipeFilters.sort !== 'default')
+  // English grade-qualified ingredient queries (e.g. "Purple Carrot", ">=Blue Wheat")
+  // refer to a single graded ingredient slot, not two unrelated slots on the same dish.
+  const matchAllTokensInSameField =
+    section === 'recipes' && /^(?:≥\s*)?(?:blue|purple|gold)\s+\S/i.test(query.trim())
+  return fuzzyFilter(
+    scoped,
+    query,
+    (r): SearchFieldInput[] => [
+      { text: r.title, weight: 1 },
+      ...r.aliases.map(text => ({ text, weight: 0.85 })),
+      ...r.tags.map(text => ({ text, weight: 0.6 })),
+    ],
+    { preserveOrder, matchAllTokensInSameField },
+  )
 }

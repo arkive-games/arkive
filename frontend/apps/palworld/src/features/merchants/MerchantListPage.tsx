@@ -2,7 +2,7 @@ import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput } from '@gamemap/ui'
+import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, fuzzyFilter } from '@gamemap/ui'
 import { MapPin } from 'lucide-react'
 import { EncyclopediaToolbar, ContentPage } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
@@ -48,15 +48,11 @@ export default function MerchantListPage() {
 
   const list = useMemo(() => {
     if (!merchants) return []
-    const q = query.trim().toLowerCase()
-    return merchants.merchants
-      .filter(
-        (m) =>
-          (category === 'all' || m.nameKey === category) &&
-          (!q ||
-            merchantName(m.nameKey, m.id).toLowerCase().includes(q) ||
-            m.id.toLowerCase().includes(q)),
-      )
+    const scoped = merchants.merchants.filter((m) => category === 'all' || m.nameKey === category)
+    return fuzzyFilter(scoped, query, (m) => [
+      { text: merchantName(m.nameKey, m.id), weight: 1 },
+      { text: m.id, weight: 0.75 },
+    ])
     // Emit order from the tools is already grouped by vendor type.
   }, [merchants, query, category]) // eslint-disable-line react-hooks/exhaustive-deps
   const categories = useMemo(

@@ -52,9 +52,13 @@ describe('breeding-power search', () => {
     expect(palCommandFilter(palSearchValue('Highest Pal', 3100), '99999')).toBe(0)
   })
 
-  it('preserves ordinary case-insensitive name matching', () => {
+  it('preserves ordinary case-insensitive name matching and ranks exact above fuzzy', () => {
     const value = palSearchValue('Lamball SheepBall', 1470)
-    expect(palCommandFilter(value, 'lamb')).toBe(1)
+    const prefixScore = palCommandFilter(value, 'lamb')
+    const typoScore = palCommandFilter(value, 'lambell')
+    expect(prefixScore).toBeGreaterThan(0)
+    expect(typoScore).toBeGreaterThan(0)
+    expect(prefixScore).toBeGreaterThan(typoScore)
     expect(palCommandFilter(value, 'cattiva')).toBe(0)
   })
 })

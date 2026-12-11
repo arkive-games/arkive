@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { CatalogFacetChoice, CatalogFacetGroup, CatalogFacetTrack, CatalogSelectedFilters, CatalogSearchInput, toggleValue, useIsMobile } from '@gamemap/ui'
+import { CatalogFacetChoice, CatalogFacetGroup, CatalogFacetTrack, CatalogSelectedFilters, CatalogSearchInput, fuzzyFilter, toggleValue, useIsMobile } from '@gamemap/ui'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import {
@@ -80,30 +80,41 @@ export default function PartnerSkillsPage() {
   }, [all])
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const filtered = all
+    const faceted = all
       .filter((s) => categorySel.length === 0 || s.categories.some((c) => categorySel.includes(c)))
       .filter((s) => elementSel.length === 0 || (s.element != null && elementSel.includes(s.element)))
-      .filter(
-        (s) =>
-          !q ||
-          s.name.toLowerCase().includes(q) ||
-          s.palName.toLowerCase().includes(q) ||
-          s.description.toLowerCase().includes(q),
-      )
+    const defaultOrder = (a: (typeof all)[number], b: (typeof all)[number]) =>
+      zukanOrder(a.zukanIndex) - zukanOrder(b.zukanIndex) ||
+      a.zukanIndexSuffix.localeCompare(b.zukanIndexSuffix) ||
+      a.palId.localeCompare(b.palId)
     if (powerSort) {
       // Skills without a power (non-attack shapes) always sink to the bottom.
       const sign = powerSort === 'desc' ? -1 : 1
-      return filtered.sort((a, b) => {
+      const byPower = [...faceted].sort((a, b) => {
         if ((a.power == null) !== (b.power == null)) return a.power == null ? 1 : -1
         return sign * ((a.power ?? 0) - (b.power ?? 0)) || zukanOrder(a.zukanIndex) - zukanOrder(b.zukanIndex)
       })
+      return fuzzyFilter(
+        byPower,
+        query,
+        (s) => [
+          { text: s.name, weight: 1 },
+          { text: s.palName, weight: 0.9 },
+          { text: s.description, weight: 0.45 },
+        ],
+        { preserveOrder: true },
+      )
     }
-    return filtered.sort(
-      (a, b) =>
-        zukanOrder(a.zukanIndex) - zukanOrder(b.zukanIndex) ||
-        a.zukanIndexSuffix.localeCompare(b.zukanIndexSuffix) ||
-        a.palId.localeCompare(b.palId),
+    const ordered = [...faceted].sort(defaultOrder)
+    return fuzzyFilter(
+      ordered,
+      query,
+      (s) => [
+        { text: s.name, weight: 1 },
+        { text: s.palName, weight: 0.9 },
+        { text: s.description, weight: 0.45 },
+      ],
+      { tieBreak: defaultOrder },
     )
   }, [all, query, categorySel, elementSel, powerSort])
   const mobilePaging = useMobilePagination(list, {

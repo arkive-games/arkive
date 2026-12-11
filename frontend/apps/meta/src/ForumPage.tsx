@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogRoundClose,
   DialogTitle,
+  fuzzyFilter,
 } from '@gamemap/ui'
 import {
   IconAdjustmentsHorizontal,
@@ -1530,13 +1531,23 @@ function ForumComposerPage({
   const selectedSites = sites.filter((site) => gameIds.includes(site.id))
   const normalizedGameQuery = gameQuery.trim().toLocaleLowerCase()
   const gameSuggestions = normalizedGameQuery
-    ? sites.filter((site) => !gameIds.includes(site.id)
-      && `${siteName(site)} ${site.id}`.toLocaleLowerCase().includes(normalizedGameQuery))
+    ? fuzzyFilter(
+        sites.filter((site) => !gameIds.includes(site.id)),
+        gameQuery,
+        (site) => [
+          { text: siteName(site), weight: 1 },
+          { text: site.id, weight: 0.85 },
+          { text: t(`catalog.alias.${site.id}`, { defaultValue: '' }), weight: 0.8 },
+        ],
+      )
     : []
   const normalizedTagQuery = tagQuery.trim().toLocaleLowerCase()
   const tagSuggestions = normalizedTagQuery
-    ? COMPOSER_TOPICS.filter((topic) => !topics.includes(topic)
-      && t(`forum.composer.topics.${topic}`).toLocaleLowerCase().includes(normalizedTagQuery))
+    ? fuzzyFilter(
+        COMPOSER_TOPICS.filter((topic) => !topics.includes(topic)),
+        tagQuery,
+        (topic) => [t(`forum.composer.topics.${topic}`)],
+      )
     : []
   const selectedTagCount = topics.length + customTags.length
   const canCreateCustomTag = Boolean(tagQuery.trim())

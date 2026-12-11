@@ -5,7 +5,7 @@ import { IconTile } from '@/features/equipment/PickerModal'
 import { TipOn } from '@/features/score/Tip'
 import { uiSpriteUrl } from '@/lib/urls'
 import { useCharacterReadOnly, useSection } from '@/features/characters/CharacterProvider'
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, Popover, PopoverContent, PopoverTrigger } from '@gamemap/ui'
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, Popover, PopoverContent, PopoverTrigger, fuzzyFilter } from '@gamemap/ui'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -433,8 +433,10 @@ function ItemPicker({ equipment, slot, professionId, selectedId, onSelect, onCol
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const items = useMemo(() => itemsForSlot(equipment, slot, professionId), [equipment, professionId, slot])
-  const needle = query.trim().toLocaleLowerCase()
-  const shown = needle ? items.filter((item) => `${item.name} ${item.flavour ?? ''}`.toLocaleLowerCase().includes(needle)) : items
+  const shown = fuzzyFilter(items, query, (item) => [
+    { text: item.name, weight: 1 },
+    { text: item.flavour, weight: 0.45 },
+  ])
   return (
     <PickBox onCollapse={onCollapse} collapseTestId={`equip-picker-collapse-${slot}`}>
       <input className="gz-inp" type="search" value={query} placeholder={t('equip.pickerSearch')} aria-label={t('equip.pickerSearch')}

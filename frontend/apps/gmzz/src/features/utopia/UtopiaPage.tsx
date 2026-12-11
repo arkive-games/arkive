@@ -1,7 +1,7 @@
 import { useContextState, useCatalogView } from '../catalog/memory'
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid2X2, List } from "lucide-react";
-import { FilterChip, FilterGroup, SearchInput, useDocumentTitle } from "@gamemap/ui";
+import { FilterChip, FilterGroup, SearchInput, fuzzyFilter, useDocumentTitle } from "@gamemap/ui";
 import { useTranslation } from "react-i18next";
 
 import { ContentPage } from "@/components/ContentPage";
@@ -74,15 +74,16 @@ export default function UtopianTheaterPage() {
   }, [entries, tags]);
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return entries.filter((entry) => {
+    const scoped = entries.filter((entry) => {
       const matchesTag = tag === "" || entry.tag === tag;
       const matchesQuality = quality === "all" || entry.quality === Number(quality);
-      const matchesQuery =
-        !needle ||
-        `${entry.name} ${entry.description} ${entry.tag}`.toLocaleLowerCase().includes(needle);
-      return matchesTag && matchesQuality && matchesQuery;
+      return matchesTag && matchesQuality;
     });
+    return fuzzyFilter(scoped, query, (entry) => [
+      { text: entry.name, weight: 1 },
+      { text: entry.tag, weight: 0.7 },
+      { text: entry.description, weight: 0.45 },
+    ]);
   }, [entries, tag, quality, query]);
 
   const qualityCounts = useMemo(() => {

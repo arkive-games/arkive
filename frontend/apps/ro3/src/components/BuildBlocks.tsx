@@ -1,7 +1,7 @@
 import { createContext, useContext, useId, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Minus, Plus, Search, X } from 'lucide-react'
-import { cn } from '@gamemap/ui'
+import { cn, fuzzyFilter } from '@gamemap/ui'
 import content from '../locales/zh-CN.json'
 import { clampStat } from '../lib/buildState'
 import { qualityColor, qualityLabel } from '../lib/quality'
@@ -169,9 +169,17 @@ export function Picker({ what, items, onPick, talent }: { what: string; items: C
   const [page, setPage] = useState(0)
   const [rank, setRank] = useState(0)
   const ranks = [...new Set(items.flatMap(item => item.rank ? [item.rank] : []))].sort((a, b) => b - a)
-  const needle = query.trim().toLocaleLowerCase('zh-CN')
-  const matches = items.filter(item => (!rank || item.rank === rank) && (!needle || `${item.label} ${item.detail ?? ''}`.toLocaleLowerCase('zh-CN').includes(needle)))
-    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+  const byRank = (a: Candidate, b: Candidate) => (b.rank ?? 0) - (a.rank ?? 0)
+  const scoped = items.filter(item => !rank || item.rank === rank).sort(byRank)
+  const matches = fuzzyFilter(
+    scoped,
+    query,
+    (item) => [
+      { text: item.label, weight: 1 },
+      { text: item.detail, weight: 0.5 },
+    ],
+    { tieBreak: byRank },
+  )
   const pages = Math.max(1, Math.ceil(matches.length / 12))
   const current = Math.min(page, pages - 1)
   const shown = matches.slice(current * 12, (current + 1) * 12)

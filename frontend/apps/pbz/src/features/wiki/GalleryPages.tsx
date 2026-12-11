@@ -4,7 +4,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import type { Labels } from '../../lib/wiki'
-import { DetailHeader, ListControls, matches, optionsOf, PageState, Prose, Section, Tag, WikiImage, useWiki } from './shared'
+import { DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Section, Tag, WikiImage, useWiki } from './shared'
 
 /**
  * Area display names. The gallery files enemies under area keys that differ in case from
@@ -27,12 +27,17 @@ export function EnemyListPage() {
   const [bossOnly, setBossOnly] = useWikiFilters('enemies', 'bossOnly')
 
   const areaOf = useAreaOf(labels)
-  const rows = useMemo(() => (data?.rows ?? []).filter((e) =>
-    (!types.length || types.includes(e.type))
-    && (!maps.length || maps.includes(areaOf(e.map)))
-    && (!bossOnly.length || e.boss)
-    && matches(query, data?.text[e.id]?.name),
-  ), [data, types, maps, bossOnly, query, areaOf])
+  const rows = useMemo(() => {
+    const scoped = (data?.rows ?? []).filter((e) =>
+      (!types.length || types.includes(e.type))
+      && (!maps.length || maps.includes(areaOf(e.map)))
+      && (!bossOnly.length || e.boss),
+    )
+    return filterByQuery(scoped, query, (e) => [
+      { text: data?.text[e.id]?.name ?? e.id, weight: 1 },
+      { text: areaOf(e.map), weight: 0.55 },
+    ])
+  }, [data, types, maps, bossOnly, query, areaOf])
 
   // The gallery's own order: by area as the story reaches it, then the area's list.
   const groups = useMemo(() => {

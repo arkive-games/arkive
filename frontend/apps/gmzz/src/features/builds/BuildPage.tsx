@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useOptionalAuth } from '@gamemap/auth'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Input, SearchInput, TooltipProvider, useDocumentTitle,
-  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '@gamemap/ui'
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel, fuzzyFilter } from '@gamemap/ui'
 import { ContentPage } from '../../components/ContentPage'
 import { GzSelect } from '../../components/GzSelect'
 import { IconTile } from '../equipment/PickerModal'
@@ -139,8 +139,10 @@ function BuildEditor({ data }: { data: BuildData }) {
   } else if (picker) {
     pickerRows = data.relics.artifacts.filter((artifact) => artifact.groupId === sealedGroup(picker.slot)).map((artifact) => ({ id: artifact.id, name: artifact.name, description: plainText(artifact.description), icon: artifact.icon ? iconUrl(artifact.icon) : undefined, quality: artifact.quality }))
   }
-  const needle = query.trim().toLocaleLowerCase()
-  const filteredRows = pickerRows.filter((row) => !needle || (row.name + ' ' + row.description).toLocaleLowerCase().includes(needle))
+  const filteredRows = fuzzyFilter(pickerRows, query, (row) => [
+    { text: row.name, weight: 1 },
+    { text: row.description, weight: 0.45 },
+  ])
   return <TooltipProvider delayDuration={150}><div className="build-editor" data-workspace={workspace}>
     <div className="build-plan-surface">
       <h1>{tr('title')}</h1>

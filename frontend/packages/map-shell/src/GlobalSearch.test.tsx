@@ -69,11 +69,27 @@ describe("GlobalSearch", () => {
     expect(screen.getByText("No.001")).toBeTruthy()
   })
 
-  it("does NOT fuzzy-match a typo'd query", async () => {
-    renderSearch()
+  it("fuzzy-matches typo and pinyin queries while keeping exact matches first", async () => {
+    renderSearch({
+      sources: [
+        {
+          key: "pals",
+          label: "Pals",
+          load: () =>
+            Promise.resolve([
+              { id: "SheepBall", name: "Lamball", idLabel: "No.001" },
+              { id: "Alpaca", name: "Melpaca", idLabel: "No.011" },
+              { id: "deer", name: "云海鹿" },
+            ]),
+        },
+      ],
+    })
     await openAndType("Lambell") // edit distance 1 from "Lamball"
-    expect(await screen.findByText(labels.empty)).toBeTruthy()
-    expect(screen.queryByText("Lamball")).toBeNull()
+    expect(await screen.findByText("Lamball")).toBeTruthy()
+
+    const input = screen.getByPlaceholderText(labels.placeholder)
+    fireEvent.change(input, { target: { value: "yhl" } })
+    expect(await screen.findByText("云海鹿")).toBeTruthy()
   })
 
   it("AND-combines multi-token queries", async () => {

@@ -1,3 +1,4 @@
+import { fuzzyFilter, matchesFuzzy } from '@gamemap/ui'
 import type {
   TechEntry,
   ItemsBundle,
@@ -146,11 +147,9 @@ export function techImage(tech: TechEntry): TechImageRef | null {
   return null
 }
 
-/** Case-insensitive substring match; an empty/blank query matches everything. */
+/** Fuzzy match on tech name; an empty/blank query matches everything. */
 export function matchesQuery(name: string, query: string): boolean {
-  const q = query.trim().toLowerCase()
-  if (!q) return true
-  return name.toLowerCase().includes(q)
+  return matchesFuzzy([name], query)
 }
 
 /**
@@ -181,10 +180,10 @@ export function buildRegions(
   nameOf: (tech: TechEntry) => string,
   query = '',
 ): Regions {
+  const matched = fuzzyFilter(techs, query, (tech) => [nameOf(tech)], { preserveOrder: true })
   const normal: TechEntry[] = []
   const ancient: TechEntry[] = []
-  for (const tech of techs) {
-    if (!matchesQuery(nameOf(tech), query)) continue
+  for (const tech of matched) {
     if (tech.isBoss) ancient.push(tech)
     else normal.push(tech)
   }

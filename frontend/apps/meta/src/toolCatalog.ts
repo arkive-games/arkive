@@ -1,3 +1,4 @@
+import { fuzzyFilter, type SearchFieldInput } from '@gamemap/ui'
 import {
   FEATURES,
   featureHref,
@@ -68,23 +69,17 @@ export function filterTools(
   query: string,
   names: (tool: CatalogTool) => readonly string[],
 ): CatalogTool[] {
-  const normalize = (value: string) =>
-    value.toLocaleLowerCase().replace(/\s+/g, '')
-  const needle = normalize(query)
-  return tools.filter(
+  const byFilter = tools.filter(
     (tool) =>
-      (filter === 'all' ||
-        (filter === 'other' ? tool.other : tool.categories.includes(filter))) &&
-      (!needle ||
-        normalize(
-          [
-            ...Object.values(tool.name),
-            ...Object.values(tool.description ?? {}),
-            ...Object.values(tool.gameName ?? {}),
-            ...(tool.keywords ?? []),
-            tool.gameId ?? '',
-            ...names(tool),
-          ].join(' '),
-        ).includes(needle)),
+      filter === 'all' ||
+      (filter === 'other' ? tool.other : tool.categories.includes(filter)),
   )
+  return fuzzyFilter(byFilter, query, (tool): SearchFieldInput[] => [
+    ...Object.values(tool.name).map((text) => ({ text, weight: 1 })),
+    ...names(tool).map((text) => ({ text, weight: 0.85 })),
+    ...Object.values(tool.gameName ?? {}).map((text) => ({ text, weight: 0.85 })),
+    { text: tool.gameId, weight: 0.8 },
+    ...(tool.keywords ?? []).map((text) => ({ text, weight: 0.7 })),
+    ...Object.values(tool.description ?? {}).map((text) => ({ text, weight: 0.45 })),
+  ])
 }

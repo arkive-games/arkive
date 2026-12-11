@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { cn, FilterChip, FilterRow, CatalogSearchInput, NotFoundMessage, toggleValue } from '@gamemap/ui'
+import { cn, FilterChip, FilterRow, CatalogSearchInput, NotFoundMessage, fuzzyFilter, matchesFuzzy, toggleValue, type SearchFieldInput } from '@gamemap/ui'
 import { loadDataset, loadLabels, wikiImage, type Dataset, type DatasetName, type Labels, type Materials } from '../../lib/wiki'
 import { RichText } from '../../lib/richText'
 
@@ -135,10 +135,19 @@ export function ListControls({ query, onQuery, groups, count }: {
   )
 }
 
-/** Case-insensitive match on any of the given strings. */
+/** Fuzzy match on any of the given strings (exact > prefix > substring > pinyin > typo). */
 export function matches(query: string, ...fields: (string | undefined)[]): boolean {
-  const q = query.trim().toLowerCase()
-  return !q || fields.some((f) => f?.toLowerCase().includes(q))
+  return matchesFuzzy(fields, query)
+}
+
+/** Filter and relevance-rank wiki rows with the shared fuzzy search engine. */
+export function filterByQuery<T>(
+  rows: readonly T[],
+  query: string,
+  getFields: (row: T) => readonly SearchFieldInput[],
+  preserveOrder = false,
+): T[] {
+  return fuzzyFilter(rows, query, getFields, { preserveOrder })
 }
 
 /** Options for a chip group, in first-seen order, labelled from the game's own words. */

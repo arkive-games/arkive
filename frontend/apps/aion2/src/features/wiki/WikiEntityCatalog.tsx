@@ -3,7 +3,7 @@ import { IconChevronRight } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { CatalogSearchInput } from "@gamemap/ui";
+import { CatalogSearchInput, fuzzyFilter } from "@gamemap/ui";
 import type { WikiIndexDoc } from "@/types/wiki";
 import type { WikiType } from "@/features/wiki/wikiRecent";
 import { WikiBackLink } from "@/features/wiki/ui";
@@ -62,14 +62,17 @@ export default function WikiEntityCatalog({
   }, [docs, indexDoc]);
   const wide = useWideViewport();
   const entries = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return groupDocs
+    const baseOrder = (
+      a: { doc: WikiIndexDoc; name: string },
+      b: { doc: WikiIndexDoc; name: string },
+    ) => a.doc.level - b.doc.level || a.doc.id - b.doc.id;
+    const named = groupDocs
       .map((doc) => ({
         doc,
         name: t(`wiki/${type}:${doc.id}.name`, { defaultValue: `#${doc.id}` }),
       }))
-      .filter((entry) => entry.name.toLocaleLowerCase().includes(normalized))
-      .sort((a, b) => a.doc.level - b.doc.level || a.doc.id - b.doc.id);
+      .sort(baseOrder);
+    return fuzzyFilter(named, query, (entry) => [entry.name], { tieBreak: baseOrder });
   }, [groupDocs, query, t, type]);
   const groupName = indexDoc?.group
     ? t(`wiki/taxonomy:groups.${type}.${indexDoc.group}.name`)

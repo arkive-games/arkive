@@ -4,6 +4,7 @@ import { scrollToResults } from './scrollToResults'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@gamemap/auth'
 import { defineMemoryRecord, isFiniteNumber, isString, memoryPolicy, useMemoryState } from '@gamemap/state-memory'
+import type { SearchFieldInput } from '@gamemap/ui'
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -55,6 +56,7 @@ interface CatalogGame {
   id: string
   categories: ReturnType<typeof getGameCategories>
   searchText: string
+  searchFields: readonly SearchFieldInput[]
 }
 
 export function AllGamesPage({ sites, onAuthRequired, onOpenSite }: AllGamesPageProps) {
@@ -67,12 +69,23 @@ export function AllGamesPage({ sites, onAuthRequired, onOpenSite }: AllGamesPage
   const [page, setPage] = useMemoryState(pageRecord)
 
   const entries = useMemo<CatalogGame[]>(
-    () => sites.map((site) => ({
-      site,
-      id: site.id,
-      categories: getGameCategories(site.id),
-      searchText: `${t(site.nameKey)} ${t(site.descKey)} ${site.id} ${t(`catalog.alias.${site.id}`, { defaultValue: '' })}`,
-    })),
+    () => sites.map((site) => {
+      const name = t(site.nameKey)
+      const desc = t(site.descKey)
+      const alias = t(`catalog.alias.${site.id}`, { defaultValue: '' })
+      return {
+        site,
+        id: site.id,
+        categories: getGameCategories(site.id),
+        searchText: `${name} ${desc} ${site.id} ${alias}`,
+        searchFields: [
+          { text: name, weight: 1 },
+          { text: site.id, weight: 0.9 },
+          { text: alias, weight: 0.85 },
+          { text: desc, weight: 0.45 },
+        ],
+      }
+    }),
     [sites, t],
   )
   const allCounts = useMemo(() => countCatalogCategories(entries), [entries])

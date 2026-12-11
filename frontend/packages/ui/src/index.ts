@@ -38,3 +38,18 @@ export * from "./filter-controls"
 export * from "./catalog-search-input"
 export * from "./catalog-facets"
 export * from './use-unsaved-changes'
+export {
+  cmdkFuzzyFilter,
+  damerauLevenshtein,
+  fuzzyFilter,
+  matchesFuzzy,
+  normalizeSearchText,
+  prepareFuzzyQuery,
+  scoreFuzzyFields,
+  type FuzzyFilterOptions,
+  type PreparedQuery,
+  type PreparedQueryToken,
+  type SearchFieldInput,
+  type WeightedSearchField,
+} from './fuzzy-search'
+export { areHomophoneHan, extractHanSyllables, hanPinyinReadings, isHanCodePoint } from './pinyin'

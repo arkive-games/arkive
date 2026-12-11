@@ -4,7 +4,7 @@ import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import {
-  Cost, DetailHeader, ListControls, matches, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
+  Cost, DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
   useItemNames, useWiki,
 } from './shared'
 
@@ -13,9 +13,13 @@ export function AccessoryListPage() {
   const { data, labels, error } = useWiki('accessories')
   const [query, setQuery] = useWikiQuery('accessories')
   const [types, setTypes] = useWikiFilters('accessories', 'types')
-  const rows = useMemo(() => (data?.rows ?? []).filter((a) =>
-    (!types.length || types.includes(a.type)) && matches(query, data?.text[a.id]?.name, data?.text[a.id]?.desc),
-  ), [data, types, query])
+  const rows = useMemo(() => {
+    const scoped = (data?.rows ?? []).filter((a) => !types.length || types.includes(a.type))
+    return filterByQuery(scoped, query, (a) => [
+      { text: data?.text[a.id]?.name ?? a.id, weight: 1 },
+      { text: data?.text[a.id]?.desc, weight: 0.45 },
+    ])
+  }, [data, types, query])
 
   return (
     <ContentPage browsing={{ scope: 'accessories', ready: !!data && !!labels, resultsKey: JSON.stringify([query, types]) }} active="/accessories" title={labels?.section.accessories ?? t('nav.accessories')} heading wide>
@@ -97,9 +101,12 @@ export function MedicineListPage() {
   const { data, labels, error } = useWiki('medicines')
   const [query, setQuery] = useWikiQuery('medicines')
   const [types, setTypes] = useWikiFilters('medicines', 'types')
-  const rows = useMemo(() => (data?.rows ?? []).filter((m) =>
-    (!types.length || types.includes(m.type)) && matches(query, data?.text[m.id]?.name),
-  ), [data, types, query])
+  const rows = useMemo(() => {
+    const scoped = (data?.rows ?? []).filter((m) => !types.length || types.includes(m.type))
+    return filterByQuery(scoped, query, (m) => [
+      { text: data?.text[m.id]?.name ?? m.id, weight: 1 },
+    ])
+  }, [data, types, query])
 
   return (
     <ContentPage browsing={{ scope: 'medicines', ready: !!data && !!labels, resultsKey: JSON.stringify([query, types]) }} active="/medicines" title={labels?.section.medicines ?? t('nav.medicines')} heading wide>

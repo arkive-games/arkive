@@ -1,7 +1,7 @@
 import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, toggleValue } from '@gamemap/ui'
+import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, fuzzyFilter, toggleValue } from '@gamemap/ui'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import {
@@ -64,23 +64,24 @@ export default function BuildingListPage() {
 
   const list = useMemo(() => {
     if (!bundle) return []
-    const q = query.trim().toLowerCase()
-    return bundle.buildings
+    const baseOrder = (a: (typeof bundle.buildings)[number], b: (typeof bundle.buildings)[number]) =>
+      typeOrder(a.typeA, bundle.typeLabels) - typeOrder(b.typeA, bundle.typeLabels) ||
+      a.sortId - b.sortId ||
+      a.id.localeCompare(b.id)
+    const scoped = bundle.buildings
       .filter((b) => cats.length === 0 || cats.includes(b.typeA))
-      .filter(
-        (b) =>
-          !q ||
-          b.id.toLowerCase().includes(q) ||
-          (bundle.text[b.id]?.name ?? b.id).toLowerCase().includes(q),
-      )
       // Stable game order: build-menu category order, then SortId within the
       // category (SortId is only unique per typeA), identical across languages.
-      .sort(
-        (a, b) =>
-          typeOrder(a.typeA, bundle.typeLabels) - typeOrder(b.typeA, bundle.typeLabels) ||
-          a.sortId - b.sortId ||
-          a.id.localeCompare(b.id),
-      )
+      .sort(baseOrder)
+    return fuzzyFilter(
+      scoped,
+      query,
+      (b) => [
+        { text: bundle.text[b.id]?.name ?? b.id, weight: 1 },
+        { text: b.id, weight: 0.75 },
+      ],
+      { tieBreak: baseOrder },
+    )
   }, [bundle, query, cats])
 
   // Same auto-scroll reveal as the items page; 494 tiles is mild, but the

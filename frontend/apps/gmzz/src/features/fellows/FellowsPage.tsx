@@ -1,6 +1,6 @@
 import { useContextState } from '../catalog/memory'
 import { useMemo, type ReactNode } from 'react'
-import { FilterChip, FilterDisclosure, FilterRow, SearchInput, useDocumentTitle } from '@gamemap/ui'
+import { FilterChip, FilterDisclosure, FilterRow, SearchInput, fuzzyFilter, useDocumentTitle } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
 import { ContentPage } from '@/components/ContentPage'
@@ -66,24 +66,20 @@ export default function FellowsPage() {
   )
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase()
-    return all.filter((fellow) => {
+    const scoped = all.filter((fellow) => {
       if (quality && fellow.quality !== quality) return false
       if (label && fellow.label !== label) return false
-      if (!needle) return true
-      return [
-        fellow.name,
-        fellow.englishName,
-        fellow.label,
-        fellow.affiliations,
-        fellow.skill.name,
-        fellow.skill.brief,
-        ...fellow.upgrades.map((upgrade) => upgrade.description),
-      ]
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(needle)
+      return true
     })
+    return fuzzyFilter(scoped, query, (fellow) => [
+      { text: fellow.name, weight: 1 },
+      { text: fellow.englishName, weight: 0.9 },
+      { text: fellow.label, weight: 0.7 },
+      { text: fellow.affiliations, weight: 0.65 },
+      { text: fellow.skill.name, weight: 0.7 },
+      { text: fellow.skill.brief, weight: 0.45 },
+      ...fellow.upgrades.map((upgrade) => ({ text: upgrade.description, weight: 0.4 })),
+    ])
   }, [all, quality, label, query])
 
   if (fellows.error || relations.error || ladders.error) {

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import MiniSearch from "minisearch"
 import { Search } from "lucide-react"
 import {
   Button,
@@ -9,8 +8,9 @@ import {
   CommandItem,
   CommandList,
   cn,
+  fuzzyFilter,
+  type SearchFieldInput,
 } from "@gamemap/ui"
-import { searchTokenize } from "./searchTokenizer"
 
 export type GlobalSearchEntry = {
   /** Unique within its source (used to navigate). */
@@ -58,12 +58,13 @@ export type GlobalSearchProps = {
 
 type Doc = { docId: string; sourceKey: string; entry: GlobalSearchEntry }
 
+const ID_LABEL_NUM_RE = /^no\.?\s*0*(\d+)([a-z]?)$/i
+
 /**
  * Topbar global search: a trigger button (and Ctrl/Cmd+K) opening a command
- * palette over every entity the app registers as a source. Matching mirrors
- * the map search (shared tokenizer, prefix) but with fuzzy OFF and AND-combined
- * tokens, so results are exact-prefix only. Data and navigation stay in the
- * app: sources lazy-load localized entries, onSelect routes the pick.
+ * palette over every entity the app registers as a source. Powered by the
+ * shared fuzzy search engine (exact > prefix > substring > pinyin >
+ * subsequence > typo tolerance) with AND-combined multi-term tokens.
  */
 export function GlobalSearch({
   sources,
@@ -130,35 +131,26 @@ export function GlobalSearch({
     }
   }, [open, lang, sources])
 
-  const docsById = useMemo(() => new Map((docs ?? []).map((d) => [d.docId, d])), [docs])
-
-  const mini = useMemo(() => {
-    if (!docs) return null
-    const ms = new MiniSearch<Doc>({
-      idField: "docId",
-      fields: ["name", "idLabel"],
-      storeFields: ["docId"],
-      extractField: (doc, field) =>
-        field === "docId" ? doc.docId : (doc.entry[field as "name" | "idLabel"] ?? ""),
-      // Global scope needs precision: prefix stays on so partial queries match,
-      // fuzzy is OFF (explicit requirement) and tokens AND-combine so a CJK
-      // query doesn't match on a single shared character.
-      searchOptions: { prefix: true, fuzzy: false, combineWith: "AND" },
-      tokenize: searchTokenize,
-    })
-    ms.addAll(docs)
-    return ms
-  }, [docs])
-
   // Top-50 hits grouped by source, groups ordered by their best hit.
   const groups = useMemo(() => {
     const q = debounced.trim()
-    if (!q || !mini) return []
-    const hits = mini.search(q).slice(0, 50)
+    if (!q || !docs) return []
+    const hits = fuzzyFilter(
+      docs,
+      q,
+      (doc): SearchFieldInput[] => {
+        const fields: SearchFieldInput[] = [{ text: doc.entry.name, weight: 1 }]
+        if (doc.entry.idLabel) {
+          fields.push({ text: doc.entry.idLabel, weight: 0.9 })
+          const m = ID_LABEL_NUM_RE.exec(doc.entry.idLabel.trim())
+          if (m) fields.push({ text: m[1] + m[2], weight: 0.85 })
+        }
+        return fields
+      },
+      { limit: 50 },
+    )
     const byKey = new Map<string, Doc[]>()
-    for (const hit of hits) {
-      const doc = docsById.get(hit.id as string)
-      if (!doc) continue
+    for (const doc of hits) {
       const list = byKey.get(doc.sourceKey)
       if (list) list.push(doc)
       else byKey.set(doc.sourceKey, [doc])
@@ -169,7 +161,7 @@ export function GlobalSearch({
       label: labelByKey.get(key) ?? key,
       docs: list,
     }))
-  }, [debounced, mini, docsById, sources])
+  }, [debounced, docs, sources])
 
   const hasQuery = debounced.trim().length > 0
   const loading = open && docs === null

@@ -1,3 +1,4 @@
+import { fuzzyFilter } from '@gamemap/ui'
 import { dataUrl, RES_BASE } from '../../lib/urls'
 
 /**
@@ -193,19 +194,28 @@ export function membersByBond(pieces: AutoChessPiece[]) {
 }
 
 export function filterPieces(pieces: AutoChessPiece[], bonds: Map<number, AutoChessBond>, query: string, cost: number, bondId: number, role: string) {
-  const needle = query.trim().toLocaleLowerCase()
-  return pieces.filter((piece) => (!cost || piece.cost === cost)
-    && (!bondId || piece.bondIds.includes(bondId)) && (!role || piece.role === role)
-    && (!needle || [piece.name, piece.role, piece.positionDescription,
-      ...piece.stars.map((star) => `${star.skill.name} ${plainText(star.skill.description)}`),
-      ...piece.bondIds.map((id) => bonds.get(id)?.name ?? '')].join(' ').toLocaleLowerCase().includes(needle)))
+  const scoped = pieces.filter((piece) => (!cost || piece.cost === cost)
+    && (!bondId || piece.bondIds.includes(bondId)) && (!role || piece.role === role))
+  return fuzzyFilter(scoped, query, (piece) => [
+    { text: piece.name, weight: 1 },
+    ...piece.bondIds.map((id) => ({ text: bonds.get(id)?.name ?? '', weight: 0.75 })),
+    { text: piece.role, weight: 0.65 },
+    { text: piece.positionDescription, weight: 0.5 },
+    ...piece.stars.flatMap((star) => [
+      { text: star.skill.name, weight: 0.7 },
+      { text: plainText(star.skill.description), weight: 0.45 },
+    ]),
+  ])
 }
 
 export function filterChessItems(items: AutoChessItem[], query: string, useType: number, typeName: string, rarity: number) {
-  const needle = query.trim().toLocaleLowerCase()
-  return items.filter((item) => (!useType || item.useType === useType)
-    && (!typeName || item.typeName === typeName) && (!rarity || item.rarity === rarity)
-    && (!needle || `${item.name} ${plainText(item.brief)} ${plainText(item.description)}`.toLocaleLowerCase().includes(needle)))
+  const scoped = items.filter((item) => (!useType || item.useType === useType)
+    && (!typeName || item.typeName === typeName) && (!rarity || item.rarity === rarity))
+  return fuzzyFilter(scoped, query, (item) => [
+    { text: item.name, weight: 1 },
+    { text: plainText(item.brief), weight: 0.55 },
+    { text: plainText(item.description), weight: 0.45 },
+  ])
 }
 
 export function starValues(piece: AutoChessPiece, value: (star: AutoChessStar) => string | undefined) {

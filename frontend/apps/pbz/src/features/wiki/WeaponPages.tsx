@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import { RARITIES } from '../../lib/wiki'
 import {
-  Cost, DetailHeader, ListControls, matches, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
+  Cost, DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
   useItemNames, useWiki,
 } from './shared'
 
@@ -20,11 +20,15 @@ export function WeaponListPage({ kind }: { kind: Kind }) {
   const [types, setTypes] = useWikiFilters(kind, 'types')
   const [rarities, setRarities] = useWikiFilters(kind, 'rarities')
 
-  const rows = useMemo(() => (data?.rows ?? []).filter((w) =>
-    (!types.length || types.includes(w.type))
-    && (!rarities.length || rarities.includes(w.rarity))
-    && matches(query, data?.text[w.id]?.name),
-  ), [data, types, rarities, query])
+  const rows = useMemo(() => {
+    const scoped = (data?.rows ?? []).filter((w) =>
+      (!types.length || types.includes(w.type))
+      && (!rarities.length || rarities.includes(w.rarity)),
+    )
+    return filterByQuery(scoped, query, (w) => [
+      { text: data?.text[w.id]?.name ?? w.id, weight: 1 },
+    ])
+  }, [data, types, rarities, query])
 
   const title = labels?.section[kind] ?? t(`nav.${kind}`)
   return (

@@ -1,7 +1,7 @@
 import { useContextState } from '../catalog/memory'
 import { useEffect, useMemo, useState } from 'react'
 import { IconDatabase, IconInfoCircle } from '@tabler/icons-react'
-import { FilterChip, FilterGroup, SearchInput, useDocumentTitle } from '@gamemap/ui'
+import { FilterChip, FilterGroup, SearchInput, fuzzyFilter, useDocumentTitle } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
 import { ContentPage } from '@/components/ContentPage'
@@ -77,21 +77,19 @@ export default function ReforgePage() {
   )
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase()
-    return merged.filter((grace) => {
+    const scoped = merged.filter((grace) => {
       if (slot !== 0 && grace.slot !== slot) return false
       if (affixCount !== 0 && grace.extraordinaryCount !== affixCount) return false
-      if (!needle) return true
-      const haystack = [
-        grace.name,
-        grace.brief1,
-        grace.brief2,
-        slotName.get(grace.slot) ?? '',
-        ...grace.tags,
-        ...grace.combos.flat().map((condition) => condition.stat),
-      ].join(' ')
-      return haystack.toLocaleLowerCase().includes(needle)
+      return true
     })
+    return fuzzyFilter(scoped, query, (grace) => [
+      { text: grace.name, weight: 1 },
+      { text: slotName.get(grace.slot) ?? '', weight: 0.7 },
+      ...grace.tags.map((text) => ({ text, weight: 0.65 })),
+      ...grace.combos.flat().map((condition) => ({ text: condition.stat, weight: 0.6 })),
+      { text: grace.brief1, weight: 0.45 },
+      { text: grace.brief2, weight: 0.45 },
+    ])
   }, [merged, slot, affixCount, query, slotName])
 
   const slotCounts = useMemo(() => {

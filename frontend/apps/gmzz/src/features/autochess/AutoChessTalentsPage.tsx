@@ -1,7 +1,7 @@
 import { useContextState } from '../catalog/memory'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDocumentTitle, FilterChip, FilterBar, FilterRow, SearchInput } from '@gamemap/ui'
+import { useDocumentTitle, FilterChip, FilterBar, FilterRow, SearchInput, fuzzyFilter } from '@gamemap/ui'
 
 import { ContentPage } from '@/components/ContentPage'
 import { loadAutoChessTalents, plainText } from '@/features/autochess/data'
@@ -35,15 +35,16 @@ export default function AutoChessTalentsPage() {
   )
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase()
-    return all.filter((talent) => {
+    const scoped = all.filter((talent) => {
       if (!showHidden && !talent.inHandbook) return false
       if (rarity && talent.rarity !== rarity) return false
-      if (!needle) return true
-      return `${talent.name} ${talent.description} ${talent.handbookDescription}`
-        .toLocaleLowerCase()
-        .includes(needle)
+      return true
     })
+    return fuzzyFilter(scoped, query, (talent) => [
+      { text: talent.name, weight: 1 },
+      { text: talent.description, weight: 0.5 },
+      { text: talent.handbookDescription, weight: 0.45 },
+    ])
   }, [all, rarity, query, showHidden])
 
   if (talents.error) {

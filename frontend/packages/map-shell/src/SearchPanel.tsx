@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
-import MiniSearch, { type SearchOptions } from "minisearch"
+import type { SearchOptions } from "minisearch"
 import { IconSearch } from "@tabler/icons-react"
-import { cn } from "@gamemap/ui"
+import { cn, fuzzyFilter, normalizeSearchText, type SearchFieldInput } from "@gamemap/ui"
 import { formatCoords } from "./coordFormat"
 import { searchTokenize } from "./searchTokenizer"
 
@@ -122,11 +122,32 @@ export type SearchPanelProps = {
   onResultsChange?: (ids: string[]) => void
 }
 
+const EXPLICIT_ID_RE = /^no\.?\s*0*(\d+)([a-z]?)$/i
+
+function matchesExactIdLabel(idLabel: string | undefined, query: string): boolean {
+  if (!idLabel) return false
+  const qm = EXPLICIT_ID_RE.exec(query.trim())
+  const im = EXPLICIT_ID_RE.exec(idLabel.trim())
+  if (qm && im) {
+    return Number(qm[1]) === Number(im[1]) && (!qm[2] || im[2].toLowerCase() === qm[2].toLowerCase())
+  }
+  const qTokens = searchTokenize(query).map((t) => t.toLowerCase())
+  const iTokens = new Set(searchTokenize(idLabel).map((t) => t.toLowerCase()))
+  return qTokens.length > 0 && qTokens.every((t) => iTokens.has(t))
+}
+
+function idLabelAliases(idLabel: string | undefined): string[] {
+  if (!idLabel) return []
+  const aliases = [idLabel]
+  const m = EXPLICIT_ID_RE.exec(idLabel.trim())
+  if (m) aliases.push(m[1] + m[2])
+  return aliases
+}
+
 /**
- * Context-free right-side search overlay. MiniSearch with a letter/digit/CJK
- * tokenizer (so numeric-id, Latin and CJK queries all match) + prefix/fuzzy.
- * The item shape and matching rules are supplied by the caller; styling reads
- * theme tokens so each app's palette drives the accent.
+ * Context-free right-side search overlay powered by the shared fuzzy search
+ * engine (exact > prefix > substring > pinyin > subsequence > typo tolerance)
+ * while preserving numeric proximity search and explicit exact-id overrides.
  */
 export function SearchPanel({
   items,
@@ -175,25 +196,7 @@ export function SearchPanel({
     return m
   }, [items])
 
-  const miniSearch = useMemo(() => {
-    const ms = new MiniSearch<SearchItem>({
-      fields: searchFields,
-      storeFields: ["id"],
-      // Fuzzy helps typo'd names, but on a purely-numeric query (an id like
-      // "123") it matches every edit-distance-1 neighbour (No.113, No.12x…),
-      // flooding results — so disable fuzzy for numeric terms; prefix stays on.
-      searchOptions: {
-        prefix: true,
-        fuzzy: (term) => (/^\d+$/.test(term) ? false : 0.2),
-      },
-      tokenize: searchTokenize,
-    })
-    ms.addAll(items)
-    return ms
-    // searchFields is joined so a fresh array literal with the same contents
-    // doesn't needlessly rebuild the index.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, searchFields.join(",")])
+  const fieldsKey = searchFields.join(",")
 
   const resultState = useMemo(() => {
     const q = debounced.trim()
@@ -235,25 +238,51 @@ export function SearchPanel({
         }
       }
     }
-    // Layer the options: app-wide base (`searchOptions`) < configured fields <
-    // an app-supplied per-query override (`resolveSearchOptions`) which wins.
-    // `...undefined` spreads to nothing, so an
-    // absent base or resolver simply drops out.
-    const opts: SearchOptions = {
-      ...searchOptions,
-      fields: searchFields,
-      ...resolveSearchOptions?.(q),
+
+    const resolved = resolveSearchOptions?.(q)
+    const activeFields = (resolved?.fields as SearchField[] | undefined) ?? searchFields
+
+    // Explicit exact-id lookup override (e.g. Palworld "No.123").
+    if (resolved && resolved.prefix === false && resolved.fuzzy === false) {
+      const normQ = normalizeSearchText(q)
+      const results = items
+        .filter((item) =>
+          activeFields.some((field) => {
+            if (field === "idLabel") return matchesExactIdLabel(item.idLabel, q)
+            const val = item[field]
+            return Boolean(val && normalizeSearchText(val) === normQ)
+          }),
+        )
+        .slice(0, 50)
+      return { results, numericTarget: null, exactCount: 0 }
     }
-    const results = miniSearch.search(q, opts)
-      .map((result) => itemsById.get(result.id as string))
-      .filter((item): item is SearchItem => item !== undefined)
-      .slice(0, 50)
+
+    const strict = resolved?.fuzzy === false
+    const results = fuzzyFilter(
+      items,
+      q,
+      (item): SearchFieldInput[] => {
+        const fields: SearchFieldInput[] = []
+        for (const field of activeFields) {
+          if (field === "name" && item.name) {
+            fields.push({ text: item.name, weight: 1 })
+          } else if (field === "idLabel" && item.idLabel) {
+            for (const alias of idLabelAliases(item.idLabel)) {
+              fields.push({ text: alias, weight: 0.9 })
+            }
+          } else if (field === "description" && item.description) {
+            fields.push({ text: item.description, weight: 0.5 })
+          }
+        }
+        return fields
+      },
+      { strict, limit: 50 },
+    )
     return { results, numericTarget: null, exactCount: 0 }
-    // searchFields is joined (not referenced) so a fresh array literal with the
-    // same contents doesn't churn `results` every render — which, via the
-    // onResultsChange effect below, would loop setState→render→setState.
+    // fieldsKey tracks searchFields by value so a fresh array literal with the
+    // same contents does not churn results every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced, items, itemsById, maxProximityDistance, miniSearch, searchFields.join(","), resolveSearchOptions, searchOptions])
+  }, [debounced, items, maxProximityDistance, fieldsKey, resolveSearchOptions, searchOptions])
   const { results, numericTarget, exactCount } = resultState
 
   // Report the shown result ids so the host can force those markers onto the

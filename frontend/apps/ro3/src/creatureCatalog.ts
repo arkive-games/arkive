@@ -1,3 +1,4 @@
+import { fuzzyFilter } from '@gamemap/ui'
 import { localizedText } from './cardCatalog'
 import type { MonsterRank, MonsterRecord, PetRecord, PetStarRecord } from './creatureData'
 
@@ -16,13 +17,21 @@ export function filterPets(
   quality: number,
   kingOnly: boolean,
 ): PetRecord[] {
-  const normalized = query.trim().toLocaleLowerCase('zh-CN')
-  return pets
+  const baseOrder = (left: PetRecord, right: PetRecord) =>
+    right.quality - left.quality || left.sort - right.sort
+  const scoped = pets
     .filter((pet) => !quality || pet.quality === quality)
     .filter((pet) => !kingOnly || pet.king)
-    .filter((pet) => !normalized || [pet.id, localizedText(pet.name)]
-      .some((value) => String(value).toLocaleLowerCase('zh-CN').includes(normalized)))
-    .sort((left, right) => right.quality - left.quality || left.sort - right.sort)
+    .sort(baseOrder)
+  return fuzzyFilter(
+    scoped,
+    query,
+    (pet) => [
+      { text: localizedText(pet.name), weight: 1 },
+      { text: String(pet.id), weight: 0.8 },
+    ],
+    { tieBreak: baseOrder },
+  )
 }
 
 export function filterMonsters(
@@ -30,31 +39,39 @@ export function filterMonsters(
   query: string,
   filters: MonsterFilters,
 ): MonsterRecord[] {
-  const normalized = query.trim().toLocaleLowerCase('zh-CN')
-  return monsters.filter((monster) => {
-    const rank = monster.rank ?? 'normal'
-    if (filters.rank !== 'all' && rank !== filters.rank) return false
-    if (filters.race && monster.race !== filters.race) return false
-    if (filters.element && monster.element !== filters.element) return false
-    if (filters.size && monster.size !== filters.size) return false
-    if (monster.level === undefined && filters.levelMin > 0) return false
-    if (monster.level !== undefined && (monster.level < filters.levelMin || monster.level > filters.levelMax)) return false
-    if (!normalized) return true
-    return [monster.id, localizedText(monster.name)]
-      .some((value) => String(value).toLocaleLowerCase('zh-CN').includes(normalized))
-  }).sort((left, right) => {
-    const score = (monster: MonsterRecord) => (
-      (monster.headIcon ? 8 : 0)
-      + (monster.stats ? 4 : 0)
-      + (localizedText(monster.name) ? 2 : 0)
-      + (monster.skills?.length ? 1 : 0)
-    )
-    const rankOrder = { boss: 0, mvp: 1, elite: 2, normal: 3 }
-    return score(right) - score(left)
-      || rankOrder[left.rank ?? 'normal'] - rankOrder[right.rank ?? 'normal']
-      || (left.level ?? 999) - (right.level ?? 999)
-      || left.id - right.id
-  })
+  const score = (monster: MonsterRecord) => (
+    (monster.headIcon ? 8 : 0)
+    + (monster.stats ? 4 : 0)
+    + (localizedText(monster.name) ? 2 : 0)
+    + (monster.skills?.length ? 1 : 0)
+  )
+  const rankOrder = { boss: 0, mvp: 1, elite: 2, normal: 3 }
+  const baseOrder = (left: MonsterRecord, right: MonsterRecord) =>
+    score(right) - score(left)
+    || rankOrder[left.rank ?? 'normal'] - rankOrder[right.rank ?? 'normal']
+    || (left.level ?? 999) - (right.level ?? 999)
+    || left.id - right.id
+  const scoped = monsters
+    .filter((monster) => {
+      const rank = monster.rank ?? 'normal'
+      if (filters.rank !== 'all' && rank !== filters.rank) return false
+      if (filters.race && monster.race !== filters.race) return false
+      if (filters.element && monster.element !== filters.element) return false
+      if (filters.size && monster.size !== filters.size) return false
+      if (monster.level === undefined && filters.levelMin > 0) return false
+      if (monster.level !== undefined && (monster.level < filters.levelMin || monster.level > filters.levelMax)) return false
+      return true
+    })
+    .sort(baseOrder)
+  return fuzzyFilter(
+    scoped,
+    query,
+    (monster) => [
+      { text: localizedText(monster.name), weight: 1 },
+      { text: String(monster.id), weight: 0.8 },
+    ],
+    { tieBreak: baseOrder },
+  )
 }
 
 export function findPetStar(stars: PetStarRecord[], petId: number, star: number): PetStarRecord | null {

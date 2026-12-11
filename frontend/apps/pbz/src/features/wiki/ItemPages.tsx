@@ -4,16 +4,21 @@ import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import { type Materials } from '../../lib/wiki'
-import { DetailHeader, ListControls, matches, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid, useWiki } from './shared'
+import { DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid, useWiki } from './shared'
 
 export function ItemListPage() {
   const { t } = useTranslation()
   const { data, labels, error } = useWiki('items')
   const [query, setQuery] = useWikiQuery('items')
   const [categories, setCategories] = useWikiFilters('items', 'categories')
-  const rows = useMemo(() => (data?.rows ?? [])
-    .filter((it) => (!categories.length || categories.includes(it.category)) && matches(query, data?.text[it.id]?.name))
-    .sort((a, b) => a.order - b.order), [data, categories, query])
+  const rows = useMemo(() => {
+    const scoped = (data?.rows ?? [])
+      .filter((it) => !categories.length || categories.includes(it.category))
+      .sort((a, b) => a.order - b.order)
+    return filterByQuery(scoped, query, (it) => [
+      { text: data?.text[it.id]?.name ?? it.id, weight: 1 },
+    ])
+  }, [data, categories, query])
 
   return (
     <ContentPage browsing={{ scope: 'items', ready: !!data && !!labels, resultsKey: JSON.stringify([query, categories]) }} active="/items" title={labels?.section.items ?? t('nav.items')} heading wide>

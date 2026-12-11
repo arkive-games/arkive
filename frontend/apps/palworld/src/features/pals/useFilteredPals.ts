@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { fuzzyFilter } from '@gamemap/ui'
 import type { Element, PalEntry, PalsBundle, WorkType } from '../../lib/pals'
 import {
   comparePalNumericSearch,
@@ -45,17 +46,10 @@ export function filterPals(
   bundle: Pick<PalsBundle, 'pals' | 'text' | 'breedingPower'>,
   f: PalFilter,
 ): PalEntry[] {
-  const q = f.query.trim().toLowerCase()
+  const q = f.query.trim()
   const numericTarget = parsePalNumericQuery(q)
   const paldeckQuery = parseExplicitPaldeckQuery(q)
-  const out = bundle.pals.filter((p) => {
-    if (q && numericTarget === null) {
-      const name = (bundle.text[p.id]?.name ?? p.id).toLowerCase()
-      const idMatch = paldeckQuery !== null &&
-        p.zukanIndex === paldeckQuery.index &&
-        (!paldeckQuery.suffix || p.zukanIndexSuffix.toUpperCase() === paldeckQuery.suffix)
-      if (!name.includes(q) && !idMatch) return false
-    }
+  const faceted = bundle.pals.filter((p) => {
     if (f.elements.length && !f.elements.every((e) => p.elements.includes(e))) return false
     if (f.works.length && !f.works.every((w) => p.work[w] != null)) return false
     if (f.reactions.length && !f.reactions.includes(p.reaction)) return false
@@ -67,23 +61,50 @@ export function filterPals(
   const byIndex = (a: PalEntry, b: PalEntry) =>
     zukanOrder(a.zukanIndex) - zukanOrder(b.zukanIndex) ||
     a.zukanIndexSuffix.localeCompare(b.zukanIndexSuffix)
+  const baseOrder = f.works.length
+    ? (a: PalEntry, b: PalEntry) => {
+        const maxLvl = (p: PalEntry) => Math.max(...f.works.map((w) => p.work[w] ?? 0))
+        return maxLvl(b) - maxLvl(a) || byIndex(a, b)
+      }
+    : byIndex
+
   if (numericTarget !== null) {
-    return [...out]
+    return [...faceted]
       .filter((p) => matchesPalNumericSearch(p, numericTarget, bundle.breedingPower.get(p.id)))
-      .sort((a, b) => comparePalNumericSearch(
-        a,
-        b,
-        numericTarget,
-        (pal) => bundle.breedingPower.get(pal.id),
-        byIndex,
-      ),
+      .sort((a, b) =>
+        comparePalNumericSearch(
+          a,
+          b,
+          numericTarget,
+          (pal) => bundle.breedingPower.get(pal.id),
+          byIndex,
+        ),
       )
   }
-  if (f.works.length) {
-    const maxLvl = (p: PalEntry) => Math.max(...f.works.map((w) => p.work[w] ?? 0))
-    return [...out].sort((a, b) => maxLvl(b) - maxLvl(a) || byIndex(a, b))
+
+  if (paldeckQuery !== null) {
+    return faceted
+      .filter(
+        (p) =>
+          p.zukanIndex === paldeckQuery.index &&
+          (!paldeckQuery.suffix || p.zukanIndexSuffix.toUpperCase() === paldeckQuery.suffix),
+      )
+      .sort(baseOrder)
   }
-  return [...out].sort(byIndex)
+
+  if (!q) {
+    return [...faceted].sort(baseOrder)
+  }
+
+  return fuzzyFilter(
+    faceted,
+    q,
+    (p) => [
+      { text: bundle.text[p.id]?.name ?? p.id, weight: 1 },
+      { text: p.id, weight: 0.75 },
+    ],
+    { tieBreak: baseOrder },
+  )
 }
 
 export function useFilteredPals(bundle: PalsBundle | null, f: PalFilter): PalEntry[] {

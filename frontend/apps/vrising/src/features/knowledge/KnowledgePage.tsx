@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SearchInput } from '@gamemap/ui'
+import { SearchInput, fuzzyFilter, matchesFuzzy, type SearchFieldInput } from '@gamemap/ui'
 import { browserMemory, useMemoryState } from '@gamemap/state-memory'
 import { createKnowledgeQueryRecord, createKnowledgeRevealRecord, createSectionRecord, expandedRecords, knowledgeQueryScope, knowledgeResultsScope, migrateKnowledgeContext, type PageKind, type SectionKey } from './memory'
 import { ContentPage } from '../../components/ContentPage'
@@ -44,15 +44,20 @@ export function localizedText(value: VBloodLocalizedText, language: string): str
 
 export { cleanGameText } from '../../lib/gameText'
 
+function recordSearchFields(record: CatalogRecord): SearchFieldInput[] {
+  const fields: SearchFieldInput[] = [
+    { text: rewardDisplayName(record.prefabName), weight: 0.9 },
+    { text: record.prefabName, weight: 0.8 },
+  ]
+  if (isPassiveRecord(record)) {
+    for (const value of Object.values(record.name)) fields.unshift({ text: value, weight: 1 })
+    for (const value of Object.values(record.description)) fields.push({ text: value, weight: 0.45 })
+  }
+  return fields
+}
+
 export function recordMatchesQuery(record: CatalogRecord, query: string): boolean {
-  const normalized = query.trim().toLocaleLowerCase()
-  if (!normalized) return true
-  return record.prefabName.toLocaleLowerCase().includes(normalized)
-    || rewardDisplayName(record.prefabName).toLocaleLowerCase().includes(normalized)
-    || (isPassiveRecord(record) && (
-      Object.values(record.name).some((value) => value.toLocaleLowerCase().includes(normalized))
-      || Object.values(record.description).some((value) => value.toLocaleLowerCase().includes(normalized))
-    ))
+  return matchesFuzzy(recordSearchFields(record), query)
 }
 
 function RecordCard({ record, expanded, onExpandedChange }: { record: CatalogRecord; expanded: boolean; onExpandedChange: (open: boolean) => void }) {
@@ -146,7 +151,7 @@ export default function KnowledgePage({ kind }: { kind: PageKind }) {
   const selectedRecords = catalog ? recordsFor(catalog, selected) : null
   const filtered = useMemo(() => {
     if (!selectedRecords) return []
-    return selectedRecords.filter((record) => recordMatchesQuery(record, query))
+    return fuzzyFilter(selectedRecords, query, recordSearchFields)
   }, [query, selectedRecords])
 
   const chooseSection = (key: SectionKey) => {

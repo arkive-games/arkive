@@ -1,3 +1,4 @@
+import { fuzzyFilter } from '@gamemap/ui'
 import type { MonsterRank, MonsterRecord } from './creatureData'
 import type { EquipmentRecord, SoulRecord } from './wikiData'
 
@@ -102,14 +103,13 @@ export interface MonsterFilter {
 }
 
 export function filterMonsterGroups(groups: MonsterGroup[], filter: MonsterFilter): MonsterGroup[] {
-  const query = filter.query.trim().toLowerCase()
-  return groups.filter((group) =>
+  const scoped = groups.filter((group) =>
     (filter.rank === 'all' || group.rank === filter.rank)
     && (!filter.band || group.variants.some((variant) => (variant.level ?? 0) >= filter.band![0] && (variant.level ?? 0) <= filter.band![1]))
     && (filter.element === null || group.element === filter.element)
     && (filter.race === null || group.race === filter.race)
-    && (filter.size === null || group.size === filter.size)
-    && (!query || group.name.toLowerCase().includes(query)))
+    && (filter.size === null || group.size === filter.size))
+  return fuzzyFilter(scoped, filter.query, (group) => [group.name])
 }
 
 /** A drop chance as players read it: a sure drop, or a percentage to one decimal. */
@@ -200,12 +200,11 @@ export interface EquipmentFilter {
 }
 
 export function filterEquipmentGroups(groups: EquipmentGroup[], filter: EquipmentFilter): EquipmentGroup[] {
-  const query = filter.query.trim().toLowerCase()
-  return groups.filter((group) =>
+  const scoped = groups.filter((group) =>
     (filter.slot === 'all' || group.slot === filter.slot)
     && (filter.level === null || group.level === filter.level)
-    && (filter.quality === null || group.qualities.includes(filter.quality))
-    && (!query || group.name.toLowerCase().includes(query)))
+    && (filter.quality === null || group.qualities.includes(filter.quality)))
+  return fuzzyFilter(scoped, filter.query, (group) => [group.name])
 }
 
 /* ---------- souls ---------- */

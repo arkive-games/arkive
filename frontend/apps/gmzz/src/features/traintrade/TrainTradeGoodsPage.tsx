@@ -6,7 +6,7 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
-import { FilterChip, FilterGroup, SearchInput, useDocumentTitle } from "@gamemap/ui";
+import { FilterChip, FilterGroup, SearchInput, fuzzyFilter, useDocumentTitle } from "@gamemap/ui";
 import { ContentPage } from "@/components/ContentPage";
 import CatalogPagination from "@/features/traintrade/CatalogPagination";
 import { loadTrainTradeGoods, iconFor, type TrainTradeGoods } from "@/features/traintrade/data";
@@ -73,16 +73,17 @@ export default function TrainTradeGoodsPage() {
   }, [t]);
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return goods.filter((entry) => {
+    const scoped = goods.filter((entry) => {
       if (category !== "all" && entry.category !== category) return false;
       if (quality !== "all" && entry.quality !== Number(quality)) return false;
-      if (!normalized) return true;
-      return [entry.name, entry.description, entry.stationDescription, entry.type]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(normalized);
+      return true;
     });
+    return fuzzyFilter(scoped, query, (entry) => [
+      { text: entry.name, weight: 1 },
+      { text: entry.type, weight: 0.65 },
+      { text: entry.description, weight: 0.45 },
+      { text: entry.stationDescription, weight: 0.45 },
+    ]);
   }, [category, goods, quality, query]);
 
   const counts = useMemo(() => {

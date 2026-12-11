@@ -11,6 +11,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  cmdkFuzzyFilter,
   cn,
 } from '@gamemap/ui'
 
@@ -115,9 +116,7 @@ export function SearchSelect({
         className="w-[min(24rem,calc(100vw-1.5rem))] p-0"
         align="start"
       >
-        <Command
-          filter={(v, search) => (v.toLowerCase().includes(search.toLowerCase().trim()) ? 1 : 0)}
-        >
+        <Command filter={cmdkFuzzyFilter}>
           <CommandInput placeholder={labels.search} />
           <CommandList>
             <CommandEmpty>{labels.notFound}</CommandEmpty>

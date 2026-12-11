@@ -1,3 +1,5 @@
+import { fuzzyFilter } from '@gamemap/ui'
+
 export type CardCategory = 'ordinary' | 'collection'
 export type CardRarityTone = 'green' | 'blue' | 'purple' | 'yellow' | 'red'
 export type CardFrameVariant = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08'
@@ -86,19 +88,19 @@ export function filterCards(
   filters: CardFilters,
   collectionCardIds: ReadonlySet<number>,
 ) {
-  const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN')
-
-  return cards.filter((card) => {
+  const scoped = cards.filter((card) => {
     if (filters.category === 'collection' && !collectionCardIds.has(card.id)) return false
     if (filters.parts.length > 0 && !filters.parts.includes(card.part)) return false
     if (filters.qualities.length > 0 && !filters.qualities.includes(card.quality)) return false
     if (!hasEveryAttribute(card, filters.baseAttributes)) return false
     if (!hasEveryAttribute(card, filters.primaryAttributes)) return false
-    if (!normalizedQuery) return true
-
-    return [String(card.id), localizedText(card.name), localizedText(card.description)]
-      .some((value) => value.toLocaleLowerCase('zh-CN').includes(normalizedQuery))
+    return true
   })
+  return fuzzyFilter(scoped, query, (card) => [
+    { text: localizedText(card.name), weight: 1 },
+    { text: String(card.id), weight: 0.8 },
+    { text: localizedText(card.description), weight: 0.45 },
+  ])
 }
 
 function hasEveryAttribute(card: WikiCard, attributeIds: number[]): boolean {

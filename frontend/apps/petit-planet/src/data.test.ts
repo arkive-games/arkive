@@ -31,7 +31,7 @@ describe('Petit Planet encyclopedia', () => {
     const ids = (query: string) => catalogRows('plants', language, query, 'flowers').map(row => row.id)
     const daisy = flowers.get('flower-56005')!
     expect(ids('  dAiSy  ')).toHaveLength(6)
-    expect(ids('Daisy')).toEqual(ids(daisy.species))
+    expect([...ids('Daisy')].sort()).toEqual([...ids(daisy.species)].sort())
     expect(ids(daisy.name)).toEqual(['flower-56005'])
     expect(ids(daisy.nameEn)).toEqual(['flower-56005'])
     expect(flowerName('flower-50202', 'en-US')).toBe('Yellow Daisy')
@@ -47,7 +47,7 @@ describe('Petit Planet encyclopedia', () => {
     for (const species of new Set([...flowers.values()].map(flower => flower.species))) {
       expect(cjk.test(flowerSpeciesLabel(species, 'en-US'))).toBe(false)
       for (const alias of flowerAliases(species)) {
-        expect(ids(alias)).toEqual(ids(species))
+        expect([...ids(alias)].sort()).toEqual([...ids(species)].sort())
       }
     }
     for (const [alias, count] of [['Petunia', 6], ['Zinnia', 2]] as const) {

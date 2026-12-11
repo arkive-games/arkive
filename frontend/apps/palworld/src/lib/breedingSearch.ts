@@ -1,3 +1,5 @@
+import { cmdkFuzzyFilter } from '@gamemap/ui'
+
 const BREEDING_POWER_TOKEN = /(?:^|\s)breeding-power:(\d+)(?:\s|$)/
 const PALDECK_INDEX_TOKEN = /(?:^|\s)paldeck-index:(\d+)(?:\s|$)/
 
@@ -97,5 +99,5 @@ export function palCommandFilter(value: string, search: string): number {
   // are part of the same cmdk value, so scoring the whole string made "power",
   // "breeding", "paldeck", "index" and "-" match every pal.
   const visible = value.replace(MACHINE_TOKENS, '')
-  return visible.toLowerCase().includes(search.toLowerCase().trim()) ? 1 : 0
+  return cmdkFuzzyFilter(visible, search)
 }

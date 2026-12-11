@@ -344,23 +344,26 @@ describe("SearchPanel", () => {
     expect(screen.getByText("皮皮鸡")).toBeTruthy()
   })
 
-  it("default OR-combine surfaces pals sharing a single CJK character", () => {
-    // Documents the problem searchOptions solves: "云海鹿" tokenizes to 云/海/鹿
-    // and OR matches anything containing any one of them.
+  it("avoids single-character CJK noise while supporting typo and pinyin queries", () => {
     renderSearchPanel(
       [
         item({ id: "t", name: "云海鹿" }),
-        item({ id: "sea", name: "海獭" }), // shares 海
-        item({ id: "deer", name: "岩角鹿" }), // shares 鹿
+        item({ id: "sea", name: "海獭" }), // shares 海 only
+        item({ id: "deer", name: "岩角鹿" }), // shares 鹿 only
       ],
       { searchFields: ["name"] },
     )
 
     searchFor("云海鹿")
-
     expect(screen.getByText("云海鹿")).toBeTruthy()
-    expect(screen.getByText("海獭")).toBeTruthy()
-    expect(screen.getByText("岩角鹿")).toBeTruthy()
+    expect(screen.queryByText("海獭")).toBeNull()
+    expect(screen.queryByText("岩角鹿")).toBeNull()
+
+    searchFor("云海路")
+    expect(screen.getByText("云海鹿")).toBeTruthy()
+
+    searchFor("yhl")
+    expect(screen.getByText("云海鹿")).toBeTruthy()
   })
 
   it("searchOptions combineWith:AND requires every query token to match", () => {
