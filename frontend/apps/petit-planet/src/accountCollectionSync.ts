@@ -56,20 +56,75 @@ export function hasPendingAccountChanges(state: AccountScopeLocalState): boolean
   return state.pendingReset || state.pendingAdd.length > 0 || state.pendingRemove.length > 0
 }
 
+export type InFlightScopeOperation =
+  | { type: 'get' }
+  | { type: 'reset' }
+  | { type: 'put'; id: string; completed: boolean }
+  | null
+
 export function reduceLocalToggle(
   prev: AccountScopeLocalState,
   id: string,
   wantOwned: boolean,
+  inFlight: InFlightScopeOperation = null,
 ): AccountScopeLocalState {
   const syncedHas = !prev.pendingReset && prev.synced.includes(id)
+  const inFlightPut = inFlight?.type === 'put' && inFlight.id === id ? inFlight : null
   const pendingAdd = prev.pendingAdd.filter(item => item !== id)
   const pendingRemove = prev.pendingRemove.filter(item => item !== id)
   if (wantOwned) {
-    if (!syncedHas) pendingAdd.push(id)
-  } else if (syncedHas) {
+    if (
+      !syncedHas
+      || (inFlightPut !== null && !inFlightPut.completed)
+      || inFlight?.type === 'reset'
+      || inFlight?.type === 'get'
+    ) {
+      pendingAdd.push(id)
+    }
+  } else if (
+    syncedHas
+    || (inFlightPut !== null && inFlightPut.completed)
+    || inFlight?.type === 'get'
+  ) {
     pendingRemove.push(id)
   }
   return { ...prev, pendingAdd, pendingRemove }
+}
+
+export function reconcilePutAck(
+  after: AccountScopeLocalState,
+  id: string,
+  completed: boolean,
+): AccountScopeLocalState {
+  const desired = computeEffectiveAccountIds(after).has(id)
+  const nextSynced = completed
+    ? (after.synced.includes(id) ? after.synced : [...after.synced, id])
+    : after.synced.filter(item => item !== id)
+  const nextSyncedHas = !after.pendingReset && nextSynced.includes(id)
+  const pendingAdd = after.pendingAdd.filter(item => item !== id)
+  const pendingRemove = after.pendingRemove.filter(item => item !== id)
+  if (desired && !nextSyncedHas) {
+    pendingAdd.push(id)
+  } else if (!desired && nextSyncedHas) {
+    pendingRemove.push(id)
+  }
+  return {
+    ...after,
+    synced: nextSynced,
+    hasSynced: true,
+    pendingAdd,
+    pendingRemove,
+  }
+}
+
+export function reconcileResetAck(after: AccountScopeLocalState): AccountScopeLocalState {
+  return {
+    ...after,
+    synced: [],
+    hasSynced: true,
+    pendingReset: false,
+    pendingRemove: [],
+  }
 }
 
 export function reduceLocalReset(prev: AccountScopeLocalState): AccountScopeLocalState {
@@ -171,7 +226,10 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
     }
 
     let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'loading'> = 'syncing'
-    let chain = Promise.resolve()
+    let syncRunning = false
+    let pendingPull = false
+    let needsPull = false
+    let inFlight: InFlightScopeOperation = null
 
     const publish = (local: AccountScopeLocalState, nextStatus = currentStatus) => {
       currentStatus = nextStatus
@@ -185,84 +243,120 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
       publish(next, nextStatus)
     }
 
-    const enqueueSync = (forcePull: boolean) => {
-      chain = chain.then(async () => {
-        if (signal.aborted) return
-        if (forcePull || currentStatus !== 'synced') {
-          publish(bound.read(), 'syncing')
-        }
-
-        let cur = bound.read()
-        if (forcePull || !cur.hasSynced) {
-          const data = await result(getMapProgress(options))
-          if (signal.aborted) return
-          cur = mergeRemoteSnapshot(bound.read(), data.completed ?? [])
-          writeLocal(cur, currentStatus)
-        }
-
-        cur = bound.read()
-        if (cur.pendingReset) {
-          await result(clearMapProgress(options))
-          if (signal.aborted) return
-          const afterReset = bound.read()
-          cur = {
-            ...afterReset,
-            synced: [],
-            hasSynced: true,
-            pendingReset: false,
-            pendingRemove: [],
-          }
-          writeLocal(cur, currentStatus)
-        }
-
-        // Flush pending additions idempotently without duplicate PUTs.
+    const runSync = async (initialPull: boolean) => {
+      let forcePull = initialPull
+      try {
         while (!signal.aborted) {
-          const latest = bound.read()
-          const nextId = latest.pendingAdd[0]
-          if (!nextId) break
-          if (latest.synced.includes(nextId)) {
-            writeLocal({ ...latest, pendingAdd: latest.pendingAdd.filter(item => item !== nextId) }, currentStatus)
-            continue
-          }
-          await result(setMapMarkerProgress({ ...options, body: { marker: nextId, completed: true } }))
-          if (signal.aborted) return
-          const afterAdd = bound.read()
-          const nextSynced = afterAdd.synced.includes(nextId) ? afterAdd.synced : [...afterAdd.synced, nextId]
-          writeLocal({
-            ...afterAdd,
-            synced: nextSynced,
-            hasSynced: true,
-            pendingAdd: afterAdd.pendingAdd.filter(item => item !== nextId),
-          }, currentStatus)
-        }
+          try {
+            if (forcePull || currentStatus !== 'synced') {
+              publish(bound.read(), 'syncing')
+            }
 
-        // Flush pending removals idempotently without duplicate PUTs.
-        while (!signal.aborted) {
-          const latest = bound.read()
-          const nextId = latest.pendingRemove[0]
-          if (!nextId) break
-          if (!latest.synced.includes(nextId)) {
-            writeLocal({ ...latest, pendingRemove: latest.pendingRemove.filter(item => item !== nextId) }, currentStatus)
-            continue
-          }
-          await result(setMapMarkerProgress({ ...options, body: { marker: nextId, completed: false } }))
-          if (signal.aborted) return
-          const afterRemove = bound.read()
-          writeLocal({
-            ...afterRemove,
-            synced: afterRemove.synced.filter(item => item !== nextId),
-            hasSynced: true,
-            pendingRemove: afterRemove.pendingRemove.filter(item => item !== nextId),
-          }, currentStatus)
-        }
+            let cur = bound.read()
+            if (forcePull || !cur.hasSynced || needsPull) {
+              let completed: string[]
+              inFlight = { type: 'get' }
+              try {
+                const data = await result(getMapProgress(options))
+                completed = data.completed ?? []
+              } finally {
+                inFlight = null
+              }
+              if (signal.aborted) return
+              needsPull = false
+              cur = mergeRemoteSnapshot(bound.read(), completed)
+              writeLocal(cur, currentStatus)
+            }
+            forcePull = false
 
-        if (!signal.aborted) {
-          publish(bound.read(), 'synced')
+            // Drain all pending mutations in a single loop so opposite toggles
+            // or resets created while a request is in flight are flushed before
+            // reporting 'synced'.
+            while (!signal.aborted) {
+              const latest = bound.read()
+              if (latest.pendingReset) {
+                inFlight = { type: 'reset' }
+                try {
+                  await result(clearMapProgress(options))
+                } finally {
+                  inFlight = null
+                }
+                if (signal.aborted) return
+                writeLocal(reconcileResetAck(bound.read()), currentStatus)
+                continue
+              }
+
+              const nextAdd = latest.pendingAdd[0]
+              if (nextAdd) {
+                if (latest.synced.includes(nextAdd)) {
+                  writeLocal({ ...latest, pendingAdd: latest.pendingAdd.filter(item => item !== nextAdd) }, currentStatus)
+                  continue
+                }
+                inFlight = { type: 'put', id: nextAdd, completed: true }
+                try {
+                  await result(setMapMarkerProgress({ ...options, body: { marker: nextAdd, completed: true } }))
+                } finally {
+                  inFlight = null
+                }
+                if (signal.aborted) return
+                writeLocal(reconcilePutAck(bound.read(), nextAdd, true), currentStatus)
+                continue
+              }
+
+              const nextRemove = latest.pendingRemove[0]
+              if (nextRemove) {
+                if (!latest.synced.includes(nextRemove)) {
+                  writeLocal({ ...latest, pendingRemove: latest.pendingRemove.filter(item => item !== nextRemove) }, currentStatus)
+                  continue
+                }
+                inFlight = { type: 'put', id: nextRemove, completed: false }
+                try {
+                  await result(setMapMarkerProgress({ ...options, body: { marker: nextRemove, completed: false } }))
+                } finally {
+                  inFlight = null
+                }
+                if (signal.aborted) return
+                writeLocal(reconcilePutAck(bound.read(), nextRemove, false), currentStatus)
+                continue
+              }
+
+              break
+            }
+
+            if (signal.aborted) return
+            if (pendingPull) {
+              pendingPull = false
+              forcePull = true
+              continue
+            }
+            publish(bound.read(), 'synced')
+            return
+          } catch (caught: unknown) {
+            if (signal.aborted) return
+            needsPull = true
+            if (pendingPull) {
+              pendingPull = false
+              forcePull = true
+              continue
+            }
+            publish(bound.read(), isUnauthorizedError(caught) ? 'auth-required' : 'local-only')
+            return
+          }
         }
-      }).catch((caught: unknown) => {
-        if (signal.aborted) return
-        publish(bound.read(), isUnauthorizedError(caught) ? 'auth-required' : 'local-only')
-      })
+      } finally {
+        inFlight = null
+        syncRunning = false
+      }
+    }
+
+    const scheduleSync = (forcePull: boolean) => {
+      if (signal.aborted) return
+      if (syncRunning) {
+        if (forcePull) pendingPull = true
+        return
+      }
+      syncRunning = true
+      void runSync(forcePull)
     }
 
     const controller: ScopeController = {
@@ -270,28 +364,28 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
       toggle(id: string) {
         const prev = bound.read()
         const wantOwned = !computeEffectiveAccountIds(prev).has(id)
-        const next = reduceLocalToggle(prev, id, wantOwned)
+        const next = reduceLocalToggle(prev, id, wantOwned, inFlight)
         writeLocal(next, currentStatus === 'synced' ? 'syncing' : currentStatus)
-        enqueueSync(false)
+        scheduleSync(false)
       },
       clear() {
         const next = reduceLocalReset(bound.read())
         writeLocal(next, currentStatus === 'synced' ? 'syncing' : currentStatus)
-        enqueueSync(false)
+        scheduleSync(false)
       },
       sync(forcePull: boolean) {
-        enqueueSync(forcePull)
+        scheduleSync(forcePull)
       },
     }
 
     controllerRef.current = controller
     publish(bound.read(), 'syncing')
-    enqueueSync(true)
+    scheduleSync(true)
 
     const unsubscribe = bound.subscribe(() => {
       if (!signal.aborted) publish(bound.read(), currentStatus)
     })
-    const onRefresh = () => enqueueSync(true)
+    const onRefresh = () => scheduleSync(true)
     window.addEventListener('focus', onRefresh)
     window.addEventListener('online', onRefresh)
 

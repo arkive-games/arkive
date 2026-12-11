@@ -565,6 +565,284 @@ it('records account collections locally on 404/401/offline, isolates accounts an
   }
 })
 
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+it('preserves newer opposite user intent when an in-flight PUT true, PUT false, or DELETE resolves or fails', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const remoteStore = new Map<string, Set<string>>()
+  const putLog: Array<{ account: string; marker: string; completed: boolean }> = []
+  let mode: '404' | '401' | 'online' = '404'
+  let holdPut: ((body: { marker: string; completed: boolean }) => Promise<unknown> | null) | null = null
+  let holdDelete: (() => Promise<unknown> | null) | null = null
+
+  const applyRemotePut = (account: string, map: string, body: { marker: string; completed: boolean }) => {
+    const key = `${account}:${map}`
+    const set = remoteStore.get(key) ?? new Set<string>()
+    if (body.completed) set.add(body.marker)
+    else set.delete(body.marker)
+    remoteStore.set(key, set)
+  }
+
+  api.getMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    return { completed: [...(remoteStore.get(`${session.user!.id}:${path.map}`) ?? [])] }
+  })
+  api.setMapMarkerProgress.mockImplementation(async ({ path, body }: { path: { game: string; map: string }; body: { marker: string; completed: boolean } }) => {
+    const account = session.user!.id
+    putLog.push({ account, marker: body.marker, completed: body.completed })
+    if (holdPut) {
+      const held = holdPut(body)
+      if (held) {
+        await held
+        applyRemotePut(account, path.map, body)
+        return {}
+      }
+    }
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    applyRemotePut(account, path.map, body)
+    return {}
+  })
+  api.clearMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    const account = session.user!.id
+    if (holdDelete) {
+      const held = holdDelete()
+      if (held) {
+        await held
+        remoteStore.delete(`${account}:${path.map}`)
+        return {}
+      }
+    }
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    remoteStore.delete(`${account}:${path.map}`)
+    return {}
+  })
+
+  const host = document.createElement('div')
+  document.body.append(host)
+  let root = createRoot(host)
+  let current!: ReturnType<typeof useCatalogCollection>
+  function Probe({ selection }: { selection: CollectionSelection }) {
+    current = useCatalogCollection(selection)
+    return null
+  }
+
+  try {
+    // Repro A: collect offline/404 -> reconnect with held PUT true -> uncollect while in flight
+    // -> release old PUT true -> stays false, flushes follow-up PUT false, ends synced & false on reload.
+    session.user = { id: 'race-a' }
+    mode = '404'
+    await act(async () => root.render(<Probe selection="water" />))
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.syncStatus).toBe('local-only')
+
+    mode = 'online'
+    const firstPutTrue = deferred<void>()
+    let firstPutSeen = false
+    holdPut = (body) => {
+      if (!firstPutSeen && body.marker === 'creature-water-41002' && body.completed) {
+        firstPutSeen = true
+        return firstPutTrue.promise
+      }
+      return null
+    }
+
+    await act(async () => { current.retrySync() })
+    expect(firstPutSeen).toBe(true)
+    expect(current.syncStatus).toBe('syncing')
+
+    // User uncollects Grass Carp while PUT completed=true is still in flight.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.ownedCount).toBe(0)
+    expect(current.syncStatus).toBe('syncing')
+
+    // Release the stale PUT completed=true acknowledgement -> must not revert to true; must flush PUT completed=false.
+    holdPut = null
+    await act(async () => {
+      firstPutTrue.resolve()
+      await Promise.resolve()
+    })
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.ownedCount).toBe(0)
+    expect(current.syncStatus).toBe('synced')
+    expect(current.hasPendingChanges).toBe(false)
+    expect([...(remoteStore.get('race-a:creatures-water-v1') ?? [])]).toEqual([])
+    expect(putLog.filter(entry => entry.account === 'race-a')).toEqual([
+      { account: 'race-a', marker: 'creature-water-41002', completed: true },
+      { account: 'race-a', marker: 'creature-water-41002', completed: false },
+    ])
+
+    // Reload verifies persisted local & remote state stay false.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.syncStatus).toBe('synced')
+
+    // Repro B: server starts with Grass Carp + Rainbow Trout -> offline uncollect Grass Carp
+    // -> reconnect with held PUT false -> re-collect while in flight -> release old PUT false
+    // -> stays true, flushes follow-up PUT true, ends synced with both fish.
+    session.user = { id: 'race-b' }
+    remoteStore.set('race-b:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+
+    mode = '404'
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.syncStatus).toBe('local-only')
+
+    mode = 'online'
+    const firstPutFalse = deferred<void>()
+    let firstPutFalseSeen = false
+    holdPut = (body) => {
+      if (!firstPutFalseSeen && body.marker === 'creature-water-41002' && !body.completed) {
+        firstPutFalseSeen = true
+        return firstPutFalse.promise
+      }
+      return null
+    }
+
+    await act(async () => { current.retrySync() })
+    expect(firstPutFalseSeen).toBe(true)
+    expect(current.syncStatus).toBe('syncing')
+
+    // User re-collects Grass Carp while PUT completed=false is still in flight.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(2)
+    expect(current.syncStatus).toBe('syncing')
+
+    holdPut = null
+    await act(async () => {
+      firstPutFalse.resolve()
+      await Promise.resolve()
+    })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect(current.ownedCount).toBe(2)
+    expect(current.syncStatus).toBe('synced')
+    expect(current.hasPendingChanges).toBe(false)
+    expect([...(remoteStore.get('race-b:creatures-water-v1') ?? [])].sort()).toEqual([
+      'creature-water-41002',
+      'creature-water-41003',
+    ])
+    expect(putLog.filter(entry => entry.account === 'race-b').slice(-2)).toEqual([
+      { account: 'race-b', marker: 'creature-water-41002', completed: false },
+      { account: 'race-b', marker: 'creature-water-41002', completed: true },
+    ])
+
+    // Reload verifies both fish stay collected.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect(current.syncStatus).toBe('synced')
+
+    // Repro C: DELETE in flight + user collects a new fish while waiting -> resolves DELETE then flushes PUT true.
+    session.user = { id: 'race-c' }
+    remoteStore.set('race-c:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.ownedCount).toBe(2)
+
+    const heldClear = deferred<void>()
+    let clearSeen = false
+    holdDelete = () => {
+      if (!clearSeen) {
+        clearSeen = true
+        return heldClear.promise
+      }
+      return null
+    }
+
+    await act(async () => { current.resetOwned() })
+    expect(clearSeen).toBe(true)
+    expect(current.ownedCount).toBe(0)
+    expect(current.syncStatus).toBe('syncing')
+
+    // Collect Grass Carp while DELETE is still in flight.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(1)
+
+    holdDelete = null
+    await act(async () => {
+      heldClear.resolve()
+      await Promise.resolve()
+    })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(false)
+    expect(current.ownedCount).toBe(1)
+    expect(current.syncStatus).toBe('synced')
+    expect([...(remoteStore.get('race-c:creatures-water-v1') ?? [])]).toEqual(['creature-water-41002'])
+
+    // Repro D: in-flight PUT fails (401/404/network) after opposite user toggle -> preserves newer local intent and reports error status.
+    session.user = { id: 'race-d' }
+    remoteStore.set('race-d:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.ownedCount).toBe(2)
+
+    const failingPutFalse = deferred<void>()
+    let failingSeen = false
+    holdPut = (body) => {
+      if (!failingSeen && body.marker === 'creature-water-41002' && !body.completed) {
+        failingSeen = true
+        return failingPutFalse.promise
+      }
+      return null
+    }
+
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(failingSeen).toBe(true)
+    // User toggles back to collected while PUT false is in flight.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+
+    holdPut = null
+    mode = '401'
+    await act(async () => {
+      failingPutFalse.reject({ status: 401, code: 'UnauthorizedError' })
+      await Promise.resolve()
+    })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect(current.syncStatus).toBe('auth-required')
+
+    // Even if the remote had lost 41002 before the failure, recovery sync restores the user's newer true intent.
+    remoteStore.set('race-d:creatures-water-v1', new Set(['creature-water-41003']))
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect([...(remoteStore.get('race-d:creatures-water-v1') ?? [])].sort()).toEqual([
+      'creature-water-41002',
+      'creature-water-41003',
+    ])
+  } finally {
+    holdPut = null
+    holdDelete = null
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
 it('suppresses FishUnownedControl hover open under a stationary cursor and cancels dwell on Escape', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const OriginalResizeObserver = globalThis.ResizeObserver
