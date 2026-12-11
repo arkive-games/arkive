@@ -125,8 +125,8 @@ export default function WikiCatalogToolbar({
       <div
         className={
           showHeading
-            ? "grid gap-3 md:grid-cols-[minmax(13rem,auto)_minmax(22rem,1fr)] md:items-center lg:grid-cols-1"
-            : "grid"
+            ? "grid grid-cols-1 gap-3 md:grid-cols-[minmax(13rem,auto)_minmax(22rem,1fr)] md:items-center lg:grid-cols-1"
+            : "grid grid-cols-1"
         }
       >
         {showHeading && (
@@ -137,7 +137,7 @@ export default function WikiCatalogToolbar({
           </div>
         )}
 
-        <div className="relative">
+        <div className="relative min-w-0 max-w-full">
           <CatalogSearchInput
             value={query}
             onFocus={arm}

@@ -51,5 +51,6 @@ describe('shared UI guard', () => {
     expect(themeCss).toMatch(/--arkive-encyclopedia-rail-collapsed:\s*2\.75rem;/)
     expect(themeCss).toMatch(/\[data-content-scroll\]:has\(\.arkive-content-column \[data-encyclopedia-workspace\]\)\s*\{\s*scrollbar-gutter:\s*stable;\s*\}/)
     expect(themeCss).not.toContain('scrollbar-gutter: stable both-edges')
+    expect(themeCss).toMatch(/\.catalog-search\s*\{[^}]*width:\s*23rem;[^}]*min-width:\s*0;[^}]*max-width:\s*100%;/)
   })
 })

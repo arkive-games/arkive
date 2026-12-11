@@ -39,5 +39,8 @@ describe("filter controls", () => {
     expect(screen.getByLabelText("placeholder text")).toBeTruthy()
     rerender(<SearchInput value="" onChange={() => {}} placeholder="p" label="Explicit name" />)
     expect(screen.getByLabelText("Explicit name")).toBeTruthy()
+    const wrapper = screen.getByLabelText("Explicit name").closest("form")!.parentElement!
+    expect(wrapper.className).toContain("min-w-0")
+    expect(wrapper.className).toContain("max-w-full")
   })
 })

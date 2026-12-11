@@ -1040,7 +1040,7 @@ a:focus-visible > .arkive-wordmark {
 }
 
 /* Catalog search geometry is shared with the reviewed portal control. */
-.catalog-search { height: var(--arkive-catalog-control-height); display: flex; align-items: center; gap: .5rem; width: 23rem; max-width: 100%; padding: .3rem .3rem .3rem 1rem; border: 1px solid var(--border); border-radius: 999rem; background: var(--card); }
+.catalog-search { height: var(--arkive-catalog-control-height); display: flex; align-items: center; gap: .5rem; width: 23rem; min-width: 0; max-width: 100%; padding: .3rem .3rem .3rem 1rem; border: 1px solid var(--border); border-radius: 999rem; background: var(--card); }
 .catalog-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .catalog-search input { flex: 1; min-width: 0; width: 0; border: 0; outline: none; background: transparent; color: var(--foreground); font-size: .875rem; }
 .catalog-search input::placeholder { color: var(--muted-foreground); }

@@ -206,7 +206,7 @@ export function SearchInput({
         if (event.key === "Escape") onChange("")
       }
     : undefined
-  if (size === 'md') return <div className={className}>
+  if (size === 'md') return <div className={cn("min-w-0 max-w-full", className)}>
     {caption != null && <span className="mb-1 block text-xs font-semibold text-muted-foreground">{caption}</span>}
     <CatalogSearchInput value={value} onChange={event => onChange(event.target.value)} type={type}
       placeholder={placeholder} aria-label={typeof caption === 'string' ? caption : (label ?? placeholder)}

@@ -134,7 +134,7 @@ function SectionLink({ entry, active, onNavigate, collapsed = false }: {
       aria-label={entry.label}
       title={collapsed ? entry.label : undefined}
       className={cn(
-        'group flex h-12 items-center rounded-xl px-1 text-sm font-semibold transition-[background-color,color,box-shadow]',
+        'group flex h-12 items-center rounded-xl px-2 text-sm font-semibold transition-[background-color,color,box-shadow]',
         collapsed ? 'justify-center' : 'gap-3',
         current
           ? 'bg-card text-[color:var(--arkive-nav-active)] shadow-[0_0.25rem_0.9rem_rgba(13,116,206,0.1),0_0_0_1px_var(--border)]'

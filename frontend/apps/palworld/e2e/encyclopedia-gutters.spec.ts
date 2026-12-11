@@ -67,6 +67,8 @@ test('the encyclopedia workspace leaves balanced viewport gutters', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(rail).toBeHidden()
   expect((await results.boundingBox())!.x).toBeGreaterThan(0)
+  const mobileScroll = await scroller.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }))
+  expect(mobileScroll.scrollWidth).toBe(mobileScroll.clientWidth)
 })
 
 for (const locale of ['zh-CN', 'en-US'] as const) {
