@@ -25,7 +25,6 @@ import {
 import { cropLabels, cropProfile } from './cropForms'
 import type { useCatalogCollection } from './collections'
 import { FishOwnedButton } from './FishCollectionView'
-import { EntryCorrection } from './EntryCorrection'
 import { RouteLink } from './RouteLink'
 
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
@@ -214,13 +213,15 @@ function CropFamilyCard({
           </span>
         </div>
         <span className="series-rule" aria-hidden />
-        <span
-          className="series-progress tabular-nums"
-          data-complete={complete ? 'true' : undefined}
-          data-testid={`crop-family-progress-${group.key}`}
-        >
-          {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
-        </span>
+        <div className="series-header-actions">
+          <span
+            className="series-progress tabular-nums"
+            data-complete={complete ? 'true' : undefined}
+            data-testid={`crop-family-progress-${group.key}`}
+          >
+            {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
+          </span>
+        </div>
       </header>
 
       <ul className="series-slot-grid" data-slot-layout="crop">
@@ -252,16 +253,6 @@ function CropFamilyCard({
                     <SeriesThumb src={member.image ?? ''} kind="crop" />
                   </span>
                 </button>
-                <div className="series-slot-corner-bar">
-                  <EntryCorrection section="plants" id={member.route} name={title} variant="slot-corner" />
-                  <FishOwnedButton
-                    variant="slot"
-                    fishName={title}
-                    owned={owned}
-                    onToggle={() => collection.toggleOwned(member.route)}
-                    testId={`fish-owned-toggle-${member.route}`}
-                  />
-                </div>
               </div>
               <button
                 type="button"
@@ -271,6 +262,15 @@ function CropFamilyCard({
               >
                 {title}
               </button>
+              <div className="series-slot-actions">
+                <FishOwnedButton
+                  variant="icon"
+                  fishName={title}
+                  owned={owned}
+                  onToggle={() => collection.toggleOwned(member.route)}
+                  testId={`fish-owned-toggle-${member.route}`}
+                />
+              </div>
             </li>
           )
         })}
@@ -418,13 +418,15 @@ function FlowerFamilyCard({
           </span>
         </div>
         <span className="series-rule" aria-hidden />
-        <span
-          className="series-progress tabular-nums"
-          data-complete={complete ? 'true' : undefined}
-          data-testid={`flower-family-progress-${group.species}`}
-        >
-          {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
-        </span>
+        <div className="series-header-actions">
+          <span
+            className="series-progress tabular-nums"
+            data-complete={complete ? 'true' : undefined}
+            data-testid={`flower-family-progress-${group.species}`}
+          >
+            {t('cropCatalog.groupProgress', { owned: ownedInGroup, total: group.members.length })}
+          </span>
+        </div>
       </header>
 
       <ul className="series-slot-grid" data-slot-layout="flowers">
@@ -458,16 +460,6 @@ function FlowerFamilyCard({
                     <SeriesThumb src={art} kind="flower" />
                   </span>
                 </button>
-                <div className="series-slot-corner-bar">
-                  <EntryCorrection section="plants" id={member.id} name={memberLabel} variant="slot-corner" />
-                  <FishOwnedButton
-                    variant="slot"
-                    fishName={memberLabel}
-                    owned={owned}
-                    onToggle={() => collection.toggleOwned(member.id)}
-                    testId={`fish-owned-toggle-${member.id}`}
-                  />
-                </div>
               </div>
               <button
                 type="button"
@@ -477,6 +469,15 @@ function FlowerFamilyCard({
               >
                 {memberLabel}
               </button>
+              <div className="series-slot-actions">
+                <FishOwnedButton
+                  variant="icon"
+                  fishName={memberLabel}
+                  owned={owned}
+                  onToggle={() => collection.toggleOwned(member.id)}
+                  testId={`fish-owned-toggle-${member.id}`}
+                />
+              </div>
             </li>
           )
         })}
@@ -676,7 +677,7 @@ export function CropDetailContent({
         </div>
       </div>
 
-      <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+      <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="handbook-detail-row">
             <dt className="font-semibold">{label}</dt>

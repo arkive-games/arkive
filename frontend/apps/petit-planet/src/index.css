@@ -5,305 +5,660 @@
 @source "../../../packages/auth/src";
 @custom-variant dark (&:is(.dark *));
 
-/* Monochrome neutral grayscale shell matching Arkive shared chrome across light and dark modes.
- * Color is reserved exclusively for semantic data fields (neighbor preferences, quality tiers,
- * collected green status, collection scores) and real game artwork. */
+/* Petit Planet visual system — Morning-Dew Botanical Specimen (light) & Starlit Indigo Night (dark).
+ * Preserves Arkive's shared encyclopedia shell geometry, token ownership, and high-density layout
+ * while distilling real in-game palette, cocoa capsules, butter-gold highlights, mint/sprout auras,
+ * unobstructed watercolor oval specimen pedestals, dotted dividers, and rounded cream detail strips. */
 :root {
-  --pp-honey-ink: #8E5F12;
-  --pp-honey-bg: #FCF4DF;
-  --pp-honey-border: #DFC37A;
-  --pp-owned-stripe: #2E7D52;
-  /* Unified, restrained semantic data-field tokens shared across all catalogs. */
-  --pp-sem-rose-ink: #9F2B44;
-  --pp-sem-rose-bg: #FBF0F2;
-  --pp-sem-rose-border: #ECCAD2;
-  --pp-sem-meadow-ink: #1F613A;
-  --pp-sem-meadow-bg: #EEF6F0;
-  --pp-sem-meadow-border: #C8E1CE;
-  --pp-sem-terracotta-ink: #8F4726;
-  --pp-sem-terracotta-bg: #FBF2ED;
-  --pp-sem-terracotta-border: #EBD2C5;
-  --pp-sem-amber-ink: #8A5610;
-  --pp-sem-amber-bg: #FCF5E4;
-  --pp-sem-amber-border: #E8D4A6;
-  --pp-sem-teal-ink: #165E63;
-  --pp-sem-teal-bg: #ECF6F7;
-  --pp-sem-teal-border: #C0DFE2;
-  --pp-sem-sky-ink: #26587A;
-  --pp-sem-sky-bg: #EDF5FA;
-  --pp-sem-sky-border: #C4DDEC;
-  --pp-sem-indigo-ink: #3C4B8C;
-  --pp-sem-indigo-bg: #F0F2FA;
-  --pp-sem-indigo-border: #CFD6EE;
-  --pp-sem-slate-ink: #4A5464;
-  --pp-sem-slate-bg: #EFF1F5;
-  --pp-sem-slate-border: #D4DAE3;
+  /* Game signature accents */
+  --pp-cocoa: #2F2B26;
+  --pp-cocoa-soft: #433D35;
+  --pp-butter: #F6D05C;
+  --pp-butter-deep: #E5B42E;
+  --pp-butter-ink: #2F2B26;
+  --pp-mint: #3EA680;
+  --pp-mint-ink: #155941;
+  --pp-mint-bg: #E3F5ED;
+  --pp-mint-border: #82C4AA;
+  --pp-sprout: #65A843;
+  --pp-sprout-ink: #2B5E1A;
+  --pp-sprout-bg: #EBF5E2;
+  --pp-sprout-border: #9BC87E;
 
-  --background: #F6F6F6;
-  --foreground: #1C1C1C;
-  --card: #FFFFFF;
-  --card-foreground: #1C1C1C;
-  --popover: #FFFFFF;
-  --popover-foreground: #1C1C1C;
-  --primary: #1C1C1C;
-  --primary-foreground: #FAFAFA;
-  --secondary: #EFEFEF;
-  --secondary-foreground: #1C1C1C;
-  --muted: #EFEFEF;
-  --muted-foreground: #5E5E5E;
-  --accent: #E5E5E5;
-  --accent-foreground: #1C1C1C;
-  --border: #DCDCDC;
-  --input: #EFEFEF;
-  --ring: #262626;
-  --arkive-nav-active: #1C1C1C;
-  --arkive-nav-on-active: #FFFFFF;
-  --arkive-nav-accent: #404040;
-  --arkive-brand-slogan: #525252;
-  --arkive-nav-beacon: #404040;
-  --arkive-action: #1C1C1C;
-  --arkive-action-on: #FFFFFF;
-  --arkive-orange: #404040;
-  --arkive-sidebar: #F6F6F6;
-  --arkive-filter-idle: #EFEFEF;
-  --arkive-filter-active: #E6E6E6;
-  --arkive-filter-hover: #E5E5E5;
-  --arkive-divider: #DCDCDC;
-  --arkive-mark-cutout: #FFFFFF;
-  --arkive-warm-action: linear-gradient(120deg, #262626, #171717);
-  --arkive-warm-action-foreground: #FFFFFF;
-  --arkive-warm-selection: #262626;
-  --arkive-warm-text: #262626;
-  --arkive-warm-search: linear-gradient(120deg, #262626, #171717);
-  --arkive-warm-search-foreground: #FFFFFF;
+  --pp-honey-ink: #7F530B;
+  --pp-honey-bg: #FDF4DB;
+  --pp-honey-border: #DFC06F;
+  --pp-owned-stripe: #35946B;
+
+  /* Bespoke Petit Planet botanical wax-seal stamp tokens (light) */
+  --pp-stamp-idle-bg: #F3F2E7;
+  --pp-stamp-idle-rim: #C9CEB9;
+  --pp-stamp-idle-stitch: #D2D7C3;
+  --pp-stamp-idle-mark: #A3AA95;
+  --pp-stamp-hover-bg: #E6F5EC;
+  --pp-stamp-hover-rim: #7BC2A4;
+  --pp-stamp-hover-mark: #1F7252;
+  --pp-stamp-on-top: #63CF9D;
+  --pp-stamp-on-mid: #38A577;
+  --pp-stamp-on-bot: #26825C;
+  --pp-stamp-on-rim: #1F6E4E;
+  --pp-stamp-sparkle-fill: #FFE169;
+  --pp-stamp-sparkle-rim: #B87B12;
+
+  /* Category atmosphere wash (defaults to sunlit meadow) */
+  --pp-aura-top: rgb(186 220 156 / 0.30);
+  --pp-aura-mid: rgb(216 234 190 / 0.14);
+  --pp-progress-accent: #3EA680;
+  --pp-progress-fill: linear-gradient(90deg, #5BC296, #379A75);
+  --pp-progress-pill-bg: #E6F4EC;
+  --pp-progress-pill-border: #A8D4BE;
+  --pp-progress-pill-ink: #175840;
+
+  /* Botanical cream specimen pedestal tokens */
+  --pp-oval-top: #F4F3E8;
+  --pp-oval-base: #EBEAD9;
+  --pp-oval-edge: #DFDEC9;
+  --pp-strip-bg: #F6F6EC;
+  --pp-strip-border: #E2E5D5;
+  --pp-dot-rule: #CDD2BE;
+
+  /* Harmonized semantic data-field tokens (all >= 4.5:1 contrast) */
+  --pp-sem-rose-ink: #9A2B43;
+  --pp-sem-rose-bg: #FDF0F2;
+  --pp-sem-rose-border: #EBC8D0;
+  --pp-sem-meadow-ink: #1B603F;
+  --pp-sem-meadow-bg: #EBF6EF;
+  --pp-sem-meadow-border: #BEE0CB;
+  --pp-sem-terracotta-ink: #8C4724;
+  --pp-sem-terracotta-bg: #FCF2EA;
+  --pp-sem-terracotta-border: #E9CEBB;
+  --pp-sem-amber-ink: #82520B;
+  --pp-sem-amber-bg: #FDF5DF;
+  --pp-sem-amber-border: #E6CE96;
+  --pp-sem-teal-ink: #145D61;
+  --pp-sem-teal-bg: #E9F5F5;
+  --pp-sem-teal-border: #B7DCDC;
+  --pp-sem-sky-ink: #22567A;
+  --pp-sem-sky-bg: #ECF4FA;
+  --pp-sem-sky-border: #BCD8EB;
+  --pp-sem-indigo-ink: #3E4B8A;
+  --pp-sem-indigo-bg: #EFF1FA;
+  --pp-sem-indigo-border: #CBD2EC;
+  --pp-sem-plum-ink: #663D94;
+  --pp-sem-plum-bg: #F2ECFA;
+  --pp-sem-plum-border: #D9C6F0;
+  --pp-sem-slate-ink: #4A4F47;
+  --pp-sem-slate-bg: #EFEFE6;
+  --pp-sem-slate-border: #D3D6C7;
+
+  /* Arkive shared semantic surface tokens (Morning-Dew Light) */
+  --background: #F4F5EC;
+  --foreground: #2F2B26;
+  --card: #FDFDF8;
+  --card-foreground: #2F2B26;
+  --popover: #FFFEF9;
+  --popover-foreground: #2F2B26;
+  --primary: #2F2B26;
+  --primary-foreground: #FFFDF6;
+  --secondary: #ECEEE2;
+  --secondary-foreground: #2F2B26;
+  --muted: #EAECE0;
+  --muted-foreground: #5E594F;
+  --accent: #E2E7D5;
+  --accent-foreground: #2F2B26;
+  --border: #D6DAC8;
+  --input: #EAECE0;
+  --ring: #2B7A62;
+  --arkive-nav-active: #1D6951;
+  --arkive-nav-on-active: #FFFDF6;
+  --arkive-nav-accent: #9A660C;
+  --arkive-brand-slogan: #5E594F;
+  --arkive-nav-beacon: #E5B42E;
+  --arkive-action: #2F2B26;
+  --arkive-action-on: #FFFDF6;
+  --arkive-orange: #D99F26;
+  --arkive-sidebar: #F4F5EC;
+  --arkive-filter-idle: #EAECE0;
+  --arkive-filter-active: #E1F0E6;
+  --arkive-filter-hover: #E2E7D5;
+  --arkive-divider: #D6DAC8;
+  --arkive-mark-cutout: #FDFDF8;
+  --arkive-warm-action: linear-gradient(135deg, #F9DC75 0%, #F1BC43 100%);
+  --arkive-warm-action-foreground: #2F2B26;
+  --arkive-warm-selection: #E5B42E;
+  --arkive-warm-text: #855609;
+  --arkive-warm-search: linear-gradient(135deg, #F9DC75 0%, #ECB538 100%);
+  --arkive-warm-search-foreground: #2F2B26;
+}
+
+/* Category-aware top atmosphere washes matching in-game encyclopedia headers */
+html[data-pp-section="creatures"] {
+  --pp-aura-top: rgb(137 210 180 / 0.34);
+  --pp-aura-mid: rgb(172 225 201 / 0.14);
+  --pp-progress-accent: #38A27E;
+  --pp-progress-fill: linear-gradient(90deg, #5CC89F, #359976);
+  --pp-progress-pill-bg: #E3F5ED;
+  --pp-progress-pill-border: #9FD4BE;
+  --pp-progress-pill-ink: #155941;
+}
+html[data-pp-section="plants"] {
+  --pp-aura-top: rgb(171 219 138 / 0.34);
+  --pp-aura-mid: rgb(202 232 174 / 0.14);
+  --pp-progress-accent: #63A742;
+  --pp-progress-fill: linear-gradient(90deg, #86C561, #579B37);
+  --pp-progress-pill-bg: #EBF5E2;
+  --pp-progress-pill-border: #B3D49B;
+  --pp-progress-pill-ink: #295C19;
+}
+html[data-pp-section="recipes"] {
+  --pp-aura-top: rgb(244 209 140 / 0.32);
+  --pp-aura-mid: rgb(249 229 184 / 0.14);
+  --pp-progress-accent: #C78A22;
+  --pp-progress-fill: linear-gradient(90deg, #F4CC63, #D59429);
+  --pp-progress-pill-bg: #FDF4DB;
+  --pp-progress-pill-border: #E4CA86;
+  --pp-progress-pill-ink: #7A4F0B;
+}
+html[data-pp-section="neighbors"] {
+  --pp-aura-top: rgb(206 226 168 / 0.30);
+  --pp-aura-mid: rgb(232 239 204 / 0.14);
 }
 
 .dark,
 .abyss {
-  --pp-honey-ink: #EBC66C;
-  --pp-honey-bg: #2A2414;
-  --pp-honey-border: #5E4E24;
-  --pp-owned-stripe: #5CB984;
-  --pp-sem-rose-ink: #F2A7B6;
-  --pp-sem-rose-bg: #2E1A1F;
-  --pp-sem-rose-border: #542C36;
-  --pp-sem-meadow-ink: #9BD7B1;
-  --pp-sem-meadow-bg: #172B1F;
-  --pp-sem-meadow-border: #2B4E39;
-  --pp-sem-terracotta-ink: #F0B296;
-  --pp-sem-terracotta-bg: #2C1E17;
-  --pp-sem-terracotta-border: #55372A;
-  --pp-sem-amber-ink: #EDCA74;
-  --pp-sem-amber-bg: #2A2314;
-  --pp-sem-amber-border: #554520;
-  --pp-sem-teal-ink: #8ED6DB;
-  --pp-sem-teal-bg: #15282B;
-  --pp-sem-teal-border: #284B50;
-  --pp-sem-sky-ink: #95C9EC;
-  --pp-sem-sky-bg: #162530;
-  --pp-sem-sky-border: #2A465A;
-  --pp-sem-indigo-ink: #A9B8F5;
-  --pp-sem-indigo-bg: #1C2032;
-  --pp-sem-indigo-border: #343D60;
-  --pp-sem-slate-ink: #B6C0CF;
-  --pp-sem-slate-bg: #21252B;
-  --pp-sem-slate-border: #39404B;
+  --pp-cocoa: #F4CE62;
+  --pp-cocoa-soft: #E7BF52;
+  --pp-butter: #F6D05C;
+  --pp-butter-deep: #E4B435;
+  --pp-butter-ink: #1B1813;
+  --pp-mint: #5CD0A1;
+  --pp-mint-ink: #A7F0CE;
+  --pp-mint-bg: #17342B;
+  --pp-mint-border: #3B8167;
+  --pp-sprout: #8CCF6B;
+  --pp-sprout-ink: #C2EEAA;
+  --pp-sprout-bg: #1D321E;
+  --pp-sprout-border: #477842;
 
-  --background: #111111;
-  --foreground: #EEEEEE;
-  --card: #191919;
-  --card-foreground: #EEEEEE;
-  --popover: #212121;
-  --popover-foreground: #EEEEEE;
-  --primary: #F2F2F2;
-  --primary-foreground: #111111;
-  --secondary: #242424;
-  --secondary-foreground: #EEEEEE;
-  --muted: #242424;
-  --muted-foreground: #A8A8A8;
-  --accent: #2E2E2E;
-  --accent-foreground: #EEEEEE;
-  --border: #333333;
-  --input: #242424;
-  --ring: #D4D4D4;
-  --arkive-nav-active: #F2F2F2;
-  --arkive-nav-on-active: #111111;
-  --arkive-nav-accent: #C8C8C8;
-  --arkive-brand-slogan: #B8B8B8;
-  --arkive-nav-beacon: #C8C8C8;
-  --arkive-action: #F2F2F2;
-  --arkive-action-on: #111111;
-  --arkive-orange: #C8C8C8;
-  --arkive-sidebar: #191919;
-  --arkive-filter-idle: #242424;
-  --arkive-filter-active: #2E2E2E;
-  --arkive-filter-hover: #2E2E2E;
-  --arkive-divider: #333333;
-  --arkive-mark-cutout: #191919;
-  --arkive-warm-action: linear-gradient(120deg, #F2F2F2, #DCDCDC);
-  --arkive-warm-action-foreground: #111111;
-  --arkive-warm-selection: #E5E5E5;
-  --arkive-warm-text: #F2F2F2;
-  --arkive-warm-search: linear-gradient(120deg, #F2F2F2, #DCDCDC);
-  --arkive-warm-search-foreground: #111111;
+  --pp-honey-ink: #F3D175;
+  --pp-honey-bg: #2C2617;
+  --pp-honey-border: #6B5728;
+  --pp-owned-stripe: #5DC796;
+
+  /* Bespoke Petit Planet botanical wax-seal stamp tokens (dark) */
+  --pp-stamp-idle-bg: #232A3F;
+  --pp-stamp-idle-rim: #414F70;
+  --pp-stamp-idle-stitch: #364362;
+  --pp-stamp-idle-mark: #69799E;
+  --pp-stamp-hover-bg: #1A3A2E;
+  --pp-stamp-hover-rim: #52B88C;
+  --pp-stamp-hover-mark: #A6F0CE;
+  --pp-stamp-on-top: #5ECE9B;
+  --pp-stamp-on-mid: #349A70;
+  --pp-stamp-on-bot: #237A56;
+  --pp-stamp-on-rim: #70DCAE;
+  --pp-stamp-sparkle-fill: #FFE169;
+  --pp-stamp-sparkle-rim: #8F5C0A;
+
+  --pp-aura-top: rgb(88 134 196 / 0.18);
+  --pp-aura-mid: rgb(62 96 154 / 0.08);
+  --pp-progress-accent: #5CD0A1;
+  --pp-progress-fill: linear-gradient(90deg, #7BE2B8, #4BB98C);
+  --pp-progress-pill-bg: #18322C;
+  --pp-progress-pill-border: #367360;
+  --pp-progress-pill-ink: #ACEFD2;
+
+  --pp-oval-top: #2B344D;
+  --pp-oval-base: #242C42;
+  --pp-oval-edge: #374362;
+  --pp-strip-bg: #232A3E;
+  --pp-strip-border: #35405C;
+  --pp-dot-rule: #3F4C6C;
+
+  --pp-sem-rose-ink: #F4AEBD;
+  --pp-sem-rose-bg: #321D27;
+  --pp-sem-rose-border: #5E3446;
+  --pp-sem-meadow-ink: #A3E1BB;
+  --pp-sem-meadow-bg: #183026;
+  --pp-sem-meadow-border: #315D49;
+  --pp-sem-terracotta-ink: #F4BA9F;
+  --pp-sem-terracotta-bg: #31231E;
+  --pp-sem-terracotta-border: #5E4034;
+  --pp-sem-amber-ink: #F2D27C;
+  --pp-sem-amber-bg: #2E2719;
+  --pp-sem-amber-border: #5D4D28;
+  --pp-sem-teal-ink: #97DFE4;
+  --pp-sem-teal-bg: #172D34;
+  --pp-sem-teal-border: #2D5660;
+  --pp-sem-sky-ink: #9FD0F2;
+  --pp-sem-sky-bg: #192A3D;
+  --pp-sem-sky-border: #315171;
+  --pp-sem-indigo-ink: #B5C2F8;
+  --pp-sem-indigo-bg: #212742;
+  --pp-sem-indigo-border: #3F4B7A;
+  --pp-sem-plum-ink: #D4B7FA;
+  --pp-sem-plum-bg: #2A213D;
+  --pp-sem-plum-border: #553F7D;
+  --pp-sem-slate-ink: #C3C8D4;
+  --pp-sem-slate-bg: #252C3E;
+  --pp-sem-slate-border: #404B66;
+
+  /* Arkive shared semantic surface tokens (Starlit Indigo Night) */
+  --background: #151926;
+  --foreground: #F3EFE2;
+  --card: #1D2334;
+  --card-foreground: #F3EFE2;
+  --popover: #232B3F;
+  --popover-foreground: #F3EFE2;
+  --primary: #F4CE62;
+  --primary-foreground: #1B1813;
+  --secondary: #252E43;
+  --secondary-foreground: #F3EFE2;
+  --muted: #252E43;
+  --muted-foreground: #B6B2A8;
+  --accent: #2E3952;
+  --accent-foreground: #F3EFE2;
+  --border: #343F5A;
+  --input: #252E43;
+  --ring: #F4CE62;
+  --arkive-nav-active: #7CE0B7;
+  --arkive-nav-on-active: #141B26;
+  --arkive-nav-accent: #F4CE62;
+  --arkive-brand-slogan: #B6B2A8;
+  --arkive-nav-beacon: #F4CE62;
+  --arkive-action: #F4CE62;
+  --arkive-action-on: #1B1813;
+  --arkive-orange: #F4CE62;
+  --arkive-sidebar: #151926;
+  --arkive-filter-idle: #252E43;
+  --arkive-filter-active: #27374F;
+  --arkive-filter-hover: #2E3952;
+  --arkive-divider: #343F5A;
+  --arkive-mark-cutout: #1D2334;
+  --arkive-warm-action: linear-gradient(135deg, #F9DC75 0%, #EBB73A 100%);
+  --arkive-warm-action-foreground: #1B1813;
+  --arkive-warm-selection: #F4CE62;
+  --arkive-warm-text: #F4CE62;
+  --arkive-warm-search: linear-gradient(135deg, #F9DC75 0%, #EBB73A 100%);
+  --arkive-warm-search-foreground: #1B1813;
 }
 
-/* Harmonize shared shell controls with Arkive monochrome grayscale. */
+.dark[data-pp-section="creatures"],
+.abyss[data-pp-section="creatures"] {
+  --pp-aura-top: rgb(62 152 132 / 0.20);
+  --pp-progress-accent: #5CD0A1;
+  --pp-progress-fill: linear-gradient(90deg, #7EE5BC, #48B98D);
+  --pp-progress-pill-bg: #17332C;
+  --pp-progress-pill-border: #377662;
+  --pp-progress-pill-ink: #ACEFD2;
+}
+.dark[data-pp-section="plants"],
+.abyss[data-pp-section="plants"] {
+  --pp-aura-top: rgb(96 156 84 / 0.19);
+  --pp-progress-accent: #8CCF6B;
+  --pp-progress-fill: linear-gradient(90deg, #A9E08B, #6BB34E);
+  --pp-progress-pill-bg: #1D3120;
+  --pp-progress-pill-border: #487645;
+  --pp-progress-pill-ink: #C5F0AE;
+}
+.dark[data-pp-section="recipes"],
+.abyss[data-pp-section="recipes"] {
+  --pp-aura-top: rgb(198 154 74 / 0.18);
+  --pp-progress-accent: #F4CE62;
+  --pp-progress-fill: linear-gradient(90deg, #F9DD80, #DFAA34);
+  --pp-progress-pill-bg: #302819;
+  --pp-progress-pill-border: #6F5929;
+  --pp-progress-pill-ink: #F6DC8C;
+}
+
+/* Whisper-light botanical morning-dew canvas (light) and starlit twilight (dark). */
+body {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(180deg, var(--pp-aura-top) 0%, var(--pp-aura-mid) 9rem, transparent 20rem),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%235a7e5c' fill-opacity='0.055'%3E%3Cpath d='M26 24c4-5 11-5 14 0 5 3 5 10 0 14-3 5-10 5-14 0-5-4-5-11 0-14z'/%3E%3Ccircle cx='88' cy='30' r='2.4'/%3E%3Cpath d='M84 82c3-4 8-4 11 0 4 3 4 8 0 11-3 4-8 4-11 0-4-3-4-8 0-11z'/%3E%3Ccircle cx='34' cy='90' r='2'/%3E%3Cpath d='M62 56l2 4 4 2-4 2-2 4-2-4-4-2 4-2z'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: scroll;
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 22rem, 120px 120px;
+}
+.dark body,
+.abyss body {
+  background-image:
+    linear-gradient(180deg, var(--pp-aura-top) 0%, var(--pp-aura-mid) 10rem, transparent 22rem),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23f6d05c' fill-opacity='0.055'%3E%3Cpath d='M32 28l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z'/%3E%3Ccircle cx='104' cy='38' r='1.6'/%3E%3Ccircle cx='66' cy='96' r='1.4'/%3E%3Cpath d='M108 102l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z'/%3E%3Ccircle cx='24' cy='108' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 24rem, 140px 140px;
+}
+
+/* Harmonize Arkive shared top bar, dialogs, and controls with Petit Planet warmth. */
+.arkive-map-topbar {
+  background: color-mix(in srgb, var(--card) 93%, var(--background));
+  border-bottom-color: color-mix(in srgb, var(--border) 88%, transparent);
+  box-shadow: 0 2px 12px -4px rgb(47 43 38 / 0.08);
+}
+.dark .arkive-map-topbar,
+.abyss .arkive-map-topbar {
+  background: color-mix(in srgb, var(--card) 92%, var(--background));
+  box-shadow: 0 2px 14px -4px rgb(8 11 20 / 0.45);
+}
 .arkive-wordmark {
-  background: var(--foreground);
+  background: linear-gradient(90deg, #2F2B26 0%, #524328 52%, #8F6A1B 100%);
+}
+.dark .arkive-wordmark,
+.abyss .arkive-wordmark {
+  background: #F3EFE2;
 }
 .arkive-login-pill,
 .arkive-login-pill:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.14);
+  background: var(--arkive-warm-action);
+  color: var(--arkive-warm-action-foreground);
+  box-shadow: 0 0.25rem 0.75rem rgb(184 134 26 / 0.24);
 }
 .dark .arkive-login-pill,
 .dark .arkive-login-pill:hover {
-  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.36);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.4);
 }
 .arkive-avatar-ring,
 .arkive-avatar-ring:hover {
-  background: var(--border);
+  background: conic-gradient(#F6D05C, #7CCCA4, #84B8D8, #B89AD4, #F6D05C);
 }
 .arkive-dialog-surface,
 .arkive-account-dialog,
 .arkive-settings-dialog {
-  background: var(--background);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--pp-butter) 12%, var(--popover)), var(--popover) 45%);
 }
 .arkive-dialog-submit,
 .arkive-dialog-primary {
-  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.28);
+  box-shadow: 0 6px 16px -10px rgb(168 122 24 / 0.42);
 }
 .arkive-theme-card[aria-pressed="true"],
 .arkive-language-pill[aria-pressed="true"] {
-  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.32);
+  box-shadow: 0 8px 18px -12px rgb(168 122 24 / 0.45);
 }
 .arkive-theme-mini {
-  --mini-page: #f2f2f2;
-  --mini-bar: #ffffff;
-  --mini-card: #d6d6d6;
+  --mini-page: #F4F5EC;
+  --mini-bar: #FDFDF8;
+  --mini-card: #D8E6C8;
 }
 .arkive-theme-mini[data-theme="dark"] {
-  --mini-page: #141414;
-  --mini-bar: #242424;
-  --mini-card: #444444;
+  --mini-page: #151926;
+  --mini-bar: #1D2334;
+  --mini-card: #364566;
 }
 .arkive-theme-mini[data-theme="auto"] {
-  background: linear-gradient(90deg, #f2f2f2 50%, #141414 50%);
+  background: linear-gradient(90deg, #F4F5EC 50%, #151926 50%);
 }
 .arkive-theme-mini[data-theme="auto"] > i {
-  background: linear-gradient(90deg, #ffffff 50%, #242424 50%);
+  background: linear-gradient(90deg, #FDFDF8 50%, #1D2334 50%);
 }
 .arkive-theme-mini[data-theme="auto"] > span > i:last-child {
-  background: #444444;
+  background: #364566;
 }
 
-/* Unified responsive grid; every catalog row stretches for aligned top and bottom card edges. */
+/* High-density responsive specimen grid: compact icon controls free 60-82px per card,
+ * unlocking 5-6 columns on 1920px and 4 columns on 1440px with strictly equal-height rows. */
 .handbook-grid {
-  @apply grid items-stretch gap-3 md:gap-4;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr));
-  --plate-col: 7rem;
-  --label-col: 3.5rem;
+  @apply grid items-stretch gap-2.5;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr));
+  --label-col: 5.15rem;
 }
 .handbook-grid:lang(en) {
-  --plate-col: 7.9rem;
-  --label-col: 4.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.75rem), 1fr));
+  --label-col: 5.85rem;
 }
-.handbook-grid[data-section="recipes"]:lang(en),
+.handbook-grid[data-section="creatures"],
+.handbook-card[data-catalog="creatures"] { --label-col: 4.75rem; }
+.handbook-grid[data-section="creatures"]:lang(en),
+.handbook-card[data-catalog="creatures"]:lang(en) { --label-col: 6.05rem; }
+.handbook-grid[data-section="recipes"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr));
+  --label-col: 3.85rem;
+}
+.handbook-card[data-catalog="recipes"] { --label-col: 3.85rem; }
+.handbook-grid[data-section="recipes"]:lang(en) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.25rem), 1fr));
+  --label-col: 6.25rem;
+}
 .handbook-card[data-catalog="recipes"]:lang(en) { --label-col: 6.25rem; }
 .handbook-grid[data-section="plants"],
-.handbook-card[data-catalog="plants"],
-.handbook-grid[data-section="creatures"],
-.handbook-card[data-catalog="creatures"] { --label-col: 4.8rem; }
+.handbook-card[data-catalog="plants"] { --label-col: 5.25rem; }
 .handbook-grid[data-section="plants"]:lang(en),
-.handbook-card[data-catalog="plants"]:lang(en),
-.handbook-grid[data-section="creatures"]:lang(en),
-.handbook-card[data-catalog="creatures"]:lang(en) { --label-col: 5.75rem; }
+.handbook-card[data-catalog="plants"]:lang(en) { --label-col: 6.5rem; }
 .handbook-card[data-catalog="neighbors"] { --label-col: 5.15rem; }
-.handbook-card[data-catalog="plants"] { --label-col: 6.1rem; }
+.handbook-card[data-catalog="neighbors"]:lang(en) { --label-col: 5.85rem; }
 
 @media (max-width: 47.99rem) {
-  .handbook-grid { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 36rem) {
-  .handbook-grid { --plate-col: 6.5rem; }
-  .handbook-grid[data-section="creatures"] { --plate-col: 6.5rem; }
-  .handbook-grid:lang(en) { --plate-col: 7.95rem; }
-  .handbook-grid[data-section="recipes"]:lang(en),
-  .handbook-card[data-catalog="recipes"]:lang(en) { --label-col: 6.15rem; }
-  .handbook-card .handbook-copy { @apply px-2.5; }
-  .handbook-birthday { @apply px-1.5; }
+  .handbook-grid,
+  .handbook-grid:lang(en) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .handbook-contribute-slot { align-self: stretch; }
+.handbook-contribute-btn {
+  border-color: color-mix(in srgb, var(--border) 92%, transparent);
+  background: color-mix(in srgb, var(--card) 72%, var(--background));
+  color: var(--muted-foreground);
+}
+.handbook-contribute-btn:hover {
+  border-color: var(--pp-progress-accent);
+  background: color-mix(in srgb, var(--pp-progress-pill-bg) 55%, var(--card));
+  color: var(--foreground);
+}
+.handbook-contribute-icon {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.handbook-contribute-btn:hover .handbook-contribute-icon {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 
-/* Card container: neutral Arkive index card with unified left identity rail + right fact ledger. */
+/* Compact stacked specimen index card inside a stretched single-track grid shell:
+ *   1) Locked-height identity header with pure unobstructed oval specimen pedestal + title + botanical seal stamp
+ *   2) Full-width compact fact ledger (single-line values, zero squeezed multi-line wrap) */
 .handbook-card {
   @apply grid h-full min-w-0 items-stretch overflow-hidden border text-foreground;
-  border-radius: var(--arkive-radius-media);
-  grid-template-columns: var(--plate-col) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  border-radius: var(--arkive-radius-media);
   background: var(--card);
   border-color: var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  box-shadow: 0 2px 6px -2px rgb(47 43 38 / 0.055), 0 1px 2px rgb(47 43 38 / 0.035);
   transition: border-color 180ms ease, box-shadow 200ms ease, background-color 180ms ease;
+}
+.handbook-plate {
+  @apply flex h-full min-w-0 flex-col;
 }
 .dark .handbook-card {
   background: var(--card);
   border-color: var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+  box-shadow: 0 2px 8px -2px rgb(6 9 18 / 0.42);
 }
 .handbook-card[data-owned="true"] {
+  border-color: color-mix(in srgb, var(--pp-owned-stripe) 64%, var(--border));
   box-shadow:
     inset 3px 0 0 var(--pp-owned-stripe),
-    0 1px 2px rgb(0 0 0 / 0.04);
+    0 2px 6px -2px rgb(47 43 38 / 0.055);
 }
 .dark .handbook-card[data-owned="true"] {
+  border-color: color-mix(in srgb, var(--pp-owned-stripe) 56%, var(--border));
   box-shadow:
     inset 3px 0 0 var(--pp-owned-stripe),
-    0 1px 2px rgb(0 0 0 / 0.28);
+    0 2px 8px -2px rgb(6 9 18 / 0.42);
 }
 
-/* Left identity rail: neutral monochrome plate over grounded nameplate. */
-.handbook-plate {
-  @apply relative flex h-full min-w-0 flex-col items-stretch justify-start gap-1.5 border-r text-center;
-  padding: 0.5rem 0.45rem 0.5rem 0.5rem;
-  border-color: color-mix(in srgb, var(--border) 82%, transparent);
-  background: color-mix(in srgb, var(--muted) 32%, var(--card));
-  transition: background-color 180ms ease, border-color 180ms ease;
+/* Band 1: Locked-height identity header with unobstructed oval pedestal + zero-bloat right icon rail */
+.handbook-header {
+  @apply relative grid flex-none items-center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  min-height: 4rem;
+  padding: 0.42rem 0.55rem 0.38rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pp-strip-bg) 52%, var(--card)) 0%, var(--card) 100%);
 }
-.dark .handbook-plate {
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--muted) 36%, var(--card));
+.handbook-head-meta {
+  @apply flex min-w-0 flex-col justify-center gap-0.5;
 }
-.handbook-foot {
-  @apply flex min-w-0 flex-none flex-col items-center gap-1;
+.handbook-title {
+  @apply min-w-0 truncate text-base font-bold leading-snug text-foreground;
+  letter-spacing: -0.005em;
 }
-
-/* Adaptive framed artwork bay: unobstructed image row above a docked bottom-right category stamp row,
- * with a micro bottom-left triangle report icon that never covers the centered subject or grows the card. */
-.handbook-art {
-  @apply relative grid w-full overflow-hidden border text-muted-foreground;
-  flex: 1 0 auto;
-  min-height: 3.75rem;
-  grid-template-rows: minmax(0, 1fr);
-  border-radius: var(--arkive-radius-standard);
-  border-color: var(--border);
-  transition: border-color 180ms ease;
+.handbook-header .handbook-title a {
+  @apply transition-colors;
 }
-.handbook-art-report-btn {
-  @apply absolute inline-grid cursor-pointer place-items-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  bottom: 0;
-  left: 0;
+.handbook-header .handbook-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.handbook-header:hover .handbook-title a,
+.handbook-title a:hover {
+  color: var(--arkive-nav-active);
+  @apply underline decoration-current/45 underline-offset-2;
+}
+.handbook-header-actions {
+  @apply relative flex shrink-0 items-start justify-end self-start;
+  padding-top: 1px;
   z-index: 2;
+}
+.handbook-submeta {
+  @apply flex min-w-0 items-center gap-1.5;
+}
+.handbook-submeta-line {
+  @apply block min-w-0 truncate text-xs font-medium leading-tight text-muted-foreground;
+}
+
+/* Neighbor zone badge cleanly docked in the top-right header actions. */
+.handbook-corner-badge {
+  @apply inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border text-xs font-semibold leading-none;
+  padding: 0.24rem 0.48rem;
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
+  color: var(--foreground);
+}
+
+/* Pure, unobstructed in-game silky oval specimen pedestal (modeled directly on ref-01..03 & ref-08).
+ * Zero square border cuts, zero buttons overlapping the rarity crescent glow. */
+.handbook-art {
+  @apply relative grid flex-none place-items-center text-muted-foreground;
+  width: 4.35rem;
+  height: 3.3rem;
+  border-radius: 50% / 46%;
+  overflow: visible;
+  isolation: isolate;
+}
+.handbook-image {
+  --rarity-rim: rgb(208 206 188 / 0.32);
+  --rarity-feather: rgb(224 222 206 / 0.14);
+  --rarity-star: transparent;
+  border-radius: 50% / 46%;
+  background:
+    radial-gradient(ellipse 88% 54% at 50% 98%, var(--rarity-rim) 0%, var(--rarity-feather) 42%, transparent 66%),
+    linear-gradient(180deg, var(--pp-oval-top) 0%, var(--pp-oval-base) 100%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.72),
+    inset 0 -3px 8px var(--rarity-feather),
+    0 1px 2px rgb(47 43 38 / 0.05);
+}
+.dark .handbook-image {
+  --rarity-rim: rgb(146 158 186 / 0.22);
+  --rarity-feather: rgb(146 158 186 / 0.10);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.08),
+    inset 0 -3px 8px var(--rarity-feather),
+    0 1px 3px rgb(4 7 15 / 0.35);
+}
+
+/* Crystal-clear, airy pastel watercolor rarity crescent blooms (light mode) */
+.handbook-image[data-quality="blue"] {
+  --rarity-rim: rgb(88 194 234 / 0.62);
+  --rarity-feather: rgb(138 218 246 / 0.26);
+  --rarity-star: #37A2CD;
+}
+.handbook-image[data-quality="purple"] {
+  --rarity-rim: rgb(180 138 235 / 0.58);
+  --rarity-feather: rgb(210 180 248 / 0.24);
+  --rarity-star: #8D5CC9;
+}
+.handbook-image[data-quality="gold"] {
+  --rarity-rim: rgb(246 188 54 / 0.64);
+  --rarity-feather: rgb(252 218 118 / 0.28);
+  --rarity-star: #D49412;
+}
+.handbook-image[data-quality="white"] {
+  --rarity-rim: rgb(198 196 180 / 0.42);
+  --rarity-feather: rgb(216 214 200 / 0.16);
+  --rarity-star: transparent;
+}
+
+/* Starlit luminous rarity blooms (dark mode) */
+.dark .handbook-image[data-quality="blue"] {
+  --rarity-rim: rgb(86 196 238 / 0.52);
+  --rarity-feather: rgb(86 196 238 / 0.20);
+  --rarity-star: #7BD4F7;
+}
+.dark .handbook-image[data-quality="purple"] {
+  --rarity-rim: rgb(186 140 242 / 0.50);
+  --rarity-feather: rgb(186 140 242 / 0.20);
+  --rarity-star: #D4B2FB;
+}
+.dark .handbook-image[data-quality="gold"] {
+  --rarity-rim: rgb(248 194 68 / 0.54);
+  --rarity-feather: rgb(248 194 68 / 0.22);
+  --rarity-star: #FBD66E;
+}
+.dark .handbook-image[data-quality="white"] {
+  --rarity-rim: rgb(154 164 190 / 0.28);
+  --rarity-feather: rgb(154 164 190 / 0.12);
+  --rarity-star: transparent;
+}
+
+/* Subtle in-game 4-point star pip resting cleanly at the bottom lip of blue/purple/gold pedestals */
+.handbook-image[data-quality="blue"]::after,
+.handbook-image[data-quality="purple"]::after,
+.handbook-image[data-quality="gold"]::after {
+  content: "";
+  position: absolute;
+  bottom: -0.15rem;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translateX(-50%);
+  background: var(--rarity-star);
+  clip-path: polygon(50% 0%, 66% 34%, 100% 50%, 66% 66%, 50% 100%, 34% 66%, 0% 50%, 34% 34%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.handbook-detail-medallion {
+  border-radius: 50% / 46%;
+}
+.handbook-detail-stage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  z-index: 1;
+}
+.handbook-art-stage {
+  @apply relative grid size-full min-h-0 place-items-center;
+  padding: 0.18rem 0.3rem 0.26rem;
+  z-index: 1;
+}
+.handbook-art-stage img {
+  @apply size-full min-h-0 min-w-0 object-contain;
+  max-width: 3.55rem;
+  max-height: 2.8rem;
+  filter: drop-shadow(0 2px 3px rgb(47 43 38 / 0.14));
+  transition: transform 200ms var(--arkive-motion-easing);
+}
+
+/* Legacy corner report button class kept for unit tests and card-corner variant */
+.handbook-art-report-btn {
+  @apply relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
   width: 1.375rem;
   height: 1.375rem;
-  border-top: 1px solid var(--border);
-  border-right: 1px solid var(--border);
-  border-bottom: 0;
-  border-left: 0;
-  border-top-right-radius: var(--arkive-radius-compact);
+  border-radius: var(--arkive-radius-compact);
+  border-color: var(--border);
   background: var(--card);
   color: var(--muted-foreground);
 }
@@ -312,179 +667,72 @@
   position: absolute;
   inset: -0.3rem;
 }
-@media (pointer: coarse) {
-  .handbook-art-report-btn::before {
-    inset: -0.5rem;
-  }
-}
 .handbook-art-report-btn:hover,
 .handbook-art-report-btn:focus-visible {
   border-color: var(--pp-honey-border);
   background: var(--pp-honey-bg);
   color: var(--pp-honey-ink);
 }
-.handbook-image {
-  --image-ink: var(--muted);
-  --image-tint: 72%;
-  background: color-mix(in srgb, var(--image-ink) var(--image-tint), var(--card));
-}
-.dark .handbook-image { --image-tint: 75%; }
-.handbook-image[data-quality] {
-  --plate-base: color-mix(in srgb, var(--image-ink) 88%, var(--card));
-  --plate-mark: color-mix(in srgb, var(--image-ink) 83%, #555);
-  background-color: var(--plate-base);
-  background-image: conic-gradient(from 90deg, transparent 25%, var(--plate-mark) 0 50%, transparent 0 75%, var(--plate-mark) 0);
-  background-size: 0.85rem 0.85rem;
-  background-repeat: repeat-x;
-  background-position: left bottom;
-}
-.handbook-image[data-quality="gold"] { --image-ink: #dfbb79; }
-.handbook-image[data-quality="purple"] { --image-ink: #bfa7c4; }
-.handbook-image[data-quality="blue"] { --image-ink: #84b8cc; }
-.handbook-image[data-quality="white"] { --image-ink: #d9d6cd; }
-.dark .handbook-image[data-quality] { --plate-base: color-mix(in srgb, var(--image-ink) 67%, var(--card)); }
-.handbook-image[data-quality] .handbook-art-stage,
-.handbook-detail-stage {
-  position: relative;
-  isolation: isolate;
-}
-.handbook-detail-stage { display: grid; width: 100%; height: 100%; place-items: center; }
-.handbook-image[data-quality] .handbook-art-stage::before,
-.handbook-image[data-quality] .handbook-detail-stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle closest-side,
-    color-mix(in srgb, var(--image-ink) 36%, #fff9e8) 0 88%,
-    color-mix(in srgb, var(--image-ink) 74%, #fff9e8) 89% 94%, transparent 95%);
-  z-index: -1;
-}
-.handbook-art[data-has-badge="true"],
-.handbook-art[data-has-controls="true"] {
-  min-height: 4.5rem;
-  grid-template-rows: minmax(2.75rem, 1fr) auto;
-}
-.handbook-art-stage {
-  @apply grid min-h-0 w-full place-items-center p-1.5;
-}
-.handbook-art[data-has-badge="true"] .handbook-art-stage,
-.handbook-art[data-has-controls="true"] .handbook-art-stage {
-  padding: 0.25rem 0.3rem 0.125rem;
-}
-.handbook-art-bar {
-  @apply relative flex w-full items-center justify-between gap-0.5 px-1 pb-1;
-  z-index: 2;
-}
-.handbook-art-stage img {
-  @apply size-full min-h-0 min-w-0 object-contain;
-  max-width: 5rem;
-  max-height: 5rem;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.08));
-  transition: transform 200ms ease;
-}
-.handbook-card[data-catalog="creatures"] .handbook-art-stage img {
-  max-width: 3.5rem;
-  max-height: 3.5rem;
-}
-
-/* Category corner stamp docked cleanly at the bottom-right of the artwork bay, mirroring the bottom-left report tab. */
-.handbook-corner-badge {
-  @apply inline-flex min-w-0 items-center justify-end justify-self-end self-end border-t border-l px-1 py-0.5 text-right text-xs font-medium leading-tight sm:px-1.5;
-  min-height: 1.375rem;
-  max-width: calc(100% - 1.4rem);
-  margin-left: 1.4rem;
-  border-top-left-radius: var(--arkive-radius-compact);
-  border-color: var(--border);
-  background: var(--card);
-  color: var(--foreground);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.handbook-corner-badge:lang(en) {
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
-/* Title & independent neighbor birthday hierarchy. */
-.handbook-title {
-  @apply max-w-full text-base font-bold leading-snug text-foreground;
-  overflow-wrap: break-word;
-  text-wrap: balance;
-}
-.handbook-plate .handbook-title a {
-  @apply transition-colors;
-}
-.handbook-plate .handbook-title a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.handbook-plate:hover .handbook-title a,
-.handbook-title a:hover {
-  color: var(--arkive-nav-active);
-  @apply underline decoration-current/45 underline-offset-2;
-}
 
 .handbook-birthday {
-  @apply inline-flex max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-tight;
-  border-color: var(--border);
-  background: var(--muted);
-  color: var(--foreground);
+  @apply inline-flex max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium leading-none;
+  height: 1.3rem;
+  border-color: var(--pp-honey-border);
+  background: var(--pp-honey-bg);
+  color: var(--pp-honey-ink);
 }
 .handbook-detail .handbook-birthday {
   @apply mt-1;
 }
 
-/* Right fact ledger: top-aligned with the artwork stage and strict per-section label rail. */
+/* Band 2: Full-width compact fact ledger with dotted dividers and slim semantic labels. */
 .handbook-card .handbook-copy {
-  @apply h-full min-w-0 px-3 py-2.5;
+  @apply h-full flex-1 min-w-0;
+  padding: 0.34rem 0.55rem 0.46rem;
+  border-top: 1.5px dotted var(--pp-dot-rule);
 }
 .handbook-fields {
   @apply grid min-w-0 content-start gap-0;
 }
 
 .handbook-detail-fields {
-  --label-col: 4.1rem;
+  --label-col: 4.35rem;
 }
 .handbook-detail-fields:lang(en) {
-  --label-col: 5.25rem;
+  --label-col: 5.5rem;
 }
 .handbook-field {
-  @apply grid min-w-0 items-start gap-x-1.5;
-  grid-template-columns: var(--label-col) minmax(0, 1fr);
+  @apply grid min-w-0 items-start;
+  column-gap: 0.4rem;
+  grid-template-columns: minmax(var(--label-col), max-content) minmax(0, 1fr);
 }
 .handbook-field + .handbook-field {
-  @apply mt-1.5 border-t pt-1.5;
-  border-color: color-mix(in srgb, var(--border) 55%, transparent);
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dotted color-mix(in srgb, var(--pp-dot-rule) 72%, transparent);
 }
 .dark .handbook-field + .handbook-field {
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  border-top-color: color-mix(in srgb, var(--pp-dot-rule) 75%, transparent);
 }
 
-/* Field label badge: exact 1.25rem height matching dd's leading-5 first line center. */
+/* Slim semantic field label: guaranteed zero overflow, symmetrical padding, exact vertical center. */
 .handbook-field dt {
-  @apply inline-flex min-w-0 max-w-full items-start gap-1 justify-self-start text-xs font-semibold;
-  min-height: 1.25rem;
-  line-height: 1rem;
-  padding-block: 0.125rem;
-  overflow-wrap: anywhere;
-  padding-inline: 0.3125rem;
+  @apply inline-flex items-center justify-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold leading-none;
+  padding: 0.22rem 0.42rem;
   border-radius: var(--arkive-radius-compact);
   color: var(--foreground);
   background: var(--muted);
 }
 .handbook-field dt svg {
-  @apply size-3.5 shrink-0;
-  margin-top: 0.0625rem;
+  @apply size-3 shrink-0;
   color: var(--muted-foreground);
 }
-/* Unified calm, high-contrast semantic data-field badges across every handbook catalog and series card.
- * Same semantic family shares identical tint across pages without tinting whole cards, rails, or filter tracks. */
+
+/* Unified calm botanical semantic data-field tints across every handbook catalog and series card. */
 .handbook-field[data-slot="love"] dt,
 .handbook-field[data-slot="stamina"] dt {
   color: var(--pp-sem-rose-ink);
   background: var(--pp-sem-rose-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-rose-border);
 }
 .handbook-field[data-slot="love"] dt svg,
 .handbook-field[data-slot="stamina"] dt svg {
@@ -497,7 +745,6 @@
 .series-fact[data-slot="offspring"] dt {
   color: var(--pp-sem-meadow-ink);
   background: var(--pp-sem-meadow-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-meadow-border);
 }
 .handbook-field[data-slot="like"] dt svg,
 .handbook-field[data-slot="drops"] dt svg,
@@ -511,7 +758,6 @@
 .series-fact[data-slot="recipes"] dt {
   color: var(--pp-sem-terracotta-ink);
   background: var(--pp-sem-terracotta-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-terracotta-border);
 }
 .handbook-field[data-slot="ingredients"] dt svg,
 .handbook-field[data-slot="recipes"] dt svg,
@@ -524,7 +770,6 @@
 .handbook-field[data-slot="growth"] dt {
   color: var(--pp-sem-amber-ink);
   background: var(--pp-sem-amber-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-amber-border);
 }
 .handbook-field[data-slot="effect"] dt svg,
 .handbook-field[data-slot="time"] dt svg,
@@ -537,7 +782,6 @@
 .handbook-field[data-slot="origin"] dt {
   color: var(--pp-sem-teal-ink);
   background: var(--pp-sem-teal-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-teal-border);
 }
 .handbook-field[data-slot="place"] dt svg,
 .handbook-field[data-slot="habitat"] dt svg,
@@ -548,7 +792,6 @@
 .handbook-field[data-slot="weather"] dt {
   color: var(--pp-sem-sky-ink);
   background: var(--pp-sem-sky-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-sky-border);
 }
 .handbook-field[data-slot="weather"] dt svg {
   color: var(--pp-sem-sky-ink);
@@ -563,7 +806,6 @@
 .series-fact[data-slot="route"] dt {
   color: var(--pp-sem-indigo-ink);
   background: var(--pp-sem-indigo-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-indigo-border);
 }
 .handbook-field[data-slot="group"] dt svg,
 .handbook-field[data-slot="category"] dt svg,
@@ -575,24 +817,31 @@
   color: var(--pp-sem-indigo-ink);
 }
 
+.handbook-field[data-slot="size"] dt {
+  color: var(--pp-sem-plum-ink);
+  background: var(--pp-sem-plum-bg);
+}
+.handbook-field[data-slot="size"] dt svg {
+  color: var(--pp-sem-plum-ink);
+}
+
 .handbook-field[data-slot="dislike"] dt,
 .handbook-field[data-slot="role"] dt,
 .handbook-field[data-slot="cookware"] dt,
-.handbook-field[data-slot="size"] dt,
 .handbook-field[data-slot="quality"] dt {
   color: var(--pp-sem-slate-ink);
   background: var(--pp-sem-slate-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-sem-slate-border);
 }
 .handbook-field[data-slot="dislike"] dt svg,
 .handbook-field[data-slot="role"] dt svg,
 .handbook-field[data-slot="cookware"] dt svg,
-.handbook-field[data-slot="size"] dt svg,
 .handbook-field[data-slot="quality"] dt svg {
   color: var(--pp-sem-slate-ink);
 }
+
 .handbook-field dd {
-  @apply min-w-0 text-sm leading-5 text-foreground;
+  @apply min-w-0 text-sm leading-tight text-foreground;
+  line-height: 1.35;
   overflow-wrap: break-word;
 }
 
@@ -633,33 +882,33 @@ span.formula-ingredient[data-quality]:focus-visible {
 }
 .formula-ingredient[data-quality="purple"],
 a.formula-ingredient[data-quality="purple"] {
-  color: var(--color-violet-700);
-  text-decoration-color: color-mix(in srgb, var(--color-violet-700) 48%, transparent);
+  color: #6B3D96;
+  text-decoration-color: rgb(107 61 150 / 0.45);
 }
 .formula-ingredient[data-quality="blue"],
 a.formula-ingredient[data-quality="blue"] {
-  color: var(--color-blue-700);
-  text-decoration-color: color-mix(in srgb, var(--color-blue-700) 48%, transparent);
+  color: #166082;
+  text-decoration-color: rgb(22 96 130 / 0.45);
 }
 .formula-ingredient[data-quality="gold"],
 a.formula-ingredient[data-quality="gold"] {
-  color: var(--color-amber-800);
-  text-decoration-color: color-mix(in srgb, var(--color-amber-800) 48%, transparent);
+  color: #8C5A08;
+  text-decoration-color: rgb(140 90 8 / 0.45);
 }
 .dark .formula-ingredient[data-quality="purple"],
 .dark a.formula-ingredient[data-quality="purple"] {
-  color: var(--color-violet-300);
-  text-decoration-color: color-mix(in srgb, var(--color-violet-300) 52%, transparent);
+  color: #D2B2F2;
+  text-decoration-color: rgb(210 178 242 / 0.52);
 }
 .dark .formula-ingredient[data-quality="blue"],
 .dark a.formula-ingredient[data-quality="blue"] {
-  color: var(--color-blue-300);
-  text-decoration-color: color-mix(in srgb, var(--color-blue-300) 52%, transparent);
+  color: #8AD0F0;
+  text-decoration-color: rgb(138 208 240 / 0.52);
 }
 .dark .formula-ingredient[data-quality="gold"],
 .dark a.formula-ingredient[data-quality="gold"] {
-  color: var(--color-amber-300);
-  text-decoration-color: color-mix(in srgb, var(--color-amber-300) 52%, transparent);
+  color: #F6D068;
+  text-decoration-color: rgb(246 208 104 / 0.52);
 }
 .formula-slot:not(:last-child) {
   margin-inline-end: 0.35rem;
@@ -672,29 +921,41 @@ a.formula-ingredient[data-quality="gold"] {
 }
 
 .recipe-source-trigger {
-  @apply inline-flex max-w-full items-center gap-0.5 rounded-sm bg-muted/90 px-1.5 py-0.5 text-left text-xs font-medium leading-tight text-foreground align-baseline transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring;
-  min-height: 1.25rem;
+  @apply inline-flex max-w-full items-center gap-0.5 rounded-full border px-2 py-0.5 text-left text-xs font-medium leading-tight text-foreground align-baseline transition-colors focus-visible:outline-2 focus-visible:outline-ring;
+  min-height: 1.2rem;
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
+}
+.recipe-source-trigger:hover {
+  border-color: var(--border);
+  background: var(--accent);
 }
 .recipe-source-trigger svg {
   @apply size-3 shrink-0 text-muted-foreground;
 }
 
-/* Encyclopedia rail & toolbar chrome (Arkive monochrome grayscale). */
+/* Encyclopedia rail & toolbar chrome — preserves zero-shift collapse geometry and PR #275 desktop gutters. */
 .handbook-rail nav > div,
 .handbook-rail nav > section { @apply mb-1; }
-.handbook-rail nav > section > button { @apply min-h-10 font-medium; }
-.handbook-rail nav a { @apply my-1 rounded-lg transition-colors; }
+.handbook-rail nav > section > button { @apply min-h-10 font-semibold; }
+.handbook-rail nav a { @apply my-1 rounded-xl transition-colors; }
 .handbook-rail nav a:hover {
-  box-shadow: inset 0 0 0 1px var(--border);
-  background: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 90%, transparent);
+  background: color-mix(in srgb, var(--card) 78%, var(--accent));
   color: var(--foreground);
 }
 .handbook-rail nav a[aria-current="page"],
 .handbook-rail nav a[aria-current="page"]:hover {
-  box-shadow: inset 0 0 0 1px var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pp-butter) 42%, transparent),
+    0 3px 10px -4px rgb(47 43 38 / 0.28);
+}
+.dark .handbook-rail nav a[aria-current="page"],
+.dark .handbook-rail nav a[aria-current="page"]:hover {
+  box-shadow: 0 4px 12px -4px rgb(244 206 98 / 0.34);
 }
 .handbook-rail nav a[aria-current="page"] > span:first-child {
   background: transparent;
@@ -703,16 +964,22 @@ a.formula-ingredient[data-quality="gold"] {
   @apply block size-full object-contain;
   max-width: 1.75rem;
   max-height: 1.75rem;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16));
+  filter: drop-shadow(0 1px 2px rgb(47 43 38 / 0.18));
 }
 .handbook-nav-icon {
   @apply block size-5 shrink-0 object-contain;
 }
+
 .handbook-tools .handbook-track {
   @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border;
   border-color: var(--border);
-  background: var(--muted);
+  background: color-mix(in srgb, var(--card) 80%, var(--muted));
+  box-shadow: 0 1px 2px rgb(47 43 38 / 0.04);
   scrollbar-width: thin;
+}
+.dark .handbook-tools .handbook-track {
+  background: color-mix(in srgb, var(--card) 75%, var(--muted));
+  box-shadow: 0 1px 3px rgb(8 11 20 / 0.3);
 }
 .handbook-track > button { @apply shrink-0 whitespace-nowrap; max-width: none; }
 .handbook-track > button:not([aria-pressed="true"]):not(:has(> span + span)) { @apply font-medium text-muted-foreground; }
@@ -725,9 +992,10 @@ a.formula-ingredient[data-quality="gold"] {
   overflow-wrap: break-word;
 }
 .handbook-facet-count {
-  @apply inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  opacity: 0.85;
+  @apply inline-flex shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-medium leading-none tabular-nums;
+  height: 1.15rem;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  opacity: 0.88;
 }
 .handbook-facet-label[data-zero="true"] .handbook-facet-text {
   opacity: 0.74;
@@ -738,23 +1006,44 @@ a.formula-ingredient[data-quality="gold"] {
 button[aria-pressed="true"] .handbook-facet-count,
 button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-facet-text,
 button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-facet-count {
-  opacity: 0.94;
+  opacity: 0.96;
 }
 .handbook-tools form[role="search"] button[type="submit"] {
-  box-shadow: 0 0.25rem 0.65rem rgb(0 0 0 / 0.14);
+  box-shadow: 0 0.25rem 0.7rem rgb(184 134 26 / 0.26);
 }
 .handbook-tools form[role="search"] button[type="submit"]:hover {
-  box-shadow: 0 0.35rem 0.85rem rgb(0 0 0 / 0.2);
+  box-shadow: 0 0.35rem 0.9rem rgb(184 134 26 / 0.36);
 }
 .dark .handbook-tools form[role="search"] button[type="submit"] {
-  box-shadow: 0 0.25rem 0.65rem rgb(0 0 0 / 0.36);
+  box-shadow: 0 0.25rem 0.7rem rgb(0 0 0 / 0.38);
 }
 .handbook-tools .handbook-track button[aria-pressed="true"] {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-butter) 48%, transparent);
 }
-.recipe-tools { @apply mb-4 min-w-0 space-y-2; }
+.dark .handbook-tools .handbook-track button[aria-pressed="true"] {
+  box-shadow: 0 2px 8px -2px rgb(244 206 98 / 0.32);
+}
+
+/* Harmonize shared ABC facet popover with Petit Planet cocoa-and-butter accent */
+[data-catalog-facet-panel] {
+  border-color: color-mix(in srgb, var(--pp-cocoa) 22%, var(--border));
+  box-shadow:
+    inset 0 3px 0 0 var(--pp-butter),
+    0 0.875rem 2rem -0.875rem rgb(47 43 38 / 0.24);
+}
+.dark [data-catalog-facet-panel] {
+  box-shadow:
+    inset 0 3px 0 0 var(--pp-butter),
+    0 1rem 2.25rem -0.75rem rgb(6 9 18 / 0.72);
+}
+.arkive-facet-caret {
+  color: var(--pp-butter-deep);
+}
+
+.recipe-tools { @apply mb-4 min-w-0 space-y-2.5; }
 .recipe-toolbar-row { @apply flex min-w-0 items-center gap-2; }
 .recipe-sort {
   @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors;
@@ -762,11 +1051,12 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--border);
   background: var(--card);
   color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(47 43 38 / 0.04);
 }
 .recipe-sort svg { @apply size-4; }
 .recipe-sort:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
 .recipe-sort:hover, .recipe-sort[data-state="open"] {
-  border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+  border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
   background: var(--accent);
 }
 .recipe-sort-menu { @apply min-w-40 rounded-lg border p-1; border-color: var(--border); background: var(--popover); }
@@ -791,76 +1081,64 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .handbook-history [data-testid="changelog-entry"] > div { @apply mb-2; }
 .handbook-history time { @apply order-first font-medium tabular-nums text-foreground; }
-.handbook-history [data-testid="changelog-entry"] > ul { @apply border-l border-border pl-3; }
+.handbook-history [data-testid="changelog-entry"] > ul {
+  @apply pl-3;
+  border-left: 2px dotted var(--pp-dot-rule);
+}
 .handbook-history [data-testid="changelog-entry"] > ul > li > span:first-child {
-  background: var(--muted);
+  background: var(--pp-strip-bg);
   color: var(--foreground);
 }
 
-/* Recipe frames share a row height; their fact grids start at the top. */
-.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-art[data-has-controls="true"] {
-  min-height: 4.5rem;
-  grid-template-rows: minmax(2.85rem, 1fr) auto;
-}
-.handbook-grid[data-section="recipes"] .handbook-card[data-catalog="recipes"] .handbook-art-stage img {
-  max-width: 3.75rem;
-  max-height: 3.75rem;
-}
-
-/* Plants cards share the exact same unified card chrome as every other section. */
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-plate {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0.3rem;
-  text-align: center;
-  border-right: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  border-bottom: 0;
-  padding: 0.4375rem 0.4375rem 0.4375rem 0.5625rem;
-}
-.handbook-grid[data-section="plants"] .handbook-card[data-catalog="plants"] .handbook-art {
-  flex: 1 0 auto;
-  min-height: 3.35rem;
-  height: auto;
-}
-.handbook-card[data-catalog="plants"] .handbook-art-stage img {
-  max-width: 3.75rem;
-  max-height: 3.75rem;
+/* Detail views: modeled directly on Petit Planet's in-game detail sheets (rounded cream strips + dotted rules). */
+.handbook-detail-hero {
+  @apply flex flex-wrap items-center gap-4 pb-4;
+  border-bottom: 2px dotted var(--pp-dot-rule);
 }
 .handbook-detail[data-section="plants"] .handbook-detail-art {
   border-color: var(--border);
   background: var(--card);
 }
 .handbook-detail-table {
-  --detail-label-col: 6rem;
+  @apply grid gap-1.5;
+  --detail-label-col: 6.5rem;
 }
 .handbook-detail-table:lang(en) {
-  --detail-label-col: 7.75rem;
+  --detail-label-col: 8.25rem;
 }
 .handbook-detail-row {
-  @apply grid gap-4 py-3;
+  @apply grid items-baseline gap-4 rounded-xl border px-3.5 py-2.5;
   grid-template-columns: var(--detail-label-col) minmax(0, 1fr);
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
+}
+.handbook-detail-row dt {
+  color: var(--muted-foreground);
+  @apply font-semibold;
+}
+.handbook-detail-row > dd {
+  color: var(--foreground);
+  @apply justify-self-end text-right font-medium;
 }
 
-/* Compact Crop & Flower Series Cards: equal-height 2-column desktop shelf with horizontal variant slots,
- * bottom-left triangle report icon & bottom-right collection pill inside each image slot, inline crop variant
- * inspector (score, description, growth stages), and width-adaptive inline-expandable recipes. */
+/* Compact Crop & Flower Series Cards: unobstructed silky oval specimen pedestals (matching ref-08.jpg),
+ * cultivar name right underneath, and tidy non-overlapping action row cleanly below. */
 .series-grid {
-  @apply grid items-stretch gap-3 md:gap-4;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 31.5rem), 1fr));
+  @apply grid items-stretch gap-3 md:gap-3.5;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28.5rem), 1fr));
 }
 .series-grid:lang(en) {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 29.5rem), 1fr));
 }
 .series-card {
-  @apply flex h-full min-w-0 flex-col rounded-xl border p-3 transition-[border-color,box-shadow];
+  @apply flex h-full min-w-0 flex-col border p-3 transition-[border-color,box-shadow];
+  border-radius: var(--arkive-radius-media);
   border-color: var(--border);
   background: var(--card);
-  box-shadow: 0 1px 2px rgb(24 34 26 / 0.04);
+  box-shadow: 0 2px 6px -2px rgb(47 43 38 / 0.055), 0 1px 2px rgb(47 43 38 / 0.035);
 }
 .dark .series-card {
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.28);
+  box-shadow: 0 2px 8px -2px rgb(6 9 18 / 0.42);
 }
 .series-header {
   @apply mb-2.5 flex flex-wrap items-center gap-2;
@@ -876,36 +1154,36 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-rule {
   @apply hidden min-w-4 flex-1 sm:block;
-  border-bottom: 2px dotted color-mix(in srgb, var(--border) 95%, transparent);
+  border-bottom: 2px dotted var(--pp-dot-rule);
+}
+.series-header-actions {
+  @apply ml-auto inline-flex shrink-0 items-center gap-1.5 sm:ml-0;
 }
 .series-progress {
-  @apply ml-auto inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold sm:ml-0;
-  border-color: var(--border);
-  background: var(--muted);
+  @apply inline-flex shrink-0 items-center justify-center rounded-full border text-xs font-bold leading-none tabular-nums;
+  padding: 0.28rem 0.6rem;
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
   color: var(--muted-foreground);
 }
 .series-progress[data-complete="true"] {
-  color: #155736;
-  background: #dcf2e4;
-  border-color: #518260;
-}
-.dark .series-progress[data-complete="true"] {
-  color: #bcf4cc;
-  background: #193b2b;
-  border-color: #76ae89;
+  color: var(--pp-mint-ink);
+  background: var(--pp-mint-bg);
+  border-color: var(--pp-mint-border);
 }
 
 .series-slot-grid {
-  @apply grid min-w-0 gap-1.5;
+  @apply grid min-w-0;
+  gap: 0.4rem;
 }
 .series-slot-grid[data-slot-layout="crop"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .series-slot-grid[data-slot-layout="flowers"] {
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5.65rem, 1fr));
 }
 .series-slot-grid[data-slot-layout="flowers"]:lang(en) {
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
 }
 @media (max-width: 35.99rem) {
   .series-slot-grid[data-slot-layout="crop"] {
@@ -921,10 +1199,10 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
     scroll-snap-align: start;
   }
   .series-slot-grid[data-slot-layout="flowers"] {
-    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.65rem, 1fr));
   }
   .series-slot-grid[data-slot-layout="flowers"]:lang(en) {
-    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
   }
 }
 
@@ -932,32 +1210,34 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply flex min-w-0 flex-col items-center gap-1 text-center;
 }
 .series-slot-frame {
-  @apply relative flex w-full flex-col overflow-hidden rounded-lg border;
-  border-color: color-mix(in srgb, var(--border) 88%, transparent);
-  transition: border-color 180ms ease, box-shadow 200ms ease;
+  @apply relative flex w-full items-center justify-center;
+  height: 4rem;
+  border-radius: 50% / 46%;
+  overflow: visible;
+  isolation: isolate;
+  transition: box-shadow 200ms ease, transform 200ms ease;
 }
-/* Restrained, zero-shift selected slot state: museum-matted high-contrast neutral border
- * plus inverted capsule label below; harmonizes cleanly with all 4 quality pedestals and green collected pills. */
 .series-slot[data-owned="true"] .series-slot-frame {
-  border-color: var(--pp-owned-stripe);
-  box-shadow: inset 0 0 0 1px var(--pp-owned-stripe);
-}
-.series-slot[data-selected="true"] .series-slot-frame {
-  border-color: var(--foreground);
   box-shadow:
-    inset 0 0 0 1.5px var(--card),
-    0 4px 12px -5px rgb(0 0 0 / 0.22);
+    0 0 0 1.5px var(--pp-owned-stripe),
+    inset 0 1px 1px rgb(255 255 255 / 0.72),
+    inset 0 -3px 8px var(--rarity-feather);
 }
+.series-slot[data-selected="true"] .series-slot-frame,
 .series-slot[data-selected="true"][data-owned="true"] .series-slot-frame {
-  border-color: var(--foreground);
   box-shadow:
-    inset 0 0 0 1.5px var(--card),
-    0 4px 12px -5px rgb(0 0 0 / 0.22);
+    0 0 0 2px var(--primary),
+    0 0 0 4px color-mix(in srgb, var(--pp-butter) 55%, transparent),
+    inset 0 1px 1px rgb(255 255 255 / 0.72),
+    inset 0 -3px 8px var(--rarity-feather);
 }
-.dark .series-slot[data-selected="true"] .series-slot-frame {
+.dark .series-slot[data-selected="true"] .series-slot-frame,
+.dark .series-slot[data-selected="true"][data-owned="true"] .series-slot-frame {
   box-shadow:
-    inset 0 0 0 1.5px var(--card),
-    0 4px 14px -4px rgb(0 0 0 / 0.6);
+    0 0 0 2px var(--pp-butter),
+    0 4px 14px -4px rgb(244 206 98 / 0.34),
+    inset 0 1px 1px rgb(255 255 255 / 0.1),
+    inset 0 -3px 8px var(--rarity-feather);
 }
 .series-slot:has(:focus-visible) .series-slot-frame {
   outline: 2px solid var(--ring);
@@ -965,9 +1245,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-art-link,
 .series-slot-art-btn {
-  @apply grid w-full cursor-pointer place-items-center border-0 bg-transparent focus-visible:outline-none;
-  min-height: 4.5rem;
-  padding: 0.35rem 0.25rem 1.55rem;
+  @apply grid size-full cursor-pointer place-items-center border-0 bg-transparent focus-visible:outline-none;
+  padding: 0.25rem 0.25rem 0.32rem;
 }
 .series-slot-art-link .handbook-art-stage,
 .series-slot-art-btn .handbook-art-stage {
@@ -975,21 +1254,30 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-art-link img,
 .series-slot-art-btn img {
-  width: 2.75rem;
-  height: 2.75rem;
-  max-width: 2.75rem;
-  max-height: 2.75rem;
+  width: 3.15rem;
+  height: 3.15rem;
+  max-width: 3.15rem;
+  max-height: 3.15rem;
 }
-.series-slot-corner-bar {
-  @apply pointer-events-none absolute inset-x-0.5 bottom-0.5 flex items-center justify-between gap-0.5;
-  z-index: 2;
+
+/* Clean non-overlapping collection toggle neatly beneath the cultivar name */
+.series-slot-actions {
+  @apply mt-auto flex w-full items-center justify-center;
+  padding-top: 0.0625rem;
 }
 .series-slot-owned-btn {
-  @apply pointer-events-auto relative inline-flex cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full border px-1 text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  height: 1.3rem;
+  @apply relative inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border text-xs font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  padding: 0.26rem 0.5rem;
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
-  background: color-mix(in srgb, var(--card) 92%, transparent);
+  background: var(--card);
   color: var(--foreground);
+}
+.series-slot-actions .series-slot-owned-btn {
+  padding: 0.24rem 0.48rem;
+}
+:lang(en) .series-slot-actions .series-slot-owned-btn {
+  padding: 0.24rem 0.38rem;
+  letter-spacing: -0.015em;
 }
 .series-slot-owned-btn::before {
   content: "";
@@ -1002,30 +1290,105 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-owned-btn[data-owned="true"] {
   @apply font-semibold;
-  color: #155736;
-  background: #dcf2e4;
-  border-color: #518260;
-}
-.dark .series-slot-owned-btn[data-owned="true"] {
-  color: #bcf4cc;
-  background: #193b2b;
-  border-color: #76ae89;
+  color: var(--pp-mint-ink);
+  background: var(--pp-mint-bg);
+  border-color: var(--pp-mint-border);
 }
 .series-slot-report-btn {
-  @apply pointer-events-auto relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  width: 1.3rem;
-  height: 1.3rem;
+  @apply relative inline-grid shrink-0 cursor-pointer place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  width: 1.375rem;
+  height: 1.375rem;
   border-radius: var(--arkive-radius-compact);
   border-color: color-mix(in srgb, var(--border) 95%, transparent);
-  background: color-mix(in srgb, var(--card) 92%, transparent);
+  background: var(--card);
   color: var(--muted-foreground);
+}
+.series-header-actions .series-slot-report-btn {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 9999px;
 }
 .series-slot-report-btn::before {
   content: "";
   position: absolute;
   inset: -0.25rem;
 }
+/* Bespoke Petit Planet botanical wax-seal collection stamp:
+ * strictly uniform 28x28px on every catalog card and 24x24px on every crop/flower cultivar slot. */
+.fish-icon-owned-btn {
+  @apply relative inline-grid shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  width: 28px;
+  height: 28px;
+  transition: transform 180ms var(--arkive-motion-easing), filter 180ms ease;
+}
+.series-slot-actions .fish-icon-owned-btn {
+  width: 24px;
+  height: 24px;
+}
+.fish-icon-owned-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.pp-stamp-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pp-stamp-body,
+.pp-stamp-check,
+.pp-stamp-stitch {
+  transition: fill 180ms ease, stroke 180ms ease, opacity 180ms ease;
+}
+.pp-stamp-sparkle {
+  transform-origin: 22.2px 5.8px;
+  opacity: 0;
+  transform: scale(0.45);
+  transition: opacity 200ms var(--arkive-motion-easing), transform 220ms var(--arkive-motion-easing);
+}
+.fish-icon-owned-btn:not([data-owned="true"]):hover {
+  transform: scale(1.08);
+}
+.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-body {
+  fill: var(--pp-stamp-hover-bg);
+  stroke: var(--pp-stamp-hover-rim);
+}
+.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-stitch {
+  stroke: var(--pp-stamp-hover-rim);
+  opacity: 0.72;
+}
+.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-check {
+  stroke: var(--pp-stamp-hover-mark);
+}
+.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-sparkle {
+  opacity: 0.92;
+  transform: scale(0.95);
+}
+.fish-icon-owned-btn[data-owned="true"] {
+  filter: drop-shadow(0 2px 4px rgb(38 130 92 / 0.28));
+}
+.dark .fish-icon-owned-btn[data-owned="true"] {
+  filter: drop-shadow(0 2px 5px rgb(46 154 110 / 0.36));
+}
+.fish-icon-owned-btn[data-owned="true"] .pp-stamp-sparkle {
+  opacity: 1;
+  transform: scale(1);
+}
+.fish-icon-owned-btn[data-owned="true"]:hover {
+  transform: scale(1.07);
+  filter: drop-shadow(0 3px 6px rgb(38 130 92 / 0.36)) brightness(1.05);
+}
+.dark .fish-icon-owned-btn[data-owned="true"]:hover {
+  filter: drop-shadow(0 3px 7px rgb(74 202 146 / 0.42)) brightness(1.06);
+}
+.fish-icon-owned-btn:active {
+  transform: scale(0.94);
+}
 @media (pointer: coarse) {
+  .fish-icon-owned-btn::before {
+    inset: -8px;
+  }
   .series-slot-owned-btn::before,
   .series-slot-report-btn::before {
     inset: -0.45rem;
@@ -1039,8 +1402,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 
 .series-slot-name {
-  @apply max-w-full cursor-pointer rounded-full border-0 bg-transparent text-center text-xs font-medium leading-tight text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
-  padding: 0.125rem 0.5rem;
+  @apply inline-flex max-w-full cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-center text-xs font-medium leading-tight text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
+  min-height: 1.3rem;
+  padding: 0.1rem 0.45rem;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
@@ -1051,16 +1415,16 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot[data-selected="true"] .series-slot-name,
 .series-slot[data-selected="true"]:hover .series-slot-name {
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
   @apply font-semibold;
 }
 
-/* Integrated crop variant inspector (switches dynamically on slot click without leaving the card). */
+/* Integrated crop & flower specimen inspector (in-game rounded cream card). */
 .crop-card-inspector {
-  @apply mt-2.5 rounded-lg border px-2.5 py-2;
-  border-color: color-mix(in srgb, var(--border) 78%, transparent);
-  background: color-mix(in srgb, var(--muted) 42%, var(--card));
+  @apply mt-2.5 rounded-xl border px-3 py-2;
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
 }
 .crop-inspector-head {
   @apply flex flex-wrap items-center justify-between gap-2;
@@ -1070,44 +1434,43 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .crop-quality-dot {
   @apply inline-block size-2.5 shrink-0 rounded-full border;
-  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
   background: var(--muted);
 }
-.crop-quality-dot[data-quality="white"] { background: #d9d6cd; }
-.crop-quality-dot[data-quality="blue"] { background: #5da6c2; }
-.crop-quality-dot[data-quality="purple"] { background: #a87fb8; }
-.crop-quality-dot[data-quality="gold"] { background: #d9a441; }
+.crop-quality-dot[data-quality="white"] { background: #CFCBBF; }
+.crop-quality-dot[data-quality="blue"] { background: #52B6DC; }
+.crop-quality-dot[data-quality="purple"] { background: #AC7EE0; }
+.crop-quality-dot[data-quality="gold"] { background: #EBB538; }
 .crop-active-name {
   @apply text-sm font-bold leading-snug text-foreground;
 }
 .crop-inline-score {
-  @apply inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold leading-none;
+  @apply inline-flex shrink-0 items-center justify-center gap-1 rounded-full border text-xs font-semibold leading-none tabular-nums;
+  padding: 0.28rem 0.55rem;
   border-color: var(--pp-honey-border);
   background: var(--pp-honey-bg);
   color: var(--pp-honey-ink);
 }
 .flower-inline-method {
-  @apply inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium leading-none text-muted-foreground;
-  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  @apply inline-flex shrink-0 items-center justify-center rounded-full border text-xs font-medium leading-none text-muted-foreground;
+  padding: 0.28rem 0.55rem;
+  border-color: color-mix(in srgb, var(--border) 88%, transparent);
   background: var(--card);
-}
-.series-facts-inline {
-  @apply mt-2 pt-2;
 }
 .crop-active-desc {
   @apply mt-1.5 text-xs leading-5 text-muted-foreground;
   overflow-wrap: break-word;
 }
 .crop-inline-stages {
-  @apply mt-2 flex flex-wrap items-center gap-1 border-t pt-2;
-  border-color: color-mix(in srgb, var(--border) 62%, transparent);
+  @apply mt-2.5 flex flex-wrap items-center gap-1 pt-2.5;
+  border-top: 1.5px dotted var(--pp-dot-rule);
 }
 .crop-inline-stage-item {
   @apply inline-flex items-center gap-1;
 }
 .crop-inline-stage-chip {
-  @apply inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5;
-  border-color: color-mix(in srgb, var(--border) 72%, transparent);
+  @apply inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5;
+  border-color: var(--pp-strip-border);
   background: var(--card);
 }
 .crop-inline-stage-art {
@@ -1134,7 +1497,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .series-recipes-toggle {
   @apply mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-tight text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring;
   border-color: var(--border);
-  background: var(--muted);
+  background: var(--pp-strip-bg);
 }
 .series-recipes-toggle:hover {
   border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
@@ -1143,22 +1506,29 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 
 .series-facts {
-  @apply mt-2.5 grid gap-1.5 border-t pt-2.5 text-xs;
-  border-color: color-mix(in srgb, var(--border) 68%, transparent);
-  --series-label-col: 5.5rem;
+  @apply grid gap-1.5 text-xs;
+  margin-top: auto;
+  padding-top: 0.55rem;
+  border-top: 1.5px dotted var(--pp-dot-rule);
+  --series-label-col: 5.25rem;
+}
+.series-card > .series-facts {
+  margin-top: 0.55rem;
+}
+.series-facts.series-facts-inline {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
 }
 .series-facts:lang(en) {
-  --series-label-col: 6.75rem;
+  --series-label-col: 6.5rem;
 }
 .series-fact {
   @apply grid min-w-0 items-start gap-x-2;
-  grid-template-columns: var(--series-label-col) minmax(0, 1fr);
+  grid-template-columns: minmax(var(--series-label-col), max-content) minmax(0, 1fr);
 }
 .series-fact dt {
-  @apply inline-flex min-w-0 max-w-full items-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold;
-  min-height: 1.2rem;
-  line-height: 1rem;
-  padding: 0.1rem 0.35rem;
+  @apply inline-flex items-center justify-center gap-1 justify-self-start whitespace-nowrap text-xs font-semibold leading-none;
+  padding: 0.22rem 0.42rem;
   border-radius: var(--arkive-radius-compact);
   background: var(--muted);
   color: var(--foreground);
@@ -1178,41 +1548,49 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply flex flex-wrap items-center gap-x-1 gap-y-0.5;
 }
 
-/* Crop Detail View (modeled on real in-game crop detail sheet). */
+/* Crop Detail View (modeled directly on real in-game crop detail sheet). */
 .crop-detail-hero {
-  @apply flex flex-wrap items-start gap-4;
+  @apply flex flex-wrap items-start gap-4 pb-4;
+  border-bottom: 2px dotted var(--pp-dot-rule);
+}
+.crop-detail-portrait {
+  border-radius: 50% / 46% !important;
+  border-color: transparent !important;
 }
 .crop-detail-badges {
   @apply flex flex-wrap items-center gap-2;
 }
 .crop-detail-number {
-  @apply inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold tracking-wide text-muted-foreground;
+  @apply inline-flex items-center justify-center rounded-md border px-2 text-xs font-bold leading-none tracking-wide text-muted-foreground tabular-nums;
+  height: 1.45rem;
   border-color: var(--border);
-  background: var(--muted);
+  background: var(--pp-strip-bg);
 }
 .crop-detail-grade-pill {
-  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  @apply inline-flex items-center justify-center rounded-full px-2.5 text-xs font-semibold leading-none;
+  height: 1.45rem;
   background: var(--muted);
   color: var(--foreground);
 }
-.crop-detail-grade-pill[data-quality="white"] { background: #eceae3; color: #4b4840; }
-.crop-detail-grade-pill[data-quality="blue"] { background: #dff0f6; color: #165973; }
-.crop-detail-grade-pill[data-quality="purple"] { background: #efe5f4; color: #5e3475; }
-.crop-detail-grade-pill[data-quality="gold"] { background: #faefd2; color: #7c510a; }
-.dark .crop-detail-grade-pill[data-quality="white"] { background: #302e2a; color: #dedad0; }
-.dark .crop-detail-grade-pill[data-quality="blue"] { background: #173440; color: #9ed9ef; }
-.dark .crop-detail-grade-pill[data-quality="purple"] { background: #2f2038; color: #dcc2eb; }
-.dark .crop-detail-grade-pill[data-quality="gold"] { background: #382c12; color: #f3cf78; }
+.crop-detail-grade-pill[data-quality="white"] { background: #ECEAE0; color: #4A463D; }
+.crop-detail-grade-pill[data-quality="blue"] { background: #E0F4FC; color: #166B8E; }
+.crop-detail-grade-pill[data-quality="purple"] { background: #F1E9FB; color: #673C99; }
+.crop-detail-grade-pill[data-quality="gold"] { background: #FEF3D1; color: #8A5808; }
+.dark .crop-detail-grade-pill[data-quality="white"] { background: #2D3244; color: #DFDDD4; }
+.dark .crop-detail-grade-pill[data-quality="blue"] { background: #173445; color: #88D7F7; }
+.dark .crop-detail-grade-pill[data-quality="purple"] { background: #2C2042; color: #D6B7FA; }
+.dark .crop-detail-grade-pill[data-quality="gold"] { background: #382C14; color: #FAD673; }
 
 .crop-detail-score {
-  @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold;
+  @apply inline-flex items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold leading-none tabular-nums;
+  height: 1.45rem;
   border-color: var(--pp-honey-border);
   background: var(--pp-honey-bg);
   color: var(--pp-honey-ink);
 }
 .crop-detail-desc {
   @apply border-l-2 pl-3;
-  border-color: var(--border);
+  border-color: var(--pp-progress-accent);
 }
 
 .crop-stages-track {
@@ -1222,10 +1600,10 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply flex items-center gap-2;
 }
 .crop-stage-card {
-  @apply flex flex-col items-center gap-1.5 rounded-lg border px-2.5 py-2 text-center;
+  @apply flex flex-col items-center gap-1.5 rounded-xl border px-3 py-2 text-center;
   min-width: 4.5rem;
-  border-color: var(--border);
-  background: var(--card);
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
 }
 .crop-stage-art {
   @apply grid size-12 place-items-center;
@@ -1245,29 +1623,29 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr));
 }
 .crop-variant-pill {
-  @apply flex items-center gap-2 rounded-lg border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  @apply flex items-center gap-2 rounded-xl border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   border-color: var(--border);
   background: var(--card);
 }
 .crop-variant-pill:hover {
   border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
-  background: var(--muted);
+  background: var(--pp-strip-bg);
 }
 .crop-variant-pill[aria-current="page"] {
-  border-color: var(--foreground);
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--foreground);
+  border-color: var(--primary);
+  background: var(--pp-strip-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-butter-deep);
 }
 .crop-variant-thumb {
-  @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border;
-  border-color: color-mix(in srgb, var(--border) 75%, transparent);
+  @apply relative grid size-10 shrink-0 place-items-center;
+  border-radius: 50% / 46%;
 }
 .crop-variant-thumb .handbook-art-stage {
   @apply p-1;
 }
 .crop-variant-thumb img {
-  max-width: 2rem;
-  max-height: 2rem;
+  max-width: 2.1rem;
+  max-height: 2.1rem;
 }
 .crop-variant-info {
   @apply flex min-w-0 flex-col;
@@ -1279,19 +1657,20 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply truncate text-xs font-semibold text-foreground;
 }
 
-/* Narrow mobile (320px-383px): stack field labels above values so right-column values and source triggers never clip. */
+/* Narrow mobile (320px-383px): stack detail rows cleanly so values never clip. */
 @media (max-width: 23.99rem) {
-  .handbook-grid { --plate-col: 6.25rem; }
-  .handbook-grid:lang(en) { --plate-col: 7.75rem; }
-  .handbook-card .handbook-plate { padding-inline: 0.375rem; }
+  .handbook-card .handbook-header { padding-inline: 0.5rem; }
   .handbook-card .handbook-copy { padding-inline: 0.5rem; }
   .handbook-card .handbook-field {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.2rem;
+    row-gap: 0.15rem;
   }
   .handbook-detail-row {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.35rem;
+  }
+  .handbook-detail-row > dd {
+    @apply justify-self-start text-left;
   }
   .series-fact {
     grid-template-columns: minmax(0, 1fr);
@@ -1299,73 +1678,68 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   }
 }
 
-/* Refined focus and fine-pointer hover states: monochrome neutral chrome, zero layout shift. */
+/* Refined focus and fine-pointer hover states: warm tactile depth, zero layout shift. */
 .handbook-card:has(:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .handbook-grid .handbook-card:hover {
-    border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+    border-color: color-mix(in srgb, var(--pp-cocoa) 30%, var(--border));
     box-shadow:
-      0 6px 18px -8px rgb(0 0 0 / 0.14),
-      0 2px 5px -2px rgb(0 0 0 / 0.06);
+      0 8px 20px -10px rgb(47 43 38 / 0.16),
+      0 2px 6px -2px rgb(47 43 38 / 0.08);
   }
   .handbook-grid .handbook-card[data-owned="true"]:hover {
     border-color: var(--pp-owned-stripe);
     box-shadow:
       inset 3px 0 0 var(--pp-owned-stripe),
-      0 6px 18px -8px rgb(0 0 0 / 0.14),
-      0 2px 5px -2px rgb(0 0 0 / 0.06);
+      0 8px 20px -10px rgb(47 43 38 / 0.16),
+      0 2px 6px -2px rgb(47 43 38 / 0.08);
   }
   .dark .handbook-grid .handbook-card:hover {
-    border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
+    border-color: color-mix(in srgb, var(--pp-butter) 42%, var(--border));
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.08),
-      0 8px 20px -10px rgb(0 0 0 / 0.55);
+      0 10px 24px -10px rgb(5 8 16 / 0.65);
   }
   .dark .handbook-grid .handbook-card[data-owned="true"]:hover {
     border-color: var(--pp-owned-stripe);
     box-shadow:
       inset 3px 0 0 var(--pp-owned-stripe),
       inset 0 1px 0 rgb(255 255 255 / 0.08),
-      0 8px 20px -10px rgb(0 0 0 / 0.55);
-  }
-  .handbook-grid .handbook-card:hover .handbook-plate {
-    background: color-mix(in srgb, var(--muted) 56%, var(--card));
+      0 10px 24px -10px rgb(5 8 16 / 0.65);
   }
   .handbook-grid .handbook-card:hover .handbook-art-stage img,
   .series-slot:hover .series-slot-art-link img,
   .series-slot:hover .series-slot-art-btn img {
-    transform: scale(1.04);
+    transform: scale(1.06);
   }
   .series-card:hover {
-    border-color: color-mix(in srgb, var(--foreground) 26%, var(--border));
+    border-color: color-mix(in srgb, var(--pp-cocoa) 28%, var(--border));
     box-shadow:
-      0 6px 18px -8px rgb(0 0 0 / 0.12),
-      0 2px 5px -2px rgb(0 0 0 / 0.05);
+      0 8px 20px -10px rgb(47 43 38 / 0.14),
+      0 2px 6px -2px rgb(47 43 38 / 0.06);
   }
   .dark .series-card:hover {
-    border-color: color-mix(in srgb, var(--foreground) 28%, var(--border));
+    border-color: color-mix(in srgb, var(--pp-butter) 38%, var(--border));
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.07),
-      0 8px 20px -10px rgb(0 0 0 / 0.52);
+      0 10px 24px -10px rgb(5 8 16 / 0.62);
   }
   .series-slot:hover .series-slot-frame {
-    border-color: color-mix(in srgb, var(--foreground) 38%, var(--border));
-    box-shadow: 0 3px 10px -5px rgb(0 0 0 / 0.18);
+    box-shadow:
+      0 0 0 1.5px color-mix(in srgb, var(--foreground) 24%, transparent),
+      0 4px 10px -4px rgb(47 43 38 / 0.16),
+      inset 0 1px 1px rgb(255 255 255 / 0.72),
+      inset 0 -3px 8px var(--rarity-feather);
   }
   .series-slot[data-selected="true"]:hover .series-slot-frame {
-    border-color: var(--foreground);
     box-shadow:
-      inset 0 0 0 1.5px var(--card),
-      0 4px 12px -5px rgb(0 0 0 / 0.24);
-  }
-  .series-slot[data-owned="true"]:not([data-selected="true"]):hover .series-slot-frame {
-    border-color: var(--pp-owned-stripe);
-    box-shadow:
-      inset 0 0 0 1px var(--pp-owned-stripe),
-      0 3px 10px -5px rgb(0 0 0 / 0.18);
+      0 0 0 2px var(--primary),
+      0 0 0 4px color-mix(in srgb, var(--pp-butter) 60%, transparent),
+      inset 0 1px 1px rgb(255 255 255 / 0.72),
+      inset 0 -3px 8px var(--rarity-feather);
   }
 }
 
@@ -1392,8 +1766,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 
 .fish-detail-owned-toggle {
-  @apply inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
-  border-color: color-mix(in srgb, var(--foreground) 28%, var(--border));
+  @apply inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  border-color: color-mix(in srgb, var(--foreground) 26%, var(--border));
   background: var(--card);
   color: var(--foreground);
 }
@@ -1404,15 +1778,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .fish-owned-toggle[data-owned="true"],
 .fish-detail-owned-toggle[data-owned="true"] {
   @apply font-semibold;
-  color: #155736;
-  background: #dcf2e4;
-  border-color: #518260;
-}
-.dark .fish-owned-toggle[data-owned="true"],
-.dark .fish-detail-owned-toggle[data-owned="true"] {
-  color: #bcf4cc;
-  background: #193b2b;
-  border-color: #76ae89;
+  color: var(--pp-mint-ink);
+  background: var(--pp-mint-bg);
+  border-color: var(--pp-mint-border);
 }
 
 .handbook-tools .handbook-track .fish-unowned-trigger {
@@ -1433,11 +1801,12 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-butter) 48%, transparent);
 }
 .handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"]:hover,
 .handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"][data-open="true"] {
   border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 88%, var(--muted));
+  background: color-mix(in srgb, var(--primary) 90%, var(--muted));
   color: var(--primary-foreground);
 }
 .handbook-tools .handbook-track .fish-unowned-trigger[data-active="true"] .handbook-facet-count {
@@ -1453,16 +1822,16 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .fish-progress-track {
   @apply relative h-2.5 w-full overflow-hidden rounded-full;
-  background: color-mix(in srgb, var(--foreground) 10%, var(--popover));
+  background: color-mix(in srgb, var(--pp-progress-accent) 14%, var(--muted));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 65%, transparent);
 }
 .dark .fish-progress-track {
-  background: color-mix(in srgb, var(--foreground) 14%, var(--popover));
+  background: color-mix(in srgb, var(--pp-progress-accent) 16%, var(--background));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 85%, transparent);
 }
 .fish-progress-fill {
   @apply h-full rounded-full;
-  background: var(--primary);
+  background: var(--pp-progress-fill);
   transition: width var(--arkive-motion-panel) var(--arkive-motion-easing),
     opacity var(--arkive-motion-immediate) var(--arkive-motion-easing),
     background-color var(--arkive-motion-standard) var(--arkive-motion-easing);
@@ -1480,8 +1849,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 
 .fish-action-btn {
   @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm;
-  border-color: color-mix(in srgb, var(--border) 85%, transparent);
-  background: var(--background);
+  border-color: color-mix(in srgb, var(--border) 88%, transparent);
+  background: var(--pp-strip-bg);
 }
 .fish-action-btn:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
@@ -1493,8 +1862,6 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 @media (prefers-reduced-motion: reduce) {
   .handbook-card,
-  .handbook-plate,
-  .handbook-art,
   .handbook-art-stage img,
   .handbook-art-report-btn,
   .series-card,
@@ -1503,6 +1870,11 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .series-slot-art-btn img,
   .series-slot-owned-btn,
   .series-slot-report-btn,
+  .fish-icon-owned-btn,
+  .pp-stamp-body,
+  .pp-stamp-check,
+  .pp-stamp-stitch,
+  .pp-stamp-sparkle,
   .series-recipes-toggle,
   .crop-variant-pill,
   .fish-owned-toggle,

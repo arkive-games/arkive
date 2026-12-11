@@ -269,6 +269,8 @@ it('renders corner triangle error-report buttons wired to official feedback and 
       <EntryCorrection section="plants" id="specimen-30222" name="Plump Tomato" variant="card-corner" />
       <FishOwnedButton fishName="Plump Tomato" owned={false} onToggle={() => {}} testId="owned-unowned" />
       <FishOwnedButton fishName="Plump Tomato" owned={true} onToggle={() => {}} testId="owned-checked" />
+      <FishOwnedButton fishName="Plump Tomato" owned={false} onToggle={() => {}} variant="icon" testId="icon-unowned" />
+      <FishOwnedButton fishName="Plump Tomato" owned={true} onToggle={() => {}} variant="icon" testId="icon-checked" />
     </>))
     const trigger = host.querySelector<HTMLButtonElement>('[data-testid="entry-correction-specimen-30222"]')!
     expect(trigger).toBeTruthy()
@@ -277,6 +279,17 @@ it('renders corner triangle error-report buttons wired to official feedback and 
     expect(trigger.querySelector('svg')).toBeTruthy()
     expect(host.querySelector('[data-testid="owned-unowned"] svg')).toBeNull()
     expect(host.querySelector('[data-testid="owned-checked"] svg')).toBeTruthy()
+    const iconUnowned = host.querySelector<HTMLButtonElement>('[data-testid="icon-unowned"]')!
+    const iconChecked = host.querySelector<HTMLButtonElement>('[data-testid="icon-checked"]')!
+    expect(iconUnowned.textContent).toBe('')
+    expect(iconUnowned.getAttribute('aria-pressed')).toBe('false')
+    expect(iconUnowned.getAttribute('aria-label')).toBe('fishCollection.markOwnedAria')
+    expect(iconUnowned.getAttribute('title')).toBe('fishCollection.markOwnedAria')
+    expect(iconUnowned.querySelector('svg.pp-stamp-svg')).toBeTruthy()
+    expect(iconChecked.textContent).toBe('')
+    expect(iconChecked.getAttribute('aria-pressed')).toBe('true')
+    expect(iconChecked.getAttribute('aria-label')).toBe('fishCollection.unmarkOwnedAria')
+    expect(iconChecked.querySelector('svg.pp-stamp-svg')).toBeTruthy()
     const field = host.querySelector('textarea')!
     const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
     await act(() => {
@@ -1196,6 +1209,7 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
     ))
     const card = host.querySelector('[data-crop-family="tomato"]')!
     expect(card.getAttribute('data-selected-crop')).toBe('tomato')
+    expect(card.querySelector('[data-testid^="entry-correction-"]')).toBeNull()
     expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('番茄')
 
     const plumpBtn = host.querySelector<HTMLButtonElement>('[data-testid="crop-slot-select-specimen-30222"]')!
@@ -1252,6 +1266,7 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
       <FlowerFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
     ))
     const card = host.querySelector('[data-flower-species="百合"]')!
+    expect(card.querySelector('[data-testid^="entry-correction-"]')).toBeNull()
     const blackLily = host.querySelector<HTMLButtonElement>('[data-testid="flower-slot-select-flower-56002"]')!
     await act(async () => { blackLily.click() })
     expect(location.pathname + location.search + location.hash).toBe(initialUrl)

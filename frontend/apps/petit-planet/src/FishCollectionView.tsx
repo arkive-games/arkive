@@ -1,8 +1,92 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, RotateCcw } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger, useCatalogFacetHover, useCatalogFacetTrackMenu } from '@gamemap/ui'
 import type { AccountSyncStatus } from './collections'
+
+/* Hand-crafted Petit Planet scalloped botanical wax-seal stamp (8 plump petals + stitched inner ring + star sparkle). */
+const STAMP_ROSETTE_PATH =
+  'M23.42 17.90 Q23.55 23.55 17.90 23.42 Q14.00 27.50 10.10 23.42 Q4.45 23.55 4.58 17.90 Q0.50 14.00 4.58 10.10 Q4.45 4.45 10.10 4.58 Q14.00 0.50 17.90 4.58 Q23.55 4.45 23.42 10.10 Q27.50 14.00 23.42 17.90 Z'
+const STAMP_CHECK_PATH = 'M9.3 14.3 Q11.4 16.5 12.6 17.8 Q15.3 13.7 19.1 10.4'
+const STAMP_SPARKLE_PATH = 'M22.2 2.2 Q22.5 5.3 25.6 5.8 Q22.5 6.3 22.2 9.4 Q21.9 6.3 18.8 5.8 Q21.9 5.3 22.2 2.2 Z'
+
+function CollectionStampIcon({ owned }: { owned: boolean }) {
+  const uid = useId().replace(/:/g, '')
+  const fillGradId = `pp-stamp-grad-${uid}`
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 28 28"
+      className="pp-stamp-svg"
+      data-owned={owned ? 'true' : 'false'}
+    >
+      <defs>
+        <linearGradient id={fillGradId} x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="var(--pp-stamp-on-top)" />
+          <stop offset="56%" stopColor="var(--pp-stamp-on-mid)" />
+          <stop offset="100%" stopColor="var(--pp-stamp-on-bot)" />
+        </linearGradient>
+      </defs>
+      <path
+        d={STAMP_ROSETTE_PATH}
+        className="pp-stamp-body"
+        fill={owned ? `url(#${fillGradId})` : 'var(--pp-stamp-idle-bg)'}
+        stroke={owned ? 'var(--pp-stamp-on-rim)' : 'var(--pp-stamp-idle-rim)'}
+        strokeWidth={owned ? 1.05 : 1.2}
+      />
+      {owned ? (
+        <circle
+          cx="14"
+          cy="14"
+          r="8.4"
+          fill="none"
+          stroke="rgb(255 253 240 / 0.42)"
+          strokeWidth="1"
+        />
+      ) : (
+        <circle
+          cx="14"
+          cy="14"
+          r="8.1"
+          fill="none"
+          className="pp-stamp-stitch"
+          stroke="var(--pp-stamp-idle-stitch)"
+          strokeWidth="1"
+          strokeDasharray="1.4 2.2"
+          strokeLinecap="round"
+        />
+      )}
+      {owned && (
+        <path
+          d={STAMP_CHECK_PATH}
+          fill="none"
+          stroke="rgb(15 58 38 / 0.28)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          transform="translate(0 0.75)"
+        />
+      )}
+      <path
+        d={STAMP_CHECK_PATH}
+        className="pp-stamp-check"
+        fill="none"
+        stroke={owned ? '#FFFDF5' : 'var(--pp-stamp-idle-mark)'}
+        strokeWidth={owned ? 2.55 : 1.85}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={STAMP_SPARKLE_PATH}
+        className="pp-stamp-sparkle"
+        fill="var(--pp-stamp-sparkle-fill)"
+        stroke="var(--pp-stamp-sparkle-rim)"
+        strokeWidth="0.65"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 async function copyPlainText(text: string): Promise<boolean> {
   if (!text) return false
@@ -40,7 +124,7 @@ export function FishOwnedButton({
   fishName: string
   owned: boolean
   onToggle: () => void
-  variant?: 'card' | 'detail' | 'slot'
+  variant?: 'card' | 'detail' | 'slot' | 'icon'
   testId?: string
 }) {
   const { t } = useTranslation()
@@ -50,9 +134,11 @@ export function FishOwnedButton({
   const ariaLabel = t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
   const className = variant === 'detail'
     ? 'fish-detail-owned-toggle'
-    : variant === 'slot'
-      ? 'series-slot-owned-btn'
-      : 'fish-owned-toggle'
+    : variant === 'icon'
+      ? 'fish-icon-owned-btn'
+      : variant === 'slot'
+        ? 'series-slot-owned-btn'
+        : 'fish-owned-toggle'
   return (
     <button
       type="button"
@@ -68,8 +154,14 @@ export function FishOwnedButton({
         onToggle()
       }}
     >
-      {owned && <Check aria-hidden className={variant === 'slot' ? 'size-2.5 shrink-0' : 'size-3.5 shrink-0'} />}
-      <span>{label}</span>
+      {variant === 'icon' ? (
+        <CollectionStampIcon owned={owned} />
+      ) : (
+        <>
+          {owned && <Check aria-hidden className={variant === 'slot' ? 'size-2.5 shrink-0' : 'size-3.5 shrink-0'} />}
+          <span>{label}</span>
+        </>
+      )}
     </button>
   )
 }
@@ -357,7 +449,7 @@ export function FishUnownedControl({
         align="start"
         sideOffset={8}
         collisionPadding={16}
-        aria-label={t('fishCollection.menuActions')}
+        aria-label={scopeLabel ? `${scopeLabel} · ${t('fishCollection.menuActions')}` : t('fishCollection.menuActions')}
         data-testid="fish-collection-popover"
         onPointerEnter={hover.handleContentPointerEnter}
         onPointerLeave={hover.handleContentPointerLeave}
@@ -376,7 +468,6 @@ export function FishUnownedControl({
         }}
         className="fish-collection-popover z-[var(--arkive-layer-nested-overlay)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-72 max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-4"
       >
-        <p className="mb-2 text-sm font-semibold">{scopeLabel}</p>
         <FishCollectionActions
           owned={owned}
           total={total}

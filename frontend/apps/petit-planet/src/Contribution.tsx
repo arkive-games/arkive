@@ -86,8 +86,8 @@ function Form({ section, categories, current, entries }: Props) {
 
 export function Contribution(props: Props) {
   const {t} = useTranslation()
-  return <Dialog><DialogTrigger asChild><button type="button" className="group flex h-full min-h-28 w-full items-center justify-center gap-2.5 rounded-[var(--arkive-radius-media)] border border-dashed border-border bg-card/70 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/45 hover:bg-muted/70 hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring">
-    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-hover:bg-foreground group-hover:text-background"><ImagePlus className="size-4" aria-hidden /></span>
+  return <Dialog><DialogTrigger asChild><button type="button" className="handbook-contribute-btn group flex h-full min-h-28 w-full items-center justify-center gap-2.5 rounded-[var(--arkive-radius-media)] border border-dashed px-4 py-3 text-sm font-semibold transition-colors focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring">
+    <span className="handbook-contribute-icon grid size-9 shrink-0 place-items-center rounded-full transition-colors"><ImagePlus className="size-4" aria-hidden /></span>
     <span>{t('addDraft')}</span></button></DialogTrigger>
     <DialogContent closeButtonProps={{ 'aria-label': t('dismiss') }} className="max-h-[90dvh] overflow-y-auto"><DialogTitle>{t('addDraft')}</DialogTitle>
       <DialogDescription>{t('privateDraft')}</DialogDescription><Form {...props} /></DialogContent>

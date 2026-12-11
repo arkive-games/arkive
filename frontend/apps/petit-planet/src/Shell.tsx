@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { History, Menu } from 'lucide-react'
 import { ArkiveAccountControl } from '@gamemap/auth'
@@ -58,6 +58,12 @@ export function Shell({ section, route, activeNav, children }: {
     return { key, ready: true, read: () => positions.current.get(key) ?? 0, write: (top: number) => { positions.current.set(key, top) } }
   }, [locale, route])
   const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => {
+    document.documentElement.dataset.ppSection = section
+    return () => {
+      delete document.documentElement.dataset.ppSection
+    }
+  }, [section])
   const labels = { 'zh-CN': t('languageNames.zhCN'), 'en-US': t('languageNames.enUS') }
   const language = useArkiveLanguageSettings({ languages, labels, fallback: 'zh-CN', apply: applyLanguage })
   const themes = { auto: t('auto'), light: t('light'), dark: t('dark') }

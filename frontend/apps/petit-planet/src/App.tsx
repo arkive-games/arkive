@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
 import { AccountDialog, authStringsFor } from '@gamemap/auth'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
@@ -67,12 +67,12 @@ function plantCategoryOfId(id: string): PlantCategory | undefined {
   return plantEntryOf(id)?.plant
 }
 
-function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction, bottomControls, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; badge?: React.ReactNode; bottomLeftAction?: React.ReactNode; bottomControls?: React.ReactNode; missingPortrait?: boolean }) {
+function CatalogImage({ src, icon: Icon, large = false, quality, missingPortrait }: { quality?: string; src: string; icon: LucideIcon; large?: boolean; missingPortrait?: boolean }) {
   const [failed, setFailed] = useState(false)
   const { t } = useTranslation()
   const fallback = missingPortrait ? <span className="text-center text-xs text-muted-foreground">{t('portraitMissing')}</span> : <Icon className="size-6" strokeWidth={1.5} />
   if (large) {
-    return <span aria-hidden data-quality={quality} className="handbook-image relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/70 p-2 text-muted-foreground">
+    return <span aria-hidden data-quality={quality} className="handbook-image handbook-detail-medallion relative grid size-24 shrink-0 place-items-center overflow-hidden p-2 text-muted-foreground">
       <span className="handbook-detail-stage">{failed || !src ? fallback
         : <img src={import.meta.env.BASE_URL + src.slice(1)} alt=""
             className="size-full object-contain"
@@ -82,8 +82,6 @@ function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction,
   return <div
     className="handbook-art handbook-image"
     data-quality={quality}
-    data-has-badge={badge ? 'true' : undefined}
-    data-has-controls={bottomControls ? 'true' : undefined}
   >
     <span aria-hidden className="handbook-art-stage">
       {failed || !src ? fallback
@@ -91,10 +89,6 @@ function CatalogImage({ src, icon: Icon, large = false, badge, bottomLeftAction,
             className="size-full object-contain"
             referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />}
     </span>
-    {bottomControls ?? <>
-      {bottomLeftAction}
-      {badge}
-    </>}
   </div>
 }
 
@@ -362,7 +356,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
 
   return <>
     <h1 className="mb-4 text-2xl font-bold lg:sr-only">{pageHeading}</h1>
-    {section === 'creatures' ? <div className="handbook-tools mb-4 space-y-3" data-section="creatures" data-testid="creature-filter-toolbar">
+    {section === 'creatures' ? <div className="handbook-tools mb-4 space-y-2.5" data-section="creatures" data-testid="creature-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
           <CatalogFacetOption inline active={(Boolean(creatureCategory) || !filter.kind) && !hasConditions && !missingOnly} testId="creature-filter-all"
@@ -397,7 +391,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
           className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring md:min-h-9">
           <RotateCcw className="size-4" aria-hidden />{t('reset')}
         </button>}
-    </div> : section === 'recipes' ? <div className="handbook-tools recipe-tools" data-testid="recipe-filter-toolbar">
+    </div> : section === 'recipes' ? <div className="handbook-tools recipe-tools" data-section="recipes" data-testid="recipe-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
           <CatalogFacetOption inline active={!hasRecipeFilters && !missingOnly} testId="recipe-filter-all"
@@ -440,7 +434,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
       </div>
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={recipeChoices}
         onClear={() => onChange({ ...filter, kind: '', missingOnly: false, recipe: { ...initialRecipeFilter, sort: recipeSort } })} />
-    </div> : isCropView ? <div className="handbook-tools mb-4 space-y-3" data-section="plants" data-testid="crop-filter-toolbar">
+    </div> : isCropView ? <div className="handbook-tools mb-4 space-y-2.5" data-section="plants" data-testid="crop-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
           <CatalogFacetOption inline active={!hasCropFilters && !missingOnly} testId="crop-filter-all"
@@ -462,7 +456,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
       </div>
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={cropChoices}
         onClear={() => onChange({ ...filter, missingOnly: false, crop: initialCropFilter })} />
-    </div> : isFlowerView ? <div className="handbook-tools mb-4 space-y-3" data-section="plants" data-testid="flower-filter-toolbar">
+    </div> : isFlowerView ? <div className="handbook-tools mb-4 space-y-2.5" data-section="plants" data-testid="flower-filter-toolbar">
       <div className="recipe-toolbar-row">
         <CatalogFacetTrack className="handbook-track">
           <CatalogFacetOption inline active={!hasFlowerFilters && !missingOnly} testId="flower-filter-all"
@@ -554,12 +548,15 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   }
   if (section === 'recipes') {
     const r = recipes.find(x => x.id === row.id)!
-    return <HandbookCard {...props} quality={recipeArtworkQuality(r)} icon={CookingPot}>
+    return <HandbookCard
+      {...props}
+      quality={recipeArtworkQuality(r)}
+      icon={CookingPot}
+      submeta={<span className="handbook-submeta-line"><PhraseList items={[t('kinds.' + r.kind), nameOf(language, r.cookware), r.difficulty && t('difficulties.' + r.difficulty)]} /></span>}
+    >
       <CardField slot="ingredients" icon={Soup} label={t('ingredients')}>
         {r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
       </CardField>
-      <CardField slot="cookware" icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
-        r.difficulty && t('difficulties.' + r.difficulty), r.dishQuality && t('dishQualities.' + r.dishQuality)]} /></CardField>
       {r.unlock && <CardField slot="source" icon={BookOpen} label={t('cardSource')}><CardSource recipe={r} language={language} /></CardField>}
       {r.effect && <CardField slot="effect" icon={Sparkles} label={t('effectLabel')}>{t('recipeEffects.' + r.effect)}</CardField>}
       {r.stamina !== undefined && <CardField slot="stamina" icon={Heart} label={t('cardStamina')}><span className="handbook-stat">+{r.stamina}</span></CardField>}
@@ -568,8 +565,13 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (section === 'creatures') {
     const c = creatureById.get(row.id)!
     const icon = creatureCategoryIcon[c.category as CreatureCategory] ?? Fish
-    return <HandbookCard {...props} quality={c.quality} ownership={ownership} icon={icon}>
-      <CardField slot="group" icon={BookOpen} label={t('creatureGroup')}>{term(language, c.group)}</CardField>
+    return <HandbookCard
+      {...props}
+      quality={c.quality}
+      ownership={ownership}
+      icon={icon}
+      submeta={<span className="handbook-submeta-line">{term(language, c.group)}</span>}
+    >
       <CardField slot="habitat" icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
       <CardField slot="time" icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
       <CardField slot="weather" icon={CloudSun} label={t('creatureWeather')}>{term(language, c.weather)}</CardField>
@@ -585,7 +587,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     const sep = t('separator')
     const methodText = t('breeding.methods.' + flower.method)
     const methodParts = language === 'zh-CN' ? methodText.split(sep) : [methodText]
-    return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Flower2} submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
+    return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Flower2} submeta={<span className="handbook-submeta-line">{t('kinds.flowers')}</span>}>
       <CardField slot="obtain" icon={Leaf} label={t('breeding.cardObtain')}>
         {methodParts.map((part, i) => (
           <span key={part} className="handbook-item">
@@ -602,11 +604,12 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   const specimen = specimenByRoute.get(row.id)
   if (specimen && row.id.startsWith('specimen-')) {
     const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
-    return <HandbookCard {...props} quality={specimen.grade} icon={Icon}>
-      <CardField slot="category" icon={Leaf} label={t('category')}>
-        <PhraseList items={[t('kinds.' + specimen.kind), specimen.subtype && t('plantSubtypes.' + specimen.subtype)]} />
-      </CardField>
-      {specimen.grade && <CardField slot="quality" icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
+    return <HandbookCard
+      {...props}
+      quality={specimen.grade}
+      icon={Icon}
+      submeta={<span className="handbook-submeta-line"><PhraseList items={[t('kinds.' + specimen.kind), specimen.subtype && t('plantSubtypes.' + specimen.subtype)]} /></span>}
+    >
       {specimen.drops && specimen.drops.length > 0 ? (
         <CardField slot="drops" icon={Package} label={t('plantDropsLabel')}>
           <SpecimenDropList drops={specimen.drops} language={language} />
@@ -628,7 +631,12 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   }
   const plant = plantEntryOf(row.id)!
   const plantSpec = specimenByRoute.get(row.id)
-  return <HandbookCard {...props} quality={plantQuality(row.id)} icon={plantCategoryIcon[plant.plant!] ?? Sprout}>
+  return <HandbookCard
+    {...props}
+    quality={plantQuality(row.id)}
+    icon={plantCategoryIcon[plant.plant!] ?? Sprout}
+    submeta={plant.plant ? <span className="handbook-submeta-line">{t('kinds.' + plant.plant)}</span> : undefined}
+  >
     {plantSpec?.origin && <CardField slot="origin" icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + plantSpec.origin)}</CardField>}
     {plantSpec?.days !== undefined && <CardField slot="growth" icon={CalendarDays} label={t('specimenMaturity')}>
       <PhraseList items={[
@@ -683,35 +691,36 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
   row: ReturnType<typeof catalogRows>[number]; section: Section; quality?: string; icon: LucideIcon
   badge?: React.ReactNode; submeta?: React.ReactNode; ownership?: { owned: boolean; onToggleOwned: () => void }; children: React.ReactNode
 }) {
-  const bottomControls = ownership ? (
-    <div className="handbook-art-bar">
-      <EntryCorrection section={section} id={row.id} name={row.title} variant="slot-corner" />
-      <FishOwnedButton
-        variant="slot"
-        fishName={row.title}
-        owned={ownership.owned}
-        onToggle={ownership.onToggleOwned}
-        testId={`fish-owned-toggle-${row.id}`}
-      />
-    </div>
-  ) : undefined
   return <li data-record={row.id} data-catalog={section} data-owned={ownership?.owned ? 'true' : undefined} className="handbook-card">
     <div className="handbook-plate">
-      <CatalogImage
-        src={row.image}
-        quality={quality}
-        icon={icon}
-        badge={ownership ? undefined : badge}
-        bottomLeftAction={ownership ? undefined : <EntryCorrection section={section} id={row.id} name={row.title} variant="card-corner" />}
-        bottomControls={bottomControls}
-        missingPortrait={localById.has(row.id) && !row.image}
-      />
-      <div className="handbook-foot">
-        <h2 className="handbook-title"><RouteLink to={section + '/' + row.id}>{row.title}</RouteLink></h2>
-        {submeta}
+      <div className="handbook-header">
+        <CatalogImage
+          src={row.image}
+          quality={quality}
+          icon={icon}
+          missingPortrait={localById.has(row.id) && !row.image}
+        />
+        <div className="handbook-head-meta">
+          <h2 className="handbook-title"><RouteLink to={section + '/' + row.id} title={row.title}>{row.title}</RouteLink></h2>
+          {submeta && <div className="handbook-submeta">{submeta}</div>}
+        </div>
+        {(ownership || badge) && (
+          <div className="handbook-header-actions" data-has-badge={badge ? 'true' : undefined}>
+            {ownership && (
+              <FishOwnedButton
+                variant="icon"
+                fishName={row.title}
+                owned={ownership.owned}
+                onToggle={ownership.onToggleOwned}
+                testId={`fish-owned-toggle-${row.id}`}
+              />
+            )}
+            {badge}
+          </div>
+        )}
       </div>
+      <dl className="handbook-copy handbook-fields">{children}</dl>
     </div>
-    <dl className="handbook-copy handbook-fields">{children}</dl>
   </li>
 }
 
@@ -890,17 +899,20 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
     [t('method'), t(cookingMethod[r.cookware])],
   ]
   facts.push([t('unlock'), r.unlock ? <RecipeSource recipe={r} language={language} /> : t('unlockUnknown')])
-  return <article><Back section="recipes" />
-    <div className="flex items-center gap-4">
+  return <article className="handbook-detail" data-section="recipes"><Back section="recipes" />
+    <div className="handbook-detail-hero">
       <CatalogImage quality={recipeArtworkQuality(r)} key={r.id} src={recipeIcons[r.key].url} icon={CookingPot} large />
-      <h1 className="min-w-0 text-2xl font-bold">{nameOf(language, r.key)}</h1>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-2xl font-bold">{nameOf(language, r.key)}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + r.kind)} · {nameOf(language, r.cookware)}</p>
+      </div>
     </div>
-    <dl className="mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+    <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
       {facts.map(([label, value]) =>
-        <div key={label} className="grid grid-cols-[5rem_1fr] gap-4 py-3"><dt className="font-semibold">{label}</dt><dd>{value}</dd></div>)}
+        <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>)}
     </dl>
     {recipients.map(([group,label]) => group.length > 0 && <section key={label} className="mt-6"><h2 className={subheading}>{t(label)}</h2>
-      {group.map(n => <RouteLink key={n.id} className={textLink} to={'neighbors/' + n.id}>{nameOf(language, n.key)}</RouteLink>)}</section>)}
+      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">{group.map(n => <RouteLink key={n.id} className={textLink} to={'neighbors/' + n.id}>{nameOf(language, n.key)}</RouteLink>)}</div></section>)}
   </article>
 }
 
@@ -934,7 +946,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
           </p>
         </div>
       </div>
-      <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+      <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>
         ))}
@@ -943,7 +955,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
         <h2 className={subheading}>{t('breeding.route')}</h2>
         {plans.length ? plans.map((plan, index) => <div key={index} className={index > 0 ? 'mt-4' : undefined}>
           {plans.length > 1 && <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{t('breeding.option', { n: index + 1 })}</h3>}
-          <ol className="handbook-detail-table divide-y divide-border border-y border-border text-sm">{plan.map((cross, i) =>
+          <ol className="handbook-detail-table text-sm">{plan.map((cross, i) =>
             <li key={cross.result} className="handbook-detail-row items-center" data-breeding-step>
               <span className="text-xs font-semibold tabular-nums text-muted-foreground">{t('breeding.step', { n: i + 1 })}</span>
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -990,7 +1002,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
           {desc && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{desc}</p>}
         </div>
       </div>
-      <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+      <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
         <div className="handbook-detail-row"><dt className="font-semibold">{t('category')}</dt><dd><PhraseList items={[t('kinds.' + specimen.kind), specimen.subtype && t('plantSubtypes.' + specimen.subtype)]} /></dd></div>
         {specimen.grade && <div className="handbook-detail-row"><dt className="font-semibold">{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
         {specimen.drops && specimen.drops.length > 0 ? (
@@ -1027,7 +1039,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
         <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + item.plant)}</p>
       </div>
     </div>
-    <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
+    <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
       {facts.map(([label, value]) => (
         <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>
       ))}
@@ -1059,16 +1071,16 @@ function CreaturePage({ id, language }: { id: string; language: Language }) {
     [t('creatureTime'), term(language,creature.activeTime)], [t('creatureWeather'), term(language,creature.weather)],
   ]
   const displayName = creatureName(language, creature)
-  return <article><Back section="creatures" destination={destination} label={backLabel} />
-    <div className="flex flex-wrap items-center gap-4">
+  return <article className="handbook-detail" data-section="creatures"><Back section="creatures" destination={destination} label={backLabel} />
+    <div className="handbook-detail-hero">
       <CatalogImage quality={creature.quality} src={creature.icon ?? ''} icon={creatureCategoryIcon[category] ?? Fish} large />
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-bold">{displayName}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('kinds.' + creature.category)} · {term(language, creature.group)}</p>
       </div>
     </div>
-    <dl className="mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
-      {facts.map(([label, value]) => <div key={label} className="grid grid-cols-[6rem_1fr] gap-4 py-3"><dt className="font-semibold">{label}</dt><dd>{value}</dd></div>)}
+    <dl className="handbook-detail-table mt-6 max-w-2xl text-sm">
+      {facts.map(([label, value]) => <div key={label} className="handbook-detail-row"><dt className="font-semibold">{label}</dt><dd className="min-w-0">{value}</dd></div>)}
     </dl>
   </article>
 }
