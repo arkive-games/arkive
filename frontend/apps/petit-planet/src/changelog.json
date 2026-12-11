@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.11.0",
+      "date": "2026-12-12",
+      "commit": "49a610e2616577ebc066cab1473343b1477d9788",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Refreshed Petit Planet with a Morning-Dew Botanical Specimen light theme and Starlit Indigo Night dark theme featuring unobstructed oval rarity pedestals, dotted notebook dividers, harmonized semantic field tags, higher-density card grids, and custom 8-petal scalloped wax-seal collection stamps (28px on catalog cards and 24px on crop and flower cultivar slots).",
+            "zh-CN": "焕新星布谷地「晨露图鉴」浅色与「星海夜幕」深色画风，引入无遮挡柔光椭圆品质托盘、手账点状虚线分隔、统一柔和语义标签（含生物体长）与高密度紧凑网格（1080p 下食谱 6 列、生物 5 列），并手工定制八瓣花边星叶火漆收集印章（卡片统一 28×28px、作物/花卉槽位统一 24×24px）。",
+            "zh-TW": "煥新星布谷地「晨露圖鑑」淺色與「星海夜幕」深色畫風，引入無遮擋柔光橢圓品質托盤、手帳點狀虛線分隔、統一柔和語意標籤（含生物體長）與高密度緊湊網格（1080p 下食譜 6 欄、生物 5 欄），並手工訂製八瓣花邊星葉火漆收集印章（卡片統一 28×28px、作物／花卉槽位統一 24×24px）。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Removed redundant card-level feedback buttons and the duplicate top collection progress bar while keeping official error reporting on detail views, removing repeated category headings inside the uncollected popover, and fixing pill vertical centering and field-label alignment across Chinese and English.",
+            "zh-CN": "移除列表卡片上冗余的举报按钮与顶部重复进度条（保留条目详情页正式反馈入口），去除「未收集」浮层内重复分类标题，并统一修复全站胶囊文字垂直居中与中英双语字段标签零溢出对齐。",
+            "zh-TW": "移除列表卡片上冗餘的檢舉按鈕與頂部重複進度條（保留條目詳情頁正式回饋入口），去除「未收集」浮層內重複分類標題，並統一修復全站膠囊文字垂直置中與中英雙語欄位標籤零溢出對齊。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.10.0",
       "date": "2026-12-12",
       "commit": "c978833781081a26d668db60fed5f4dbebfc698f",
