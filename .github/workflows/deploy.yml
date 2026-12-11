@@ -117,7 +117,7 @@ jobs:
           - app: petit-planet
             project: arkive-petit-planet
             domain: petit-planet.arkive.games
-            smoke_path: /
+            smoke_path: /changelog
 
     # Two pushes in quick succession must not race the same project. Queue rather
     # than cancel: an interrupted upload is a half-published site.

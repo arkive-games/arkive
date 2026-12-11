@@ -7,6 +7,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTr
 import { plantEntryOf, type Section } from './data'
 import { creatureById } from './creatures'
 import { flowers } from './flowers'
+import { routeHref } from './router'
 import { specimenByRoute } from './specimens'
 
 const types = ['grade', 'identity', 'details', 'image', 'other'] as const
@@ -66,7 +67,7 @@ export function EntryCorrection({
       : undefined
   const categoryName = category ? t('kinds.' + category) : t('sections.' + section)
   const scopeTag = category ? `${section}/${category}` : section
-  const link = `${location.origin}${location.pathname}#${section}/${encodeURIComponent(id)}`
+  const link = `${location.origin}${routeHref(`${section}/${encodeURIComponent(id)}`)}`
   const displayContext = [t('site'), categoryName, name, id].join(' · ')
   const header = `[petit-planet] ${t('site')} · ${scopeTag} (${categoryName}) · ${name} (${id})`
   const prefix = `${header}\n${link}\n${t('correction.type')}: ${t('correction.' + type)}\n`

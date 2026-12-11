@@ -1,3 +1,23 @@
 {
-  "rewrites": []
+  "rewrites": [
+    { "source": "/neighbors", "destination": "/index.html" },
+    { "source": "/neighbors*", "destination": "/index.html" },
+    { "source": "/neighbors/*", "destination": "/index.html" },
+    { "source": "/recipes", "destination": "/index.html" },
+    { "source": "/recipes*", "destination": "/index.html" },
+    { "source": "/recipes/*", "destination": "/index.html" },
+    { "source": "/plants", "destination": "/index.html" },
+    { "source": "/plants*", "destination": "/index.html" },
+    { "source": "/plants/*", "destination": "/index.html" },
+    { "source": "/creatures", "destination": "/index.html" },
+    { "source": "/creatures*", "destination": "/index.html" },
+    { "source": "/creatures/*", "destination": "/index.html" },
+    { "source": "/changelog", "destination": "/index.html" },
+    { "source": "/changelog*", "destination": "/index.html" },
+    { "source": "/ingredients", "destination": "/index.html" },
+    { "source": "/ingredients*", "destination": "/index.html" },
+    { "source": "/ingredients/*", "destination": "/index.html" },
+    { "source": "/guides", "destination": "/index.html" },
+    { "source": "/guides*", "destination": "/index.html" }
+  ]
 }

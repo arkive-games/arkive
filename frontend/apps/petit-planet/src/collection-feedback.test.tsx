@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// @vitest-environment-options {"url":"https://example.test/petit-planet/?private=hidden"}
+// @vitest-environment-options {"url":"https://example.test/?private=hidden"}
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -248,7 +248,8 @@ it('connects entry corrections directly to official private feedback with full c
     expect(message).toContain('creatures/water')
     expect(message).toContain('Grass Carp')
     expect(message).toContain('creature-water-41002')
-    expect(message).toContain('#creatures/creature-water-41002')
+    expect(message).toContain('https://example.test/creatures/creature-water-41002')
+    expect(message).not.toContain('#creatures/')
     expect(message).not.toContain('private=')
     expect(field.value).toBe('')
   } finally {
@@ -1188,7 +1189,7 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
     totalCount: 85,
     missingCount: 85,
   }
-  const initialHash = location.hash
+  const initialUrl = location.pathname + location.search + location.hash
   try {
     await act(() => root.render(
       <CropFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
@@ -1199,7 +1200,7 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
 
     const plumpBtn = host.querySelector<HTMLButtonElement>('[data-testid="crop-slot-select-specimen-30222"]')!
     await act(async () => { plumpBtn.click() })
-    expect(location.hash).toBe(initialHash)
+    expect(location.pathname + location.search + location.hash).toBe(initialUrl)
     expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
     expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('丰硕番茄')
     expect(host.querySelector('[data-testid="crop-card-score-tomato"]')?.textContent).toContain('+15')
@@ -1245,7 +1246,7 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
     totalCount: 95,
     missingCount: 95,
   }
-  const initialHash = location.hash
+  const initialUrl = location.pathname + location.search + location.hash
   try {
     await act(() => root.render(
       <FlowerFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
@@ -1253,7 +1254,7 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
     const card = host.querySelector('[data-flower-species="百合"]')!
     const blackLily = host.querySelector<HTMLButtonElement>('[data-testid="flower-slot-select-flower-56002"]')!
     await act(async () => { blackLily.click() })
-    expect(location.hash).toBe(initialHash)
+    expect(location.pathname + location.search + location.hash).toBe(initialUrl)
     expect(card.getAttribute('data-selected-flower')).toBe('flower-56002')
     expect(host.querySelector('[data-testid="flower-card-routes-百合"]')?.textContent).toContain('紫霞百合')
     const otherToggle = host.querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-flower-56000"]')!

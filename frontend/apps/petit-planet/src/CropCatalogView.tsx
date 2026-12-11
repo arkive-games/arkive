@@ -25,6 +25,7 @@ import { cropLabels, cropProfile } from './cropForms'
 import type { useCatalogCollection } from './collections'
 import { FishOwnedButton } from './FishCollectionView'
 import { EntryCorrection } from './EntryCorrection'
+import { RouteLink } from './RouteLink'
 
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
 const subheading = 'mb-3 text-base font-semibold'
@@ -97,7 +98,7 @@ function SeriesRecipeLinks({
       >
         {matched.map((r, i) => (
           <span key={r.id} className="handbook-item">
-            <a className={textLink} href={'#recipes/' + r.id}>{nameOf(language, r.key)}</a>
+            <RouteLink className={textLink} to={'recipes/' + r.id}>{nameOf(language, r.key)}</RouteLink>
             {i < matched.length - 1 && <span className="handbook-sep">{sep}</span>}
           </span>
         ))}
@@ -155,9 +156,9 @@ function MiniFlowerChip({ id, onSelect }: { id: string; onSelect?: (id: string) 
     )
   }
   return (
-    <a href={'#plants/' + id} className={'inline-flex max-w-full items-center gap-1 align-middle ' + textLink} data-flower={id}>
+    <RouteLink to={'plants/' + id} className={'inline-flex max-w-full items-center gap-1 align-middle ' + textLink} data-flower={id}>
       {content}
-    </a>
+    </RouteLink>
   )
 }
 
@@ -711,8 +712,8 @@ export function CropDetailContent({
               const label = specimenName(member.id, language)
               return (
                 <li key={member.route}>
-                  <a
-                    href={'#plants/' + member.route}
+                  <RouteLink
+                    to={'plants/' + member.route}
                     aria-current={current ? 'page' : undefined}
                     className="crop-variant-pill"
                     data-quality={member.grade}
@@ -726,7 +727,7 @@ export function CropDetailContent({
                       {member.number && <span className="crop-variant-num tabular-nums">{member.number}</span>}
                       <span className="crop-variant-name">{label}</span>
                     </span>
-                  </a>
+                  </RouteLink>
                 </li>
               )
             })}
@@ -753,7 +754,7 @@ export function CropDetailContent({
             ))}
           </ul>
           <p className="mt-3 text-sm">
-            {t('cropForms.use')} · <a className={textLink} href={'#recipes/' + dish.id}>{nameOf(language, dish.key)}</a>
+            {t('cropForms.use')} · <RouteLink className={textLink} to={'recipes/' + dish.id}>{nameOf(language, dish.key)}</RouteLink>
           </p>
         </section>
       )}
@@ -764,7 +765,7 @@ export function CropDetailContent({
           <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {usedRecipes.map(r => (
               <li key={r.id}>
-                <a href={'#recipes/' + r.id} className={textLink}>{nameOf(language, r.key)}</a>
+                <RouteLink to={'recipes/' + r.id} className={textLink}>{nameOf(language, r.key)}</RouteLink>
               </li>
             ))}
           </ul>

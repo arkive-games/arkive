@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://petit-planet.arkive.games/</loc></url>
+  <url><loc>https://petit-planet.arkive.games/recipes</loc></url>
+  <url><loc>https://petit-planet.arkive.games/plants</loc></url>
+  <url><loc>https://petit-planet.arkive.games/plants/crop</loc></url>
+  <url><loc>https://petit-planet.arkive.games/plants/flowers</loc></url>
+  <url><loc>https://petit-planet.arkive.games/plants/scenery</loc></url>
+  <url><loc>https://petit-planet.arkive.games/plants/forage</loc></url>
+  <url><loc>https://petit-planet.arkive.games/creatures</loc></url>
+  <url><loc>https://petit-planet.arkive.games/creatures/water</loc></url>
+  <url><loc>https://petit-planet.arkive.games/creatures/land</loc></url>
+  <url><loc>https://petit-planet.arkive.games/creatures/coast</loc></url>
+  <url><loc>https://petit-planet.arkive.games/changelog</loc></url>
 </urlset>

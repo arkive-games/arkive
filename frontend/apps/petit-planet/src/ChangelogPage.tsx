@@ -11,7 +11,7 @@ export function ChangelogPage({ language }: { language: Language }) {
     <ArkiveSiteInfo className="mt-8 border-t border-border pt-6" strings={text}
       arkiveName={brand} gameName={site} developerName="HoYoverse"
       arkiveHomeUrl={resolveArkiveHomeUrl({ envUrl: import.meta.env.VITE_HOME_URL, dev: import.meta.env.DEV, toy: false })}
-      version={history.entries[0].version} gameUpdatesUrl="#changelog"
+      version={history.entries[0].version} gameUpdatesUrl="/changelog"
       feedbackGroup={{ label: text.group, number: ARKIVE_FEEDBACK_QQ_GROUP, copyLabel: text.copy, copiedLabel: text.copied }} />
   </article>
 }

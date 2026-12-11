@@ -11,7 +11,9 @@ import { useMemory } from '@gamemap/state-memory'
 import { crewPortraits, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
 import { Contribution } from './Contribution'
+import { RouteLink } from './RouteLink'
 import { Shell } from './Shell'
+import { navigate, parseLocationSnapshot, readLocationSnapshot, routeHref, subscribeRoute } from './router'
 import { flowerArt, flowerFamilies, flowers, flowerSpeciesLabel, offspringOf, parentsOf, timelines } from './flowers'
 import { conditionFields, creatureById, groupsFor, isCreatureCategory, optionsFor, term, type Conditions, type CreatureCategory } from './creatures'
 import { formatMissingFishText, groupMissingFishByRegion, unownedRows } from './fishCollection'
@@ -37,16 +39,7 @@ function trackListRoutes(rawRoute: string) {
     lastPlantListRoute = resolved
   }
 }
-function listen(fn: () => void) {
-  const onHashChange = () => {
-    trackListRoutes(location.hash.slice(1).replace(/^\//, '') || 'neighbors')
-    fn()
-  }
-  window.addEventListener('hashchange', onHashChange)
-  return () => window.removeEventListener('hashchange', onHashChange)
-}
-const readRoute = () => location.hash.slice(1).replace(/^\//, '') || 'neighbors'
-trackListRoutes(readRoute())
+trackListRoutes(parseLocationSnapshot(readLocationSnapshot()).route)
 const creatureCategoryIcon: Record<CreatureCategory, LucideIcon> = { water: Fish, land: Bug, coast: ShellIcon }
 const plantCategoryIcon: Record<PlantCategory, LucideIcon> = { crop: Sprout, flowers: Flower2, scenery: Trees, forage: Leaf }
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
@@ -378,7 +371,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
           {!creatureCategory && <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.kind))} testId="creature-filter-category">
             {facetKeys.creatures.map(key => <CatalogFacetOption key={key} active={filter.kind === key}
               testId={`creature-category-${key}`} label={<FacetLabel label={t('kinds.' + key)} count={facetCounts.kind[key] ?? 0} />}
-              onClick={() => { location.hash = 'creatures/' + key }} />)}
+              onClick={() => { navigate('creatures/' + key) }} />)}
           </CatalogFacetGroup>}
           {creatureGroups.length > 0 && <CatalogFacetGroup label={t('category')} count={Number(Boolean(filter.conditions.group))} testId="creature-filter-category">
             {creatureGroups.map(key => <CatalogFacetOption key={key} active={filter.conditions.group === key}
@@ -501,7 +494,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
           label={<FacetLabel label={key ? t('kinds.' + key) : t('all')} count={key ? (facetCounts.kind[key] ?? 0) : facetCounts.all} />}
           onClick={() => {
             if (section === 'plants' && key) {
-              location.hash = 'plants/' + key
+              navigate('plants/' + key)
             } else {
               onChange({ ...filter, kind: key === filter.kind ? '' : key, missingOnly: false })
             }
@@ -648,7 +641,7 @@ function SpecimenDropList({ drops, language }: { drops: SpecimenDrop[]; language
         const label = specimenDropName(drop.key, language)
         return (
           <span key={drop.key} className="handbook-item">
-            {drop.route ? <a className={textLink} href={'#plants/' + drop.route}>{label}</a> : label}
+            {drop.route ? <RouteLink className={textLink} to={'plants/' + drop.route}>{label}</RouteLink> : label}
             {i < drops.length - 1 && <span className="handbook-sep">{sep}</span>}
           </span>
         )
@@ -663,7 +656,7 @@ function PlantRecipes({ids,language}: {ids: string[]; language: Language}) {
   const preview = matched.slice(0, 3)
   const rest = matched.slice(3)
   const sep = t('separator')
-  const link = (r: Recipe) => <a className={textLink} href={'#recipes/' + r.id}>{nameOf(language, r.key)}</a>
+  const link = (r: Recipe) => <RouteLink className={textLink} to={'recipes/' + r.id}>{nameOf(language, r.key)}</RouteLink>
   return <>{preview.map((r, i) => (
     <span key={r.id} className="handbook-item">
       {link(r)}{i < preview.length - 1 && <span className="handbook-sep">{sep}</span>}
@@ -704,7 +697,7 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
         missingPortrait={localById.has(row.id) && !row.image}
       />
       <div className="handbook-foot">
-        <h2 className="handbook-title"><a href={'#' + section + '/' + row.id}>{row.title}</a></h2>
+        <h2 className="handbook-title"><RouteLink to={section + '/' + row.id}>{row.title}</RouteLink></h2>
         {submeta}
       </div>
     </div>
@@ -738,7 +731,7 @@ function CardSource({ recipe, language }: { recipe: Recipe; language: Language }
     : recipe.unlock === 'miracle' ? t('miracleBadge')
     : ''
   if (!label) return <RecipeSource recipe={recipe} language={language} />
-  return <>{neighbor && <><a href={'#neighbors/' + neighbor.id} className={textLink}>{nameOf(language, neighbor.key)}</a>{' '}</>}
+  return <>{neighbor && <><RouteLink to={'neighbors/' + neighbor.id} className={textLink}>{nameOf(language, neighbor.key)}</RouteLink>{' '}</>}
     <Popover><PopoverTrigger className="recipe-source-trigger">{label}<ChevronDown aria-hidden /></PopoverTrigger>
       <PopoverContent align="start" aria-label={t('cardSource')} className="max-w-[90vw] text-sm"><RecipeSource recipe={recipe} language={language} /></PopoverContent>
     </Popover></>
@@ -755,7 +748,7 @@ function RecipeSource({recipe, language}: {recipe: Recipe; language: Language}) 
   const n = neighbors.find(n => n.key === recipe.eventNeighbor)
   if (n) {
     const detail = recipe.unlock === 'friendActivity' ? t('friendActivitySource') : t('eventSource')
-    return <><a href={'#neighbors/' + n.id} className={textLink}>{nameOf(language, n.key)}</a><span> · {detail}</span></>
+    return <><RouteLink to={'neighbors/' + n.id} className={textLink}>{nameOf(language, n.key)}</RouteLink><span> · {detail}</span></>
   }
   if (recipe.unlock === 'miracle') return t('miracleSource', { kind: t('kinds.' + recipe.kind) })
   return t(recipe.unlock === 'story' ? 'storySource' : recipe.unlock === 'banquet' ? 'unlockBanquet' : 'unlockFriend')
@@ -766,7 +759,7 @@ function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[nu
   const sep = t('separator')
   const gifts = (items: typeof neighbor.gifts, trailing = false) => items.map((gift, i) => (
     <span key={gift.key} className="handbook-item">
-      {gift.recipe ? <a className={textLink} href={'#recipes/' + gift.recipe}>{nameOf(language, gift.key)}</a> : nameOf(language, gift.key)}
+      {gift.recipe ? <RouteLink className={textLink} to={'recipes/' + gift.recipe}>{nameOf(language, gift.key)}</RouteLink> : nameOf(language, gift.key)}
       {(i < items.length - 1 || trailing) && <span className="handbook-sep">{sep}</span>}
     </span>
   ))
@@ -784,9 +777,9 @@ function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[nu
 }
 function Back({ section, destination = section, label }: { section: Section; destination?: string; label?: string }) {
   const { t } = useTranslation()
-  return <a href={'#' + destination} className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+  return <RouteLink to={destination} className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
     <ChevronLeft className="size-4" aria-hidden />{t('backCatalog',{section: label ?? t('sections.'+section)})}
-  </a>
+  </RouteLink>
 }
 
 function NeighborPage({ id, language }: { id: string; language: Language }) {
@@ -845,15 +838,15 @@ function recipeIngredients(recipe: Recipe, language: Language) {
     )
     return <span className="formula-slot" key={key + ':' + (quality ?? '')}>
       {plant ? (
-        <a
+        <RouteLink
           className={quality ? 'formula-ingredient ' + textLink : textLink}
           data-quality={quality}
           title={gradeTitle}
           aria-label={aria}
-          href={'#plants/' + plant.id}
+          to={'plants/' + plant.id}
         >
           {inner}
-        </a>
+        </RouteLink>
       ) : (
         <span
           className={quality ? 'formula-ingredient' : undefined}
@@ -882,7 +875,7 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
     ...(r.effect ? [[t('effectLabel'), t('recipeEffects.' + r.effect)] as [string, React.ReactNode]] : []),
     [t('ingredients'), r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })],
     ...(cropsForRecipe(r.id).length ? [[t('cropForms.examples'), <span className="flex flex-wrap gap-x-3 gap-y-1">{cropsForRecipe(r.id).map(key =>
-      <a key={key} className={textLink} href={'#plants/' + key}>{nameOf(language, key)}</a>)}</span>] as [string, React.ReactNode]] : []),
+      <RouteLink key={key} className={textLink} to={'plants/' + key}>{nameOf(language, key)}</RouteLink>)}</span>] as [string, React.ReactNode]] : []),
     [t('cookware'), nameOf(language, r.cookware)],
     [t('method'), t(cookingMethod[r.cookware])],
   ]
@@ -897,7 +890,7 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
         <div key={label} className="grid grid-cols-[5rem_1fr] gap-4 py-3"><dt className="font-semibold">{label}</dt><dd>{value}</dd></div>)}
     </dl>
     {recipients.map(([group,label]) => group.length > 0 && <section key={label} className="mt-6"><h2 className={subheading}>{t(label)}</h2>
-      {group.map(n => <a key={n.id} className={textLink} href={'#neighbors/' + n.id}>{nameOf(language, n.key)}</a>)}</section>)}
+      {group.map(n => <RouteLink key={n.id} className={textLink} to={'neighbors/' + n.id}>{nameOf(language, n.key)}</RouteLink>)}</section>)}
   </article>
 }
 
@@ -915,7 +908,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
     const children = [...new Set(offspringOf(id).map(c => c.result))]
     const back = plantBackTarget('flowers')
     const showBreedingSection = plans.length > 0 || flower.method !== 'digPlant'
-    const link = (key: string) => <a href={'#plants/' + key} className={textLink}><FlowerLabel id={key} /></a>
+    const link = (key: string) => <RouteLink to={'plants/' + key} className={textLink}><FlowerLabel id={key} /></RouteLink>
     const facts: [string, React.ReactNode][] = [
       [t('category'), t('kinds.flowers')],
       [t('obtain'), t('breeding.methods.' + flower.method)],
@@ -1027,7 +1020,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       <h2 className={subheading}>{t('usedIn')}</h2>
       <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {recipes.filter(r => item.recipes.includes(r.id)).map(r =>
-          <li key={r.id}><a href={'#recipes/' + r.id} className={textLink}>{nameOf(language, r.key)}</a></li>)}
+          <li key={r.id}><RouteLink to={'recipes/' + r.id} className={textLink}>{nameOf(language, r.key)}</RouteLink></li>)}
       </ul>
     </section>
   </article>
@@ -1078,8 +1071,8 @@ function CreatureCatalog({ language, category, collection, missingOnly, setMissi
 }
 
 export function App() {
-  const requestedRoute = useSyncExternalStore(listen, readRoute)
-  const route = resolvePublicRoute(requestedRoute)
+  const snapshot = useSyncExternalStore(subscribeRoute, readLocationSnapshot)
+  const { route, needsReplace } = parseLocationSnapshot(snapshot)
   const [raw, subroute] = route.split('/')
   const section = raw as Section | 'changelog'
   const plantCategory = section === 'plants' && isPlantCategory(subroute) ? subroute : undefined
@@ -1118,9 +1111,12 @@ export function App() {
           : t('sections.' + section)
   useDocumentTitle(title + ' · ' + t('site'))
   useEffect(() => {
-    if (requestedRoute !== route) history.replaceState(null, '', '#' + route)
-  }, [requestedRoute, route])
-  useEffect(() => { trackPageview(import.meta.env.BASE_URL + route) }, [route])
+    trackListRoutes(route)
+  }, [route])
+  useEffect(() => {
+    if (needsReplace) navigate(route, { replace: true, preserveSearch: true })
+  }, [needsReplace, route])
+  useEffect(() => { trackPageview(routeHref(route)) }, [route])
   return <Shell section={section} route={route} activeNav={activeNav}>
     {collection.syncError && (
       <div
