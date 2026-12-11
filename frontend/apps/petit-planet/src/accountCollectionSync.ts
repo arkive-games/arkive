@@ -8,6 +8,7 @@ export type AccountSyncStatus = 'guest' | 'loading' | 'syncing' | 'synced' | 'lo
 export interface AccountScopeLocalState {
   synced: string[]
   hasSynced: boolean
+  needsPull?: boolean
   pendingReset: boolean
   pendingAdd: string[]
   pendingRemove: string[]
@@ -17,6 +18,7 @@ export function defaultAccountScopeState(): AccountScopeLocalState {
   return {
     synced: [],
     hasSynced: false,
+    needsPull: false,
     pendingReset: false,
     pendingAdd: [],
     pendingRemove: [],
@@ -29,6 +31,7 @@ function isAccountScopeState(value: unknown): value is AccountScopeLocalState {
   return (
     isStringArray(v.synced, 500)
     && typeof v.hasSynced === 'boolean'
+    && (v.needsPull === undefined || typeof v.needsPull === 'boolean')
     && typeof v.pendingReset === 'boolean'
     && isStringArray(v.pendingAdd, 500)
     && isStringArray(v.pendingRemove, 500)
@@ -68,24 +71,15 @@ export function reduceLocalToggle(
   wantOwned: boolean,
   inFlight: InFlightScopeOperation = null,
 ): AccountScopeLocalState {
+  const remoteUncertain = Boolean(prev.needsPull) || !prev.hasSynced || inFlight !== null
   const syncedHas = !prev.pendingReset && prev.synced.includes(id)
-  const inFlightPut = inFlight?.type === 'put' && inFlight.id === id ? inFlight : null
   const pendingAdd = prev.pendingAdd.filter(item => item !== id)
   const pendingRemove = prev.pendingRemove.filter(item => item !== id)
   if (wantOwned) {
-    if (
-      !syncedHas
-      || (inFlightPut !== null && !inFlightPut.completed)
-      || inFlight?.type === 'reset'
-      || inFlight?.type === 'get'
-    ) {
+    if (remoteUncertain || !syncedHas) {
       pendingAdd.push(id)
     }
-  } else if (
-    syncedHas
-    || (inFlightPut !== null && inFlightPut.completed)
-    || inFlight?.type === 'get'
-  ) {
+  } else if (remoteUncertain || syncedHas) {
     pendingRemove.push(id)
   }
   return { ...prev, pendingAdd, pendingRemove }
@@ -131,6 +125,7 @@ export function reduceLocalReset(prev: AccountScopeLocalState): AccountScopeLoca
   return {
     synced: prev.synced,
     hasSynced: prev.hasSynced,
+    needsPull: prev.needsPull ?? false,
     pendingReset: true,
     pendingAdd: [],
     pendingRemove: [],
@@ -147,11 +142,13 @@ export function mergeRemoteSnapshot(
       ...local,
       synced: [...remoteSet],
       hasSynced: true,
+      needsPull: false,
     }
   }
   return {
     synced: [...remoteSet],
     hasSynced: true,
+    needsPull: false,
     pendingReset: false,
     pendingAdd: local.pendingAdd.filter(id => !remoteSet.has(id)),
     pendingRemove: local.pendingRemove.filter(id => remoteSet.has(id)),
@@ -228,7 +225,6 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
     let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'loading'> = 'syncing'
     let syncRunning = false
     let pendingPull = false
-    let needsPull = false
     let inFlight: InFlightScopeOperation = null
 
     const publish = (local: AccountScopeLocalState, nextStatus = currentStatus) => {
@@ -253,7 +249,7 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
             }
 
             let cur = bound.read()
-            if (forcePull || !cur.hasSynced || needsPull) {
+            if (forcePull || !cur.hasSynced || Boolean(cur.needsPull)) {
               let completed: string[]
               inFlight = { type: 'get' }
               try {
@@ -263,7 +259,6 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
                 inFlight = null
               }
               if (signal.aborted) return
-              needsPull = false
               cur = mergeRemoteSnapshot(bound.read(), completed)
               writeLocal(cur, currentStatus)
             }
@@ -333,13 +328,20 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
             return
           } catch (caught: unknown) {
             if (signal.aborted) return
-            needsPull = true
+            const failed = bound.read()
+            const nextLocal = failed.needsPull ? failed : { ...failed, needsPull: true }
             if (pendingPull) {
+              if (nextLocal !== failed) bound.write(nextLocal)
               pendingPull = false
               forcePull = true
               continue
             }
-            publish(bound.read(), isUnauthorizedError(caught) ? 'auth-required' : 'local-only')
+            const nextStatus = isUnauthorizedError(caught) ? 'auth-required' : 'local-only'
+            if (nextLocal !== failed) {
+              writeLocal(nextLocal, nextStatus)
+            } else {
+              publish(nextLocal, nextStatus)
+            }
             return
           }
         }

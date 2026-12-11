@@ -843,6 +843,212 @@ it('preserves newer opposite user intent when an in-flight PUT true, PUT false, 
   }
 })
 
+it('preserves post-failure opposite toggles across dropped-ack writes, uncommitted failures, reloads, and DELETE ack loss', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const remoteStore = new Map<string, Set<string>>()
+  const putLog: Array<{ account: string; marker: string; completed: boolean }> = []
+  let mode: 'online' | 'offline' | 'drop-after-commit' = 'online'
+
+  const applyRemotePut = (account: string, map: string, body: { marker: string; completed: boolean }) => {
+    const key = `${account}:${map}`
+    const set = remoteStore.get(key) ?? new Set<string>()
+    if (body.completed) set.add(body.marker)
+    else set.delete(body.marker)
+    remoteStore.set(key, set)
+  }
+
+  api.getMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    if (mode !== 'online') throw new Error('network disconnected')
+    return { completed: [...(remoteStore.get(`${session.user!.id}:${path.map}`) ?? [])] }
+  })
+  api.setMapMarkerProgress.mockImplementation(async ({ path, body }: { path: { game: string; map: string }; body: { marker: string; completed: boolean } }) => {
+    const account = session.user!.id
+    putLog.push({ account, marker: body.marker, completed: body.completed })
+    if (mode === 'offline') throw new Error('network unreachable')
+    if (mode === 'drop-after-commit') {
+      applyRemotePut(account, path.map, body)
+      mode = 'offline'
+      throw new Error('connection reset before response')
+    }
+    applyRemotePut(account, path.map, body)
+    return {}
+  })
+  api.clearMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    const account = session.user!.id
+    if (mode === 'offline') throw new Error('network unreachable')
+    if (mode === 'drop-after-commit') {
+      remoteStore.delete(`${account}:${path.map}`)
+      mode = 'offline'
+      throw new Error('connection reset before response')
+    }
+    remoteStore.delete(`${account}:${path.map}`)
+    return {}
+  })
+
+  const host = document.createElement('div')
+  document.body.append(host)
+  let root = createRoot(host)
+  let current!: ReturnType<typeof useCatalogCollection>
+  function Probe({ selection }: { selection: CollectionSelection }) {
+    current = useCatalogCollection(selection)
+    return null
+  }
+
+  try {
+    // 1. Committed PUT true with dropped ack -> post-failure uncollect -> reload -> recovery GET + follow-up PUT false.
+    session.user = { id: 'drop-add' }
+    remoteStore.set('drop-add:creatures-water-v1', new Set(['creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+
+    mode = 'drop-after-commit'
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(remoteStore.get('drop-add:creatures-water-v1')?.has('creature-water-41002')).toBe(true)
+
+    // User clicks uncollect AFTER failure notice appears, while still offline.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.syncStatus).toBe('local-only')
+
+    // Reload while still offline -> explicit uncollect intent and needsPull survive reload.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.syncStatus).toBe('local-only')
+
+    // Network recovers -> GET returns {41003, 41002}, local intent wins and flushes PUT false.
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect([...(remoteStore.get('drop-add:creatures-water-v1') ?? [])]).toEqual(['creature-water-41003'])
+    expect(putLog.filter(entry => entry.account === 'drop-add')).toEqual([
+      { account: 'drop-add', marker: 'creature-water-41002', completed: true },
+      { account: 'drop-add', marker: 'creature-water-41002', completed: false },
+    ])
+
+    // 2. Committed PUT false with dropped ack -> post-failure re-collect -> reload -> recovery GET + follow-up PUT true.
+    session.user = { id: 'drop-remove' }
+    remoteStore.set('drop-remove:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.ownedCount).toBe(2)
+
+    mode = 'drop-after-commit'
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(remoteStore.get('drop-remove:creatures-water-v1')?.has('creature-water-41002')).toBe(false)
+
+    // User re-collects AFTER failure notice appears, while still offline.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.syncStatus).toBe('local-only')
+
+    // Reload while still offline -> explicit collect intent survives reload.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.syncStatus).toBe('local-only')
+
+    // Network recovers -> GET returns {41003}, local intent wins and flushes PUT true.
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect([...(remoteStore.get('drop-remove:creatures-water-v1') ?? [])].sort()).toEqual([
+      'creature-water-41002',
+      'creature-water-41003',
+    ])
+    expect(putLog.filter(entry => entry.account === 'drop-remove')).toEqual([
+      { account: 'drop-remove', marker: 'creature-water-41002', completed: false },
+      { account: 'drop-remove', marker: 'creature-water-41002', completed: true },
+    ])
+
+    // 3. Uncommitted failures (both directions): post-failure opposite toggle reconciles cleanly with zero extra PUTs on recovery.
+    session.user = { id: 'uncommitted-add' }
+    remoteStore.set('uncommitted-add:creatures-water-v1', new Set(['creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+
+    mode = 'offline'
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.syncStatus).toBe('local-only')
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+
+    const putsBeforeRecoverAdd = putLog.filter(entry => entry.account === 'uncommitted-add').length
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(putLog.filter(entry => entry.account === 'uncommitted-add').length).toBe(putsBeforeRecoverAdd)
+    expect([...(remoteStore.get('uncommitted-add:creatures-water-v1') ?? [])]).toEqual(['creature-water-41003'])
+
+    session.user = { id: 'uncommitted-remove' }
+    remoteStore.set('uncommitted-remove:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+
+    mode = 'offline'
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.syncStatus).toBe('local-only')
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+
+    const putsBeforeRecoverRemove = putLog.filter(entry => entry.account === 'uncommitted-remove').length
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(putLog.filter(entry => entry.account === 'uncommitted-remove').length).toBe(putsBeforeRecoverRemove)
+    expect([...(remoteStore.get('uncommitted-remove:creatures-water-v1') ?? [])].sort()).toEqual([
+      'creature-water-41002',
+      'creature-water-41003',
+    ])
+
+    // 4. Committed DELETE with dropped ack -> post-failure collect + reload -> recovery preserves only the new fish.
+    session.user = { id: 'drop-delete' }
+    remoteStore.set('drop-delete:creatures-water-v1', new Set(['creature-water-41002', 'creature-water-41003']))
+    mode = 'online'
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.ownedCount).toBe(2)
+
+    mode = 'drop-after-commit'
+    await act(async () => { current.resetOwned() })
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.ownedCount).toBe(0)
+    expect(remoteStore.get('drop-delete:creatures-water-v1')).toBeUndefined()
+
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(1)
+
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.syncStatus).toBe('local-only')
+
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(false)
+    expect([...(remoteStore.get('drop-delete:creatures-water-v1') ?? [])]).toEqual(['creature-water-41002'])
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
 it('suppresses FishUnownedControl hover open under a stationary cursor and cancels dwell on Escape', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const OriginalResizeObserver = globalThis.ResizeObserver
