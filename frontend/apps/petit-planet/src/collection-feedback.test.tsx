@@ -2,26 +2,90 @@
 // @vitest-environment-options {"url":"https://example.test/petit-planet/?private=hidden"}
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { browserMemory } from '@gamemap/state-memory'
 import { EntryCorrection } from './EntryCorrection'
-import { FishOwnedButton } from './FishCollectionView'
-import { collectionMemory, selectCollection } from './collections'
+import { FishCollectionActions, FishOwnedButton } from './FishCollectionView'
+import {
+  activeProgressScopes,
+  collectionMemory,
+  collectionProgressMapKeys,
+  remoteScopeIds,
+  selectCollection,
+  useCatalogCollection,
+  type CollectionSelection,
+} from './collections'
 import { ownedFishMemory } from './fishCollection'
 import { draftArtworkQuality } from './artworkQuality'
 import { creatures } from './creatures'
 import { cropFamilies, plantQuality, specimenByRoute } from './specimens'
 import { flowerFamilies } from './flowers'
 import { CropFamilyList, FlowerFamilyList } from './CropCatalogView'
-import { catalogText } from './data'
+import { catalogRows, catalogText } from './data'
 
-const send = vi.hoisted(() => vi.fn())
-const session = vi.hoisted(() => ({ enabled: true, user: { id: 'player' }, status: 'authenticated', client: { requestClient: {} } }))
-vi.mock('@gamemap/api-core', () => ({ createSiteFeedback: send, result: (p: Promise<unknown>) => p }))
-vi.mock('@gamemap/auth', () => ({ useAuth: () => session }))
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@gamemap/ui', () => {
+const api = vi.hoisted(() => ({
+  createSiteFeedback: vi.fn(),
+  getMapProgress: vi.fn(),
+  setMapMarkerProgress: vi.fn(),
+  clearMapProgress: vi.fn(),
+}))
+const session = vi.hoisted(() => ({
+  enabled: true,
+  user: { id: 'player' } as { id: string } | null,
+  status: 'authenticated' as 'loading' | 'anonymous' | 'authenticated',
+  client: { requestClient: {} },
+}))
+const accountDialogProps = vi.hoisted(() => ({ last: null as null | { open: boolean; onOpenChange: (open: boolean) => void } }))
+
+vi.mock('@gamemap/api-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@gamemap/api-core')>()
+  return {
+    ...actual,
+    createSiteFeedback: api.createSiteFeedback,
+    getMapProgress: api.getMapProgress,
+    setMapMarkerProgress: api.setMapMarkerProgress,
+    clearMapProgress: api.clearMapProgress,
+    result: (p: Promise<unknown>) => p,
+  }
+})
+vi.mock('@gamemap/auth', () => ({
+  useAuth: () => session,
+  authStringsFor: () => ({}),
+  AccountDialog: (props: { open: boolean; onOpenChange: (open: boolean) => void }) => {
+    accountDialogProps.last = props
+    return props.open ? <div data-testid="mock-account-dialog" /> : null
+  },
+}))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { resolvedLanguage: 'zh-CN' },
+  }),
+}))
+vi.mock('@gamemap/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@gamemap/ui')>()
   const wrapper = ({ children }: { children: ReactNode }) => <>{children}</>
-  return { Dialog: wrapper, DialogContent: wrapper, DialogTrigger: wrapper, DialogTitle: wrapper, DialogDescription: wrapper, Button: 'button' }
+  return {
+    ...actual,
+    Dialog: wrapper,
+    DialogContent: wrapper,
+    DialogTrigger: wrapper,
+    DialogTitle: wrapper,
+    DialogDescription: wrapper,
+    Button: 'button',
+  }
+})
+
+beforeEach(() => {
+  localStorage.clear()
+  session.enabled = true
+  session.status = 'authenticated'
+  session.user = { id: 'player' }
+  accountDialogProps.last = null
+  api.createSiteFeedback.mockReset()
+  api.getMapProgress.mockReset()
+  api.setMapMarkerProgress.mockReset()
+  api.clearMapProgress.mockReset()
 })
 
 const confirmedBlueFishIds = [
@@ -49,6 +113,23 @@ it('keeps the old water store and isolates all four plant categories, creature a
   expect(selectCollection('neighbors')).toBe('none')
   expect(selectCollection('recipes')).toBe('recipes')
   for (const c of creatures) expect(selectCollection('creatures', c.id)).toBe(c.category)
+
+  // Every server progress map key is unique, stable, and within the 128-char backend limit.
+  const mapKeys = Object.values(collectionProgressMapKeys)
+  expect(new Set(mapKeys).size).toBe(8)
+  for (const key of mapKeys) expect(key.length).toBeGreaterThan(0)
+  for (const key of mapKeys) expect(key.length).toBeLessThanOrEqual(128)
+
+  // Every plant catalog row belongs to exactly one of the four plant progress scopes.
+  const allPlants = catalogRows('plants', 'en-US', '', '')
+  const plantScopes = ['crop', 'flowers', 'scenery', 'forage'] as const
+  for (const row of allPlants) {
+    const owners = plantScopes.filter(scope => remoteScopeIds[scope].has(row.id))
+    expect(owners).toHaveLength(1)
+  }
+  expect(activeProgressScopes('none')).toEqual([])
+  expect(activeProgressScopes('allPlants')).toEqual(['crop', 'flowers', 'scenery', 'forage'])
+  expect(activeProgressScopes('allCreatures')).toEqual(['water', 'land', 'coast'])
 })
 
 it('assigns blue tier to all 25 confirmed aquatic fish while preserving all other verified tiers', () => {
@@ -92,15 +173,28 @@ it('groups 85 crops into 17 families with verified Plump Tomato detail evidence 
   expect('obtainedCount' in plumpTomato).toBe(false)
 })
 
-it('only acknowledges a signed-in submission with a receipt and keeps failed text', async () => {
+it('connects entry corrections directly to official private feedback with full context and error mapping', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-  vi.stubEnv('DEV', false)
+  // Even under DEV=true, there must be no fake local-preview interception.
+  vi.stubEnv('DEV', true)
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
   const render = () => act(() => root.render(<EntryCorrection section="creatures" id="creature-water-41002" name="Grass Carp" />))
   try {
+    // 1. Unavailable API keeps entry visible, explains unavailability, and disables submit.
+    session.enabled = false
     session.status = 'anonymous'
+    session.user = null
+    await render()
+    expect(host.querySelector('[data-testid="entry-correction"]')).toBeTruthy()
+    expect(host.querySelector('[data-testid="entry-correction-guidance"]')?.textContent).toBe('correction.unavailable')
+    expect(host.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true)
+
+    // 2. Anonymous visitor sees login guidance + direct sign-in trigger and disabled submit.
+    session.enabled = true
+    session.status = 'anonymous'
+    session.user = null
     await render()
     const field = host.querySelector('textarea')!
     const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
@@ -109,19 +203,50 @@ it('only acknowledges a signed-in submission with a receipt and keeps failed tex
       field.dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(button.disabled).toBe(true)
-    session.status = 'authenticated'; await render()
+    const signInBtn = host.querySelector<HTMLButtonElement>('[data-testid="entry-correction-signin"]')!
+    expect(signInBtn).toBeTruthy()
+    await act(() => { signInBtn.click() })
+    expect(host.querySelector('[data-testid="mock-account-dialog"]')).toBeTruthy()
+
+    // 3. After sign-in, submits directly via createSiteFeedback with typed error handling.
+    session.status = 'authenticated'
+    session.user = { id: 'player' }
+    await render()
     expect(button.disabled).toBe(false)
-    send.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({}).mockResolvedValueOnce({ id: 'mock-ticket' })
-    const status = () => host.querySelector('[role=status]')?.textContent
-    for (let i = 0; i < 2; i++) {
-      await act(async () => { button.click(); button.click() })
-      expect(status()).toBe('correction.failed')
-      expect(field.value).toBe('Test detail')
-    }
+
+    api.createSiteFeedback
+      .mockRejectedValueOnce({ status: 429, code: 'RateLimitExceededError' })
+      .mockRejectedValueOnce({ status: 401, code: 'UnauthorizedError' })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ id: 'ticket-123' })
+
+    const status = () => host.querySelector('[data-testid="entry-correction-status"]')
     await act(async () => { button.click() })
-    expect(status()).toBe('correction.sent')
-    expect(send).toHaveBeenCalledTimes(3)
-    const message = send.mock.lastCall![0].body.message
+    expect(status()?.getAttribute('role')).toBe('alert')
+    expect(status()?.textContent).toBe('correction.rateLimited')
+    expect(field.value).toBe('Test detail')
+
+    await act(async () => { button.click() })
+    expect(status()?.getAttribute('role')).toBe('alert')
+    expect(status()?.textContent).toBe('correction.sessionExpired')
+    expect(field.value).toBe('Test detail')
+
+    // Missing ticket receipt is treated as delivery failure and preserves text.
+    await act(async () => { button.click() })
+    expect(status()?.getAttribute('role')).toBe('alert')
+    expect(status()?.textContent).toBe('correction.failed')
+    expect(field.value).toBe('Test detail')
+
+    // Valid receipt acknowledges submission and clears text.
+    await act(async () => { button.click() })
+    expect(status()?.getAttribute('role')).toBe('status')
+    expect(status()?.textContent).toBe('correction.sent')
+    expect(api.createSiteFeedback).toHaveBeenCalledTimes(4)
+    const message = api.createSiteFeedback.mock.lastCall![0].body.message as string
+    expect(message).toContain('[petit-planet]')
+    expect(message).toContain('creatures/water')
+    expect(message).toContain('Grass Carp')
+    expect(message).toContain('creature-water-41002')
     expect(message).toContain('#creatures/creature-water-41002')
     expect(message).not.toContain('private=')
     expect(field.value).toBe('')
@@ -130,10 +255,10 @@ it('only acknowledges a signed-in submission with a receipt and keeps failed tex
   }
 })
 
-it('renders corner triangle error-report buttons without sending in local preview and omits unowned circles', async () => {
+it('renders corner triangle error-report buttons wired to official feedback and omits unowned circles', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   vi.stubEnv('DEV', true)
-  send.mockClear()
+  api.createSiteFeedback.mockResolvedValueOnce({ id: 'corner-ticket' })
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
@@ -153,14 +278,185 @@ it('renders corner triangle error-report buttons without sending in local previe
     const field = host.querySelector('textarea')!
     const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
     await act(() => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Local check')
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Grade note')
       field.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await act(async () => { button.click() })
-    expect(host.querySelector('[role=status]')?.textContent).toBe('correction.previewed')
-    expect(send).not.toHaveBeenCalled()
+    expect(api.createSiteFeedback).toHaveBeenCalledTimes(1)
+    const msg = api.createSiteFeedback.mock.lastCall![0].body.message as string
+    expect(msg).toContain('[petit-planet]')
+    expect(msg).toContain('plants/crop')
+    expect(msg).toContain('specimen-30222')
+    expect(host.querySelector('[data-testid="entry-correction-status"]')?.textContent).toBe('correction.sent')
   } finally {
     await act(() => root.unmount()); host.remove(); vi.unstubAllEnvs()
+  }
+})
+
+it('persists guest collections in localStorage across reloads and resets only the active plant category', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  session.status = 'anonymous'
+  session.user = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  let root = createRoot(host)
+  let current!: ReturnType<typeof useCatalogCollection>
+  function Probe({ selection }: { selection: CollectionSelection }) {
+    current = useCatalogCollection(selection)
+    return null
+  }
+  try {
+    await act(() => root.render(<Probe selection="allPlants" />))
+    expect(current.isGuest).toBe(true)
+    expect(api.getMapProgress).not.toHaveBeenCalled()
+
+    act(() => {
+      current.toggleOwned('specimen-30222') // crop
+      current.toggleOwned('specimen-50134') // scenery
+      current.toggleOwned('specimen-50000') // forage
+      current.toggleOwned('flower-50146')   // flower
+    })
+    expect(current.isOwned('specimen-30222')).toBe(true)
+    expect(current.isOwned('specimen-50134')).toBe(true)
+    expect(current.isOwned('specimen-50000')).toBe(true)
+    expect(current.isOwned('flower-50146')).toBe(true)
+    expect(current.ownedCount).toBe(4)
+
+    // Unmount and remount to simulate full page reload.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(() => root.render(<Probe selection="crop" />))
+    expect(current.ownedCount).toBe(1)
+    expect(current.isOwned('specimen-30222')).toBe(true)
+
+    // Resetting crops clears only crops, preserving scenery, forage and flowers.
+    act(() => { current.resetOwned() })
+    expect(current.ownedCount).toBe(0)
+    await act(() => root.render(<Probe selection="allPlants" />))
+    expect(current.isOwned('specimen-30222')).toBe(false)
+    expect(current.isOwned('specimen-50134')).toBe(true)
+    expect(current.isOwned('specimen-50000')).toBe(true)
+    expect(current.isOwned('flower-50146')).toBe(true)
+    expect(current.ownedCount).toBe(3)
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
+it('syncs signed-in collections via official account progress API, isolates accounts, and handles sync failures', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const remoteStore = new Map<string, Set<string>>()
+  const keyFor = (owner: string, map: string) => `${owner}:${map}`
+
+  api.getMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    expect(path.game).toBe('petit-planet')
+    return { completed: [...(remoteStore.get(keyFor(session.user!.id, path.map)) ?? [])] }
+  })
+  api.setMapMarkerProgress.mockImplementation(async ({ path, body }: { path: { game: string; map: string }; body: { marker: string; completed: boolean } }) => {
+    expect(path.game).toBe('petit-planet')
+    const k = keyFor(session.user!.id, path.map)
+    const set = remoteStore.get(k) ?? new Set<string>()
+    if (body.completed) set.add(body.marker)
+    else set.delete(body.marker)
+    remoteStore.set(k, set)
+    return {}
+  })
+  api.clearMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    expect(path.game).toBe('petit-planet')
+    remoteStore.delete(keyFor(session.user!.id, path.map))
+    return {}
+  })
+
+  // Pre-seed guest localStorage to prove signed-in accounts never mix in guest progress.
+  browserMemory.write(ownedFishMemory.record, ['creature-water-41006'])
+
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  let current!: ReturnType<typeof useCatalogCollection>
+  function Probe({ selection }: { selection: CollectionSelection }) {
+    current = useCatalogCollection(selection)
+    return null
+  }
+
+  try {
+    // Neighbors view makes zero progress API calls.
+    await act(async () => root.render(<Probe selection="none" />))
+    expect(api.getMapProgress).not.toHaveBeenCalled()
+
+    // Water view loads only creatures-water-v1 for player A.
+    session.user = { id: 'player-a' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(api.getMapProgress).toHaveBeenCalledWith(expect.objectContaining({
+      path: { game: 'petit-planet', map: 'creatures-water-v1' },
+    }))
+    expect(current.isGuest).toBe(false)
+    expect(current.ownedCount).toBe(0)
+    expect(current.isOwned('creature-water-41006')).toBe(false)
+
+    // Toggle persists to server and reflects acknowledged state.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(api.setMapMarkerProgress).toHaveBeenLastCalledWith(expect.objectContaining({
+      path: { game: 'petit-planet', map: 'creatures-water-v1' },
+      body: { marker: 'creature-water-41002', completed: true },
+    }))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(1)
+
+    // Switching to player B isolates progress completely.
+    session.user = { id: 'player-b' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.ownedCount).toBe(0)
+
+    // Failed write sets syncError, does NOT touch guest storage, and recovers on retrySync.
+    api.setMapMarkerProgress.mockRejectedValueOnce(new Error('offline'))
+    await act(async () => { current.toggleOwned('creature-water-41003') })
+    expect(current.syncError).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(false)
+    expect(localStorage.getItem('arkive.memory.petit-planet.creatures.owned-water')).not.toContain('creature-water-41003')
+
+    await act(async () => { current.retrySync() })
+    expect(current.syncError).toBe(false)
+
+    // Reset on player A clears only creatures-water-v1.
+    session.user = { id: 'player-a' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.ownedCount).toBe(1)
+    await act(async () => { current.resetOwned() })
+    expect(api.clearMapProgress).toHaveBeenCalledWith(expect.objectContaining({
+      path: { game: 'petit-planet', map: 'creatures-water-v1' },
+    }))
+    expect(current.ownedCount).toBe(0)
+
+    // Logout falls back to guest localStorage without leaking account data.
+    session.status = 'anonymous'
+    session.user = null
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isGuest).toBe(true)
+    expect(current.isOwned('creature-water-41006')).toBe(true)
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
+it('shows cloud reset warning when confirming reset in account mode', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const onReset = vi.fn()
+  try {
+    await act(() => root.render(
+      <FishCollectionActions owned={3} total={10} canCopy={true} isAccount={true} getCopyText={() => 'a'} onReset={onReset} />,
+    ))
+    await act(() => { host.querySelector<HTMLButtonElement>('[data-testid="fish-reset-owned"]')!.click() })
+    expect(host.querySelector('[data-testid="fish-cloud-reset-notice"]')?.textContent).toBe('fishCollection.cloudResetNotice')
+    await act(() => { host.querySelector<HTMLButtonElement>('[data-testid="fish-reset-confirm"]')!.click() })
+    expect(onReset).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(() => root.unmount()); host.remove()
   }
 })
 
@@ -189,6 +485,9 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
   const matchingIds = new Set(tomato.members.map(m => m.route))
   const fakeCollection = {
     selection: 'crop' as const,
+    isGuest: true,
+    syncError: false,
+    retrySync: () => {},
     allOwned: new Set<string>(),
     ownedSet: new Set<string>(),
     isOwned: (id: string) => toggled.includes(id),
@@ -241,6 +540,9 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
   const toggled: string[] = []
   const fakeCollection = {
     selection: 'flowers' as const,
+    isGuest: true,
+    syncError: false,
+    retrySync: () => {},
     allOwned: new Set<string>(),
     ownedSet: new Set<string>(),
     isOwned: (id: string) => toggled.includes(id),

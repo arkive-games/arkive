@@ -73,8 +73,8 @@ export function FishOwnedButton({
   )
 }
 
-export function FishCollectionActions({ owned, total, canCopy, getCopyText, onReset }: {
-  owned: number; total: number; canCopy: boolean; getCopyText: () => string; onReset: () => void
+export function FishCollectionActions({ owned, total, canCopy, getCopyText, onReset, isAccount = false }: {
+  owned: number; total: number; canCopy: boolean; getCopyText: () => string; onReset: () => void; isAccount?: boolean
 }) {
   const { t } = useTranslation()
   const [confirmReset, setConfirmReset] = useState(false)
@@ -132,10 +132,13 @@ export function FishCollectionActions({ owned, total, canCopy, getCopyText, onRe
         onClick={async () => setCopyState(await copyPlainText(getCopyText()) ? 'copied' : 'failed')}>
         <Copy aria-hidden className="size-4" /><span role="status">{t(copyState === 'idle' ? 'fishCollection.copyMissing' : copyState === 'copied' ? 'fishCollection.copiedMissing' : 'fishCollection.copyFailed')}</span>
       </button>
-      {clampedOwned > 0 && (confirmReset ? <div className="flex items-center gap-1.5">
-        <button className="fish-action-btn flex-1 whitespace-nowrap" type="button" data-testid="fish-reset-confirm"
-          onClick={() => { onReset(); setConfirmReset(false) }}>{t('fishCollection.resetConfirm', { count: clampedOwned })}</button>
-        <button className="fish-action-btn shrink-0 whitespace-nowrap" type="button" data-testid="fish-reset-cancel" onClick={() => setConfirmReset(false)}>{t('fishCollection.resetCancel')}</button>
+      {clampedOwned > 0 && (confirmReset ? <div className="grid gap-1.5">
+        {isAccount && <p className="text-xs text-muted-foreground" data-testid="fish-cloud-reset-notice">{t('fishCollection.cloudResetNotice')}</p>}
+        <div className="flex items-center gap-1.5">
+          <button className="fish-action-btn flex-1 whitespace-nowrap" type="button" data-testid="fish-reset-confirm"
+            onClick={() => { onReset(); setConfirmReset(false) }}>{t('fishCollection.resetConfirm', { count: clampedOwned })}</button>
+          <button className="fish-action-btn shrink-0 whitespace-nowrap" type="button" data-testid="fish-reset-cancel" onClick={() => setConfirmReset(false)}>{t('fishCollection.resetCancel')}</button>
+        </div>
       </div> : <button className="fish-action-btn" type="button" data-testid="fish-reset-owned" onClick={() => setConfirmReset(true)}>
         <RotateCcw aria-hidden className="size-4" />{t('fishCollection.resetOwned')}
       </button>)}
@@ -150,6 +153,7 @@ export function FishUnownedControl({
   owned,
   total,
   canCopy,
+  isAccount = false,
   onToggleActive,
   getCopyText,
   onReset,
@@ -160,6 +164,7 @@ export function FishUnownedControl({
   owned: number
   total: number
   canCopy: boolean
+  isAccount?: boolean
   onToggleActive: () => void
   getCopyText: () => string
   onReset: () => void
@@ -381,6 +386,7 @@ export function FishUnownedControl({
           owned={owned}
           total={total}
           canCopy={canCopy}
+          isAccount={isAccount}
           getCopyText={getCopyText}
           onReset={onReset}
         />

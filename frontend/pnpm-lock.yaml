@@ -729,6 +729,9 @@ importers:
       '@gamemap/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@gamemap/map-community':
+        specifier: workspace:*
+        version: link:../../packages/map-community
       '@gamemap/map-shell':
         specifier: workspace:*
         version: link:../../packages/map-shell

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useMapProgress } from '@gamemap/map-community'
 import { isStringArray, memoryFor, useMemory } from '@gamemap/state-memory'
 import { catalogRows, plantEntryOf, recipes, type Section } from './data'
 import { creatureById, creatures, isCreatureCategory } from './creatures'
@@ -16,7 +17,21 @@ export const collectionMemory = {
   plants: memory.progress('plants/owned', { ...options, clearAction: 'clear-owned-plants' }),
   flowers: memory.progress('flowers/owned', { ...options, clearAction: 'clear-owned-flowers' }),
 }
+
+/** Stable server progress namespaces under `/map-progress/petit-planet/{map}`. */
+export const collectionProgressMapKeys = {
+  water: 'creatures-water-v1',
+  land: 'creatures-land-v1',
+  coast: 'creatures-coast-v1',
+  recipes: 'recipes-v1',
+  crop: 'plants-crop-v1',
+  flowers: 'plants-flowers-v1',
+  scenery: 'plants-scenery-v1',
+  forage: 'plants-forage-v1',
+} as const
+
 type StorageScope = keyof typeof collectionMemory
+export type RemoteCollectionScope = keyof typeof collectionProgressMapKeys
 export type CollectionSelection =
   | StorageScope
   | 'crop'
@@ -43,12 +58,50 @@ const plantCategoryIds = {
   forage: new Set(allPlantRows.filter(r => r.kinds.includes('forage')).map(r => r.id)),
 } as const
 
+export const remoteScopeIds: Record<RemoteCollectionScope, ReadonlySet<string>> = {
+  water: storageIds.water,
+  land: storageIds.land,
+  coast: storageIds.coast,
+  recipes: storageIds.recipes,
+  crop: plantCategoryIds.crop,
+  flowers: storageIds.flowers,
+  scenery: plantCategoryIds.scenery,
+  forage: plantCategoryIds.forage,
+}
+
+const ACTIVE_SCOPES: Record<CollectionSelection, readonly RemoteCollectionScope[]> = {
+  water: ['water'],
+  land: ['land'],
+  coast: ['coast'],
+  recipes: ['recipes'],
+  crop: ['crop'],
+  flowers: ['flowers'],
+  scenery: ['scenery'],
+  forage: ['forage'],
+  plants: ['crop', 'scenery', 'forage'],
+  allPlants: ['crop', 'flowers', 'scenery', 'forage'],
+  allCreatures: ['water', 'land', 'coast'],
+  none: [],
+}
+
+export function activeProgressScopes(selection: CollectionSelection): readonly RemoteCollectionScope[] {
+  return ACTIVE_SCOPES[selection]
+}
+
 function plantKindForId(id: string): 'crop' | 'flowers' | 'scenery' | 'forage' | undefined {
   if (flowers.has(id)) return 'flowers'
   const spec = specimenByRoute.get(id)
   if (spec) return spec.kind
   const entry = plantEntryOf(id)
   return entry?.plant
+}
+
+function filterValid(ids: ReadonlySet<string>, allowed: ReadonlySet<string>): Set<string> {
+  const next = new Set<string>()
+  for (const id of ids) {
+    if (allowed.has(id)) next.add(id)
+  }
+  return next
 }
 
 export function selectCollection(section: Section | 'changelog', id?: string, kind?: string): CollectionSelection {
@@ -94,47 +147,104 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const plantsBucket = useBucket('plants')
   const flowersBucket = useBucket('flowers')
 
+  const activeScopes = activeProgressScopes(selection)
+  const activeSet = useMemo(() => new Set(activeScopes), [activeScopes])
+
+  const waterRemote = useMapProgress('petit-planet', activeSet.has('water') ? collectionProgressMapKeys.water : '')
+  const landRemote = useMapProgress('petit-planet', activeSet.has('land') ? collectionProgressMapKeys.land : '')
+  const coastRemote = useMapProgress('petit-planet', activeSet.has('coast') ? collectionProgressMapKeys.coast : '')
+  const recipesRemote = useMapProgress('petit-planet', activeSet.has('recipes') ? collectionProgressMapKeys.recipes : '')
+  const cropRemote = useMapProgress('petit-planet', activeSet.has('crop') ? collectionProgressMapKeys.crop : '')
+  const flowersRemote = useMapProgress('petit-planet', activeSet.has('flowers') ? collectionProgressMapKeys.flowers : '')
+  const sceneryRemote = useMapProgress('petit-planet', activeSet.has('scenery') ? collectionProgressMapKeys.scenery : '')
+  const forageRemote = useMapProgress('petit-planet', activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
+
   return useMemo(() => {
     const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket }
+    const remotes = {
+      water: waterRemote,
+      land: landRemote,
+      coast: coastRemote,
+      recipes: recipesRemote,
+      crop: cropRemote,
+      flowers: flowersRemote,
+      scenery: sceneryRemote,
+      forage: forageRemote,
+    }
+    const isGuest = waterRemote.guest
     const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
     const isCreatureSelection = selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast'
+
+    const remoteOwned: Record<RemoteCollectionScope, Set<string>> = {
+      water: filterValid(waterRemote.completed, storageIds.water),
+      land: filterValid(landRemote.completed, storageIds.land),
+      coast: filterValid(coastRemote.completed, storageIds.coast),
+      recipes: filterValid(recipesRemote.completed, storageIds.recipes),
+      crop: filterValid(cropRemote.completed, plantCategoryIds.crop),
+      flowers: filterValid(flowersRemote.completed, storageIds.flowers),
+      scenery: filterValid(sceneryRemote.completed, plantCategoryIds.scenery),
+      forage: filterValid(forageRemote.completed, plantCategoryIds.forage),
+    }
 
     let scopedIds: ReadonlySet<string>
     let ownedSet: Set<string>
 
     if (selection === 'crop' || selection === 'scenery' || selection === 'forage') {
       scopedIds = plantCategoryIds[selection]
-      ownedSet = new Set([...plantsBucket.owned].filter(id => scopedIds.has(id)))
+      ownedSet = isGuest
+        ? new Set([...plantsBucket.owned].filter(id => scopedIds.has(id)))
+        : remoteOwned[selection]
     } else if (selection === 'flowers') {
       scopedIds = storageIds.flowers
-      ownedSet = new Set(flowersBucket.owned)
+      ownedSet = isGuest ? new Set(flowersBucket.owned) : remoteOwned.flowers
     } else if (selection === 'plants') {
       scopedIds = storageIds.plants
-      ownedSet = new Set(plantsBucket.owned)
+      ownedSet = isGuest
+        ? new Set(plantsBucket.owned)
+        : new Set([...remoteOwned.crop, ...remoteOwned.scenery, ...remoteOwned.forage])
     } else if (selection === 'allPlants') {
       scopedIds = new Set([...storageIds.plants, ...storageIds.flowers])
-      ownedSet = new Set([...plantsBucket.owned, ...flowersBucket.owned])
+      ownedSet = isGuest
+        ? new Set([...plantsBucket.owned, ...flowersBucket.owned])
+        : new Set([...remoteOwned.crop, ...remoteOwned.flowers, ...remoteOwned.scenery, ...remoteOwned.forage])
     } else if (selection === 'allCreatures') {
       scopedIds = new Set([...storageIds.water, ...storageIds.land, ...storageIds.coast])
-      ownedSet = new Set([...water.owned, ...land.owned, ...coast.owned])
+      ownedSet = isGuest
+        ? new Set([...water.owned, ...land.owned, ...coast.owned])
+        : new Set([...remoteOwned.water, ...remoteOwned.land, ...remoteOwned.coast])
     } else if (selection === 'none') {
       scopedIds = new Set()
       ownedSet = new Set()
     } else {
       scopedIds = storageIds[selection]
-      ownedSet = new Set(buckets[selection].owned)
+      ownedSet = isGuest ? new Set(buckets[selection].owned) : remoteOwned[selection]
     }
 
-    const allOwned = isPlantSelection
-      ? new Set([...plantsBucket.owned, ...flowersBucket.owned])
-      : isCreatureSelection
-        ? new Set([...water.owned, ...land.owned, ...coast.owned])
-        : ownedSet
+    const allOwned = isGuest
+      ? isPlantSelection
+        ? new Set([...plantsBucket.owned, ...flowersBucket.owned])
+        : isCreatureSelection
+          ? new Set([...water.owned, ...land.owned, ...coast.owned])
+          : ownedSet
+      : isPlantSelection
+        ? new Set([...remoteOwned.crop, ...remoteOwned.flowers, ...remoteOwned.scenery, ...remoteOwned.forage])
+        : isCreatureSelection
+          ? new Set([...remoteOwned.water, ...remoteOwned.land, ...remoteOwned.coast])
+          : ownedSet
 
     const totalCount = scopedIds.size
+    const syncError = !isGuest && activeScopes.some(scope => remotes[scope].error)
 
     return {
       selection,
+      isGuest,
+      syncError,
+      retrySync: () => {
+        if (isGuest) return
+        for (const scope of activeScopes) {
+          remotes[scope].run()
+        }
+      },
       allOwned,
       ownedSet,
       totalCount,
@@ -142,6 +252,19 @@ export function useCatalogCollection(selection: CollectionSelection) {
       missingCount: totalCount - ownedSet.size,
       isOwned: (id: string) => allOwned.has(id),
       toggleOwned: (id: string) => {
+        if (!isGuest) {
+          if (isPlantSelection) {
+            const kind = plantKindForId(id)
+            if (kind && remoteScopeIds[kind].has(id)) remotes[kind].run(id)
+          } else if (isCreatureSelection) {
+            if (storageIds.water.has(id)) remotes.water.run(id)
+            else if (storageIds.land.has(id)) remotes.land.run(id)
+            else if (storageIds.coast.has(id)) remotes.coast.run(id)
+          } else if (selection === 'recipes' && storageIds.recipes.has(id)) {
+            remotes.recipes.run(id)
+          }
+          return
+        }
         if (isPlantSelection) {
           if (flowers.has(id)) flowersBucket.toggle(id)
           else plantsBucket.toggle(id)
@@ -154,6 +277,12 @@ export function useCatalogCollection(selection: CollectionSelection) {
         }
       },
       resetOwned: () => {
+        if (!isGuest) {
+          for (const scope of activeScopes) {
+            remotes[scope].run(null)
+          }
+          return
+        }
         if (selection === 'crop' || selection === 'scenery' || selection === 'forage') {
           plantsBucket.clearSubset(plantCategoryIds[selection])
         } else if (selection === 'allPlants') {
@@ -168,5 +297,22 @@ export function useCatalogCollection(selection: CollectionSelection) {
         }
       },
     }
-  }, [selection, water, land, coast, recipesBucket, plantsBucket, flowersBucket])
+  }, [
+    selection,
+    activeScopes,
+    water,
+    land,
+    coast,
+    recipesBucket,
+    plantsBucket,
+    flowersBucket,
+    waterRemote,
+    landRemote,
+    coastRemote,
+    recipesRemote,
+    cropRemote,
+    flowersRemote,
+    sceneryRemote,
+    forageRemote,
+  ])
 }

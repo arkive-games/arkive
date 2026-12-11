@@ -44,4 +44,28 @@ func TestMapProgressIsPrivateAndChangesOnlyTheNamedMarker(t *testing.T) {
 	if len(list(a, path)) != 0 || len(list(b, path)) != 1 {
 		t.Fatal("clear escaped owner")
 	}
+
+	const waterPath = "/map-progress/petit-planet/creatures-water-v1"
+	const cropPath = "/map-progress/petit-planet/plants-crop-v1"
+	if r := h.do("PUT", waterPath, map[string]any{"marker": "creature-water-41002", "completed": true}, withBearer(a)); r.status != 200 {
+		t.Fatalf("petit-planet water write %d %s", r.status, r.body)
+	}
+	if r := h.do("PUT", cropPath, map[string]any{"marker": "specimen-30222", "completed": true}, withBearer(a)); r.status != 200 {
+		t.Fatalf("petit-planet crop write %d %s", r.status, r.body)
+	}
+	if got := list(a, waterPath); len(got) != 1 || got[0] != "creature-water-41002" {
+		t.Fatalf("petit-planet water read: %v", got)
+	}
+	if got := list(a, cropPath); len(got) != 1 || got[0] != "specimen-30222" {
+		t.Fatalf("petit-planet crop read: %v", got)
+	}
+	if len(list(b, waterPath)) != 0 {
+		t.Fatal("petit-planet progress escaped owner")
+	}
+	if r := h.do("DELETE", cropPath, nil, withBearer(a)); r.status != 200 {
+		t.Fatalf("petit-planet crop clear %d", r.status)
+	}
+	if len(list(a, cropPath)) != 0 || len(list(a, waterPath)) != 1 {
+		t.Fatal("petit-planet crop clear affected water scope")
+	}
 }

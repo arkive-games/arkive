@@ -7,6 +7,7 @@
   "dependencies": {
     "@gamemap/api-core": "workspace:*",
     "@gamemap/auth": "workspace:*",
+    "@gamemap/map-community": "workspace:*",
     "@gamemap/state-memory": "workspace:*",
     "i18next": "^26.3.6",
     "react-i18next": "^17.0.11",

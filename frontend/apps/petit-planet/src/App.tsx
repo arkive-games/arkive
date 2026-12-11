@@ -350,7 +350,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
     : t('kinds.' + collection.selection)
   const collectionControl = section !== 'neighbors' && <FishUnownedControl
     scopeLabel={scopeName} key={collection.selection} active={missingOnly} label={<FacetLabel label={t('fishCollection.missing')} count={missingRows.length} />}
-    owned={collection.ownedCount} total={collection.totalCount} canCopy={missingRows.length > 0}
+    owned={collection.ownedCount} total={collection.totalCount} canCopy={missingRows.length > 0} isAccount={!collection.isGuest}
     onToggleActive={() => onChange({ ...filter, missingOnly: !filter.missingOnly })}
     onReset={collection.resetOwned}
     getCopyText={() => isWaterSection
@@ -1118,6 +1118,17 @@ export function App() {
   }, [requestedRoute, route])
   useEffect(() => { trackPageview(import.meta.env.BASE_URL + route) }, [route])
   return <Shell section={section} route={route} activeNav={activeNav}>
+    {collection.syncError && (
+      <div
+        role="alert"
+        data-testid="collection-sync-error"
+        className="fixed bottom-4 start-1/2 z-[var(--arkive-layer-sheet)] -translate-x-1/2 rounded-md border border-destructive/30 bg-background px-3 py-2 text-sm text-destructive shadow-md"
+      >
+        <button type="button" className="underline underline-offset-4" onClick={collection.retrySync}>
+          {t('fishCollection.syncError')}
+        </button>
+      </div>
+    )}
     {id && entry && <div className="mb-3 flex flex-wrap items-center justify-end gap-2" data-testid="entry-actions">
       {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}
       <EntryCorrection key={route} section={section} id={id} name={entry.title} variant="detail" />
