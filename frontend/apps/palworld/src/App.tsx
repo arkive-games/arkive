@@ -76,11 +76,10 @@ const explicitPalIdLookup = (q: string) =>
     ? { fields: ['idLabel'], prefix: false, fuzzy: false }
     : undefined
 
-// Pal names tokenize per CJK character, and MiniSearch's default OR-combine then
-// matches any pal sharing a SINGLE character — searching "云海鹿" surfaces every
-// 海/鹿 pal. Require ALL query tokens (AND) and drop fuzzy so the map search is
-// precise; prefix stays on so partial name queries still match.
-const PAL_SEARCH_OPTIONS = { combineWith: 'AND', fuzzy: false } as const
+// Require all space-separated query tokens (AND) while keeping the shared
+// precision-first fuzzy search (pinyin, subsequence, typo tolerance) enabled.
+// Explicit "No.123" queries still switch to strict exact-id lookup above.
+const PAL_SEARCH_OPTIONS = { combineWith: 'AND' } as const
 
 function MarkerDetailBridge({ marker, render }: { marker: EngineMarker; render: (marker: EngineMarker) => ReactNode }) {
   return render(marker)
