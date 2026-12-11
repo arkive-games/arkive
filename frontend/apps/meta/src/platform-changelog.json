@@ -2,6 +2,34 @@
   "entries": [
     {
       "date": "2026-12-12",
+      "commit": "ac6659eb98b3055d49091fe9feaa2736a6e5d4dc",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Add a shared zero-dependency fuzzy search engine across all site search boxes with precision-first 6-tier ranking (exact, prefix, substring, full/initials Chinese pinyin, skipped-character subsequence, and typo tolerance), diacritic normalization, and multi-term AND filtering.",
+            "zh-CN": "全站搜索框统一接入零外部依赖的共享模糊搜索引擎，支持精准优先 6 档排序（精确、前缀、子串、拼音全拼/首字母简拼、隔字子序列、错字容错）、变音符号归一化与多词空格组合筛选。",
+            "zh-TW": "全站搜尋框統一接入零外部依賴的共享模糊搜尋引擎，支援精準優先 6 檔排序（精確、前綴、子字串、拼音全拼/首字母簡拼、隔字子序列、錯字容錯）、變音符號歸一化與多詞空格組合篩選。",
+            "ja-JP": "全サイトの検索ボックスに外部依存ゼロの共有あいまい検索エンジンを導入し、精度優先の6段階ランキング（完全一致・前方一致・部分一致・ピンイン全拼/頭文字・飛び文字・誤字許容）、発音区別符号の正規化、複数語のAND絞り込みに対応しました。",
+            "ko-KR": "전 사이트 검색창에 외부 의존성이 없는 공용 퍼지 검색 엔진을 적용하여 정확도 우선 6단계 정렬(완전 일치, 접두사, 부분 문자열, 병음 전체/초성, 건너뛰기 부분열, 오타 허용), 분음 부호 정규화 및 다중 키워드 AND 필터링을 지원합니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
       "commit": "2dc7d35d1cf2ee15c7519974662f22d2dd2b9a73",
       "targets": [
         "aion2",
