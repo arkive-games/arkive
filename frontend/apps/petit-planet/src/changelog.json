@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.10.0",
+      "date": "2026-12-12",
+      "commit": "c978833781081a26d668db60fed5f4dbebfc698f",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Added all 48 Season of Snowfall (Hexia Zone H84) creatures across four seasonal groups (Over the Flowing Streams: Snowfall, Over the Abyssal Deeps: Snowfall, Entomic Chorus of the Forest: Snowfall, and Where the Tides Break: Snowfall) with locally hosted icons, verified body lengths, max sell prices, and blue-minimum rarities (317 total creatures), refined Snowfall Islet origins for Welcoming Pine and Heavenly Bamboo Shrub, and polished English foraged plant descriptions.",
+            "zh-CN": "补齐沐雪季（禾夏H84区）全部 48 种限定生物及本地图标、体长与最高售价，完整接入「鱼跃河川·沐雪」「鱼跃海渊·沐雪」「虫鸣山林·沐雪」「浪潮涌岸·沐雪」四个赛季分组并保持全站蓝色起步零白阶（生物总数提升至 317 种），细化迎客松与南天竹丛为沐雪季星屿特产并润色 4 条采摘材料英文说明。",
+            "zh-TW": "補齊沐雪季（禾夏H84區）全部 48 種限定生物與本機圖示、體長及最高售價，完整接入「魚躍河川・沐雪」「魚躍海淵・沐雪」「蟲鳴山林・沐雪」「浪潮湧岸・沐雪」四個賽季分組並保持全站藍色起步零白階（生物總數提升至 317 種），細化迎客松與南天竹叢為沐雪季星嶼特產並潤飾 4 條採摘材料英文說明。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.9.0",
       "date": "2026-12-11",
       "commit": "f192255ca77952b8e32aa060468d88b7226c43bd",
