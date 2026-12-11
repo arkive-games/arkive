@@ -1261,6 +1261,18 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
     await act(async () => { otherToggle.click() })
     expect(toggled).toEqual(['flower-56000'])
     expect(card.getAttribute('data-selected-flower')).toBe('flower-56002')
+
+    // In en-US, every flower slot, active heading, breeding route, and offspring label renders in English with zero CJK characters.
+    const allFlowerIds = new Set(flowerFamilies.flatMap(g => g.members.map(m => m.id)))
+    await act(() => root.render(
+      <FlowerFamilyList matchingIds={allFlowerIds} language="en-US" collection={fakeCollection} />,
+    ))
+    expect(/[\u3400-\u9fff\uf900-\ufaff]/.test(host.textContent ?? '')).toBe(false)
+    expect(host.querySelector('[data-testid="flower-card-active-name-雏菊"]')?.textContent).toBe('White Daisy')
+    const yellowDaisy = host.querySelector<HTMLButtonElement>('[data-testid="flower-slot-select-flower-50202"]')!
+    await act(async () => { yellowDaisy.click() })
+    expect(host.querySelector('[data-testid="flower-card-active-name-雏菊"]')?.textContent).toBe('Yellow Daisy')
+    expect(host.querySelector('[data-testid="flower-card-offspring-雏菊"]')?.textContent).toContain('Pastel Pink Daisy')
   } finally {
     await act(() => root.unmount()); host.remove()
   }

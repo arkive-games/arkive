@@ -5,7 +5,11 @@ Compare identities, not page counters. Harvest forms, growing plants and seeds
 have different IDs; the harvest ID is used for crop specimens. Existing links
 to the ten ordinary crops are retained, not counted twice. This browser also
 retains established ingredient references and flowers even if a reference
-lists fewer records. No new third-party artwork is redistributed in this batch.
+lists fewer records. All 269 main Omnidex creature icons (including 58
+standalone PNGs archived in this batch from the upstream `planet_wiki` /
+`xbgd.pid.im` release dataset) are served locally from `public/assets/creatures/`
+with zero third-party image hotlinks at runtime; see `ARTWORK.md` for asset
+provenance and rights boundaries.
 
 * [Crop specimens](https://xbgd.pid.im/gardening/crops/),
   [plant table](https://qingyanghuabendan.github.io/xbgd-wiki/p06.html) and

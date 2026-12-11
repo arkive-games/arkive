@@ -14,7 +14,7 @@ import { Contribution } from './Contribution'
 import { RouteLink } from './RouteLink'
 import { Shell } from './Shell'
 import { navigate, parseLocationSnapshot, readLocationSnapshot, routeHref, subscribeRoute } from './router'
-import { flowerArt, flowerFamilies, flowers, flowerSpeciesLabel, offspringOf, parentsOf, timelines } from './flowers'
+import { flowerArt, flowerFamilies, flowerName, flowers, flowerSpeciesLabel, offspringOf, parentsOf, timelines } from './flowers'
 import { conditionFields, creatureById, groupsFor, isCreatureCategory, optionsFor, term, type Conditions, type CreatureCategory } from './creatures'
 import { formatMissingFishText, groupMissingFishByRegion, unownedRows } from './fishCollection'
 import { useCatalogCollection, selectCollection } from './collections'
@@ -107,9 +107,9 @@ function FlowerIcon({ id, compact = false }: { id: string; compact?: boolean }) 
     onError={() => setFailedPath(art)} />
 }
 
-function FlowerLabel({ id, compact = false }: { id: string; compact?: boolean }) {
+function FlowerLabel({ id, language, compact = false }: { id: string; language: Language; compact?: boolean }) {
   return <span className="inline-flex max-w-full items-center gap-1 align-middle" data-flower={id}>
-    <FlowerIcon id={id} compact={compact} /><span>{flowers.get(id)!.name}</span>
+    <FlowerIcon id={id} compact={compact} /><span>{flowerName(id, language)}</span>
   </span>
 }
 
@@ -595,7 +595,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
       </CardField>
       {ways.length > 0 && <CardField slot="route" icon={Sprout} label={t('breeding.cardRoute')}>{ways.map(({ parents: [a, b] }) =>
         <div key={a + ':' + b} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-          <FlowerLabel id={a} compact />{a === b ? <span className="font-medium tabular-nums">×2</span> : <><span className="text-muted-foreground">+</span><FlowerLabel id={b} compact /></>}
+          <FlowerLabel id={a} language={language} compact />{a === b ? <span className="font-medium tabular-nums">×2</span> : <><span className="text-muted-foreground">+</span><FlowerLabel id={b} language={language} compact /></>}
         </div>)}</CardField>}
     </HandbookCard>
   }
@@ -918,7 +918,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
     const children = [...new Set(offspringOf(id).map(c => c.result))]
     const back = plantBackTarget('flowers')
     const showBreedingSection = plans.length > 0 || flower.method !== 'digPlant'
-    const link = (key: string) => <RouteLink to={'plants/' + key} className={textLink}><FlowerLabel id={key} /></RouteLink>
+    const link = (key: string) => <RouteLink to={'plants/' + key} className={textLink}><FlowerLabel id={key} language={language} /></RouteLink>
     const facts: [string, React.ReactNode][] = [
       [t('category'), t('kinds.flowers')],
       [t('obtain'), t('breeding.methods.' + flower.method)],
@@ -928,9 +928,9 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
       <div className="flex items-center gap-4">
         <CatalogImage key={id} quality={plantQuality(id)} src={flowerArt.get(id) ?? ''} icon={Flower2} large />
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">{flower.name}</h1>
+          <h1 className="text-2xl font-bold">{flowerName(id, language)}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {language === 'zh-CN' ? `${t('kinds.flowers')} · ${flower.species}` : t('kinds.flowers')}
+            {`${t('kinds.flowers')} · ${flowerSpeciesLabel(flower.species, language)}`}
           </p>
         </div>
       </div>
@@ -951,7 +951,7 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
                   ? <span className="inline-flex items-center gap-1">{link(cross.parents[0])}<span className="font-medium tabular-nums">×2</span></span>
                   : <>{link(cross.parents[0])}<span className="text-muted-foreground">+</span>{link(cross.parents[1])}</>}
                 <span className="inline-flex max-w-full items-center gap-2"><span className="text-muted-foreground">→</span><strong>
-                  {cross.result === id ? <FlowerLabel id={id} /> : link(cross.result)}
+                  {cross.result === id ? <FlowerLabel id={id} language={language} /> : link(cross.result)}
                 </strong></span>
               </div>
             </li>)}</ol>

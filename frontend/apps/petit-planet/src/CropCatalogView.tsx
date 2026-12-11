@@ -14,6 +14,7 @@ import {
 import {
   flowerArt,
   flowerFamilies,
+  flowerName,
   flowers,
   flowerSpeciesLabel,
   offspringOf,
@@ -123,11 +124,12 @@ function SeriesRecipeLinks({
   )
 }
 
-function MiniFlowerChip({ id, onSelect }: { id: string; onSelect?: (id: string) => void }) {
+function MiniFlowerChip({ id, language, onSelect }: { id: string; language: Language; onSelect?: (id: string) => void }) {
   const art = flowerArt.get(id)
   const [failed, setFailed] = useState(false)
   const info = flowers.get(id)
   if (!info) return null
+  const label = flowerName(id, language)
   const content = (
     <>
       {art && !failed && (
@@ -140,7 +142,7 @@ function MiniFlowerChip({ id, onSelect }: { id: string; onSelect?: (id: string) 
           onError={() => setFailed(true)}
         />
       )}
-      <span>{info.name}</span>
+      <span>{label}</span>
     </>
   )
   if (onSelect) {
@@ -432,6 +434,7 @@ function FlowerFamilyCard({
           const isSelected = member.id === activeMember.id
           const art = flowerArt.get(member.id) ?? ''
           const gradeLabel = quality ? t('quality.' + quality) : undefined
+          const memberLabel = flowerName(member.id, language)
           return (
             <li
               key={member.id}
@@ -447,7 +450,7 @@ function FlowerFamilyCard({
                   type="button"
                   className="series-slot-art-btn"
                   aria-pressed={isSelected}
-                  aria-label={gradeLabel ? `${member.name} · ${gradeLabel}` : member.name}
+                  aria-label={gradeLabel ? `${memberLabel} · ${gradeLabel}` : memberLabel}
                   data-testid={`flower-slot-select-${member.id}`}
                   onClick={() => setSelectedId(member.id)}
                 >
@@ -456,10 +459,10 @@ function FlowerFamilyCard({
                   </span>
                 </button>
                 <div className="series-slot-corner-bar">
-                  <EntryCorrection section="plants" id={member.id} name={member.name} variant="slot-corner" />
+                  <EntryCorrection section="plants" id={member.id} name={memberLabel} variant="slot-corner" />
                   <FishOwnedButton
                     variant="slot"
-                    fishName={member.name}
+                    fishName={memberLabel}
                     owned={owned}
                     onToggle={() => collection.toggleOwned(member.id)}
                     testId={`fish-owned-toggle-${member.id}`}
@@ -472,7 +475,7 @@ function FlowerFamilyCard({
                 aria-pressed={isSelected}
                 onClick={() => setSelectedId(member.id)}
               >
-                {member.name}
+                {memberLabel}
               </button>
             </li>
           )
@@ -484,7 +487,7 @@ function FlowerFamilyCard({
           <span className="crop-inspector-title-group">
             {activeQuality && <span className="crop-quality-dot" data-quality={activeQuality} aria-hidden />}
             <strong className="crop-active-name" data-testid={`flower-card-active-name-${group.species}`}>
-              {activeMember.name}
+              {flowerName(activeMember.id, language)}
             </strong>
           </span>
           <span className="flower-inline-method" data-testid={`flower-card-method-${group.species}`}>
@@ -511,19 +514,19 @@ function FlowerFamilyCard({
                             {t('breeding.step', { n: stepIdx + 1 })}
                           </span>
                         )}
-                        <MiniFlowerChip id={a} onSelect={selectIfVisible(a)} />
+                        <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
                         {a === b ? (
                           <span className="font-medium tabular-nums text-muted-foreground">×2</span>
                         ) : (
                           <>
                             <span className="text-muted-foreground">+</span>
-                            <MiniFlowerChip id={b} onSelect={selectIfVisible(b)} />
+                            <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
                           </>
                         )}
                         <span className="text-muted-foreground" aria-hidden>→</span>
                         {result === activeMember.id
-                          ? <strong className="font-semibold text-foreground">{flowers.get(result)?.name}</strong>
-                          : <MiniFlowerChip id={result} onSelect={selectIfVisible(result)} />}
+                          ? <strong className="font-semibold text-foreground">{flowerName(result, language)}</strong>
+                          : <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />}
                       </div>
                     ))}
                   </div>
@@ -539,20 +542,20 @@ function FlowerFamilyCard({
                 {activeOffspringCrosses.map(({ parents: [a, b], result }) => (
                   <div key={`off:${a}:${b}:${result}`} className="series-cross-row">
                     {a === activeMember.id
-                      ? <strong className="font-semibold text-foreground">{flowers.get(a)?.name}</strong>
-                      : <MiniFlowerChip id={a} onSelect={selectIfVisible(a)} />}
+                      ? <strong className="font-semibold text-foreground">{flowerName(a, language)}</strong>
+                      : <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />}
                     {a === b ? (
                       <span className="font-medium tabular-nums text-muted-foreground">×2</span>
                     ) : (
                       <>
                         <span className="text-muted-foreground">+</span>
                         {b === activeMember.id
-                          ? <strong className="font-semibold text-foreground">{flowers.get(b)?.name}</strong>
-                          : <MiniFlowerChip id={b} onSelect={selectIfVisible(b)} />}
+                          ? <strong className="font-semibold text-foreground">{flowerName(b, language)}</strong>
+                          : <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />}
                       </>
                     )}
                     <span className="text-muted-foreground" aria-hidden>→</span>
-                    <MiniFlowerChip id={result} onSelect={selectIfVisible(result)} />
+                    <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
                   </div>
                 ))}
               </dd>

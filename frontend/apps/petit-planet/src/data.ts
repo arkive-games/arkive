@@ -1,5 +1,5 @@
 import zh from './locales/zh-CN.json'
-import { flowerAliases, flowerArt, flowers } from './flowers'
+import { flowerAliases, flowerArt, flowerName, flowers } from './flowers'
 import { additionalSpecimens, isPlantCategory, specimenByRoute, specimenDropName, specimenImage, specimenName } from './specimens'
 import en from './locales/en-US.json'
 import { locals, localId } from './locals'
@@ -405,7 +405,10 @@ export function catalogRows(section: Section, language: Language, query: string,
       ],
       kinds: [item.kind], image: item.image ?? '',
     })), ...Array.from(flowers, ([id, flower]) => ({
-      id, title: flower.name, tags: [flower.species, ...flowerAliases(flower.species)], kinds: ['flowers'],
+      id,
+      title: flowerName(id, language),
+      tags: [flower.name, flower.nameEn, flower.species, ...flowerAliases(flower.species)],
+      kinds: ['flowers'],
       image: flowerArt.get(id) ?? '',
     }))] : creatures.filter(c => matchesConditions(c, conditions)).map(creature => ({
       id: creature.id,

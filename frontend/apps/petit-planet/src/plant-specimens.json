@@ -2567,7 +2567,7 @@
     ],
     "descZh": "从地里拔起的大蒜，个头很大，看起来能做很多道菜。",
     "source": "https://petitplanet.wiki/Plump_Garlic",
-    "descEn": "Garlic pulled from the ground. Huge in size—looks like it could season quite a few dishes."
+    "descEn": "Garlic pulled from the ground. Its huge cloves look like they could season quite a few dishes."
   },
   {
     "id": 120169,
@@ -2777,7 +2777,7 @@
     ],
     "descZh": "人人梦寐以求的果王！像大地燃起的一团金色火焰。",
     "source": "https://petitplanet.wiki/Dreamcrown_Dragon_Fruit",
-    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Like a golden flame kindled by the earth."
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! It glows like a golden flame kindled by the earth."
   },
   {
     "id": 120207,
@@ -2952,7 +2952,7 @@
     ],
     "descZh": "人人梦寐以求的果王！酸酸甜甜，把整个春天，都抱进了怀里。",
     "source": "https://petitplanet.wiki/Dreamcrown_Blueberry",
-    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Sweet and tangy, holding all of spring in its embrace."
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Sweet and tangy, they hold all of spring in their embrace."
   },
   {
     "id": 50000,
@@ -2964,7 +2964,7 @@
     "image": "/assets/plants/50000.png",
     "obtain": "gather",
     "descZh": "全地区野外可采集的杂草，同时可用于创想制作。",
-    "descEn": "Wildgrass gathered outdoors across all regions; also used as a crafting material."
+    "descEn": "Wildgrass gathered outdoors across all regions. It is also used as a crafting material."
   },
   {
     "id": 50130,
@@ -2976,7 +2976,7 @@
     "source": "https://xbgd.pid.im/gathering/#gather-50130",
     "obtain": "gather",
     "descZh": "全地区野外可采集的香菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Shiitake mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
+    "descEn": "Shiitake mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
   },
   {
     "id": 50131,
@@ -2988,7 +2988,7 @@
     "source": "https://xbgd.pid.im/gathering/#gather-50131",
     "obtain": "gather",
     "descZh": "全地区野外可采集的金针菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Enoki mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
+    "descEn": "Enoki mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
   },
   {
     "id": 50132,
@@ -3000,7 +3000,7 @@
     "image": "/assets/plants/50132.png",
     "obtain": "gather",
     "descZh": "全地区野外可采集的平菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Oyster mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
+    "descEn": "Oyster mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
   },
   {
     "id": 50134,
@@ -3123,7 +3123,7 @@
     ],
     "subtype": "tree",
     "obtain": "shovelPlant",
-    "descEn": "Mature bamboo giving off a crisp, distinctive fragrance."
+    "descEn": "Mature bamboo that gives off a crisp, distinctive fragrance."
   },
   {
     "id": 50274,
@@ -3235,7 +3235,7 @@
     ],
     "subtype": "tree",
     "obtain": "shovelPlant",
-    "descEn": "A mature baobab tree, serving as shelter while also providing water and food."
+    "descEn": "A mature baobab tree that serves as shelter while also providing water and food."
   },
   {
     "id": 50345,
@@ -3358,7 +3358,7 @@
     "subtype": "tree",
     "obtain": "shovelPlant",
     "descZh": "成熟的迎客松，产自星屿的环境树木，成熟需 3 天。",
-    "descEn": "A mature welcoming pine found on Starsea Islets; takes 3 days to mature."
+    "descEn": "A mature welcoming pine found on Starsea Islets. It takes 3 days to mature."
   },
   {
     "id": 51002,
@@ -3384,7 +3384,7 @@
     "subtype": "shrub",
     "obtain": "shovelPlant",
     "descZh": "成熟的沙漠玫瑰丛，产自星屿的景观灌木，成熟需 3 天。",
-    "descEn": "A mature desert rose shrub found on Starsea Islets; takes 3 days to mature."
+    "descEn": "A mature desert rose shrub found on Starsea Islets. It takes 3 days to mature."
   },
   {
     "id": 51011,
@@ -3397,7 +3397,7 @@
     "subtype": "shrub",
     "obtain": "shovelPlant",
     "descZh": "成熟的鹤望兰丛，产自星屿的景观灌木，成熟需 3 天。",
-    "descEn": "A mature bird of paradise bush found on Starsea Islets; takes 3 days to mature."
+    "descEn": "A mature bird of paradise bush found on Starsea Islets. It takes 3 days to mature."
   },
   {
     "id": 51016,
@@ -3410,6 +3410,6 @@
     "subtype": "shrub",
     "obtain": "shovelPlant",
     "descZh": "成熟的南天竹丛，产自星屿的景观灌木，成熟需 3 天。",
-    "descEn": "A mature heavenly bamboo shrub found on Starsea Islets; takes 3 days to mature."
+    "descEn": "A mature heavenly bamboo shrub found on Starsea Islets. It takes 3 days to mature."
   }
 ]

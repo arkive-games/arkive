@@ -1,13 +1,25 @@
 import raw from './flower-data.json'
 import names from './locales/flower-names.zh-CN.json'
+import namesEn from './locales/flower-names.en-US.json'
 import aliases from './locales/flower-search-aliases.json'
 
 export type Cross = { result: string; parents: [string, string] }
-export type FlowerInfo = (typeof names)[keyof typeof names]
-export const flowers = new Map(Object.entries(names).map(([key, value]) => ['flower-' + key, value]))
-// Common species names are search terms, not translations of individual cultivars.
+export type FlowerInfo = (typeof names)[keyof typeof names] & { nameEn: string }
+export const flowers = new Map<string, FlowerInfo>(
+  Object.entries(names).map(([key, value]) => [
+    'flower-' + key,
+    { ...value, nameEn: namesEn[key as keyof typeof namesEn] },
+  ]),
+)
+// Species labels and alternate botanical names for search and en-US headers.
 const speciesAliases = new Map(Object.entries(aliases))
 export const flowerAliases = (species: string): readonly string[] => speciesAliases.get(species) ?? []
+
+export function flowerName(id: string, language: 'zh-CN' | 'en-US'): string {
+  const info = flowers.get(id)
+  if (!info) return id
+  return language === 'en-US' ? info.nameEn : info.name
+}
 
 // Only IDs with individually verified local artwork belong here.
 const illustratedIds = [
@@ -31,6 +43,7 @@ export const offspringOf = (id: string) => crosses.filter(cross => cross.parents
 export interface FlowerFamilyMember {
   id: string
   name: string
+  nameEn: string
   species: string
   method: string
 }
@@ -50,7 +63,7 @@ const speciesOrder = [
 export const flowerFamilies: FlowerFamilyGroup[] = (() => {
   const map = new Map<string, FlowerFamilyMember[]>()
   for (const [id, info] of flowers) {
-    const member: FlowerFamilyMember = { id, name: info.name, species: info.species, method: info.method }
+    const member: FlowerFamilyMember = { id, name: info.name, nameEn: info.nameEn, species: info.species, method: info.method }
     const list = map.get(info.species)
     if (list) list.push(member)
     else map.set(info.species, [member])

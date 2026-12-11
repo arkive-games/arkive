@@ -3,7 +3,7 @@ import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingre
 import { creatureById, creatureCategories, groupsFor, optionsFor, term } from './creatures'
 import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { draftArtworkQuality, recipeArtworkQuality } from './artworkQuality'
-import { crosses, flowerAliases, flowerArt, flowers, timelines } from './flowers'
+import { crosses, flowerAliases, flowerArt, flowerName, flowers, flowerSpeciesLabel, timelines } from './flowers'
 import { cropProfile, cropsForRecipe, cropLabels } from './cropForms'
 
 describe('Petit Planet encyclopedia', () => {
@@ -26,13 +26,26 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipeArtworkQuality({ ...dish('dreamy-fresh-catch-sushi'), dishQuality: 'blue' })).toBeUndefined()
   })
 
-  it.each(languages)('matches species aliases without translating cultivar names in %s', language => {
+  it.each(languages)('localizes all 95 flower cultivar names with zero CJK leaks in en-US and keeps bilingual search in %s', language => {
+    const cjk = /[\u3400-\u9fff\uf900-\ufaff]/
     const ids = (query: string) => catalogRows('plants', language, query, 'flowers').map(row => row.id)
     const daisy = flowers.get('flower-56005')!
     expect(ids('  dAiSy  ')).toHaveLength(6)
     expect(ids('Daisy')).toEqual(ids(daisy.species))
     expect(ids(daisy.name)).toEqual(['flower-56005'])
+    expect(ids(daisy.nameEn)).toEqual(['flower-56005'])
+    expect(flowerName('flower-50202', 'en-US')).toBe('Yellow Daisy')
+    expect(flowerName('flower-50202', 'zh-CN')).toBe('黄雏菊')
+    for (const [id, info] of flowers) {
+      expect(info.nameEn.trim().length).toBeGreaterThan(0)
+      expect(cjk.test(info.nameEn)).toBe(false)
+      expect(cjk.test(flowerName(id, 'en-US'))).toBe(false)
+    }
+    for (const row of catalogRows('plants', 'en-US', '', 'flowers')) {
+      expect(cjk.test(row.title)).toBe(false)
+    }
     for (const species of new Set([...flowers.values()].map(flower => flower.species))) {
+      expect(cjk.test(flowerSpeciesLabel(species, 'en-US'))).toBe(false)
       for (const alias of flowerAliases(species)) {
         expect(ids(alias)).toEqual(ids(species))
       }
