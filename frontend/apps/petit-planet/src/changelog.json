@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.9.0",
+      "date": "2026-12-11",
+      "commit": "f192255ca77952b8e32aa060468d88b7226c43bd",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Completed all 269 main Omnidex creatures with local artwork, verified body lengths, and max sell prices; filled remaining dish grades, stamina, difficulties, effects, localized English flower cultivar names, and bilingual crop, shrub, and foraged plant descriptions.",
+            "zh-CN": "补全全部 269 种主图鉴生物及本地图标、体长与最高售价，完善全部 157 道料理的品阶、体力、难度与 1.0 配方，并补齐英文花卉品种名、作物、环境植物（区分树木与灌木）及采摘材料双语说明与玉米图标。",
+            "zh-TW": "補齊全部 269 種主圖鑑生物與本機圖示、體長及最高售價，完善全部 157 道料理的品階、體力、難度與 1.0 配方，並補齊英文花卉品種名、作物、環境植物（區分樹木與灌木）及採摘材料雙語說明與玉米圖示。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Updated all land and coastal creatures to blue-minimum rarity (zero white tier across creatures and dishes) and added a Blue / Purple / Gold quality filter to creature catalogs.",
+            "zh-CN": "全部陆地与海岸生物品质修正为蓝色起步（生物与料理均零白阶残留），并为生物图鉴新增蓝/紫/金品质筛选。",
+            "zh-TW": "全部陸地與海岸生物品質修正為藍色起步（生物與料理均零白階殘留），並為生物圖鑑新增藍／紫／金品質篩選。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.8.0",
       "date": "2026-12-11",
       "commit": "329cbc99a6eb6df6dcb43dcd96992b60dbe35fca",
