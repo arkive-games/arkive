@@ -923,7 +923,42 @@
     "creature-coast-43001": "Pea Pebble Crab",
     "creature-coast-43033": "Multicolored Spiny Oyster",
     "creature-coast-43089": "Skeleton Panda Sea Squirt",
-    "creature-coast-43063": "Pronghorn Spiny Lobster"
+    "creature-coast-43063": "Pronghorn Spiny Lobster",
+    "creature-water-41013": "Rice Fish",
+    "creature-water-41052": "Blackfin Pearlfish",
+    "creature-water-41292": "Turbot",
+    "creature-water-41119": "Spaghetti Eel",
+    "creature-water-41010": "Rose Danio",
+    "creature-water-41279": "Bluecheek Butterflyfish",
+    "creature-land-44100": "Red-Necked Longhorn Beetle",
+    "creature-land-44101": "Blue Riverdamselfly",
+    "creature-land-44109": "Common Flangetail",
+    "creature-land-44056": "Orchid Mantis",
+    "creature-land-44075": "Constable Butterfly",
+    "creature-land-44063": "Unicolored Scarab Beetle",
+    "creature-land-44076": "Jade Baron",
+    "creature-land-44065": "Crimson Tip",
+    "creature-land-44077": "Moon Moth",
+    "creature-land-44085": "Helena Morpho",
+    "creature-land-44058": "Honey Bee",
+    "creature-land-44059": "Five-Bar Swordtail",
+    "creature-land-44060": "Oleander Hawk Moth",
+    "creature-land-44070": "Coffee Clearwing Moth",
+    "creature-land-44071": "Milu Stag Beetle",
+    "creature-land-44072": "Jewel Beetle",
+    "creature-land-44086": "Green-Banded Urania",
+    "creature-land-44095": "Banded Skimmer",
+    "creature-land-44097": "Rimmed Window Firefly",
+    "creature-land-44113": "Small Tortoiseshell",
+    "creature-coast-43005": "Ornate Rock Lobster",
+    "creature-coast-43068": "Sea Cactus",
+    "creature-coast-43064": "Fiddler Crab",
+    "creature-coast-43066": "Peacock Mantis Shrimp",
+    "creature-coast-43067": "Disk Abalone",
+    "springschirpingchorus": "Spring's Chirping Chorus",
+    "blue": "Blue",
+    "purple": "Purple",
+    "gold": "Gold"
   },
   "birthday": "Birthday",
   "unitLi": "li",
@@ -1134,5 +1169,17 @@
       "isletspecialtyfromtaffehzonet31": "Taffeh Zone T31 Islet",
       "snowfallislet": "Snowfall Islet"
     }
+  },
+  "creaturePrice": "Max sell price",
+  "unitDough": "Dough",
+  "plantObtainLabel": "How to obtain",
+  "plantObtain": {
+    "shovelPlant": "Dig up with shovel or plant",
+    "gather": "Wild gathering"
+  },
+  "plantDropsNoneShrub": "None (dig up whole with shovel)",
+  "plantSubtypes": {
+    "tree": "Tree",
+    "shrub": "Shrub"
   }
 }

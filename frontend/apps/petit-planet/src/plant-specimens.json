@@ -2461,7 +2461,8 @@
       }
     ],
     "descZh": "从地里拔起的大蒜，有些瘦小，不影响食用。",
-    "source": "https://petitplanet.wiki/Stunted_Garlic"
+    "source": "https://petitplanet.wiki/Stunted_Garlic",
+    "descEn": "Garlic pulled from the ground. A bit stunted, but still edible."
   },
   {
     "id": 120166,
@@ -2495,7 +2496,8 @@
       }
     ],
     "descZh": "从地里拔起的大蒜，蒜瓣饱满，辛香浓郁。",
-    "source": "https://petitplanet.wiki/Garlic"
+    "source": "https://petitplanet.wiki/Garlic",
+    "descEn": "Garlic pulled from the ground. Plump cloves with a rich, pungent aroma."
   },
   {
     "id": 120167,
@@ -2529,7 +2531,8 @@
       }
     ],
     "descZh": "从地里拔起的大蒜，形色奇异，紫色似乎更有风味。",
-    "source": "https://petitplanet.wiki/Strange_Garlic"
+    "source": "https://petitplanet.wiki/Strange_Garlic",
+    "descEn": "Garlic pulled from the ground. Unusual in shape and color—purple seems even more flavorful."
   },
   {
     "id": 120168,
@@ -2563,7 +2566,8 @@
       }
     ],
     "descZh": "从地里拔起的大蒜，个头很大，看起来能做很多道菜。",
-    "source": "https://petitplanet.wiki/Plump_Garlic"
+    "source": "https://petitplanet.wiki/Plump_Garlic",
+    "descEn": "Garlic pulled from the ground. Huge in size—looks like it could season quite a few dishes."
   },
   {
     "id": 120169,
@@ -2597,7 +2601,8 @@
       }
     ],
     "descZh": "人人梦寐以求的果王！盈盈紫光，赐予一场辛辣绮梦。",
-    "source": "https://petitplanet.wiki/Dreamcrown_Garlic"
+    "source": "https://petitplanet.wiki/Dreamcrown_Garlic",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Shimmering with purple light, it grants a spicy, wondrous dream."
   },
   {
     "id": 120179,
@@ -2631,7 +2636,8 @@
       }
     ],
     "descZh": "从火龙果株上采摘下来的火龙果，有些瘦小，不影响食用。",
-    "source": "https://petitplanet.wiki/Stunted_Dragon_Fruit"
+    "source": "https://petitplanet.wiki/Stunted_Dragon_Fruit",
+    "descEn": "A dragon fruit picked from its plant. A bit stunted, but still edible."
   },
   {
     "id": 120180,
@@ -2735,7 +2741,8 @@
       }
     ],
     "descZh": "从火龙果株上采摘下来的火龙果，苞片如鳞层层撑开，暗示着饱满的果肉。",
-    "source": "https://petitplanet.wiki/Plump_Dragon_Fruit"
+    "source": "https://petitplanet.wiki/Plump_Dragon_Fruit",
+    "descEn": "A dragon fruit picked from its plant. Its scale-like bracts spread wide, hinting at the plump flesh inside."
   },
   {
     "id": 120183,
@@ -2769,7 +2776,8 @@
       }
     ],
     "descZh": "人人梦寐以求的果王！像大地燃起的一团金色火焰。",
-    "source": "https://petitplanet.wiki/Dreamcrown_Dragon_Fruit"
+    "source": "https://petitplanet.wiki/Dreamcrown_Dragon_Fruit",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Like a golden flame kindled by the earth."
   },
   {
     "id": 120207,
@@ -2803,7 +2811,8 @@
       }
     ],
     "descZh": "从蓝莓株上采摘下来的蓝莓，有些瘦小，不影响食用。",
-    "source": "https://petitplanet.wiki/Stunted_Blueberry"
+    "source": "https://petitplanet.wiki/Stunted_Blueberry",
+    "descEn": "Blueberries picked from their bush. A bit stunted, but still edible."
   },
   {
     "id": 120208,
@@ -2942,7 +2951,8 @@
       }
     ],
     "descZh": "人人梦寐以求的果王！酸酸甜甜，把整个春天，都抱进了怀里。",
-    "source": "https://petitplanet.wiki/Dreamcrown_Blueberry"
+    "source": "https://petitplanet.wiki/Dreamcrown_Blueberry",
+    "descEn": "The highly sought-after, ultimate crop crowned in a dream! Sweet and tangy, holding all of spring in its embrace."
   },
   {
     "id": 50000,
@@ -2951,7 +2961,10 @@
     "grade": "white",
     "origin": "allregions",
     "source": "https://xbgd.pid.im/gathering/#gather-50000",
-    "image": "/assets/plants/50000.png"
+    "image": "/assets/plants/50000.png",
+    "obtain": "gather",
+    "descZh": "全地区野外可采集的杂草，同时可用于创想制作。",
+    "descEn": "Wildgrass gathered outdoors across all regions; also used as a crafting material."
   },
   {
     "id": 50130,
@@ -2960,7 +2973,10 @@
     "grade": "white",
     "origin": "allregions",
     "image": "/assets/plants/50130.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-50130"
+    "source": "https://xbgd.pid.im/gathering/#gather-50130",
+    "obtain": "gather",
+    "descZh": "全地区野外可采集的香菇，可作为蘑菇类烹饪食材。",
+    "descEn": "Shiitake mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
   },
   {
     "id": 50131,
@@ -2969,7 +2985,10 @@
     "grade": "white",
     "origin": "allregions",
     "image": "/assets/plants/50131.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-50131"
+    "source": "https://xbgd.pid.im/gathering/#gather-50131",
+    "obtain": "gather",
+    "descZh": "全地区野外可采集的金针菇，可作为蘑菇类烹饪食材。",
+    "descEn": "Enoki mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
   },
   {
     "id": 50132,
@@ -2978,7 +2997,10 @@
     "grade": "white",
     "origin": "allregions",
     "source": "https://xbgd.pid.im/gathering/#gather-50132",
-    "image": "/assets/plants/50132.png"
+    "image": "/assets/plants/50132.png",
+    "obtain": "gather",
+    "descZh": "全地区野外可采集的平菇，可作为蘑菇类烹饪食材。",
+    "descEn": "Oyster mushrooms gathered outdoors across all regions; used as a mushroom cooking ingredient."
   },
   {
     "id": 50134,
@@ -2999,7 +3021,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature ginkgo tree whose leaves change color with the seasons."
   },
   {
     "id": 50135,
@@ -3020,7 +3045,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature fir tree with strong cold hardiness."
   },
   {
     "id": 50193,
@@ -3044,7 +3072,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature apple tree that bears ripe apples."
   },
   {
     "id": 50232,
@@ -3054,7 +3085,10 @@
     "days": 3,
     "image": "/assets/plants/50232.png",
     "descZh": "完全长大了的灌木丛。看起来是普通的灌木丛，长大了也是。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50232"
+    "source": "https://xbgd.pid.im/gathering/#gather-50232",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descEn": "A fully grown shrub. It looks like an ordinary shrub, even when fully grown."
   },
   {
     "id": 50235,
@@ -3064,7 +3098,10 @@
     "days": 3,
     "image": "/assets/plants/50235.png",
     "descZh": "成熟的栀子花丛。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50235"
+    "source": "https://xbgd.pid.im/gathering/#gather-50235",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descEn": "A mature gardenia bush."
   },
   {
     "id": 50270,
@@ -3083,7 +3120,10 @@
         "key": "bambooShoot",
         "route": "shoot"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "Mature bamboo giving off a crisp, distinctive fragrance."
   },
   {
     "id": 50274,
@@ -3093,7 +3133,10 @@
     "days": 3,
     "image": "/assets/plants/50274.png",
     "descZh": "成熟的杜鹃花丛。",
-    "source": "https://xbgd.pid.im/gathering/#gather-50274"
+    "source": "https://xbgd.pid.im/gathering/#gather-50274",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descEn": "A mature azalea bush."
   },
   {
     "id": 50295,
@@ -3117,7 +3160,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature plum tree that bears ripe plums."
   },
   {
     "id": 50333,
@@ -3138,7 +3184,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature peach tree native to the Hexia galaxy. When it blooms, pink petals fall like rain across the planet."
   },
   {
     "id": 50337,
@@ -3159,7 +3208,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature flame tree native to the Taffeh galaxy. When it bursts into bloom, the planet lights up with fiery color."
   },
   {
     "id": 50341,
@@ -3180,7 +3232,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature baobab tree, serving as shelter while also providing water and food."
   },
   {
     "id": 50345,
@@ -3201,7 +3256,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature dragon tree with a wide canopy shaped like a giant umbrella."
   },
   {
     "id": 50349,
@@ -3225,7 +3283,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature mango tree that bears ripe mangoes."
   },
   {
     "id": 50353,
@@ -3249,7 +3310,10 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature avocado tree that bears ripe avocados."
   },
   {
     "id": 50362,
@@ -3267,7 +3331,10 @@
       {
         "key": "cactusFiber"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descEn": "A mature cactus that stores plenty of water."
   },
   {
     "id": 50366,
@@ -3287,7 +3354,11 @@
       {
         "key": "treeSap"
       }
-    ]
+    ],
+    "subtype": "tree",
+    "obtain": "shovelPlant",
+    "descZh": "成熟的迎客松，产自星屿的环境树木，成熟需 3 天。",
+    "descEn": "A mature welcoming pine found on Starsea Islets; takes 3 days to mature."
   },
   {
     "id": 51002,
@@ -3297,7 +3368,10 @@
     "days": 3,
     "image": "/assets/plants/51002.png",
     "descZh": "完全长大了的龙舌兰丛。龙舌兰喜欢在干燥的沙土中生长。",
-    "source": "https://xbgd.pid.im/gathering/#gather-51002"
+    "source": "https://xbgd.pid.im/gathering/#gather-51002",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descEn": "A fully grown agave plant. Agave thrives in dry, sandy soil."
   },
   {
     "id": 51006,
@@ -3306,7 +3380,11 @@
     "origin": "islets",
     "days": 3,
     "image": "/assets/plants/51006.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-51006"
+    "source": "https://xbgd.pid.im/gathering/#gather-51006",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descZh": "成熟的沙漠玫瑰丛，产自星屿的景观灌木，成熟需 3 天。",
+    "descEn": "A mature desert rose shrub found on Starsea Islets; takes 3 days to mature."
   },
   {
     "id": 51011,
@@ -3315,7 +3393,11 @@
     "origin": "islets",
     "days": 3,
     "image": "/assets/plants/51011.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-51011"
+    "source": "https://xbgd.pid.im/gathering/#gather-51011",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descZh": "成熟的鹤望兰丛，产自星屿的景观灌木，成熟需 3 天。",
+    "descEn": "A mature bird of paradise bush found on Starsea Islets; takes 3 days to mature."
   },
   {
     "id": 51016,
@@ -3324,6 +3406,10 @@
     "origin": "islets",
     "days": 3,
     "image": "/assets/plants/51016.png",
-    "source": "https://xbgd.pid.im/gathering/#gather-51016"
+    "source": "https://xbgd.pid.im/gathering/#gather-51016",
+    "subtype": "shrub",
+    "obtain": "shovelPlant",
+    "descZh": "成熟的南天竹丛，产自星屿的景观灌木，成熟需 3 天。",
+    "descEn": "A mature heavenly bamboo shrub found on Starsea Islets; takes 3 days to mature."
   }
 ]

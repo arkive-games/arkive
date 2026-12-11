@@ -14,9 +14,11 @@ White is not a finished-dish grade. Blue replacements for the old white
 labels match explicit grade fields on the same numeric cards, not the recipe
 difficulty, ingredient thresholds, or a blanket white-to-blue conversion.
 The archived and current notebook agree; the owner's game capture also shows
-the blue Steamed Seafood frame. Two previously colored dish grades still
-disagree with the notebook (Granny's Veggie Fried Rice and Rainbow Salad);
-their grades are unset in the text, sort order and artwork until reconciled.
+the blue Steamed Seafood frame. Granny's Veggie Fried Rice (`2110062`, purple,
++110 stamina) and Field & Orchard Salad (`2110033`, blue, +60 stamina) were
+subsequently reconciled against release client data (`xbgd.pid.im` and
+`mumu-petitplanet.com`), bringing all 157 dishes to corroborated blue, purple,
+or gold output grades with zero white or unresolved tiers.
 Kabuto Rice Bun's purple grade is independent of its owner-confirmed +80 stamina.
 
 For creatures, the catalog's 205 explicit quality fields matched the same

@@ -12,7 +12,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Calico_Koi_Icon.png/48px-Calico_Koi_Icon.png",
-    "source": "https://petitplanet.wiki/Calico_Koi"
+    "source": "https://petitplanet.wiki/Calico_Koi",
+    "sellPrice": 45
   },
   {
     "id": "creature-water-41002",
@@ -27,7 +28,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Grass_Carp_Icon.png/48px-Grass_Carp_Icon.png",
-    "source": "https://petitplanet.wiki/Grass_Carp"
+    "source": "https://petitplanet.wiki/Grass_Carp",
+    "sellPrice": 18
   },
   {
     "id": "creature-water-41003",
@@ -42,7 +44,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Rainbow_Trout_Icon.png/48px-Rainbow_Trout_Icon.png",
-    "source": "https://petitplanet.wiki/Rainbow_Trout"
+    "source": "https://petitplanet.wiki/Rainbow_Trout",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41006",
@@ -57,7 +60,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Mosquitofish_Icon.png/48px-Mosquitofish_Icon.png",
-    "source": "https://petitplanet.wiki/Mosquitofish"
+    "source": "https://petitplanet.wiki/Mosquitofish",
+    "sellPrice": 19
   },
   {
     "id": "creature-water-41007",
@@ -72,7 +76,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red-Line_Torpedo_Barb_Icon.png/48px-Red-Line_Torpedo_Barb_Icon.png",
-    "source": "https://petitplanet.wiki/Red-Line_Torpedo_Barb"
+    "source": "https://petitplanet.wiki/Red-Line_Torpedo_Barb",
+    "sellPrice": 56
   },
   {
     "id": "creature-water-41008",
@@ -87,7 +92,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Redmoon_Snakehead_Icon.png/48px-Redmoon_Snakehead_Icon.png",
-    "source": "https://petitplanet.wiki/Redmoon_Snakehead"
+    "source": "https://petitplanet.wiki/Redmoon_Snakehead",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41011",
@@ -102,7 +108,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bluegill_Icon.png/48px-Bluegill_Icon.png",
-    "source": "https://petitplanet.wiki/Bluegill"
+    "source": "https://petitplanet.wiki/Bluegill",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41012",
@@ -117,7 +124,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Black_Carp_Icon.png/48px-Black_Carp_Icon.png",
-    "source": "https://petitplanet.wiki/Black_Carp"
+    "source": "https://petitplanet.wiki/Black_Carp",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41014",
@@ -132,7 +140,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Shadow_Bass_Icon.png/48px-Shadow_Bass_Icon.png",
-    "source": "https://petitplanet.wiki/Shadow_Bass"
+    "source": "https://petitplanet.wiki/Shadow_Bass",
+    "sellPrice": 51
   },
   {
     "id": "creature-water-41015",
@@ -147,7 +156,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/White_Cloud_Minnow_Icon.png/48px-White_Cloud_Minnow_Icon.png",
-    "source": "https://petitplanet.wiki/White_Cloud_Minnow"
+    "source": "https://petitplanet.wiki/White_Cloud_Minnow",
+    "sellPrice": 40
   },
   {
     "id": "creature-water-41017",
@@ -162,7 +172,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Rainbow_Trout_Icon.png/48px-Golden_Rainbow_Trout_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Rainbow_Trout"
+    "source": "https://petitplanet.wiki/Golden_Rainbow_Trout",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41018",
@@ -177,7 +188,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sockeye_Salmon_Icon.png/48px-Sockeye_Salmon_Icon.png",
-    "source": "https://petitplanet.wiki/Sockeye_Salmon"
+    "source": "https://petitplanet.wiki/Sockeye_Salmon",
+    "sellPrice": 169
   },
   {
     "id": "creature-water-41019",
@@ -192,7 +204,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Black_Tilapia_Render.png/48px-Black_Tilapia_Render.png",
-    "source": "https://petitplanet.wiki/Black_Tilapia"
+    "source": "https://petitplanet.wiki/Black_Tilapia",
+    "sellPrice": 18
   },
   {
     "id": "creature-water-41020",
@@ -207,7 +220,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red_Tilapia_Icon.png/48px-Red_Tilapia_Icon.png",
-    "source": "https://petitplanet.wiki/Red_Tilapia"
+    "source": "https://petitplanet.wiki/Red_Tilapia",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41021",
@@ -222,7 +236,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Wonder_Killifish_Icon.png/48px-Golden_Wonder_Killifish_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Wonder_Killifish"
+    "source": "https://petitplanet.wiki/Golden_Wonder_Killifish",
+    "sellPrice": 51
   },
   {
     "id": "creature-water-41022",
@@ -237,7 +252,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Phoenix_Barb_Icon.png/48px-Phoenix_Barb_Icon.png",
-    "source": "https://petitplanet.wiki/Phoenix_Barb"
+    "source": "https://petitplanet.wiki/Phoenix_Barb",
+    "sellPrice": 53
   },
   {
     "id": "creature-water-41023",
@@ -252,7 +268,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Giant_Snakehead_Icon.png/48px-Giant_Snakehead_Icon.png",
-    "source": "https://petitplanet.wiki/Giant_Snakehead"
+    "source": "https://petitplanet.wiki/Giant_Snakehead",
+    "sellPrice": 217
   },
   {
     "id": "creature-water-41048",
@@ -267,7 +284,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Piranha_Icon.png/48px-Piranha_Icon.png",
-    "source": "https://petitplanet.wiki/Piranha"
+    "source": "https://petitplanet.wiki/Piranha",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41050",
@@ -282,7 +300,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Oscar_Icon.png/48px-Oscar_Icon.png",
-    "source": "https://petitplanet.wiki/Oscar"
+    "source": "https://petitplanet.wiki/Oscar",
+    "sellPrice": 52
   },
   {
     "id": "creature-water-41053",
@@ -297,7 +316,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Speckled_Peacock_Bass_Icon.png/48px-Speckled_Peacock_Bass_Icon.png",
-    "source": "https://petitplanet.wiki/Speckled_Peacock_Bass"
+    "source": "https://petitplanet.wiki/Speckled_Peacock_Bass",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41054",
@@ -311,7 +331,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Ropefish_Icon.png/48px-Ropefish_Icon.png",
-    "source": "https://petitplanet.wiki/Ropefish"
+    "source": "https://petitplanet.wiki/Ropefish",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 225
   },
   {
     "id": "creature-water-41055",
@@ -326,7 +348,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Neon_Cichlid_Icon.png/48px-Blue_Neon_Cichlid_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Neon_Cichlid"
+    "source": "https://petitplanet.wiki/Blue_Neon_Cichlid",
+    "sellPrice": 183
   },
   {
     "id": "creature-water-41056",
@@ -340,7 +363,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Orange-Blotched_Pacu_Icon.png/48px-Orange-Blotched_Pacu_Icon.png",
-    "source": "https://petitplanet.wiki/Orange-Blotched_Pacu"
+    "source": "https://petitplanet.wiki/Orange-Blotched_Pacu",
+    "lengthLi": "60.00–120.00",
+    "sellPrice": 238
   },
   {
     "id": "creature-water-41058",
@@ -354,7 +379,9 @@
     "weather": "rainy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red-Spotted_Loach_Icon.png/48px-Red-Spotted_Loach_Icon.png",
-    "source": "https://petitplanet.wiki/Red-Spotted_Loach"
+    "source": "https://petitplanet.wiki/Red-Spotted_Loach",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41059",
@@ -369,7 +396,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Eel_Loach_Icon.png/48px-Eel_Loach_Icon.png",
-    "source": "https://petitplanet.wiki/Eel_Loach"
+    "source": "https://petitplanet.wiki/Eel_Loach",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41060",
@@ -384,7 +412,8 @@
     "weather": "rainy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellow_Dappled_Koi_Icon.png/48px-Yellow_Dappled_Koi_Icon.png",
-    "source": "https://petitplanet.wiki/Yellow_Dappled_Koi"
+    "source": "https://petitplanet.wiki/Yellow_Dappled_Koi",
+    "sellPrice": 44
   },
   {
     "id": "creature-water-41061",
@@ -399,7 +428,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Hooksnout_Carp_Icon.png/48px-Hooksnout_Carp_Icon.png",
-    "source": "https://petitplanet.wiki/Hooksnout_Carp"
+    "source": "https://petitplanet.wiki/Hooksnout_Carp",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41062",
@@ -414,7 +444,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Light%27s_Bitterling_Icon.png/48px-Light%27s_Bitterling_Icon.png",
-    "source": "https://petitplanet.wiki/Light%27s_Bitterling"
+    "source": "https://petitplanet.wiki/Light%27s_Bitterling",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41064",
@@ -428,7 +459,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/River_Tonguesole_Icon.png/48px-River_Tonguesole_Icon.png",
-    "source": "https://petitplanet.wiki/River_Tonguesole"
+    "source": "https://petitplanet.wiki/River_Tonguesole",
+    "lengthLi": "16.00–32.00",
+    "sellPrice": 190
   },
   {
     "id": "creature-water-41066",
@@ -443,7 +476,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Dwarf_Snakehead_Icon.png/48px-Dwarf_Snakehead_Icon.png",
-    "source": "https://petitplanet.wiki/Dwarf_Snakehead"
+    "source": "https://petitplanet.wiki/Dwarf_Snakehead",
+    "sellPrice": 208
   },
   {
     "id": "creature-water-41069",
@@ -458,7 +492,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red-Striped_Perch_Icon.png/48px-Red-Striped_Perch_Icon.png",
-    "source": "https://petitplanet.wiki/Red-Striped_Perch"
+    "source": "https://petitplanet.wiki/Red-Striped_Perch",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41070",
@@ -473,7 +508,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Spined_Loach_Icon.png/48px-Spined_Loach_Icon.png",
-    "source": "https://petitplanet.wiki/Spined_Loach"
+    "source": "https://petitplanet.wiki/Spined_Loach",
+    "sellPrice": 43
   },
   {
     "id": "creature-water-41071",
@@ -488,7 +524,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Electric_Yellow_Cichlid_Icon.png/48px-Electric_Yellow_Cichlid_Icon.png",
-    "source": "https://petitplanet.wiki/Electric_Yellow_Cichlid"
+    "source": "https://petitplanet.wiki/Electric_Yellow_Cichlid",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41072",
@@ -503,7 +540,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Hummingbird_Tetra_Icon.png/48px-Hummingbird_Tetra_Icon.png",
-    "source": "https://petitplanet.wiki/Hummingbird_Tetra"
+    "source": "https://petitplanet.wiki/Hummingbird_Tetra",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41073",
@@ -518,7 +556,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Royal_Tetra_Icon.png/48px-Royal_Tetra_Icon.png",
-    "source": "https://petitplanet.wiki/Royal_Tetra"
+    "source": "https://petitplanet.wiki/Royal_Tetra",
+    "sellPrice": 209
   },
   {
     "id": "creature-water-41251",
@@ -533,7 +572,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Threadfin_Bream_Icon.png/48px-Golden_Threadfin_Bream_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Threadfin_Bream"
+    "source": "https://petitplanet.wiki/Golden_Threadfin_Bream",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41253",
@@ -548,7 +588,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blackspot_Tuskfish_Icon.png/48px-Blackspot_Tuskfish_Icon.png",
-    "source": "https://petitplanet.wiki/Blackspot_Tuskfish"
+    "source": "https://petitplanet.wiki/Blackspot_Tuskfish",
+    "sellPrice": 256
   },
   {
     "id": "creature-water-41254",
@@ -563,7 +604,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Silver_Pomfret_Icon.png/48px-Silver_Pomfret_Icon.png",
-    "source": "https://petitplanet.wiki/Silver_Pomfret"
+    "source": "https://petitplanet.wiki/Silver_Pomfret",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41255",
@@ -578,7 +620,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Longtail_Butterfly_Ray_Icon.png/48px-Longtail_Butterfly_Ray_Icon.png",
-    "source": "https://petitplanet.wiki/Longtail_Butterfly_Ray"
+    "source": "https://petitplanet.wiki/Longtail_Butterfly_Ray",
+    "sellPrice": 230
   },
   {
     "id": "creature-water-41256",
@@ -593,7 +636,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Regal_Tang_Icon.png/48px-Regal_Tang_Icon.png",
-    "source": "https://petitplanet.wiki/Regal_Tang"
+    "source": "https://petitplanet.wiki/Regal_Tang",
+    "sellPrice": 57
   },
   {
     "id": "creature-water-41258",
@@ -608,7 +652,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Blanquillo_Icon.png/48px-Blue_Blanquillo_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Blanquillo"
+    "source": "https://petitplanet.wiki/Blue_Blanquillo",
+    "sellPrice": 40
   },
   {
     "id": "creature-water-41259",
@@ -623,7 +668,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Moonfish_Icon.png/48px-Moonfish_Icon.png",
-    "source": "https://petitplanet.wiki/Moonfish"
+    "source": "https://petitplanet.wiki/Moonfish",
+    "sellPrice": 246
   },
   {
     "id": "creature-water-41261",
@@ -638,7 +684,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Emperor_Angelfish_Icon.png/48px-Emperor_Angelfish_Icon.png",
-    "source": "https://petitplanet.wiki/Emperor_Angelfish"
+    "source": "https://petitplanet.wiki/Emperor_Angelfish",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41262",
@@ -653,7 +700,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Large_Yellow_Croaker_Icon.png/48px-Large_Yellow_Croaker_Icon.png",
-    "source": "https://petitplanet.wiki/Large_Yellow_Croaker"
+    "source": "https://petitplanet.wiki/Large_Yellow_Croaker",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41263",
@@ -668,7 +716,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sardine_Icon.png/48px-Sardine_Icon.png",
-    "source": "https://petitplanet.wiki/Sardine"
+    "source": "https://petitplanet.wiki/Sardine",
+    "sellPrice": 19
   },
   {
     "id": "creature-water-41267",
@@ -683,7 +732,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Ornate_Angelfish_Icon.png/48px-Ornate_Angelfish_Icon.png",
-    "source": "https://petitplanet.wiki/Ornate_Angelfish"
+    "source": "https://petitplanet.wiki/Ornate_Angelfish",
+    "sellPrice": 246
   },
   {
     "id": "creature-water-41268",
@@ -698,7 +748,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bluelined_Angelfish_Icon.png/48px-Bluelined_Angelfish_Icon.png",
-    "source": "https://petitplanet.wiki/Bluelined_Angelfish"
+    "source": "https://petitplanet.wiki/Bluelined_Angelfish",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41270",
@@ -713,7 +764,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bay_Salmon_Icon.png/48px-Bay_Salmon_Icon.png",
-    "source": "https://petitplanet.wiki/Bay_Salmon"
+    "source": "https://petitplanet.wiki/Bay_Salmon",
+    "sellPrice": 18
   },
   {
     "id": "creature-water-41271",
@@ -727,7 +779,9 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Small_Yellow_Croaker_Icon.png/48px-Small_Yellow_Croaker_Icon.png",
-    "source": "https://petitplanet.wiki/Small_Yellow_Croaker"
+    "source": "https://petitplanet.wiki/Small_Yellow_Croaker",
+    "lengthLi": "12.00–24.00",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41272",
@@ -741,7 +795,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Trim_Parrotfish_Icon.png/48px-Blue_Trim_Parrotfish_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Trim_Parrotfish"
+    "source": "https://petitplanet.wiki/Blue_Trim_Parrotfish",
+    "lengthLi": "36.00–72.00",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41273",
@@ -755,7 +811,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red-Breasted_Wrasse_Icon.png/48px-Red-Breasted_Wrasse_Icon.png",
-    "source": "https://petitplanet.wiki/Red-Breasted_Wrasse"
+    "source": "https://petitplanet.wiki/Red-Breasted_Wrasse",
+    "lengthLi": "16.00–32.00",
+    "sellPrice": 52
   },
   {
     "id": "creature-water-41274",
@@ -769,7 +827,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Royal_Angelfish_Icon.png/48px-Royal_Angelfish_Icon.png",
-    "source": "https://petitplanet.wiki/Royal_Angelfish"
+    "source": "https://petitplanet.wiki/Royal_Angelfish",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41275",
@@ -783,7 +843,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Leopard_Whipray_Icon.png/48px-Leopard_Whipray_Icon.png",
-    "source": "https://petitplanet.wiki/Leopard_Whipray"
+    "source": "https://petitplanet.wiki/Leopard_Whipray",
+    "lengthLi": "75.00–150.00",
+    "sellPrice": 159
   },
   {
     "id": "creature-water-41276",
@@ -797,7 +859,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Tang_Icon.png/48px-Blue_Tang_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Tang"
+    "source": "https://petitplanet.wiki/Blue_Tang",
+    "lengthLi": "8.00–16.00",
+    "sellPrice": 57
   },
   {
     "id": "creature-water-41280",
@@ -812,7 +876,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red_Hind_Icon.png/48px-Red_Hind_Icon.png",
-    "source": "https://petitplanet.wiki/Red_Hind"
+    "source": "https://petitplanet.wiki/Red_Hind",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41281",
@@ -826,7 +891,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Four-Line_Wrasse_Icon.png/48px-Four-Line_Wrasse_Icon.png",
-    "source": "https://petitplanet.wiki/Four-Line_Wrasse"
+    "source": "https://petitplanet.wiki/Four-Line_Wrasse",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41282",
@@ -840,7 +907,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellowfin_Tuna_Icon.png/48px-Yellowfin_Tuna_Icon.png",
-    "source": "https://petitplanet.wiki/Yellowfin_Tuna"
+    "source": "https://petitplanet.wiki/Yellowfin_Tuna",
+    "lengthLi": "60.00–120.00",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41283",
@@ -854,7 +923,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Rainbow_Parrotfish_Icon.png/48px-Rainbow_Parrotfish_Icon.png",
-    "source": "https://petitplanet.wiki/Rainbow_Parrotfish"
+    "source": "https://petitplanet.wiki/Rainbow_Parrotfish",
+    "lengthLi": "36.00–72.00",
+    "sellPrice": 218
   },
   {
     "id": "creature-water-41284",
@@ -868,7 +939,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Whiptail_Stingray_Icon.png/48px-Whiptail_Stingray_Icon.png",
-    "source": "https://petitplanet.wiki/Whiptail_Stingray"
+    "source": "https://petitplanet.wiki/Whiptail_Stingray",
+    "lengthLi": "75.00–150.00",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41285",
@@ -882,7 +955,9 @@
     "weather": "rainy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellow_Boxfish_Icon.png/48px-Yellow_Boxfish_Icon.png",
-    "source": "https://petitplanet.wiki/Yellow_Boxfish"
+    "source": "https://petitplanet.wiki/Yellow_Boxfish",
+    "lengthLi": "6.00–10.00",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41286",
@@ -897,7 +972,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Milkfish_Icon.png/48px-Milkfish_Icon.png",
-    "source": "https://petitplanet.wiki/Milkfish"
+    "source": "https://petitplanet.wiki/Milkfish",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41287",
@@ -912,7 +988,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Clownfish_Icon.png/48px-Clownfish_Icon.png",
-    "source": "https://petitplanet.wiki/Clownfish"
+    "source": "https://petitplanet.wiki/Clownfish",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41288",
@@ -927,7 +1004,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Barred_Spinefoot_Icon.png/48px-Barred_Spinefoot_Icon.png",
-    "source": "https://petitplanet.wiki/Barred_Spinefoot"
+    "source": "https://petitplanet.wiki/Barred_Spinefoot",
+    "sellPrice": 52
   },
   {
     "id": "creature-water-41289",
@@ -941,7 +1019,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Giant_Bluefin_Tuna_Icon.png/48px-Giant_Bluefin_Tuna_Icon.png",
-    "source": "https://petitplanet.wiki/Giant_Bluefin_Tuna"
+    "source": "https://petitplanet.wiki/Giant_Bluefin_Tuna",
+    "lengthLi": "100.00–190.00",
+    "sellPrice": 240
   },
   {
     "id": "creature-water-41290",
@@ -955,7 +1035,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Fairy_Basslet_Icon.png/48px-Fairy_Basslet_Icon.png",
-    "source": "https://petitplanet.wiki/Fairy_Basslet"
+    "source": "https://petitplanet.wiki/Fairy_Basslet",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41077",
@@ -969,7 +1051,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Kaluga_Icon.png/48px-Kaluga_Icon.png",
-    "source": "https://petitplanet.wiki/Kaluga"
+    "source": "https://petitplanet.wiki/Kaluga",
+    "lengthLi": "100.00–190.00",
+    "sellPrice": 256
   },
   {
     "id": "creature-water-41079",
@@ -984,7 +1068,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Arapaima_Icon.png/48px-Arapaima_Icon.png",
-    "source": "https://petitplanet.wiki/Arapaima"
+    "source": "https://petitplanet.wiki/Arapaima",
+    "sellPrice": 199
   },
   {
     "id": "creature-water-41296",
@@ -999,7 +1084,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Largetooth_Flounder_Icon.png/48px-Largetooth_Flounder_Icon.png",
-    "source": "https://petitplanet.wiki/Largetooth_Flounder"
+    "source": "https://petitplanet.wiki/Largetooth_Flounder",
+    "sellPrice": 18
   },
   {
     "id": "creature-water-41083",
@@ -1014,7 +1100,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Obscure_Pufferfish_Icon.png/48px-Obscure_Pufferfish_Icon.png",
-    "source": "https://petitplanet.wiki/Obscure_Pufferfish"
+    "source": "https://petitplanet.wiki/Obscure_Pufferfish",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41085",
@@ -1028,7 +1115,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Alligator_Gar_Icon.png/48px-Alligator_Gar_Icon.png",
-    "source": "https://petitplanet.wiki/Alligator_Gar"
+    "source": "https://petitplanet.wiki/Alligator_Gar",
+    "lengthLi": "100.00–190.00",
+    "sellPrice": 198
   },
   {
     "id": "creature-water-41075",
@@ -1043,7 +1132,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Pond_Smelt_Icon.png/48px-Pond_Smelt_Icon.png",
-    "source": "https://petitplanet.wiki/Pond_Smelt"
+    "source": "https://petitplanet.wiki/Pond_Smelt",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41084",
@@ -1058,7 +1148,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Goldfish_Icon.png/48px-Goldfish_Icon.png",
-    "source": "https://petitplanet.wiki/Goldfish"
+    "source": "https://petitplanet.wiki/Goldfish",
+    "sellPrice": 22
   },
   {
     "id": "creature-water-41300",
@@ -1072,7 +1163,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Orangeback_Fairy-Wrasse_Icon.png/48px-Orangeback_Fairy-Wrasse_Icon.png",
-    "source": "https://petitplanet.wiki/Orangeback_Fairy-Wrasse"
+    "source": "https://petitplanet.wiki/Orangeback_Fairy-Wrasse",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 268
   },
   {
     "id": "creature-water-41298",
@@ -1087,7 +1180,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Cod_Icon.png/48px-Cod_Icon.png",
-    "source": "https://petitplanet.wiki/Cod"
+    "source": "https://petitplanet.wiki/Cod",
+    "sellPrice": 56
   },
   {
     "id": "creature-water-41302",
@@ -1101,7 +1195,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Seagrass_Wrasse_Icon.png/48px-Seagrass_Wrasse_Icon.png",
-    "source": "https://petitplanet.wiki/Seagrass_Wrasse"
+    "source": "https://petitplanet.wiki/Seagrass_Wrasse",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 239
   },
   {
     "id": "creature-water-41303",
@@ -1116,7 +1212,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellowfin_Seabream_Icon.png/48px-Yellowfin_Seabream_Icon.png",
-    "source": "https://petitplanet.wiki/Yellowfin_Seabream"
+    "source": "https://petitplanet.wiki/Yellowfin_Seabream",
+    "sellPrice": 19
   },
   {
     "id": "creature-water-41299",
@@ -1131,7 +1228,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Tiger_Puffer_Icon.png/48px-Tiger_Puffer_Icon.png",
-    "source": "https://petitplanet.wiki/Tiger_Puffer"
+    "source": "https://petitplanet.wiki/Tiger_Puffer",
+    "sellPrice": 43
   },
   {
     "id": "creature-water-41307",
@@ -1146,7 +1244,8 @@
     "weather": "snowy",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Ocean_Sunfish_Icon.png/48px-Ocean_Sunfish_Icon.png",
-    "source": "https://petitplanet.wiki/Ocean_Sunfish"
+    "source": "https://petitplanet.wiki/Ocean_Sunfish",
+    "sellPrice": 237
   },
   {
     "id": "creature-water-41305",
@@ -1161,7 +1260,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Snowflake_Moray_Icon.png/48px-Snowflake_Moray_Icon.png",
-    "source": "https://petitplanet.wiki/Snowflake_Moray"
+    "source": "https://petitplanet.wiki/Snowflake_Moray",
+    "sellPrice": 44
   },
   {
     "id": "creature-water-41074",
@@ -1176,7 +1276,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Chum_Salmon_Icon.png/48px-Chum_Salmon_Icon.png",
-    "source": "https://petitplanet.wiki/Chum_Salmon"
+    "source": "https://petitplanet.wiki/Chum_Salmon",
+    "sellPrice": 33
   },
   {
     "id": "creature-water-41080",
@@ -1191,7 +1292,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Cherry_Salmon_Icon.png/48px-Cherry_Salmon_Icon.png",
-    "source": "https://petitplanet.wiki/Cherry_Salmon"
+    "source": "https://petitplanet.wiki/Cherry_Salmon",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41081",
@@ -1206,7 +1308,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Zebrafish_Icon.png/48px-Zebrafish_Icon.png",
-    "source": "https://petitplanet.wiki/Zebrafish"
+    "source": "https://petitplanet.wiki/Zebrafish",
+    "sellPrice": 56
   },
   {
     "id": "creature-water-41087",
@@ -1221,7 +1324,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Silver_Pacu_Icon.png/48px-Silver_Pacu_Icon.png",
-    "source": "https://petitplanet.wiki/Silver_Pacu"
+    "source": "https://petitplanet.wiki/Silver_Pacu",
+    "sellPrice": 47
   },
   {
     "id": "creature-water-41088",
@@ -1236,7 +1340,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Gold_Leopard_Dojo_Loach_Icon.png/48px-Gold_Leopard_Dojo_Loach_Icon.png",
-    "source": "https://petitplanet.wiki/Gold_Leopard_Dojo_Loach"
+    "source": "https://petitplanet.wiki/Gold_Leopard_Dojo_Loach",
+    "sellPrice": 51
   },
   {
     "id": "creature-water-41024",
@@ -1251,7 +1356,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sweetfish_Icon.png/48px-Sweetfish_Icon.png",
-    "source": "https://petitplanet.wiki/Sweetfish"
+    "source": "https://petitplanet.wiki/Sweetfish",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41067",
@@ -1266,7 +1372,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sharpbelly_Icon.png/48px-Sharpbelly_Icon.png",
-    "source": "https://petitplanet.wiki/Sharpbelly"
+    "source": "https://petitplanet.wiki/Sharpbelly",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41252",
@@ -1281,7 +1388,8 @@
     "weather": "anyweather",
     "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellowback_Demoiselle_Icon.png/48px-Yellowback_Demoiselle_Icon.png",
-    "source": "https://petitplanet.wiki/Yellowback_Demoiselle"
+    "source": "https://petitplanet.wiki/Yellowback_Demoiselle",
+    "sellPrice": 21
   },
   {
     "id": "creature-water-41016",
@@ -1296,7 +1404,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Taimen_Icon.png/48px-Taimen_Icon.png",
-    "source": "https://petitplanet.wiki/Taimen"
+    "source": "https://petitplanet.wiki/Taimen",
+    "sellPrice": 286
   },
   {
     "id": "creature-water-41051",
@@ -1310,7 +1419,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Obscure_Snakehead_Icon.png/48px-Obscure_Snakehead_Icon.png",
-    "source": "https://petitplanet.wiki/Obscure_Snakehead"
+    "source": "https://petitplanet.wiki/Obscure_Snakehead",
+    "lengthLi": "30.00–60.00",
+    "sellPrice": 234
   },
   {
     "id": "creature-water-41068",
@@ -1325,7 +1436,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/River_Trout_Icon.png/48px-River_Trout_Icon.png",
-    "source": "https://petitplanet.wiki/River_Trout"
+    "source": "https://petitplanet.wiki/River_Trout",
+    "sellPrice": 221
   },
   {
     "id": "creature-water-41269",
@@ -1339,7 +1451,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Peppermint_Angelfish_Icon.png/48px-Peppermint_Angelfish_Icon.png",
-    "source": "https://petitplanet.wiki/Peppermint_Angelfish"
+    "source": "https://petitplanet.wiki/Peppermint_Angelfish",
+    "lengthLi": "6.00–10.00",
+    "sellPrice": 247
   },
   {
     "id": "creature-water-41293",
@@ -1353,7 +1467,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Black-Saddled_Coral_Grouper_Icon.png/48px-Black-Saddled_Coral_Grouper_Icon.png",
-    "source": "https://petitplanet.wiki/Black-Saddled_Coral_Grouper"
+    "source": "https://petitplanet.wiki/Black-Saddled_Coral_Grouper",
+    "lengthLi": "8.00–16.00",
+    "sellPrice": 211
   },
   {
     "id": "creature-water-41301",
@@ -1368,7 +1484,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Smallscale_Toothfish_Icon.png/48px-Smallscale_Toothfish_Icon.png",
-    "source": "https://petitplanet.wiki/Smallscale_Toothfish"
+    "source": "https://petitplanet.wiki/Smallscale_Toothfish",
+    "sellPrice": 44
   },
   {
     "id": "creature-water-41309",
@@ -1383,7 +1500,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Leopard_Coral_Grouper_Icon.png/48px-Leopard_Coral_Grouper_Icon.png",
-    "source": "https://petitplanet.wiki/Leopard_Coral_Grouper"
+    "source": "https://petitplanet.wiki/Leopard_Coral_Grouper",
+    "sellPrice": 43
   },
   {
     "id": "creature-water-41004",
@@ -1398,7 +1516,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Target_Puffer_Icon.png/48px-Target_Puffer_Icon.png",
-    "source": "https://petitplanet.wiki/Target_Puffer"
+    "source": "https://petitplanet.wiki/Target_Puffer",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41005",
@@ -1413,7 +1532,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Puffer_Icon.png/48px-Golden_Puffer_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Puffer"
+    "source": "https://petitplanet.wiki/Golden_Puffer",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41009",
@@ -1428,7 +1548,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Fire_Eel_Icon.png/48px-Fire_Eel_Icon.png",
-    "source": "https://petitplanet.wiki/Fire_Eel"
+    "source": "https://petitplanet.wiki/Fire_Eel",
+    "sellPrice": 45
   },
   {
     "id": "creature-water-41049",
@@ -1443,7 +1564,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Neon_Tetra_Icon.png/48px-Neon_Tetra_Icon.png",
-    "source": "https://petitplanet.wiki/Neon_Tetra"
+    "source": "https://petitplanet.wiki/Neon_Tetra",
+    "sellPrice": 48
   },
   {
     "id": "creature-water-41257",
@@ -1458,7 +1580,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Whitetail_Dascyllus_Icon.png/48px-Whitetail_Dascyllus_Icon.png",
-    "source": "https://petitplanet.wiki/Whitetail_Dascyllus"
+    "source": "https://petitplanet.wiki/Whitetail_Dascyllus",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41260",
@@ -1473,7 +1596,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Pinecone_Fish_Icon.png/48px-Golden_Pinecone_Fish_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Pinecone_Fish"
+    "source": "https://petitplanet.wiki/Golden_Pinecone_Fish",
+    "sellPrice": 39
   },
   {
     "id": "creature-water-41265",
@@ -1488,7 +1612,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Spiny_Hatchetfish_Icon.png/48px-Spiny_Hatchetfish_Icon.png",
-    "source": "https://petitplanet.wiki/Spiny_Hatchetfish"
+    "source": "https://petitplanet.wiki/Spiny_Hatchetfish",
+    "sellPrice": 57
   },
   {
     "id": "creature-water-41266",
@@ -1503,7 +1628,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Canary_Wrasse_Icon.png/48px-Canary_Wrasse_Icon.png",
-    "source": "https://petitplanet.wiki/Canary_Wrasse"
+    "source": "https://petitplanet.wiki/Canary_Wrasse",
+    "sellPrice": 49
   },
   {
     "id": "creature-water-41278",
@@ -1518,7 +1644,188 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Leatherjacket_Fish_Icon.png/48px-Leatherjacket_Fish_Icon.png",
-    "source": "https://petitplanet.wiki/Leatherjacket_Fish"
+    "source": "https://petitplanet.wiki/Leatherjacket_Fish",
+    "sellPrice": 49
+  },
+  {
+    "id": "creature-water-41264",
+    "category": "water",
+    "number": "061",
+    "group": "glidingthroughtheseasonsspecialty",
+    "region": "hexia",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/41264/",
+    "lengthLi": "8.00–16.00",
+    "sellPrice": 58
+  },
+  {
+    "id": "creature-water-41277",
+    "category": "water",
+    "number": "074",
+    "group": "glidingthroughtheseasonsspecialty",
+    "region": "taffeh",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "blue",
+    "source": "https://xbgd.pid.im/creatures/41277/",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 21
+  },
+  {
+    "id": "creature-water-41086",
+    "category": "water",
+    "number": "100",
+    "group": "wintertidedenizens",
+    "region": "allregions",
+    "habitat": "mountainlake",
+    "season": "winter",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/41086/",
+    "lengthLi": "1.50–2.50",
+    "sellPrice": 52
+  },
+  {
+    "id": "creature-water-41304",
+    "category": "water",
+    "number": "122",
+    "group": "wintertidedenizens",
+    "region": "allregions",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/41304/",
+    "lengthLi": "60.00–95.00",
+    "sellPrice": 47
+  },
+  {
+    "id": "creature-water-41295",
+    "category": "water",
+    "number": "090",
+    "group": "azureisletwaterstaffeh",
+    "region": "islets",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "blue",
+    "source": "https://xbgd.pid.im/creatures/41295/",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 22
+  },
+  {
+    "id": "creature-water-41297",
+    "category": "water",
+    "number": "092",
+    "group": "azureisletwaterstaffeh",
+    "region": "islets",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/41297/",
+    "lengthLi": "16.00–32.00",
+    "sellPrice": 43
+  },
+  {
+    "id": "creature-water-41013",
+    "category": "water",
+    "number": "013",
+    "group": "glidingthroughtheseasons",
+    "region": "allregions",
+    "habitat": "lowlandlake",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "1.50–2.50",
+    "sellPrice": 49,
+    "source": "https://xbgd.pid.im/creatures/41013/"
+  },
+  {
+    "id": "creature-water-41052",
+    "category": "water",
+    "number": "029",
+    "group": "sereneisletwaterstaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "river",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "3.00–5.00",
+    "sellPrice": 43,
+    "source": "https://xbgd.pid.im/creatures/41052/"
+  },
+  {
+    "id": "creature-water-41292",
+    "category": "water",
+    "number": "088",
+    "group": "azureisletwatershexia",
+    "region": "islets",
+    "habitat": "coastalwaters",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "blue",
+    "lengthLi": "16.00–32.00",
+    "sellPrice": 18,
+    "source": "https://xbgd.pid.im/creatures/41292/"
+  },
+  {
+    "id": "creature-water-41119",
+    "category": "water",
+    "number": "105",
+    "group": "sereneisletwatershexia",
+    "region": "islets",
+    "habitat": "river",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "42.00–84.00",
+    "sellPrice": 240,
+    "source": "https://xbgd.pid.im/creatures/41119/"
+  },
+  {
+    "id": "creature-water-41010",
+    "category": "water",
+    "number": "138",
+    "group": "springtideroamers",
+    "region": "hexia",
+    "habitat": "lowlandlake",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "1.50–2.50",
+    "sellPrice": 48,
+    "source": "https://xbgd.pid.im/creatures/41010/"
+  },
+  {
+    "id": "creature-water-41279",
+    "category": "water",
+    "number": "116",
+    "group": "springtideroamers",
+    "region": "taffeh",
+    "habitat": "coastalwaters",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 203,
+    "source": "https://xbgd.pid.im/creatures/41279/"
   },
   {
     "id": "creature-land-44052",
@@ -1533,7 +1840,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Kabuto_Beetle_Icon.png/48px-Kabuto_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Kabuto_Beetle"
+    "source": "https://petitplanet.wiki/Kabuto_Beetle",
+    "sellPrice": 47
   },
   {
     "id": "creature-land-44053",
@@ -1546,9 +1854,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Ground_Beetle_Icon.png/48px-Ground_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Ground_Beetle"
+    "source": "https://petitplanet.wiki/Ground_Beetle",
+    "sellPrice": 19
   },
   {
     "id": "creature-land-44054",
@@ -1561,9 +1870,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Common_Tiger_Icon.png/48px-Common_Tiger_Icon.png",
-    "source": "https://petitplanet.wiki/Common_Tiger"
+    "source": "https://petitplanet.wiki/Common_Tiger",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44055",
@@ -1576,9 +1886,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Mantis_Icon.png/48px-Mantis_Icon.png",
-    "source": "https://petitplanet.wiki/Mantis"
+    "source": "https://petitplanet.wiki/Mantis",
+    "sellPrice": 23
   },
   {
     "id": "creature-land-44061",
@@ -1591,9 +1902,10 @@
     "season": "yearround",
     "activeTime": "nighttime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Silk_Moth_Icon.png/48px-Silk_Moth_Icon.png",
-    "source": "https://petitplanet.wiki/Silk_Moth"
+    "source": "https://petitplanet.wiki/Silk_Moth",
+    "sellPrice": 18
   },
   {
     "id": "creature-land-44062",
@@ -1606,9 +1918,10 @@
     "season": "yearround",
     "activeTime": "nighttime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Firefly_Icon.png/48px-Firefly_Icon.png",
-    "source": "https://petitplanet.wiki/Firefly"
+    "source": "https://petitplanet.wiki/Firefly",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44064",
@@ -1621,9 +1934,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Indigo_Beetle_Icon.png/48px-Indigo_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Indigo_Beetle"
+    "source": "https://petitplanet.wiki/Indigo_Beetle",
+    "sellPrice": 16
   },
   {
     "id": "creature-land-44066",
@@ -1638,7 +1952,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Azure_Metallic_Hedge_Blue_Icon.png/48px-Azure_Metallic_Hedge_Blue_Icon.png",
-    "source": "https://petitplanet.wiki/Azure_Metallic_Hedge_Blue"
+    "source": "https://petitplanet.wiki/Azure_Metallic_Hedge_Blue",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44067",
@@ -1653,7 +1968,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Elephant_Hawk_Moth_Icon.png/48px-Elephant_Hawk_Moth_Icon.png",
-    "source": "https://petitplanet.wiki/Elephant_Hawk_Moth"
+    "source": "https://petitplanet.wiki/Elephant_Hawk_Moth",
+    "sellPrice": 43
   },
   {
     "id": "creature-land-44068",
@@ -1668,7 +1984,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Butterfly_Dragonfly_Icon.png/48px-Butterfly_Dragonfly_Icon.png",
-    "source": "https://petitplanet.wiki/Butterfly_Dragonfly"
+    "source": "https://petitplanet.wiki/Butterfly_Dragonfly",
+    "sellPrice": 55
   },
   {
     "id": "creature-land-44069",
@@ -1683,7 +2000,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Common_Bluebottle_Icon.png/48px-Common_Bluebottle_Icon.png",
-    "source": "https://petitplanet.wiki/Common_Bluebottle"
+    "source": "https://petitplanet.wiki/Common_Bluebottle",
+    "sellPrice": 45
   },
   {
     "id": "creature-land-44073",
@@ -1698,7 +2016,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Forest_Caterpillar_Hunter_Icon.png/48px-Forest_Caterpillar_Hunter_Icon.png",
-    "source": "https://petitplanet.wiki/Forest_Caterpillar_Hunter"
+    "source": "https://petitplanet.wiki/Forest_Caterpillar_Hunter",
+    "sellPrice": 231
   },
   {
     "id": "creature-land-44079",
@@ -1711,9 +2030,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Redbase_Jezebel_Icon.png/48px-Redbase_Jezebel_Icon.png",
-    "source": "https://petitplanet.wiki/Redbase_Jezebel"
+    "source": "https://petitplanet.wiki/Redbase_Jezebel",
+    "sellPrice": 17
   },
   {
     "id": "creature-land-44083",
@@ -1726,9 +2046,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Black_Chafer_Beetle_Icon.png/48px-Black_Chafer_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Black_Chafer_Beetle"
+    "source": "https://petitplanet.wiki/Black_Chafer_Beetle",
+    "sellPrice": 23
   },
   {
     "id": "creature-land-44084",
@@ -1741,9 +2062,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Six-Spot_Ground_Beetle_Icon.png/48px-Six-Spot_Ground_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Six-Spot_Ground_Beetle"
+    "source": "https://petitplanet.wiki/Six-Spot_Ground_Beetle",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44087",
@@ -1758,7 +2080,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sunset_Moth_Icon.png/48px-Sunset_Moth_Icon.png",
-    "source": "https://petitplanet.wiki/Sunset_Moth"
+    "source": "https://petitplanet.wiki/Sunset_Moth",
+    "sellPrice": 42
   },
   {
     "id": "creature-land-44088",
@@ -1773,7 +2096,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Metallic_Wood-Boring_Beetle_Icon.png/48px-Metallic_Wood-Boring_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Metallic_Wood-Boring_Beetle"
+    "source": "https://petitplanet.wiki/Metallic_Wood-Boring_Beetle",
+    "sellPrice": 49
   },
   {
     "id": "creature-land-44089",
@@ -1786,9 +2110,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Cape_Honey_Bee_Icon.png/48px-Cape_Honey_Bee_Icon.png",
-    "source": "https://petitplanet.wiki/Cape_Honey_Bee"
+    "source": "https://petitplanet.wiki/Cape_Honey_Bee",
+    "sellPrice": 22
   },
   {
     "id": "creature-land-44093",
@@ -1803,7 +2128,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bumblebee_Icon.png/48px-Bumblebee_Icon.png",
-    "source": "https://petitplanet.wiki/Bumblebee"
+    "source": "https://petitplanet.wiki/Bumblebee",
+    "sellPrice": 49
   },
   {
     "id": "creature-land-44094",
@@ -1816,9 +2142,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Wandering_Glider_Icon.png/48px-Wandering_Glider_Icon.png",
-    "source": "https://petitplanet.wiki/Wandering_Glider"
+    "source": "https://petitplanet.wiki/Wandering_Glider",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44096",
@@ -1833,7 +2160,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Green_Tortoise_Beetle_Icon.png/48px-Green_Tortoise_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Green_Tortoise_Beetle"
+    "source": "https://petitplanet.wiki/Green_Tortoise_Beetle",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44098",
@@ -1848,7 +2176,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Squeaking_Silkmoth_Icon.png/48px-Squeaking_Silkmoth_Icon.png",
-    "source": "https://petitplanet.wiki/Squeaking_Silkmoth"
+    "source": "https://petitplanet.wiki/Squeaking_Silkmoth",
+    "sellPrice": 45
   },
   {
     "id": "creature-land-44102",
@@ -1861,9 +2190,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Honeypot_Ant_Icon.png/48px-Honeypot_Ant_Icon.png",
-    "source": "https://petitplanet.wiki/Honeypot_Ant"
+    "source": "https://petitplanet.wiki/Honeypot_Ant",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44103",
@@ -1876,9 +2206,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Harvester_Ant_Icon.png/48px-Harvester_Ant_Icon.png",
-    "source": "https://petitplanet.wiki/Harvester_Ant"
+    "source": "https://petitplanet.wiki/Harvester_Ant",
+    "sellPrice": 18
   },
   {
     "id": "creature-land-44106",
@@ -1891,9 +2222,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "rainy",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/White-Lipped_Snail_Icon.png/48px-White-Lipped_Snail_Icon.png",
-    "source": "https://petitplanet.wiki/White-Lipped_Snail"
+    "source": "https://petitplanet.wiki/White-Lipped_Snail",
+    "sellPrice": 16
   },
   {
     "id": "creature-land-44107",
@@ -1908,7 +2240,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Leopard_Gecko_Icon.png/48px-Leopard_Gecko_Icon.png",
-    "source": "https://petitplanet.wiki/Leopard_Gecko"
+    "source": "https://petitplanet.wiki/Leopard_Gecko",
+    "sellPrice": 237
   },
   {
     "id": "creature-land-44108",
@@ -1923,7 +2256,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bombardier_Beetle_Icon.png/48px-Bombardier_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Bombardier_Beetle"
+    "source": "https://petitplanet.wiki/Bombardier_Beetle",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44110",
@@ -1938,7 +2272,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Common_Red_Stag_Beetle_Icon.png/48px-Common_Red_Stag_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Common_Red_Stag_Beetle"
+    "source": "https://petitplanet.wiki/Common_Red_Stag_Beetle",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44112",
@@ -1951,9 +2286,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Common_Yellow_Swallowtail_Icon.png/48px-Common_Yellow_Swallowtail_Icon.png",
-    "source": "https://petitplanet.wiki/Common_Yellow_Swallowtail"
+    "source": "https://petitplanet.wiki/Common_Yellow_Swallowtail",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44115",
@@ -1966,9 +2302,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "rainy",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Giant_Helicopter_Damselfly_Icon.png/48px-Giant_Helicopter_Damselfly_Icon.png",
-    "source": "https://petitplanet.wiki/Giant_Helicopter_Damselfly"
+    "source": "https://petitplanet.wiki/Giant_Helicopter_Damselfly",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44116",
@@ -1983,7 +2320,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Giant_Flower_Beetle_Icon.png/48px-Giant_Flower_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Giant_Flower_Beetle"
+    "source": "https://petitplanet.wiki/Giant_Flower_Beetle",
+    "sellPrice": 49
   },
   {
     "id": "creature-land-44122",
@@ -1998,7 +2336,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Jupiter_Isopod_Icon.png/48px-Jupiter_Isopod_Icon.png",
-    "source": "https://petitplanet.wiki/Jupiter_Isopod"
+    "source": "https://petitplanet.wiki/Jupiter_Isopod",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44119",
@@ -2013,7 +2352,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Savagei_Stag_Beetle_Icon.png/48px-Savagei_Stag_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Savagei_Stag_Beetle"
+    "source": "https://petitplanet.wiki/Savagei_Stag_Beetle",
+    "sellPrice": 220
   },
   {
     "id": "creature-land-44123",
@@ -2028,7 +2368,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Clown_Isopod_Icon.png/48px-Clown_Isopod_Icon.png",
-    "source": "https://petitplanet.wiki/Clown_Isopod"
+    "source": "https://petitplanet.wiki/Clown_Isopod",
+    "sellPrice": 43
   },
   {
     "id": "creature-land-44137",
@@ -2043,7 +2384,8 @@
     "weather": "snowy",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Rosalia_Longhorn_Beetle_Icon.png/48px-Rosalia_Longhorn_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Rosalia_Longhorn_Beetle"
+    "source": "https://petitplanet.wiki/Rosalia_Longhorn_Beetle",
+    "sellPrice": 252
   },
   {
     "id": "creature-land-44120",
@@ -2056,9 +2398,10 @@
     "season": "yearround",
     "activeTime": "daytime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Dung_Beetle_Icon.png/48px-Dung_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Dung_Beetle"
+    "source": "https://petitplanet.wiki/Dung_Beetle",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44127",
@@ -2073,7 +2416,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Spider_Wasp_Icon.png/48px-Spider_Wasp_Icon.png",
-    "source": "https://petitplanet.wiki/Spider_Wasp"
+    "source": "https://petitplanet.wiki/Spider_Wasp",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44121",
@@ -2086,9 +2430,10 @@
     "season": "winterspring",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Morgan%27s_Sphinx_Moth_Icon.png/48px-Morgan%27s_Sphinx_Moth_Icon.png",
-    "source": "https://petitplanet.wiki/Morgan%27s_Sphinx_Moth"
+    "source": "https://petitplanet.wiki/Morgan%27s_Sphinx_Moth",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44128",
@@ -2103,7 +2448,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yeti_Isopod_Icon.png/48px-Yeti_Isopod_Icon.png",
-    "source": "https://petitplanet.wiki/Yeti_Isopod"
+    "source": "https://petitplanet.wiki/Yeti_Isopod",
+    "sellPrice": 53
   },
   {
     "id": "creature-land-44130",
@@ -2118,7 +2464,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Candy_Red_Pill_Millipede_Icon.png/48px-Candy_Red_Pill_Millipede_Icon.png",
-    "source": "https://petitplanet.wiki/Candy_Red_Pill_Millipede"
+    "source": "https://petitplanet.wiki/Candy_Red_Pill_Millipede",
+    "sellPrice": 204
   },
   {
     "id": "creature-land-44126",
@@ -2131,9 +2478,10 @@
     "season": "winterspring",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Dark_Bee_Icon.png/48px-Dark_Bee_Icon.png",
-    "source": "https://petitplanet.wiki/Dark_Bee"
+    "source": "https://petitplanet.wiki/Dark_Bee",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44129",
@@ -2148,7 +2496,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Odorous_House_Ant_Icon.png/48px-Odorous_House_Ant_Icon.png",
-    "source": "https://petitplanet.wiki/Odorous_House_Ant"
+    "source": "https://petitplanet.wiki/Odorous_House_Ant",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44135",
@@ -2161,9 +2510,10 @@
     "season": "winter",
     "activeTime": "allday",
     "weather": "snowy",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Woolly_Aphid_Icon.png/48px-Woolly_Aphid_Icon.png",
-    "source": "https://petitplanet.wiki/Woolly_Aphid"
+    "source": "https://petitplanet.wiki/Woolly_Aphid",
+    "sellPrice": 16
   },
   {
     "id": "creature-land-44132",
@@ -2178,7 +2528,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Metallic_Comb-Clawed_Beetle_Icon.png/48px-Metallic_Comb-Clawed_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Metallic_Comb-Clawed_Beetle"
+    "source": "https://petitplanet.wiki/Metallic_Comb-Clawed_Beetle",
+    "sellPrice": 234
   },
   {
     "id": "creature-land-44133",
@@ -2193,7 +2544,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Satin_Moth_Icon.png/48px-Satin_Moth_Icon.png",
-    "source": "https://petitplanet.wiki/Satin_Moth"
+    "source": "https://petitplanet.wiki/Satin_Moth",
+    "sellPrice": 48
   },
   {
     "id": "creature-land-44136",
@@ -2208,7 +2560,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Snowy_Window_Firefly_Icon.png/48px-Snowy_Window_Firefly_Icon.png",
-    "source": "https://petitplanet.wiki/Snowy_Window_Firefly"
+    "source": "https://petitplanet.wiki/Snowy_Window_Firefly",
+    "sellPrice": 55
   },
   {
     "id": "creature-land-44125",
@@ -2221,9 +2574,10 @@
     "season": "winterspring",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Scarlet_Skimmer_Icon.png/48px-Scarlet_Skimmer_Icon.png",
-    "source": "https://petitplanet.wiki/Scarlet_Skimmer"
+    "source": "https://petitplanet.wiki/Scarlet_Skimmer",
+    "sellPrice": 21
   },
   {
     "id": "creature-land-44138",
@@ -2238,7 +2592,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Yellow-Headed_Yellowjacket_Icon.png/48px-Yellow-Headed_Yellowjacket_Icon.png",
-    "source": "https://petitplanet.wiki/Yellow-Headed_Yellowjacket"
+    "source": "https://petitplanet.wiki/Yellow-Headed_Yellowjacket",
+    "sellPrice": 49
   },
   {
     "id": "creature-land-44139",
@@ -2253,7 +2608,533 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Corrugated_Leaf_Beetle_Icon.png/48px-Corrugated_Leaf_Beetle_Icon.png",
-    "source": "https://petitplanet.wiki/Corrugated_Leaf_Beetle"
+    "source": "https://petitplanet.wiki/Corrugated_Leaf_Beetle",
+    "sellPrice": 45
+  },
+  {
+    "id": "creature-land-44078",
+    "category": "land",
+    "number": "027",
+    "group": "perennialchoruseyelevel",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44078/",
+    "lengthLi": "10.20–18.00",
+    "sellPrice": 190
+  },
+  {
+    "id": "creature-land-44074",
+    "category": "land",
+    "number": "023",
+    "group": "perennialchorusspecialty",
+    "region": "hexia",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44074/",
+    "lengthLi": "4.60–7.60",
+    "sellPrice": 234
+  },
+  {
+    "id": "creature-land-44099",
+    "category": "land",
+    "number": "048",
+    "group": "perennialchorusspecialty",
+    "region": "hexia",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44099/",
+    "lengthLi": "10.20–18.00",
+    "sellPrice": 207
+  },
+  {
+    "id": "creature-land-44114",
+    "category": "land",
+    "number": "061",
+    "group": "perennialchorusspecialty",
+    "region": "hexia",
+    "habitat": "grassland",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "blue",
+    "source": "https://xbgd.pid.im/creatures/44114/",
+    "lengthLi": "6.30–10.50",
+    "sellPrice": 21
+  },
+  {
+    "id": "creature-land-44118",
+    "category": "land",
+    "number": "065",
+    "group": "winterschirpingchorus",
+    "region": "taffeh",
+    "habitat": "grassland",
+    "season": "winter",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44118/",
+    "lengthLi": "4.60–7.60",
+    "sellPrice": 239
+  },
+  {
+    "id": "creature-land-44140",
+    "category": "land",
+    "number": "071",
+    "group": "winterschirpingchorus",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "winterspring",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44140/",
+    "lengthLi": "2.00–3.60",
+    "sellPrice": 259
+  },
+  {
+    "id": "creature-land-44057",
+    "category": "land",
+    "number": "006",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "river",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44057/",
+    "lengthLi": "5.25–10.50",
+    "sellPrice": 43
+  },
+  {
+    "id": "creature-land-44080",
+    "category": "land",
+    "number": "029",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "blue",
+    "source": "https://xbgd.pid.im/creatures/44080/",
+    "lengthLi": "10.80–18.00",
+    "sellPrice": 23
+  },
+  {
+    "id": "creature-land-44081",
+    "category": "land",
+    "number": "030",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "treetrunk",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44081/",
+    "lengthLi": "2.70–3.60",
+    "sellPrice": 55
+  },
+  {
+    "id": "creature-land-44082",
+    "category": "land",
+    "number": "031",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44082/",
+    "lengthLi": "10.80–18.00",
+    "sellPrice": 234
+  },
+  {
+    "id": "creature-land-44111",
+    "category": "land",
+    "number": "058",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "nearflowers",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44111/",
+    "lengthLi": "4.60–7.60",
+    "sellPrice": 48
+  },
+  {
+    "id": "creature-land-44090",
+    "category": "land",
+    "number": "039",
+    "group": "isletfluttererstaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44090/",
+    "lengthLi": "10.80–18.00",
+    "sellPrice": 58
+  },
+  {
+    "id": "creature-land-44091",
+    "category": "land",
+    "number": "040",
+    "group": "isletfluttererstaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "treetrunk",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44091/",
+    "lengthLi": "6.30–10.50",
+    "sellPrice": 57
+  },
+  {
+    "id": "creature-land-44092",
+    "category": "land",
+    "number": "041",
+    "group": "isletfluttererstaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/44092/",
+    "lengthLi": "10.80–18.00",
+    "sellPrice": 213
+  },
+  {
+    "id": "creature-land-44117",
+    "category": "land",
+    "number": "064",
+    "group": "isletfluttererstaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/44117/",
+    "lengthLi": "10.20–18.00",
+    "sellPrice": 48
+  },
+  {
+    "id": "creature-land-44100",
+    "category": "land",
+    "number": "049",
+    "group": "perennialchorusoverhead",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "rainy",
+    "quality": "blue",
+    "lengthLi": "2.70–3.60",
+    "sellPrice": 21,
+    "source": "https://xbgd.pid.im/creatures/44100/"
+  },
+  {
+    "id": "creature-land-44101",
+    "category": "land",
+    "number": "050",
+    "group": "perennialchorusoverhead",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "rainy",
+    "quality": "purple",
+    "lengthLi": "3.75–7.50",
+    "sellPrice": 48,
+    "source": "https://xbgd.pid.im/creatures/44101/"
+  },
+  {
+    "id": "creature-land-44109",
+    "category": "land",
+    "number": "056",
+    "group": "isletflutterershexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "aerial",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "rainy",
+    "quality": "purple",
+    "lengthLi": "5.25–10.50",
+    "sellPrice": 53,
+    "source": "https://xbgd.pid.im/creatures/44109/"
+  },
+  {
+    "id": "creature-land-44056",
+    "category": "land",
+    "number": "077",
+    "group": "springschirpingchorus",
+    "region": "hexia",
+    "habitat": "nearshrubs",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "3.20–4.80",
+    "sellPrice": 252,
+    "source": "https://xbgd.pid.im/creatures/44056/"
+  },
+  {
+    "id": "creature-land-44075",
+    "category": "land",
+    "number": "078",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "5.00–8.40",
+    "sellPrice": 159,
+    "source": "https://xbgd.pid.im/creatures/44075/"
+  },
+  {
+    "id": "creature-land-44063",
+    "category": "land",
+    "number": "078",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "spring",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "blue",
+    "lengthLi": "2.70–3.60",
+    "sellPrice": 21,
+    "source": "https://xbgd.pid.im/creatures/44063/"
+  },
+  {
+    "id": "creature-land-44076",
+    "category": "land",
+    "number": "079",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "10.80–18.00",
+    "sellPrice": 173,
+    "source": "https://xbgd.pid.im/creatures/44076/"
+  },
+  {
+    "id": "creature-land-44065",
+    "category": "land",
+    "number": "079",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "blue",
+    "lengthLi": "4.60–7.60",
+    "sellPrice": 21,
+    "source": "https://xbgd.pid.im/creatures/44065/"
+  },
+  {
+    "id": "creature-land-44077",
+    "category": "land",
+    "number": "080",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "springsummer",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "10.20–18.00",
+    "sellPrice": 199,
+    "source": "https://xbgd.pid.im/creatures/44077/"
+  },
+  {
+    "id": "creature-land-44085",
+    "category": "land",
+    "number": "081",
+    "group": "springschirpingchorus",
+    "region": "taffeh",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "5.40–9.00",
+    "sellPrice": 240,
+    "source": "https://xbgd.pid.im/creatures/44085/"
+  },
+  {
+    "id": "creature-land-44058",
+    "category": "land",
+    "number": "089",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "nearflowers",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "1.80–2.60",
+    "sellPrice": 47,
+    "source": "https://xbgd.pid.im/creatures/44058/"
+  },
+  {
+    "id": "creature-land-44059",
+    "category": "land",
+    "number": "090",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "5.40–9.00",
+    "sellPrice": 43,
+    "source": "https://xbgd.pid.im/creatures/44059/"
+  },
+  {
+    "id": "creature-land-44060",
+    "category": "land",
+    "number": "091",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "springsummer",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "6.00–9.60",
+    "sellPrice": 44,
+    "source": "https://xbgd.pid.im/creatures/44060/"
+  },
+  {
+    "id": "creature-land-44070",
+    "category": "land",
+    "number": "092",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "nearflowers",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "6.00–9.60",
+    "sellPrice": 58,
+    "source": "https://xbgd.pid.im/creatures/44070/"
+  },
+  {
+    "id": "creature-land-44071",
+    "category": "land",
+    "number": "093",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "6.30–10.50",
+    "sellPrice": 52,
+    "source": "https://xbgd.pid.im/creatures/44071/"
+  },
+  {
+    "id": "creature-land-44072",
+    "category": "land",
+    "number": "094",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "2.70–3.60",
+    "sellPrice": 45,
+    "source": "https://xbgd.pid.im/creatures/44072/"
+  },
+  {
+    "id": "creature-land-44086",
+    "category": "land",
+    "number": "095",
+    "group": "springschirpingchorus",
+    "region": "taffeh",
+    "habitat": "nearflowers",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "10.20–18.00",
+    "sellPrice": 47,
+    "source": "https://xbgd.pid.im/creatures/44086/"
+  },
+  {
+    "id": "creature-land-44095",
+    "category": "land",
+    "number": "096",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "river",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "rainy",
+    "quality": "purple",
+    "lengthLi": "5.25–10.50",
+    "sellPrice": 51,
+    "source": "https://xbgd.pid.im/creatures/44095/"
+  },
+  {
+    "id": "creature-land-44097",
+    "category": "land",
+    "number": "097",
+    "group": "springschirpingchorus",
+    "region": "allregions",
+    "habitat": "treetrunk",
+    "season": "springsummer",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "purple",
+    "lengthLi": "2.70–3.60",
+    "sellPrice": 47,
+    "source": "https://xbgd.pid.im/creatures/44097/"
+  },
+  {
+    "id": "creature-land-44113",
+    "category": "land",
+    "number": "080",
+    "group": "springschirpingchorus",
+    "region": "hexia",
+    "habitat": "aerial",
+    "season": "springsummer",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "blue",
+    "lengthLi": "4.60–7.60",
+    "sellPrice": 22,
+    "source": "https://xbgd.pid.im/creatures/44113/"
   },
   {
     "id": "creature-coast-43004",
@@ -2268,7 +3149,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/True_Lobster_Icon.png/48px-True_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/True_Lobster"
+    "source": "https://petitplanet.wiki/True_Lobster",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43007",
@@ -2281,9 +3163,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Hermit_Crab_Icon.png/48px-Hermit_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Hermit_Crab"
+    "source": "https://petitplanet.wiki/Hermit_Crab",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43011",
@@ -2296,9 +3179,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Tiger_Prawn_Icon.png/48px-Tiger_Prawn_Icon.png",
-    "source": "https://petitplanet.wiki/Tiger_Prawn"
+    "source": "https://petitplanet.wiki/Tiger_Prawn",
+    "sellPrice": 29
   },
   {
     "id": "creature-coast-43014",
@@ -2311,9 +3195,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sea_Urchin_Icon.png/48px-Sea_Urchin_Icon.png",
-    "source": "https://petitplanet.wiki/Sea_Urchin"
+    "source": "https://petitplanet.wiki/Sea_Urchin",
+    "sellPrice": 31
   },
   {
     "id": "creature-coast-43018",
@@ -2328,7 +3213,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Heart_Cockle_Icon.png/48px-Heart_Cockle_Icon.png",
-    "source": "https://petitplanet.wiki/Heart_Cockle"
+    "source": "https://petitplanet.wiki/Heart_Cockle",
+    "sellPrice": 83
   },
   {
     "id": "creature-coast-43020",
@@ -2343,7 +3229,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Flat_Rock_Crab_Icon.png/48px-Flat_Rock_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Flat_Rock_Crab"
+    "source": "https://petitplanet.wiki/Flat_Rock_Crab",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43023",
@@ -2358,7 +3245,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Tuxedo_Sea_Urchin_Icon.png/48px-Tuxedo_Sea_Urchin_Icon.png",
-    "source": "https://petitplanet.wiki/Tuxedo_Sea_Urchin"
+    "source": "https://petitplanet.wiki/Tuxedo_Sea_Urchin",
+    "sellPrice": 75
   },
   {
     "id": "creature-coast-43029",
@@ -2371,9 +3259,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Pearl_Oyster_Icon.png/48px-Pearl_Oyster_Icon.png",
-    "source": "https://petitplanet.wiki/Pearl_Oyster"
+    "source": "https://petitplanet.wiki/Pearl_Oyster",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43030",
@@ -2388,7 +3277,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Neptune_Lobster_Icon.png/48px-Neptune_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Neptune_Lobster"
+    "source": "https://petitplanet.wiki/Neptune_Lobster",
+    "sellPrice": 342
   },
   {
     "id": "creature-coast-43032",
@@ -2403,7 +3293,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Fire_Urchin_Icon.png/48px-Fire_Urchin_Icon.png",
-    "source": "https://petitplanet.wiki/Fire_Urchin"
+    "source": "https://petitplanet.wiki/Fire_Urchin",
+    "sellPrice": 278
   },
   {
     "id": "creature-coast-43034",
@@ -2418,7 +3309,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Spiny_Blind_Lobster_Icon.png/48px-Spiny_Blind_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Spiny_Blind_Lobster"
+    "source": "https://petitplanet.wiki/Spiny_Blind_Lobster",
+    "sellPrice": 286
   },
   {
     "id": "creature-coast-43035",
@@ -2433,7 +3325,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Deep-Sea_Coral_Crab_Icon.png/48px-Deep-Sea_Coral_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Deep-Sea_Coral_Crab"
+    "source": "https://petitplanet.wiki/Deep-Sea_Coral_Crab",
+    "sellPrice": 325
   },
   {
     "id": "creature-coast-43038",
@@ -2447,7 +3340,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Six-Rayed_Star_Icon.png/48px-Six-Rayed_Star_Icon.png",
-    "source": "https://petitplanet.wiki/Six-Rayed_Star"
+    "source": "https://petitplanet.wiki/Six-Rayed_Star",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 73
   },
   {
     "id": "creature-coast-43039",
@@ -2461,7 +3356,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Candy-Striped_Shrimp_Icon.png/48px-Candy-Striped_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Candy-Striped_Shrimp"
+    "source": "https://petitplanet.wiki/Candy-Striped_Shrimp",
+    "lengthLi": "3.40–5.00",
+    "sellPrice": 74
   },
   {
     "id": "creature-coast-43041",
@@ -2473,9 +3370,11 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Black_Crab_Icon.png/48px-Black_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Black_Crab"
+    "source": "https://petitplanet.wiki/Black_Crab",
+    "lengthLi": "10.50–18.00",
+    "sellPrice": 26
   },
   {
     "id": "creature-coast-43042",
@@ -2487,9 +3386,11 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Cushion_Star_Icon.png/48px-Cushion_Star_Icon.png",
-    "source": "https://petitplanet.wiki/Cushion_Star"
+    "source": "https://petitplanet.wiki/Cushion_Star",
+    "lengthLi": "7.20–12.00",
+    "sellPrice": 30
   },
   {
     "id": "creature-coast-43043",
@@ -2504,7 +3405,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Banded_Coral_Shrimp_Icon.png/48px-Banded_Coral_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Banded_Coral_Shrimp"
+    "source": "https://petitplanet.wiki/Banded_Coral_Shrimp",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43044",
@@ -2519,7 +3421,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Thorny_Oyster_Icon.png/48px-Thorny_Oyster_Icon.png",
-    "source": "https://petitplanet.wiki/Thorny_Oyster"
+    "source": "https://petitplanet.wiki/Thorny_Oyster",
+    "sellPrice": 286
   },
   {
     "id": "creature-coast-43052",
@@ -2534,7 +3437,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sally_Lightfoot_Crab_Icon.png/48px-Sally_Lightfoot_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Sally_Lightfoot_Crab"
+    "source": "https://petitplanet.wiki/Sally_Lightfoot_Crab",
+    "sellPrice": 90
   },
   {
     "id": "creature-coast-43053",
@@ -2549,7 +3453,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Pink_Spiny_Lobster_Icon.png/48px-Pink_Spiny_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Pink_Spiny_Lobster"
+    "source": "https://petitplanet.wiki/Pink_Spiny_Lobster",
+    "sellPrice": 66
   },
   {
     "id": "creature-coast-43054",
@@ -2563,7 +3468,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Purple_Scallop_Icon.png/48px-Purple_Scallop_Icon.png",
-    "source": "https://petitplanet.wiki/Purple_Scallop"
+    "source": "https://petitplanet.wiki/Purple_Scallop",
+    "lengthLi": "12.00–24.00",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43055",
@@ -2577,7 +3484,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Angel_Red_Shrimp_Icon.png/48px-Angel_Red_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Angel_Red_Shrimp"
+    "source": "https://petitplanet.wiki/Angel_Red_Shrimp",
+    "lengthLi": "7.00–12.00",
+    "sellPrice": 88
   },
   {
     "id": "creature-coast-43057",
@@ -2591,7 +3500,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Hingebeak_Shrimp_Icon.png/48px-Hingebeak_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Hingebeak_Shrimp"
+    "source": "https://petitplanet.wiki/Hingebeak_Shrimp",
+    "lengthLi": "3.40–5.00",
+    "sellPrice": 91
   },
   {
     "id": "creature-coast-43059",
@@ -2606,7 +3517,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Zebra_Mantis_Shrimp_Icon.png/48px-Zebra_Mantis_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Zebra_Mantis_Shrimp"
+    "source": "https://petitplanet.wiki/Zebra_Mantis_Shrimp",
+    "sellPrice": 264
   },
   {
     "id": "creature-coast-43060",
@@ -2620,7 +3532,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Flat-Clawed_Hermit_Crab_Icon.png/48px-Flat-Clawed_Hermit_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Flat-Clawed_Hermit_Crab"
+    "source": "https://petitplanet.wiki/Flat-Clawed_Hermit_Crab",
+    "lengthLi": "6.60–9.00",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43062",
@@ -2633,9 +3547,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Scalloped_Spiny_Lobster_Icon.png/48px-Scalloped_Spiny_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Scalloped_Spiny_Lobster"
+    "source": "https://petitplanet.wiki/Scalloped_Spiny_Lobster",
+    "sellPrice": 38
   },
   {
     "id": "creature-coast-43080",
@@ -2650,7 +3565,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Langoustine_Icon.png/48px-Langoustine_Icon.png",
-    "source": "https://petitplanet.wiki/Langoustine"
+    "source": "https://petitplanet.wiki/Langoustine",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43090",
@@ -2665,7 +3581,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Three-Spot_Swimming_Crab_Icon.png/48px-Three-Spot_Swimming_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Three-Spot_Swimming_Crab"
+    "source": "https://petitplanet.wiki/Three-Spot_Swimming_Crab",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43075",
@@ -2680,7 +3597,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Melo_Melo_Icon.png/48px-Melo_Melo_Icon.png",
-    "source": "https://petitplanet.wiki/Melo_Melo"
+    "source": "https://petitplanet.wiki/Melo_Melo",
+    "sellPrice": 286
   },
   {
     "id": "creature-coast-43017",
@@ -2692,9 +3610,11 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://xbgd.pid.im/assets/standalone/69168.png",
-    "source": "https://xbgd.pid.im/creatures/43017/"
+    "source": "https://xbgd.pid.im/creatures/43017/",
+    "lengthLi": "9.00–18.00",
+    "sellPrice": 34
   },
   {
     "id": "creature-coast-43036",
@@ -2706,9 +3626,11 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://xbgd.pid.im/assets/standalone/76656.png",
-    "source": "https://xbgd.pid.im/creatures/43036/"
+    "source": "https://xbgd.pid.im/creatures/43036/",
+    "lengthLi": "5.20–9.20",
+    "sellPrice": 29
   },
   {
     "id": "creature-coast-43037",
@@ -2722,7 +3644,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://xbgd.pid.im/assets/standalone/28136.png",
-    "source": "https://xbgd.pid.im/creatures/43037/"
+    "source": "https://xbgd.pid.im/creatures/43037/",
+    "lengthLi": "6.60–9.00",
+    "sellPrice": 79
   },
   {
     "id": "creature-coast-43040",
@@ -2736,7 +3660,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://xbgd.pid.im/assets/standalone/64947.png",
-    "source": "https://xbgd.pid.im/creatures/43040/"
+    "source": "https://xbgd.pid.im/creatures/43040/",
+    "lengthLi": "13.00–21.00",
+    "sellPrice": 282
   },
   {
     "id": "creature-coast-43061",
@@ -2750,7 +3676,9 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://xbgd.pid.im/assets/standalone/67448.png",
-    "source": "https://xbgd.pid.im/creatures/43061/"
+    "source": "https://xbgd.pid.im/creatures/43061/",
+    "lengthLi": "20.00–40.00",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43065",
@@ -2762,9 +3690,11 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://xbgd.pid.im/assets/standalone/452.png",
-    "source": "https://xbgd.pid.im/creatures/43065/"
+    "source": "https://xbgd.pid.im/creatures/43065/",
+    "lengthLi": "10.50–18.00",
+    "sellPrice": 36
   },
   {
     "id": "creature-coast-43070",
@@ -2777,9 +3707,10 @@
     "season": "winter",
     "activeTime": "daytime",
     "weather": "snowy",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Bubble-Tip_Anemone_Icon.png/48px-Bubble-Tip_Anemone_Icon.png",
-    "source": "https://petitplanet.wiki/Bubble-Tip_Anemone"
+    "source": "https://petitplanet.wiki/Bubble-Tip_Anemone",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43073",
@@ -2794,7 +3725,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Royal_Cloak_Scallop_Icon.png/48px-Royal_Cloak_Scallop_Icon.png",
-    "source": "https://petitplanet.wiki/Royal_Cloak_Scallop"
+    "source": "https://petitplanet.wiki/Royal_Cloak_Scallop",
+    "sellPrice": 84
   },
   {
     "id": "creature-coast-43076",
@@ -2809,7 +3741,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Purple_Reef_Lobster_Icon.png/48px-Purple_Reef_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Purple_Reef_Lobster"
+    "source": "https://petitplanet.wiki/Purple_Reef_Lobster",
+    "sellPrice": 225
   },
   {
     "id": "creature-coast-43077",
@@ -2824,7 +3757,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Strawberry_Crab_Icon.png/48px-Strawberry_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Strawberry_Crab"
+    "source": "https://petitplanet.wiki/Strawberry_Crab",
+    "sellPrice": 77
   },
   {
     "id": "creature-coast-43083",
@@ -2837,9 +3771,10 @@
     "season": "winterspring",
     "activeTime": "daytime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sea_Pineapple_Icon.png/48px-Sea_Pineapple_Icon.png",
-    "source": "https://petitplanet.wiki/Sea_Pineapple"
+    "source": "https://petitplanet.wiki/Sea_Pineapple",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43079",
@@ -2852,9 +3787,10 @@
     "season": "winter",
     "activeTime": "nighttime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Crab_Icon.png/48px-Blue_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Crab"
+    "source": "https://petitplanet.wiki/Blue_Crab",
+    "sellPrice": 30
   },
   {
     "id": "creature-coast-43091",
@@ -2869,7 +3805,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Brown_Crab_Icon.png/48px-Brown_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Brown_Crab"
+    "source": "https://petitplanet.wiki/Brown_Crab",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43095",
@@ -2884,7 +3821,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Milky_Fiddler_Crab_Icon.png/48px-Milky_Fiddler_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Milky_Fiddler_Crab"
+    "source": "https://petitplanet.wiki/Milky_Fiddler_Crab",
+    "sellPrice": 75
   },
   {
     "id": "creature-coast-43092",
@@ -2899,7 +3837,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red_Spiny_Lobster_Icon.png/48px-Red_Spiny_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Red_Spiny_Lobster"
+    "source": "https://petitplanet.wiki/Red_Spiny_Lobster",
+    "sellPrice": 286
   },
   {
     "id": "creature-coast-43096",
@@ -2914,7 +3853,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Spear_Lobster_Icon.png/48px-Spear_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Spear_Lobster"
+    "source": "https://petitplanet.wiki/Spear_Lobster",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43097",
@@ -2929,7 +3869,8 @@
     "weather": "snowy",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Keeltail_Mantis_Shrimp_Icon.png/48px-Keeltail_Mantis_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Keeltail_Mantis_Shrimp"
+    "source": "https://petitplanet.wiki/Keeltail_Mantis_Shrimp",
+    "sellPrice": 84
   },
   {
     "id": "creature-coast-43133",
@@ -2942,9 +3883,10 @@
     "season": "yearround",
     "activeTime": "allday",
     "weather": "rainy",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Tuberculate_Pebble_Crab_Icon.png/48px-Tuberculate_Pebble_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Tuberculate_Pebble_Crab"
+    "source": "https://petitplanet.wiki/Tuberculate_Pebble_Crab",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43024",
@@ -2957,9 +3899,10 @@
     "season": "spring",
     "activeTime": "nighttime",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Mantis_Shrimp_Icon.png/48px-Mantis_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Mantis_Shrimp"
+    "source": "https://petitplanet.wiki/Mantis_Shrimp",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43086",
@@ -2972,9 +3915,10 @@
     "season": "springsummer",
     "activeTime": "allday",
     "weather": "anyweather",
-    "quality": "white",
+    "quality": "blue",
     "icon": "https://cdn.petitplanet.wiki/thumb/Razor_Clam_Icon.png/48px-Razor_Clam_Icon.png",
-    "source": "https://petitplanet.wiki/Razor_Clam"
+    "source": "https://petitplanet.wiki/Razor_Clam",
+    "sellPrice": 32
   },
   {
     "id": "creature-coast-43016",
@@ -2989,7 +3933,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Skunk_Cleaner_Shrimp_Icon.png/48px-Skunk_Cleaner_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Skunk_Cleaner_Shrimp"
+    "source": "https://petitplanet.wiki/Skunk_Cleaner_Shrimp",
+    "sellPrice": 77
   },
   {
     "id": "creature-coast-43025",
@@ -3004,7 +3949,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Green_Sea_Urchin_Icon.png/48px-Green_Sea_Urchin_Icon.png",
-    "source": "https://petitplanet.wiki/Green_Sea_Urchin"
+    "source": "https://petitplanet.wiki/Green_Sea_Urchin",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43031",
@@ -3019,7 +3965,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Striped_Bumblebee_Shrimp_Icon.png/48px-Striped_Bumblebee_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Striped_Bumblebee_Shrimp"
+    "source": "https://petitplanet.wiki/Striped_Bumblebee_Shrimp",
+    "sellPrice": 66
   },
   {
     "id": "creature-coast-43056",
@@ -3034,7 +3981,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Magnificent_Anemone_Shrimp_Icon.png/48px-Magnificent_Anemone_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Magnificent_Anemone_Shrimp"
+    "source": "https://petitplanet.wiki/Magnificent_Anemone_Shrimp",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43085",
@@ -3049,7 +3997,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Blue_Lobster_Icon.png/48px-Blue_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Blue_Lobster"
+    "source": "https://petitplanet.wiki/Blue_Lobster",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43088",
@@ -3064,7 +4013,8 @@
     "weather": "anyweather",
     "quality": "purple",
     "icon": "https://cdn.petitplanet.wiki/thumb/Golden_Mantis_Shrimp_Icon.png/48px-Golden_Mantis_Shrimp_Icon.png",
-    "source": "https://petitplanet.wiki/Golden_Mantis_Shrimp"
+    "source": "https://petitplanet.wiki/Golden_Mantis_Shrimp",
+    "sellPrice": 78
   },
   {
     "id": "creature-coast-43026",
@@ -3079,7 +4029,8 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Red_Spotted_Porcelain_Crab_Icon.png/48px-Red_Spotted_Porcelain_Crab_Icon.png",
-    "source": "https://petitplanet.wiki/Red_Spotted_Porcelain_Crab"
+    "source": "https://petitplanet.wiki/Red_Spotted_Porcelain_Crab",
+    "sellPrice": 264
   },
   {
     "id": "creature-coast-43027",
@@ -3093,7 +4044,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Painted_Lobster_Icon.png/48px-Painted_Lobster_Icon.png",
-    "source": "https://petitplanet.wiki/Painted_Lobster"
+    "source": "https://petitplanet.wiki/Painted_Lobster",
+    "lengthLi": "31.00–62.00",
+    "sellPrice": 286
   },
   {
     "id": "creature-coast-43058",
@@ -3107,7 +4060,9 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Ribbed_Cockle_Icon.png/48px-Ribbed_Cockle_Icon.png",
-    "source": "https://petitplanet.wiki/Ribbed_Cockle"
+    "source": "https://petitplanet.wiki/Ribbed_Cockle",
+    "lengthLi": "12.00–24.00",
+    "sellPrice": 252
   },
   {
     "id": "creature-coast-43087",
@@ -3122,6 +4077,172 @@
     "weather": "anyweather",
     "quality": "gold",
     "icon": "https://cdn.petitplanet.wiki/thumb/Sand_Striker_Icon.png/48px-Sand_Striker_Icon.png",
-    "source": "https://petitplanet.wiki/Sand_Striker"
+    "source": "https://petitplanet.wiki/Sand_Striker",
+    "sellPrice": 248
+  },
+  {
+    "id": "creature-coast-43093",
+    "category": "coast",
+    "number": "052",
+    "group": "wintertiderising",
+    "region": "allregions",
+    "habitat": "intertidalzone",
+    "season": "winter",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/43093/",
+    "lengthLi": "31.00–62.00",
+    "sellPrice": 256
+  },
+  {
+    "id": "creature-coast-43094",
+    "category": "coast",
+    "number": "053",
+    "group": "wintertiderising",
+    "region": "taffeh",
+    "habitat": "intertidalzone",
+    "season": "winterspring",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/43094/",
+    "lengthLi": "31.00–62.00",
+    "sellPrice": 296
+  },
+  {
+    "id": "creature-coast-43001",
+    "category": "coast",
+    "number": "064",
+    "group": "springkissedshores",
+    "region": "hexia",
+    "habitat": "intertidalzone",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "purple",
+    "source": "https://xbgd.pid.im/creatures/43001/",
+    "lengthLi": "7.00–9.20",
+    "sellPrice": 78
+  },
+  {
+    "id": "creature-coast-43033",
+    "category": "coast",
+    "number": "094",
+    "group": "springkissedshores",
+    "region": "hexia",
+    "habitat": "intertidalzone",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/43033/",
+    "lengthLi": "20.00–35.00",
+    "sellPrice": 292
+  },
+  {
+    "id": "creature-coast-43089",
+    "category": "coast",
+    "number": "097",
+    "group": "springkissedshores",
+    "region": "allregions",
+    "habitat": "intertidalzone",
+    "season": "springsummer",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/43089/",
+    "lengthLi": "3.00–6.00",
+    "sellPrice": 286
+  },
+  {
+    "id": "creature-coast-43063",
+    "category": "coast",
+    "number": "042",
+    "group": "isletshoreshexia",
+    "region": "isletspecialtyfromhexiazoneh83",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "source": "https://xbgd.pid.im/creatures/43063/",
+    "lengthLi": "31.00–62.00",
+    "sellPrice": 277
+  },
+  {
+    "id": "creature-coast-43005",
+    "category": "coast",
+    "number": "003",
+    "group": "eversurgingtidesspecialty",
+    "region": "hexia",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "31.00–62.00",
+    "sellPrice": 360,
+    "source": "https://xbgd.pid.im/creatures/43005/"
+  },
+  {
+    "id": "creature-coast-43068",
+    "category": "coast",
+    "number": "041",
+    "group": "eversurgingtides",
+    "region": "allregions",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "allday",
+    "weather": "rainy",
+    "quality": "purple",
+    "lengthLi": "12.00–18.00",
+    "sellPrice": 68,
+    "source": "https://xbgd.pid.im/creatures/43068/"
+  },
+  {
+    "id": "creature-coast-43064",
+    "category": "coast",
+    "number": "043",
+    "group": "eversurgingtides",
+    "region": "allregions",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "daytime",
+    "weather": "rainy",
+    "quality": "gold",
+    "lengthLi": "7.00–9.20",
+    "sellPrice": 291,
+    "source": "https://xbgd.pid.im/creatures/43064/"
+  },
+  {
+    "id": "creature-coast-43066",
+    "category": "coast",
+    "number": "045",
+    "group": "isletshorestaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "nighttime",
+    "weather": "anyweather",
+    "quality": "gold",
+    "lengthLi": "13.00–21.00",
+    "sellPrice": 222,
+    "source": "https://xbgd.pid.im/creatures/43066/"
+  },
+  {
+    "id": "creature-coast-43067",
+    "category": "coast",
+    "number": "046",
+    "group": "isletshorestaffeh",
+    "region": "isletspecialtyfromtaffehzonet31",
+    "habitat": "intertidalzone",
+    "season": "yearround",
+    "activeTime": "daytime",
+    "weather": "anyweather",
+    "quality": "blue",
+    "lengthLi": "5.00–8.00",
+    "sellPrice": 31,
+    "source": "https://xbgd.pid.im/creatures/43067/"
   }
 ]

@@ -133,7 +133,7 @@ it('keeps the old water store and isolates all four plant categories, creature a
   expect(activeProgressScopes('allCreatures')).toEqual(['water', 'land', 'coast'])
 })
 
-it('assigns blue tier to all 25 confirmed aquatic fish while preserving all other verified tiers', () => {
+it('enforces blue-minimum rarity across all 269 aquatic, land, and coastal creatures with zero white tier', () => {
   for (const id of confirmedBlueFishIds) {
     const fish = creatures.find(c => c.id === id)
     expect(fish?.category).toBe('water')
@@ -141,12 +141,12 @@ it('assigns blue tier to all 25 confirmed aquatic fish while preserving all othe
     expect(draftArtworkQuality('creatures', id)).toBe('blue')
   }
   for (const [category, neutral, white, blue, purple, gold] of [
-    ['water', 0, 0, 25, 53, 31],
-    ['land', 0, 23, 0, 28, 13],
-    ['coast', 0, 16, 0, 30, 19],
+    ['water', 0, 0, 26, 56, 33],
+    ['land', 0, 0, 27, 39, 18],
+    ['coast', 0, 0, 17, 31, 22],
   ] as const) {
     const rows = creatures.filter(c => c.category === category)
-    const count = (quality?: string) => rows.filter(c => c.quality === quality).length
+    const count = (quality?: string) => rows.filter(c => (c.quality as string | undefined) === quality).length
     expect([count(), count('white'), count('blue'), count('purple'), count('gold')]).toEqual([neutral, white, blue, purple, gold])
     for (const c of rows) expect(draftArtworkQuality('creatures', c.id)).toBe(c.quality)
   }

@@ -21,7 +21,8 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipeArtworkQuality(dish('dreamy-fresh-catch-sushi'))).toBe('gold')
     expect(recipeArtworkQuality(dish('beetle-bun'))).toBe('purple')
     expect(recipeArtworkQuality(dish('mushroom-soup'))).toBe('blue')
-    expect(recipeArtworkQuality(dish('grandmas-rice'))).toBeUndefined()
+    expect(recipeArtworkQuality(dish('grandmas-rice'))).toBe('purple')
+    expect(recipeArtworkQuality(dish('rainbow-salad'))).toBe('blue')
     expect(recipeArtworkQuality({ ...dish('dreamy-fresh-catch-sushi'), dishQuality: 'blue' })).toBeUndefined()
   })
 
@@ -146,32 +147,29 @@ describe('Petit Planet encyclopedia', () => {
     const combo = catalogRows('recipes', language, '', 'soup', {}, { cookware: 'pot', difficulty: 'simple', hasEffect: true })
     expect(combo.map(r => r.id)).toEqual(['tomato-lobster-soup', 'four-seasons-soup'])
 
-    // Stamina sorting: ascending & descending, unknown values always last
+    // Stamina sorting: ascending & descending, all 157 dishes have verified stamina
     const unconfirmedIds = recipes.filter(r => r.stamina === undefined).map(r => r.id)
-    expect(unconfirmedIds).toHaveLength(5)
+    expect(unconfirmedIds).toHaveLength(0)
     const stamAsc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaAsc' }).map(r => r.id)
     const stamDesc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaDesc' }).map(r => r.id)
     expect(stamAsc[0]).toBe('mushroom-soup')
     const knownStamina = recipes.flatMap(r => r.stamina === undefined ? [] : [r.stamina]).sort((a,b) => a-b)
-    const staminaValues = (ids: string[]) => ids.slice(0, -unconfirmedIds.length).map(id => recipes.find(r => r.id === id)?.stamina)
+    const staminaValues = (ids: string[]) => ids.map(id => recipes.find(r => r.id === id)?.stamina)
     expect(staminaValues(stamAsc)).toEqual(knownStamina)
     expect(staminaValues(stamDesc)).toEqual([...knownStamina].reverse())
-    expect(stamAsc.slice(-unconfirmedIds.length)).toEqual(unconfirmedIds)
-    expect(stamDesc.slice(-unconfirmedIds.length)).toEqual(unconfirmedIds)
 
-    // Dish quality sorting (distinct from ingredient quality!): ascending & descending, unconfirmed always last
+    // Dish quality sorting (distinct from ingredient quality!): ascending & descending, all 157 corroborated
     const beetle = recipes.find(r => r.id === 'beetle-bun')!
     expect(beetle.stamina).toBe(80)
     expect(beetle.quality).toEqual({ 0: 'purple' })
     expect(beetle.dishQuality).toBe('purple')
     const unconfirmedQualityIds = recipes.filter(r => r.dishQuality === undefined).map(r => r.id)
+    expect(unconfirmedQualityIds).toHaveLength(0)
     const qualAsc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityAsc' }).map(r => r.id)
     const qualDesc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityDesc' }).map(r => r.id)
     expect(qualAsc[0]).toBe('mushroom-soup')
-    expect(recipes.find(r => r.id === qualAsc[qualAsc.length - unconfirmedQualityIds.length - 1])?.dishQuality).toBe('gold')
-    expect(qualAsc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
+    expect(recipes.find(r => r.id === qualAsc[qualAsc.length - 1])?.dishQuality).toBe('gold')
     expect(recipes.find(r => r.id === qualDesc[0])?.dishQuality).toBe('gold')
-    expect(qualDesc.slice(-unconfirmedQualityIds.length)).toEqual(unconfirmedQualityIds)
   })
 
   it.each(languages)('keeps plant entries linked and retains non-plant recipe ingredient data in %s', language => {
@@ -203,16 +201,21 @@ describe('Petit Planet encyclopedia', () => {
     }
     expect(cropProfile('carrot')!.forms[1].observation).toBeUndefined()
   })
-  it.each(languages)('lists only matched creatures with bilingual names and catch conditions in %s', language => {
+  it.each(languages)('lists all 269 matched creatures with bilingual names, blue-minimum quality, local icons and catch conditions in %s', language => {
     const all = catalogRows('creatures',language,'','')
     expect(catalogRows('creatures', language, '001', '')).toEqual([])
-    expect(new Set(all.map(c => c.id)).size).toBe(238)
-    for (const [kind, count] of [['water',109],['land',64],['coast',65]] as const)
+    expect(new Set(all.map(c => c.id)).size).toBe(269)
+    for (const [kind, count] of [['water',115],['land',84],['coast',70]] as const)
       expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)
+    const creatureAssetFiles = new Set(
+      Object.keys(import.meta.glob('../public/assets/creatures/*.png')).map(p => p.replace('../public', '')),
+    )
     for (const c of creatures) {
-      if (c.icon) expect(c.icon).toMatch(/^\/assets\/creatures\//)
+      expect(c.icon).toMatch(/^\/assets\/creatures\//)
+      expect(creatureAssetFiles.has(c.icon)).toBe(true)
+      expect(['blue', 'purple', 'gold']).toContain(c.quality)
       const values: Record<string,string> = catalogText[language].creatureTerms
-      for (const key of [c.id,c.group,c.region,c.habitat,c.season,c.activeTime,c.weather]) {
+      for (const key of [c.id,c.quality,c.group,c.region,c.habitat,c.season,c.activeTime,c.weather]) {
         expect(values[key]).toBeTruthy()
         if(language==='en-US') expect(values[key]).not.toMatch(/[\u3400-\u9fff]/)
       }
@@ -221,6 +224,8 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('creatures',language,'Grass Carp','water',filters)).toHaveLength(1)
     expect(catalogRows('creatures',language,'Grass Carp','water',{...filters,habitat:'mountainlake'})).toHaveLength(0)
     expect(catalogRows('creatures',language,'Silver Arowana','')).toHaveLength(0)
+    expect(catalogRows('creatures',language,'Orchid Mantis','land',{quality:'gold'})).toHaveLength(1)
+    expect(catalogRows('creatures',language,'Six-Spot Ground Beetle','land',{quality:'blue'}).map(c => c.id)).toEqual(['creature-land-44084'])
     const morning = { region: 'isletspecialtyfromhexiazoneh83', habitat: 'intertidalzone', activeTime: 'daytime' }
     expect(catalogRows('creatures',language,'Morning Sun Star','coast',morning).map(c => c.id)).toEqual(['creature-coast-43061'])
     expect(catalogRows('creatures',language,'Morning Sun Star','coast',{ ...morning, activeTime: 'nighttime' })).toHaveLength(0)
@@ -229,32 +234,33 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('exposes complete per-category creature collection groups and scoped condition options in %s', language => {
     const expectedGroups = {
       water: [
-        ['glidingthroughtheseasons', 19],
+        ['glidingthroughtheseasons', 20],
         ['glidingthroughtheseasonsspecialty', 8],
         ['intotheopensea', 16],
         ['wintertidedenizens', 20],
-        ['springtideroamers', 17],
-        ['sereneisletwatershexia', 7],
-        ['azureisletwatershexia', 7],
-        ['sereneisletwaterstaffeh', 7],
+        ['springtideroamers', 19],
+        ['sereneisletwatershexia', 8],
+        ['azureisletwatershexia', 8],
+        ['sereneisletwaterstaffeh', 8],
         ['azureisletwaterstaffeh', 8],
       ],
       land: [
         ['perennialchorusground', 9],
         ['perennialchoruseyelevel', 8],
-        ['perennialchorusoverhead', 7],
+        ['perennialchorusoverhead', 9],
         ['perennialchorusspecialty', 8],
         ['winterschirpingchorus', 17],
-        ['isletflutterershexia', 7],
+        ['springschirpingchorus', 17],
+        ['isletflutterershexia', 8],
         ['isletfluttererstaffeh', 8],
       ],
       coast: [
-        ['eversurgingtides', 20],
-        ['eversurgingtidesspecialty', 3],
+        ['eversurgingtides', 22],
+        ['eversurgingtidesspecialty', 4],
         ['wintertiderising', 14],
         ['springkissedshores', 14],
         ['isletshoreshexia', 8],
-        ['isletshorestaffeh', 6],
+        ['isletshorestaffeh', 8],
       ],
     } as const
 
@@ -262,6 +268,7 @@ describe('Petit Planet encyclopedia', () => {
       const expected = expectedGroups[category]
       const groups = groupsFor(category)
       expect(groups).toEqual(expected.map(([key]) => key))
+      expect(optionsFor('quality', category)).toEqual(['blue', 'purple', 'gold'])
       let total = 0
       for (const [groupKey, expectedCount] of expected) {
         const label = term(language, groupKey)
@@ -415,7 +422,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(zhMatch('≥蓝色')).toEqual(['waffle-fruit-tea'])
     expect(zhMatch('蓝色水果')).toContain('blueberry-peach-bun')
     expect(zhMatch('≥紫色小麦')).toContain('blueberry-peach-bun')
-    expect(zhMatch('金色谷物')).toContain('grandmas-rice')
+    expect(zhMatch('金色' + nameOf('zh-CN', 'rice'))).toContain('dreamy-golden-fried-rice')
     expect(zhMatch('≥金色')).toEqual([])
 
     const enMatch = (query: string) => catalogRows('recipes', 'en-US', query, '').map(row => row.id)
@@ -428,7 +435,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(enMatch('≥Blue')).toEqual(['waffle-fruit-tea'])
     expect(enMatch('Blue fruit')).toContain('blueberry-peach-bun')
     expect(enMatch('≥Purple Wheat')).toContain('blueberry-peach-bun')
-    expect(enMatch('Gold Grain')).toContain('grandmas-rice')
+    expect(enMatch('Gold Rice')).toContain('dreamy-golden-fried-rice')
     expect(enMatch('≥Gold')).toEqual([])
   })
 
@@ -481,11 +488,11 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipes.find(r => r.key === 'waffleTea')?.eventNeighbor).toBeUndefined()
     expect(likedBy(recipes.find(r => r.key === 'campFish')!)).toEqual([])
   })
-  it('preserves sourced birthdays and size precision without inventing missing ranges', () => {
+  it('preserves sourced birthdays and complete verified size precision for all 269 creatures', () => {
     expect(neighbors.every(n => n.birthday.length === 2)).toBe(true)
     expect(neighbors[0].birthday).toEqual([9, 19])
     expect(preferenceNotes.yunguo.positive.slice(0, 2)).toEqual(['farm', 'green'])
-    expect(creatures.filter(c => c.lengthLi)).toHaveLength(171)
+    expect(creatures.filter(c => c.lengthLi)).toHaveLength(269)
     expect(creatures[0].lengthLi).toBe('36.00–72.00')
     for (const c of creatures.filter(c => c.lengthLi)) {
       const [min, max] = c.lengthLi!.split('–').map(Number)

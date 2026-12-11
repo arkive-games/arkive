@@ -923,7 +923,42 @@
     "creature-coast-43001": "豆形拳蟹",
     "creature-coast-43033": "蓝巨海菊蛤",
     "creature-coast-43089": "骷髅熊猫海鞘",
-    "creature-coast-43063": "密毛龙虾"
+    "creature-coast-43063": "密毛龙虾",
+    "creature-water-41013": "青鳉",
+    "creature-water-41052": "黑珍珠鳉",
+    "creature-water-41292": "多宝鱼",
+    "creature-water-41119": "大头蚓鳗",
+    "creature-water-41010": "玫瑰鿕",
+    "creature-water-41279": "黄金蝶鱼",
+    "creature-land-44100": "桃红颈天牛",
+    "creature-land-44101": "天蓝豆娘",
+    "creature-land-44109": "霸王叶春蜓",
+    "creature-land-44056": "兰花螳螂",
+    "creature-land-44075": "电蛱蝶",
+    "creature-land-44063": "绿罗花金龟",
+    "creature-land-44076": "嘉翠蛱蝶",
+    "creature-land-44065": "鹤顶粉蝶",
+    "creature-land-44077": "长尾大蚕蛾",
+    "creature-land-44085": "光明女神闪蝶",
+    "creature-land-44058": "蜜蜂",
+    "creature-land-44059": "虎纹剑尾凤蝶",
+    "creature-land-44060": "夹竹桃天蛾",
+    "creature-land-44070": "咖啡透翅天蛾",
+    "creature-land-44071": "麋鹿鬼艳锹",
+    "creature-land-44072": "彩艳吉丁虫",
+    "creature-land-44086": "月亮蛾",
+    "creature-land-44095": "玉带蜻",
+    "creature-land-44097": "宽缘窗萤",
+    "creature-land-44113": "荨麻蛱蝶",
+    "creature-coast-43005": "锦绣龙虾",
+    "creature-coast-43068": "海仙人掌",
+    "creature-coast-43064": "招潮蟹",
+    "creature-coast-43066": "雀尾螳螂虾",
+    "creature-coast-43067": "盘鲍",
+    "springschirpingchorus": "虫鸣春晓",
+    "blue": "蓝色",
+    "purple": "紫色",
+    "gold": "金色"
   },
   "birthday": "生日",
   "unitLi": "厘",
@@ -1148,5 +1183,17 @@
       "isletspecialtyfromtaffehzonet31": "塔法T31区星屿特产",
       "snowfallislet": "沐雪季星屿特产"
     }
+  },
+  "creaturePrice": "最高售价",
+  "unitDough": "碎钱",
+  "plantObtainLabel": "获取方式",
+  "plantObtain": {
+    "shovelPlant": "铲子挖取、种植",
+    "gather": "野外采集"
+  },
+  "plantDropsNoneShrub": "无砍伐掉落（仅整株挖取/造景）",
+  "plantSubtypes": {
+    "tree": "树木",
+    "shrub": "灌木"
   }
 }

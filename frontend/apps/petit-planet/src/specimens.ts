@@ -18,6 +18,8 @@ export interface PlantSpecimen {
   id: number
   route: string
   kind: 'crop' | 'scenery' | 'forage'
+  subtype?: 'tree' | 'shrub'
+  obtain?: 'shovelPlant' | 'gather'
   family?: string
   slot?: number
   number?: string

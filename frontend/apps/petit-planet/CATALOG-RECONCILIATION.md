@@ -25,23 +25,37 @@ lists fewer records. No new third-party artwork is redistributed in this batch.
   2 unillustrated non-codex zinnias and 1 non-codex Bamboo Shoot ingredient
   (`#plants/shoot`) are retained for existing deep-link compatibility (205 total
   plant entries).
-* [Aquatic fish blue-tier confirmation]: 25 aquatic species originally labeled
-  white/common by external sources were confirmed in-game by the site owner as
-  blue tier and updated per ID (`creature-water-41002`, `41006`, `41012`,
-  `41019`, `41020`, `41048`, `41059`, `41061`, `41071`, `41251`, `41254`,
-  `41263`, `41268`, `41270`, `41271`, `41286`, `41296`, `41083`, `41084`,
-  `41303`, `41024`, `41067`, `41252`, `41277`, `41295`). All other verified
-  aquatic, land and coastal rarities remain unchanged.
+* [Blue-tier creature minimum confirmation]: In-game verification by the site
+  owner confirmed that aquatic, land, and coastal creatures all start at blue
+  tier (no white/common tier in any creature category). In addition to the 25
+  previously upgraded aquatic species, all 39 remaining white-labeled land (23)
+  and coastal (16) creatures were updated to blue tier, and the 6 lowest-tier
+  species among the newly reconciled 31 entries (`41292`, `44100`, `44063`,
+  `44065`, `44113`, `43067`) were entered directly as blue tier. Zero white-tier
+  creatures or dishes remain across the guide.
 * [Creature roster](https://xbgd.pid.im/creatures/page/all/) and
   [conditions](https://qingyanghuabendan.github.io/xbgd-wiki/p05.html):
-  269 collection IDs among 322 cards (excluding 53 non-codex/event cards). The
-  guide currently holds 238 verified creatures (211 illustrated + 27 text-only
-  supplement); the remaining 31 codex IDs (25 clean spring/islet/shore entries
-  awaiting owner confirmation and 6 cross-source name/region/quality
-  discrepancies: `41013`, `41010`, `41279`, `41052`, `41119`, `43005`) are
-  documented without fabrication in the local audit report.
-* [Cooking cards](https://xbgd.pid.im/cooking/): see RECIPE-AUDIT.md. The
-  record-to-ID manifest excludes ingredient grade thresholds and proficiency.
+  all 269 main Omnidex creatures (115 aquatic, 84 land, 70 coastal; excluding
+  seasonal and non-codex cards) are now recorded in `src/creature-records.json`
+  with locally hosted standalone PNG icons (`269/269`), verified body length
+  ranges (`269/269`), max sell prices (`269/269`), and bilingual names and catch
+  conditions. The 6 previously flagged cross-source discrepancies (`41013` Rice
+  Fish, `41010` Rose Danio, `41279` Bluecheek Butterflyfish, `41052` Blackfin
+  Pearlfish, `41119` Spaghetti Eel, `43005` Ornate Rock Lobster) were resolved
+  by cross-checking release client data across `xbgd.pid.im`, `mumu-petitplanet.com`,
+  `petitplanetdex.com`, and `p05.html`.
+* [Cooking cards](https://xbgd.pid.im/cooking/): see RECIPE-AUDIT.md. All 157
+  Omnidex dishes now carry corroborated finished-dish grades (59 blue, 60
+  purple, 38 gold; zero white or unresolved grades), stamina values, and
+  difficulty classifications, including reconciled release data for Granny's
+  Veggie Fried Rice (`2110062`, purple, +110 stamina) and Field & Orchard Salad
+  (`2110033`, blue, +60 stamina).
+* [Shrubs and environmental plants](https://xbgd.pid.im/gathering/): all 20
+  codex environmental plants carry bilingual descriptions, obtain methods, and
+  tree/shrub subtypes. The 13 trees list verified chop drops, while the 7
+  ornamental shrubs (`50232`, `50235`, `50274`, `51002`, `51006`, `51011`,
+  `51016`) explicitly record shovel dig-up/planting with no timber chop drops
+  rather than fabricating material drops.
 * [Glen's profile](https://xbgd.pid.im/neighbors/3/) identifies the character
   and a portrait, but does not establish a reusable license for that image.
   Keep an explicit missing-portrait state rather than reuse art of another

@@ -4,16 +4,34 @@ import en from './locales/en-US.json'
 import zh from './locales/zh-CN.json'
 import type { Language } from './data'
 
+export interface CreatureRecord {
+  id: string
+  category: 'water' | 'land' | 'coast'
+  number: string
+  group: string
+  region: string
+  habitat: string
+  season: string
+  activeTime: string
+  weather: string
+  quality: 'blue' | 'purple' | 'gold'
+  lengthLi?: string
+  sellPrice?: number
+  source: string
+}
+
 // Keep the source URL in each record for provenance, but render the archived
 // image from the app's own static asset tree.
 export const creatures = [
-  ...records.map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
-  ...supplement.map(record => ({ ...record, icon: '', lengthLi: undefined })),
+  ...(records as CreatureRecord[]).map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
+  ...(supplement as CreatureRecord[]).map(record => ({ ...record, icon: '' })),
 ]
 export type Creature = typeof creatures[number]
 export const creatureById = new Map(creatures.map(c => [c.id, c]))
 export const creatureCategories = ['water', 'land', 'coast'] as const
 export type CreatureCategory = typeof creatureCategories[number]
+export const creatureQualities = ['blue', 'purple', 'gold'] as const
+export type CreatureQuality = typeof creatureQualities[number]
 export const isCreatureCategory = (value: string | undefined): value is CreatureCategory =>
   creatureCategories.includes(value as CreatureCategory)
 
@@ -37,6 +55,7 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'perennialchorusoverhead',
     'perennialchorusspecialty',
     'winterschirpingchorus',
+    'springschirpingchorus',
     'isletflutterershexia',
     'isletfluttererstaffeh',
   ],
@@ -50,7 +69,7 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
   ],
 }
 
-export const conditionFields = ['region', 'habitat', 'season', 'activeTime', 'weather'] as const
+export const conditionFields = ['quality', 'region', 'habitat', 'season', 'activeTime', 'weather'] as const
 export type Condition = typeof conditionFields[number]
 export type Conditions = Partial<Record<Condition | 'group', string>>
 const terms: Record<Language, Record<string, string>> = { 'en-US': en.creatureTerms, 'zh-CN': zh.creatureTerms }
@@ -66,6 +85,7 @@ export function groupsFor(category: CreatureCategory) {
 }
 
 export const optionsFor = (field: Condition, category?: CreatureCategory) => {
+  if (field === 'quality') return [...creatureQualities]
   if (field === 'season') return ['spring', 'summer', 'autumn', 'winter']
   const pool = category ? creatures.filter(c => c.category === category) : creatures
   return [...new Set(pool.map(c => c[field]))]

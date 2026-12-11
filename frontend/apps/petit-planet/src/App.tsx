@@ -54,7 +54,7 @@ const recipeCookwares = ['blender', 'oven', 'pot', 'any'] as const
 const recipeDifficulties = ['simple', 'signature', 'banquet', 'special'] as const
 const sortFields = ['default', 'quality', 'stamina'] as const
 const cookingMethod = { pot: 'methodPot', oven: 'methodOven', blender: 'methodBlender', any: 'methodAny' } as const
-const conditionLabel = { region: 'creatureRegion', habitat: 'creatureHabitat', season: 'creatureSeason', activeTime: 'creatureTime', weather: 'creatureWeather' } as const
+const conditionLabel = { quality: 'creatureQuality', region: 'creatureRegion', habitat: 'creatureHabitat', season: 'creatureSeason', activeTime: 'creatureTime', weather: 'creatureWeather' } as const
 const initialRecipeFilter: RecipeFilters = { cookware: '', difficulty: '', hasEffect: false, sort: 'default' }
 const initialCropFilter = { origin: '', grade: '' }
 const initialFilter = { query: '', kind: '', missingOnly: false, flowerSpecies: '', conditions: {} as Conditions, recipe: initialRecipeFilter, crop: initialCropFilter }
@@ -573,7 +573,10 @@ function CatalogCardEntry({ row, section, language, ownership }: {
       <CardField slot="habitat" icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
       <CardField slot="time" icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
       <CardField slot="weather" icon={CloudSun} label={t('creatureWeather')}>{term(language, c.weather)}</CardField>
-      <CardField slot="size" icon={Ruler} label={t('creatureSize')}><span className="tabular-nums">{c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown')}</span></CardField>
+      <CardField slot="size" icon={Ruler} label={t('creatureSize')}><PhraseList items={[
+        c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown'),
+        c.sellPrice !== undefined ? c.sellPrice + '\u00a0' + t('unitDough') : undefined,
+      ]} /></CardField>
     </HandbookCard>
   }
   const flower = flowers.get(row.id)
@@ -600,13 +603,20 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (specimen && row.id.startsWith('specimen-')) {
     const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
     return <HandbookCard {...props} quality={specimen.grade} icon={Icon}>
-      <CardField slot="category" icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
+      <CardField slot="category" icon={Leaf} label={t('category')}>
+        <PhraseList items={[t('kinds.' + specimen.kind), specimen.subtype && t('plantSubtypes.' + specimen.subtype)]} />
+      </CardField>
       {specimen.grade && <CardField slot="quality" icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
-      {specimen.drops && specimen.drops.length > 0 && (
+      {specimen.drops && specimen.drops.length > 0 ? (
         <CardField slot="drops" icon={Package} label={t('plantDropsLabel')}>
           <SpecimenDropList drops={specimen.drops} language={language} />
         </CardField>
-      )}
+      ) : specimen.subtype === 'shrub' ? (
+        <CardField slot="drops" icon={Package} label={t('plantDropsLabel')}>
+          <span className="text-muted-foreground">{t('plantDropsNoneShrub')}</span>
+        </CardField>
+      ) : null}
+      {specimen.obtain && <CardField slot="obtain" icon={Sprout} label={t('plantObtainLabel')}>{t('plantObtain.' + specimen.obtain)}</CardField>}
       {specimen.origin && <CardField slot="origin" icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + specimen.origin)}</CardField>}
       {specimen.days !== undefined && <CardField slot="growth" icon={CalendarDays} label={t('specimenMaturity')}>
         <PhraseList items={[
@@ -981,14 +991,20 @@ function PlantPage({ id, language }: { id: string; language: Language }) {
         </div>
       </div>
       <dl className="handbook-detail-table mt-6 max-w-2xl divide-y divide-border border-y border-border text-sm">
-        <div className="handbook-detail-row"><dt className="font-semibold">{t('category')}</dt><dd>{t('kinds.' + specimen.kind)}</dd></div>
+        <div className="handbook-detail-row"><dt className="font-semibold">{t('category')}</dt><dd><PhraseList items={[t('kinds.' + specimen.kind), specimen.subtype && t('plantSubtypes.' + specimen.subtype)]} /></dd></div>
         {specimen.grade && <div className="handbook-detail-row"><dt className="font-semibold">{t('creatureQuality')}</dt><dd>{t('quality.' + specimen.grade)}</dd></div>}
-        {specimen.drops && specimen.drops.length > 0 && (
+        {specimen.drops && specimen.drops.length > 0 ? (
           <div className="handbook-detail-row">
             <dt className="font-semibold">{t('plantDropsLabel')}</dt>
             <dd><SpecimenDropList drops={specimen.drops} language={language} /></dd>
           </div>
-        )}
+        ) : specimen.subtype === 'shrub' ? (
+          <div className="handbook-detail-row">
+            <dt className="font-semibold">{t('plantDropsLabel')}</dt>
+            <dd className="text-muted-foreground">{t('plantDropsNoneShrub')}</dd>
+          </div>
+        ) : null}
+        {specimen.obtain && <div className="handbook-detail-row"><dt className="font-semibold">{t('plantObtainLabel')}</dt><dd>{t('plantObtain.' + specimen.obtain)}</dd></div>}
         {specimen.origin && <div className="handbook-detail-row"><dt className="font-semibold">{t('cropCatalog.origin')}</dt><dd>{t('cropCatalog.origins.' + specimen.origin)}</dd></div>}
         {specimen.days !== undefined && <div className="handbook-detail-row"><dt className="font-semibold">{t('specimenMaturity')}</dt><dd className="tabular-nums">{t('specimenDays', { count: specimen.days })}</dd></div>}
       </dl>
@@ -1037,6 +1053,7 @@ function CreaturePage({ id, language }: { id: string; language: Language }) {
     [t('obtain'), t('creatureMethod.'+(creature.id === 'creature-coast-43004' ? 'trueLobster' : creature.category))],
     [t('creatureQuality'), creature.quality ? t('quality.' + creature.quality) : t('gradeUnverified')],
     [t('creatureSize'), creature.lengthLi ? creature.lengthLi + ' ' + t('unitLi') : t('lengthUnknown')],
+    ...(creature.sellPrice !== undefined ? [[t('creaturePrice'), <span key="price" className="tabular-nums">{creature.sellPrice + ' ' + t('unitDough')}</span>] as [string, React.ReactNode]] : []),
     [t('creatureGroup'), term(language,creature.group)], [t('creatureRegion'), term(language,creature.region)],
     [t('creatureHabitat'), term(language,creature.habitat)], [t('creatureSeason'), term(language,creature.season)],
     [t('creatureTime'), term(language,creature.activeTime)], [t('creatureWeather'), term(language,creature.weather)],

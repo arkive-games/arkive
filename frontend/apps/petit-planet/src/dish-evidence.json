@@ -144,7 +144,8 @@
     "tier": "purple"
   },
   "grandmasRice": {
-    "id": 2110062
+    "id": 2110062,
+    "tier": "purple"
   },
   "beetleBun": {
     "id": 2110057,
@@ -155,7 +156,8 @@
     "tier": "purple"
   },
   "rainbowSalad": {
-    "id": 2110033
+    "id": 2110033,
+    "tier": "blue"
   },
   "donut": {
     "id": 2110323,
