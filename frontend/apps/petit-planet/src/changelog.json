@@ -1,9 +1,32 @@
 {
   "entries": [
     {
+      "version": "0.8.0",
+      "date": "2026-12-11",
+      "commit": "329cbc99a6eb6df6dcb43dcd96992b60dbe35fca",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Sync collected recipes, plants, flowers and creatures with your Arkive account (or keep them locally as a guest), and submit entry error reports directly to Arkive's feedback queue.",
+            "zh-CN": "食谱、植物、花卉与生物的已收集进度支持登录藏舟账号跨设备同步（访客继续保存在本地），并可将条目纠错直接提交至藏舟官方反馈队列。",
+            "zh-TW": "食譜、植物、花卉與生物的已收集進度支援登入藏舟帳號跨裝置同步（訪客繼續保存在本機），並可將條目糾錯直接提交至藏舟官方回饋佇列。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Switch crop and flower variants inline within compact family cards, browse with game artwork sidebar icons and semantic field colors, and inspect verified blue fish tiers, plant drops and crew portraits.",
+            "zh-CN": "作物与花卉支持在家族卡片内原地切换形态，侧栏采用游戏实机图标并区分字段语义色，补全蓝色品阶鱼类、环境植物掉落与星球伙伴头像。",
+            "zh-TW": "作物與花卉支援在家族卡片內原地切換形態，側欄採用遊戲實機圖示並區分欄位語意色，補齊藍色品階魚類、環境植物掉落與星球夥伴頭像。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-11",
-      "commit": "c79e832a4f778cd40d76a3cb6d8382c9198102c9",
+      "commit": "0a6a0ba96a2ab29038eafadb04e1015e86614a39",
       "changes": [
         {
           "kind": "feature",
