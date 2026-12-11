@@ -12,10 +12,11 @@ Neighbor, ingredient and other recipe source pages are recorded in
 cross-checked against `https://xbgd.pid.im/neighbors/{id}/`; wiki text is
 CC BY-NC-SA 4.0 while in-game character icons are tagged Fair Use on the wiki
 and belong to the game's rights holder with no separate publisher license). All
-269 main Omnidex creature icons are stored locally under `public/assets/creatures/`
-as standalone PNGs archived from the upstream `planet_wiki` (`xbgd.pid.im`)
-release dataset, with each creature's originating detail URL kept in
-`src/creature-records.json`. The header uses the game's app icon as shown in
+317 Omnidex creature icons (269 main + 48 Season of Snowfall) are stored locally
+under `public/assets/creatures/` as standalone PNGs archived from the upstream
+`planet_wiki` (`xbgd.pid.im` / `mumu-petitplanet.com`) release dataset, with each
+creature's originating detail URL kept in `src/creature-records.json`. The header
+uses the game's app icon as shown in
 its [App Store listing](https://apps.apple.com/cn/app/id6776623426), not an
 Apple badge. All displayed images are served by the guide itself.
 

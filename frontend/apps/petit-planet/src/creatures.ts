@@ -48,6 +48,8 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'azureisletwatershexia',
     'sereneisletwaterstaffeh',
     'azureisletwaterstaffeh',
+    'overtheflowingstreamssnowfall',
+    'overtheabyssaldeepssnowfall',
   ],
   land: [
     'perennialchorusground',
@@ -58,6 +60,7 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'springschirpingchorus',
     'isletflutterershexia',
     'isletfluttererstaffeh',
+    'entomicchorusoftheforestsnowfall',
   ],
   coast: [
     'eversurgingtides',
@@ -66,6 +69,7 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'springkissedshores',
     'isletshoreshexia',
     'isletshorestaffeh',
+    'wherethetidesbreaksnowfall',
   ],
 }
 

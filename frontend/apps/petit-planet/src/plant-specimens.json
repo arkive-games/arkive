@@ -2964,7 +2964,7 @@
     "image": "/assets/plants/50000.png",
     "obtain": "gather",
     "descZh": "全地区野外可采集的杂草，同时可用于创想制作。",
-    "descEn": "Wildgrass gathered outdoors across all regions. It is also used as a crafting material."
+    "descEn": "You can gather wildgrass outdoors across all regions and use it as a crafting material."
   },
   {
     "id": 50130,
@@ -2976,7 +2976,7 @@
     "source": "https://xbgd.pid.im/gathering/#gather-50130",
     "obtain": "gather",
     "descZh": "全地区野外可采集的香菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Shiitake mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
+    "descEn": "You can gather shiitake mushrooms outdoors across all regions and use them as a mushroom cooking ingredient."
   },
   {
     "id": 50131,
@@ -2988,7 +2988,7 @@
     "source": "https://xbgd.pid.im/gathering/#gather-50131",
     "obtain": "gather",
     "descZh": "全地区野外可采集的金针菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Enoki mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
+    "descEn": "You can gather enoki mushrooms outdoors across all regions and use them as a mushroom cooking ingredient."
   },
   {
     "id": 50132,
@@ -3000,7 +3000,7 @@
     "image": "/assets/plants/50132.png",
     "obtain": "gather",
     "descZh": "全地区野外可采集的平菇，可作为蘑菇类烹饪食材。",
-    "descEn": "Oyster mushrooms gathered outdoors across all regions. They are used as a mushroom cooking ingredient."
+    "descEn": "You can gather oyster mushrooms outdoors across all regions and use them as a mushroom cooking ingredient."
   },
   {
     "id": 50134,
@@ -3340,7 +3340,7 @@
     "id": 50366,
     "route": "specimen-50366",
     "kind": "scenery",
-    "origin": "islets",
+    "origin": "snowfallislet",
     "days": 3,
     "image": "/assets/plants/50366.png",
     "source": "https://xbgd.pid.im/gathering/#gather-50366",
@@ -3357,8 +3357,8 @@
     ],
     "subtype": "tree",
     "obtain": "shovelPlant",
-    "descZh": "成熟的迎客松，产自星屿的环境树木，成熟需 3 天。",
-    "descEn": "A mature welcoming pine found on Starsea Islets. It takes 3 days to mature."
+    "descZh": "成熟的迎客松，产自沐雪季星屿（松泉屿、雪泉屿）的环境树木，成熟需 3 天。",
+    "descEn": "A mature welcoming pine found on Season of Snowfall islets (Pinespring Islet and Snowspring Islet). It takes 3 days to mature."
   },
   {
     "id": 51002,
@@ -3403,13 +3403,13 @@
     "id": 51016,
     "route": "specimen-51016",
     "kind": "scenery",
-    "origin": "islets",
+    "origin": "snowfallislet",
     "days": 3,
     "image": "/assets/plants/51016.png",
     "source": "https://xbgd.pid.im/gathering/#gather-51016",
     "subtype": "shrub",
     "obtain": "shovelPlant",
-    "descZh": "成熟的南天竹丛，产自星屿的景观灌木，成熟需 3 天。",
-    "descEn": "A mature heavenly bamboo shrub found on Starsea Islets. It takes 3 days to mature."
+    "descZh": "成熟的南天竹丛，产自沐雪季星屿的景观灌木，成熟需 3 天。",
+    "descEn": "A mature heavenly bamboo shrub found on Season of Snowfall islets. It takes 3 days to mature."
   }
 ]

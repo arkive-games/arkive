@@ -133,7 +133,7 @@ it('keeps the old water store and isolates all four plant categories, creature a
   expect(activeProgressScopes('allCreatures')).toEqual(['water', 'land', 'coast'])
 })
 
-it('enforces blue-minimum rarity across all 269 aquatic, land, and coastal creatures with zero white tier', () => {
+it('enforces blue-minimum rarity across all 317 aquatic, land, and coastal creatures with zero white tier', () => {
   for (const id of confirmedBlueFishIds) {
     const fish = creatures.find(c => c.id === id)
     expect(fish?.category).toBe('water')
@@ -141,9 +141,9 @@ it('enforces blue-minimum rarity across all 269 aquatic, land, and coastal creat
     expect(draftArtworkQuality('creatures', id)).toBe('blue')
   }
   for (const [category, neutral, white, blue, purple, gold] of [
-    ['water', 0, 0, 26, 56, 33],
-    ['land', 0, 0, 27, 39, 18],
-    ['coast', 0, 0, 17, 31, 22],
+    ['water', 0, 0, 30, 68, 41],
+    ['land', 0, 0, 31, 45, 20],
+    ['coast', 0, 0, 20, 38, 24],
   ] as const) {
     const rows = creatures.filter(c => c.category === category)
     const count = (quality?: string) => rows.filter(c => (c.quality as string | undefined) === quality).length

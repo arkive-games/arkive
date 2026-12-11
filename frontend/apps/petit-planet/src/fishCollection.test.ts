@@ -68,12 +68,18 @@ describe('Petit Planet aquatic ownership and catalog filters', () => {
   })
 
   it('toggles, deduplicates, and accepts only valid water creature ids', () => {
-    expect(waterCreatures).toHaveLength(115)
+    expect(waterCreatures).toHaveLength(139)
 
     let ids = toggleOwnedWaterId([], 'creature-water-41002')
     expect(ids).toEqual(['creature-water-41002'])
 
     ids = markOwnedWaterId(ids, 'creature-water-41002')
+    expect(ids).toEqual(['creature-water-41002'])
+
+    ids = toggleOwnedWaterId(ids, 'creature-water-41104')
+    expect(ids).toEqual(['creature-water-41002', 'creature-water-41104'])
+
+    ids = toggleOwnedWaterId(ids, 'creature-water-41104')
     expect(ids).toEqual(['creature-water-41002'])
 
     ids = toggleOwnedWaterId(ids, 'creature-water-41048')
@@ -118,9 +124,9 @@ describe('Petit Planet aquatic ownership and catalog filters', () => {
     expect(clientB.read(ownedFishMemory.record)).toEqual([])
   })
 
-  it.each(languages)('groups all 115 aquatic creatures across all 6 regions in canonical order in %s', language => {
+  it.each(languages)('groups all 139 aquatic creatures across all 7 regions in canonical order in %s', language => {
     const missing = missingWaterCreatures([], language)
-    expect(missing).toHaveLength(115)
+    expect(missing).toHaveLength(139)
 
     const groups = groupMissingFishByRegion(missing, language)
     expect(groups.map(group => group.region)).toEqual([...waterRegionOrder])
@@ -129,11 +135,12 @@ describe('Petit Planet aquatic ownership and catalog filters', () => {
       ['isletspecialtyfromtaffehzonet31', 8],
       ['hexia', 13],
       ['isletspecialtyfromhexiazoneh83', 7],
+      ['snowfallislet', 24],
       ['islets', 17],
       ['allregions', 58],
     ])
     const total = groups.reduce((sum, group) => sum + group.items.length, 0)
-    expect(total).toBe(115)
+    expect(total).toBe(139)
     for (const group of groups) {
       expect(group.label.trim().length).toBeGreaterThan(0)
       if (language === 'en-US') expect(group.label).not.toMatch(/[\u3400-\u9fff]/)
@@ -153,9 +160,9 @@ describe('Petit Planet aquatic ownership and catalog filters', () => {
     const completedTaffehMissing = missingWaterCreatures(taffehIds, 'zh-CN')
     const completedTaffehGroups = groupMissingFishByRegion(completedTaffehMissing, 'zh-CN')
     expect(completedTaffehGroups.some(group => group.region === 'taffeh')).toBe(false)
-    expect(completedTaffehMissing).toHaveLength(103)
+    expect(completedTaffehMissing).toHaveLength(127)
 
-    // Own all 115 fish -> empty groups
+    // Own all 139 fish -> empty groups
     const allOwnedMissing = missingWaterCreatures(waterCreatures.map(c => c.id), 'zh-CN')
     expect(allOwnedMissing).toEqual([])
     expect(groupMissingFishByRegion(allOwnedMissing, 'zh-CN')).toEqual([])

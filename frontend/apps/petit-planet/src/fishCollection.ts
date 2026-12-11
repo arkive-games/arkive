@@ -18,6 +18,7 @@ export const waterRegionOrder = [
   'isletspecialtyfromtaffehzonet31',
   'hexia',
   'isletspecialtyfromhexiazoneh83',
+  'snowfallislet',
   'islets',
   'allregions',
 ] as const

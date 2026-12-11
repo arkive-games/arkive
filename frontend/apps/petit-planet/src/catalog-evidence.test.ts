@@ -16,7 +16,7 @@ it('keeps distinct numeric cooking IDs and corroborates all 157 output grades wi
   expect(grades.filter(g => !g)).toHaveLength(0)
 })
 
-it('deduplicates harvest IDs, ships all 269 illustrated blue-minimum creatures, and keeps plant metadata complete', () => {
+it('deduplicates harvest IDs, ships all 317 illustrated blue-minimum creatures, and keeps plant metadata complete', () => {
   expect(new Set(specimens.map(p => p.id)).size).toBe(specimens.length)
   const rows = catalogRows('plants', 'zh-CN', '', '')
   // 85 crops + 95 flowers (93 codex + 2 non-codex zinnias) + 20 environment plants + 5 forage (4 codex + 1 retained shoot) = 205
@@ -31,8 +31,8 @@ it('deduplicates harvest IDs, ships all 269 illustrated blue-minimum creatures, 
   expect(scenery.filter(p => p.subtype === 'tree' && Boolean(p.drops?.length))).toHaveLength(13)
   expect(scenery.filter(p => p.subtype === 'shrub' && p.obtain === 'shovelPlant' && !p.drops?.length)).toHaveLength(7)
 
-  expect(creatures).toHaveLength(269)
-  expect(creatures.filter(c => c.icon)).toHaveLength(269)
+  expect(creatures).toHaveLength(317)
+  expect(creatures.filter(c => c.icon)).toHaveLength(317)
   expect(creatures.filter(c => !c.icon)).toHaveLength(0)
   expect(creatures.filter(c => (c.quality as string) === 'white' || !c.quality)).toHaveLength(0)
   expect(creatures.every(c => Boolean(c.lengthLi) && typeof c.sellPrice === 'number' && c.sellPrice > 0)).toBe(true)

@@ -214,11 +214,11 @@ describe('Petit Planet encyclopedia', () => {
     }
     expect(cropProfile('carrot')!.forms[1].observation).toBeUndefined()
   })
-  it.each(languages)('lists all 269 matched creatures with bilingual names, blue-minimum quality, local icons and catch conditions in %s', language => {
+  it.each(languages)('lists all 317 matched creatures with bilingual names, blue-minimum quality, local icons and catch conditions in %s', language => {
     const all = catalogRows('creatures',language,'','')
     expect(catalogRows('creatures', language, '001', '')).toEqual([])
-    expect(new Set(all.map(c => c.id)).size).toBe(269)
-    for (const [kind, count] of [['water',115],['land',84],['coast',70]] as const)
+    expect(new Set(all.map(c => c.id)).size).toBe(317)
+    for (const [kind, count] of [['water',139],['land',96],['coast',82]] as const)
       expect(catalogRows('creatures',language,'',kind)).toHaveLength(count)
     const creatureAssetFiles = new Set(
       Object.keys(import.meta.glob('../public/assets/creatures/*.png')).map(p => p.replace('../public', '')),
@@ -236,7 +236,12 @@ describe('Petit Planet encyclopedia', () => {
     const filters = {region:'hexia', habitat:'river', season:'winter', activeTime:'nighttime', weather:'rainy'}
     expect(catalogRows('creatures',language,'Grass Carp','water',filters)).toHaveLength(1)
     expect(catalogRows('creatures',language,'Grass Carp','water',{...filters,habitat:'mountainlake'})).toHaveLength(0)
-    expect(catalogRows('creatures',language,'Silver Arowana','')).toHaveLength(0)
+    expect(catalogRows('creatures',language,'Silver Arowana','water',{group:'overtheflowingstreamssnowfall',quality:'gold'}).map(c => c.id)).toEqual(['creature-water-41104'])
+    expect(catalogRows('creatures',language,'Sheepshead Wrasse','water',{group:'overtheabyssaldeepssnowfall',quality:'gold'}).map(c => c.id)).toEqual(['creature-water-41329'])
+    expect(catalogRows('creatures',language,'Blizzard Leopard Gecko','land',{group:'entomicchorusoftheforestsnowfall',habitat:'cliff',quality:'gold'}).map(c => c.id)).toEqual(['creature-land-44164'])
+    expect(catalogRows('creatures',language,'White Scarab Beetle','land',{group:'entomicchorusoftheforestsnowfall',season:'summer',quality:'blue'}).map(c => c.id)).toEqual(['creature-land-44155'])
+    expect(catalogRows('creatures',language,'White Scarab Beetle','land',{group:'entomicchorusoftheforestsnowfall',season:'winter'})).toHaveLength(0)
+    expect(catalogRows('creatures',language,'Giant Isopod','coast',{group:'wherethetidesbreaksnowfall',quality:'gold'}).map(c => c.id)).toEqual(['creature-coast-43120'])
     expect(catalogRows('creatures',language,'Orchid Mantis','land',{quality:'gold'})).toHaveLength(1)
     expect(catalogRows('creatures',language,'Six-Spot Ground Beetle','land',{quality:'blue'}).map(c => c.id)).toEqual(['creature-land-44084'])
     const morning = { region: 'isletspecialtyfromhexiazoneh83', habitat: 'intertidalzone', activeTime: 'daytime' }
@@ -256,6 +261,8 @@ describe('Petit Planet encyclopedia', () => {
         ['azureisletwatershexia', 8],
         ['sereneisletwaterstaffeh', 8],
         ['azureisletwaterstaffeh', 8],
+        ['overtheflowingstreamssnowfall', 12],
+        ['overtheabyssaldeepssnowfall', 12],
       ],
       land: [
         ['perennialchorusground', 9],
@@ -266,6 +273,7 @@ describe('Petit Planet encyclopedia', () => {
         ['springschirpingchorus', 17],
         ['isletflutterershexia', 8],
         ['isletfluttererstaffeh', 8],
+        ['entomicchorusoftheforestsnowfall', 12],
       ],
       coast: [
         ['eversurgingtides', 22],
@@ -274,6 +282,7 @@ describe('Petit Planet encyclopedia', () => {
         ['springkissedshores', 14],
         ['isletshoreshexia', 8],
         ['isletshorestaffeh', 8],
+        ['wherethetidesbreaksnowfall', 12],
       ],
     } as const
 
@@ -501,11 +510,11 @@ describe('Petit Planet encyclopedia', () => {
     expect(recipes.find(r => r.key === 'waffleTea')?.eventNeighbor).toBeUndefined()
     expect(likedBy(recipes.find(r => r.key === 'campFish')!)).toEqual([])
   })
-  it('preserves sourced birthdays and complete verified size precision for all 269 creatures', () => {
+  it('preserves sourced birthdays and complete verified size precision for all 317 creatures', () => {
     expect(neighbors.every(n => n.birthday.length === 2)).toBe(true)
     expect(neighbors[0].birthday).toEqual([9, 19])
     expect(preferenceNotes.yunguo.positive.slice(0, 2)).toEqual(['farm', 'green'])
-    expect(creatures.filter(c => c.lengthLi)).toHaveLength(269)
+    expect(creatures.filter(c => c.lengthLi)).toHaveLength(317)
     expect(creatures[0].lengthLi).toBe('36.00–72.00')
     for (const c of creatures.filter(c => c.lengthLi)) {
       const [min, max] = c.lengthLi!.split('–').map(Number)
