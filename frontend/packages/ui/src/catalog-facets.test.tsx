@@ -9,6 +9,7 @@ import {
   CatalogFacetMenu,
   CatalogFacetOption,
   CatalogFacetTrack,
+  useCatalogFacetHover,
   useCatalogFacetMenus,
   useCatalogFacetTrackMenu,
 } from './catalog-facets'
@@ -226,13 +227,69 @@ it('cancels a pending suppressed hover-open timer on Escape or external pointerd
 
 function CustomTrackMenu() {
   const { open, onOpenChange } = useCatalogFacetTrackMenu('custom')
-  return <Popover open={open} onOpenChange={onOpenChange}>
+  const hover = useCatalogFacetHover({ open, onOpenChange })
+  return <Popover open={open} onOpenChange={hover.handleOpenChange}>
     <PopoverTrigger asChild>
-      <button type="button" onClick={() => onOpenChange(!open)}>Custom</button>
+      <button
+        type="button"
+        aria-expanded={open}
+        onPointerEnter={hover.handleTriggerPointerEnter}
+        onPointerMove={hover.handleTriggerPointerMove}
+        onPointerLeave={hover.handleTriggerPointerLeave}
+        onPointerDown={hover.handleTriggerPointerDown}
+        onClick={() => hover.handleOpenChange(!open)}
+      >
+        Custom
+      </button>
     </PopoverTrigger>
-    <PopoverContent align="start">Custom body</PopoverContent>
+    <PopoverContent
+      align="start"
+      onPointerEnter={hover.handleContentPointerEnter}
+      onPointerLeave={hover.handleContentPointerLeave}
+    >
+      Custom body
+    </PopoverContent>
   </Popover>
 }
+
+it('shares stationary-pointer suppression and Escape dwell cancellation with custom track popovers via useCatalogFacetHover', async () => {
+  render(<>
+    <button type="button">Collapse directory</button>
+    <CatalogFacetTrack>
+      <CatalogFacetGroup label="Weather" testId="weather">
+        <CatalogFacetOption active={false} label="Rainy" onClick={() => {}} />
+      </CatalogFacetGroup>
+      <CustomTrackMenu />
+    </CatalogFacetTrack>
+  </>)
+  const collapse = screen.getByRole('button', { name: 'Collapse directory' })
+  const custom = screen.getByRole('button', { name: 'Custom' })
+
+  // Park cursor at (750, 114), close with Escape, then trigger collapse via Enter without moving pointer.
+  fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 750, clientY: 114 })
+  fireEvent.keyDown(document, { key: 'Escape' })
+  collapse.focus()
+  fireEvent.keyDown(collapse, { key: 'Enter' })
+
+  // Layout shift slides custom trigger underneath stationary cursor at (750, 114).
+  fireEvent.pointerEnter(custom, { pointerType: 'mouse', clientX: 750, clientY: 114 })
+  await new Promise(resolve => setTimeout(resolve, 140))
+  expect(custom.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('Custom body')).toBeNull()
+
+  // Nudge 2px inside trigger and cancel with Escape before 80ms dwell completes.
+  fireEvent.pointerMove(custom, { pointerType: 'mouse', clientX: 752, clientY: 114 })
+  await new Promise(resolve => setTimeout(resolve, 30))
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await new Promise(resolve => setTimeout(resolve, 140))
+  expect(custom.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('Custom body')).toBeNull()
+
+  // Deliberate pointer movement opens normally.
+  fireEvent.pointerMove(custom, { pointerType: 'mouse', clientX: 730, clientY: 120 })
+  await screen.findByText('Custom body')
+  expect(custom.getAttribute('aria-expanded')).toBe('true')
+})
 
 it('shares single-open mutual exclusion between CatalogFacetGroup and useCatalogFacetTrackMenu', async () => {
   const OriginalResizeObserver = globalThis.ResizeObserver

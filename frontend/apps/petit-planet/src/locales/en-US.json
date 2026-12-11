@@ -958,7 +958,16 @@
     "resetCancel": "Cancel",
     "allCollectedTitle": "All entries in this collection are collected.",
     "filteredEmpty": "No uncollected entries match the current filters.",
-    "syncError": "Could not sync collection progress. Reload progress",
+    "syncError": "Cloud progress unavailable; changes will be saved on this device",
+    "syncLocalPending": "Saved on this device (cloud unavailable; will sync when restored)",
+    "syncAuthRequired": "Session expired; changes are saved on this device. Sign in again to sync to the cloud",
+    "syncRetry": "Retry sync",
+    "syncSignIn": "Sign in again",
+    "syncStateSynced": "Synced to Arkive account",
+    "syncStateSyncing": "Syncing with Arkive account...",
+    "syncStateLocalPending": "Saved on this device (pending cloud sync)",
+    "syncStateLocalUnavailable": "Cloud unavailable (changes save on this device)",
+    "syncStateAuthRequired": "Session expired (changes saved on this device)",
     "cloudResetNotice": "This also clears this collection's progress on your other signed-in devices."
   },
   "specimenNames": {

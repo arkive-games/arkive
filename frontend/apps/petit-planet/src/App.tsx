@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, ChefHat, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
+import { AccountDialog, authStringsFor } from '@gamemap/auth'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
@@ -351,6 +352,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
   const collectionControl = section !== 'neighbors' && <FishUnownedControl
     scopeLabel={scopeName} key={collection.selection} active={missingOnly} label={<FacetLabel label={t('fishCollection.missing')} count={missingRows.length} />}
     owned={collection.ownedCount} total={collection.totalCount} canCopy={missingRows.length > 0} isAccount={!collection.isGuest}
+    syncStatus={collection.syncStatus} hasPendingChanges={collection.hasPendingChanges}
     onToggleActive={() => onChange({ ...filter, missingOnly: !filter.missingOnly })}
     onReset={collection.resetOwned}
     getCopyText={() => isWaterSection
@@ -1094,6 +1096,8 @@ export function App() {
   const stored = filters[filterKey] ?? initialFilter
   const filter = section === 'plants' && plantCategory ? { ...stored, kind: plantCategory } : stored
   const collection = useCatalogCollection(selectCollection(section, id, creatureCategory ?? plantCategory ?? filter.kind))
+  const [syncAuthOpen, setSyncAuthOpen] = useState(false)
+  const retryAfterReauth = useRef(false)
   const updateFilter = (next: Filter) => {
     setFilters(f => ({ ...f, [filterKey]: next }))
   }
@@ -1122,12 +1126,53 @@ export function App() {
       <div
         role="alert"
         data-testid="collection-sync-error"
-        className="fixed bottom-4 start-1/2 z-[var(--arkive-layer-sheet)] -translate-x-1/2 rounded-md border border-destructive/30 bg-background px-3 py-2 text-sm text-destructive shadow-md"
+        data-sync-state={collection.syncStatus}
+        className="fixed bottom-4 start-1/2 z-[var(--arkive-layer-sheet)] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-background px-3 py-2 text-sm text-destructive shadow-md"
       >
-        <button type="button" className="underline underline-offset-4" onClick={collection.retrySync}>
-          {t('fishCollection.syncError')}
+        <span>
+          {t(
+            collection.syncStatus === 'auth-required'
+              ? 'fishCollection.syncAuthRequired'
+              : collection.hasPendingChanges
+                ? 'fishCollection.syncLocalPending'
+                : 'fishCollection.syncError',
+          )}
+        </span>
+        {collection.syncStatus === 'auth-required' && (
+          <button
+            type="button"
+            data-testid="collection-sync-signin"
+            className="font-medium underline underline-offset-4"
+            onClick={() => {
+              retryAfterReauth.current = true
+              setSyncAuthOpen(true)
+            }}
+          >
+            {t('fishCollection.syncSignIn')}
+          </button>
+        )}
+        <button
+          type="button"
+          data-testid="collection-sync-retry"
+          className="font-medium underline underline-offset-4"
+          onClick={collection.retrySync}
+        >
+          {t('fishCollection.syncRetry')}
         </button>
       </div>
+    )}
+    {syncAuthOpen && (
+      <AccountDialog
+        open={syncAuthOpen}
+        onOpenChange={open => {
+          setSyncAuthOpen(open)
+          if (!open && retryAfterReauth.current) {
+            retryAfterReauth.current = false
+            collection.retrySync()
+          }
+        }}
+        strings={authStringsFor(language)}
+      />
     )}
     {id && entry && <div className="mb-3 flex flex-wrap items-center justify-end gap-2" data-testid="entry-actions">
       {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}

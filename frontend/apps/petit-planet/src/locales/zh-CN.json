@@ -980,7 +980,16 @@
     "resetCancel": "取消",
     "allCollectedTitle": "此收藏范围内的条目均已收集。",
     "filteredEmpty": "当前筛选下没有未收集条目。",
-    "syncError": "收藏进度同步失败，点击重新读取",
+    "syncError": "云端进度暂不可用，改动将先保存在本机",
+    "syncLocalPending": "改动已保存在本机（云端暂不可用，恢复后自动同步）",
+    "syncAuthRequired": "登录状态已失效，改动已保存在本机，请重新登录以同步云端",
+    "syncRetry": "重试同步",
+    "syncSignIn": "重新登录",
+    "syncStateSynced": "已同步至藏舟账号",
+    "syncStateSyncing": "正在同步藏舟账号进度…",
+    "syncStateLocalPending": "已保存在本机（待云端同步）",
+    "syncStateLocalUnavailable": "云端暂不可用（改动将保存在本机）",
+    "syncStateAuthRequired": "登录已失效（改动已保存在本机）",
     "cloudResetNotice": "你在其他设备上登录此账号时，该栏目的已收集记录也会被清空。"
   },
   "specimenNames": {

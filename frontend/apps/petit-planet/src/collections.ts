@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
-import { useMapProgress } from '@gamemap/map-community'
 import { isStringArray, memoryFor, useMemory } from '@gamemap/state-memory'
 import { catalogRows, plantEntryOf, recipes, type Section } from './data'
 import { creatureById, creatures, isCreatureCategory } from './creatures'
 import { flowers } from './flowers'
 import { isPlantCategory, specimenByRoute } from './specimens'
 import { ownedFishMemory } from './fishCollection'
+import { useAccountProgressScope, type AccountSyncStatus } from './accountCollectionSync'
+
+export { accountCollectionMemory, type AccountSyncStatus } from './accountCollectionSync'
 
 const memory = memoryFor('petit-planet')
 const options = { default: () => [] as string[], validate: (v: unknown): v is string[] => isStringArray(v, 500) }
@@ -104,6 +106,15 @@ function filterValid(ids: ReadonlySet<string>, allowed: ReadonlySet<string>): Se
   return next
 }
 
+function aggregateSyncStatus(isGuest: boolean, statuses: readonly AccountSyncStatus[]): AccountSyncStatus {
+  if (isGuest) return 'guest'
+  if (statuses.includes('auth-required')) return 'auth-required'
+  if (statuses.includes('local-only')) return 'local-only'
+  if (statuses.includes('syncing')) return 'syncing'
+  if (statuses.includes('loading')) return 'loading'
+  return 'synced'
+}
+
 export function selectCollection(section: Section | 'changelog', id?: string, kind?: string): CollectionSelection {
   if (section === 'recipes') return 'recipes'
   if (section === 'plants') {
@@ -150,14 +161,14 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const activeScopes = activeProgressScopes(selection)
   const activeSet = useMemo(() => new Set(activeScopes), [activeScopes])
 
-  const waterRemote = useMapProgress('petit-planet', activeSet.has('water') ? collectionProgressMapKeys.water : '')
-  const landRemote = useMapProgress('petit-planet', activeSet.has('land') ? collectionProgressMapKeys.land : '')
-  const coastRemote = useMapProgress('petit-planet', activeSet.has('coast') ? collectionProgressMapKeys.coast : '')
-  const recipesRemote = useMapProgress('petit-planet', activeSet.has('recipes') ? collectionProgressMapKeys.recipes : '')
-  const cropRemote = useMapProgress('petit-planet', activeSet.has('crop') ? collectionProgressMapKeys.crop : '')
-  const flowersRemote = useMapProgress('petit-planet', activeSet.has('flowers') ? collectionProgressMapKeys.flowers : '')
-  const sceneryRemote = useMapProgress('petit-planet', activeSet.has('scenery') ? collectionProgressMapKeys.scenery : '')
-  const forageRemote = useMapProgress('petit-planet', activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
+  const waterRemote = useAccountProgressScope(activeSet.has('water') ? collectionProgressMapKeys.water : '')
+  const landRemote = useAccountProgressScope(activeSet.has('land') ? collectionProgressMapKeys.land : '')
+  const coastRemote = useAccountProgressScope(activeSet.has('coast') ? collectionProgressMapKeys.coast : '')
+  const recipesRemote = useAccountProgressScope(activeSet.has('recipes') ? collectionProgressMapKeys.recipes : '')
+  const cropRemote = useAccountProgressScope(activeSet.has('crop') ? collectionProgressMapKeys.crop : '')
+  const flowersRemote = useAccountProgressScope(activeSet.has('flowers') ? collectionProgressMapKeys.flowers : '')
+  const sceneryRemote = useAccountProgressScope(activeSet.has('scenery') ? collectionProgressMapKeys.scenery : '')
+  const forageRemote = useAccountProgressScope(activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
 
   return useMemo(() => {
     const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket }
@@ -233,16 +244,20 @@ export function useCatalogCollection(selection: CollectionSelection) {
           : ownedSet
 
     const totalCount = scopedIds.size
-    const syncError = !isGuest && activeScopes.some(scope => remotes[scope].error)
+    const syncStatus = aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
+    const hasPendingChanges = !isGuest && activeScopes.some(scope => remotes[scope].hasPending)
+    const syncError = syncStatus === 'local-only' || syncStatus === 'auth-required'
 
     return {
       selection,
       isGuest,
+      syncStatus,
+      hasPendingChanges,
       syncError,
       retrySync: () => {
         if (isGuest) return
         for (const scope of activeScopes) {
-          remotes[scope].run()
+          remotes[scope].retry()
         }
       },
       allOwned,
@@ -255,13 +270,13 @@ export function useCatalogCollection(selection: CollectionSelection) {
         if (!isGuest) {
           if (isPlantSelection) {
             const kind = plantKindForId(id)
-            if (kind && remoteScopeIds[kind].has(id)) remotes[kind].run(id)
+            if (kind && remoteScopeIds[kind].has(id)) remotes[kind].toggle(id)
           } else if (isCreatureSelection) {
-            if (storageIds.water.has(id)) remotes.water.run(id)
-            else if (storageIds.land.has(id)) remotes.land.run(id)
-            else if (storageIds.coast.has(id)) remotes.coast.run(id)
+            if (storageIds.water.has(id)) remotes.water.toggle(id)
+            else if (storageIds.land.has(id)) remotes.land.toggle(id)
+            else if (storageIds.coast.has(id)) remotes.coast.toggle(id)
           } else if (selection === 'recipes' && storageIds.recipes.has(id)) {
-            remotes.recipes.run(id)
+            remotes.recipes.toggle(id)
           }
           return
         }
@@ -279,7 +294,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
       resetOwned: () => {
         if (!isGuest) {
           for (const scope of activeScopes) {
-            remotes[scope].run(null)
+            remotes[scope].clear()
           }
           return
         }

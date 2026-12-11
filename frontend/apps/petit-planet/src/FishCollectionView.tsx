@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, RotateCcw } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger, useCatalogFacetTrackMenu } from '@gamemap/ui'
+import { Popover, PopoverContent, PopoverTrigger, useCatalogFacetHover, useCatalogFacetTrackMenu } from '@gamemap/ui'
+import type { AccountSyncStatus } from './collections'
 
 async function copyPlainText(text: string): Promise<boolean> {
   if (!text) return false
@@ -73,8 +74,34 @@ export function FishOwnedButton({
   )
 }
 
-export function FishCollectionActions({ owned, total, canCopy, getCopyText, onReset, isAccount = false }: {
-  owned: number; total: number; canCopy: boolean; getCopyText: () => string; onReset: () => void; isAccount?: boolean
+function syncStatusTextKey(syncStatus: AccountSyncStatus, hasPendingChanges: boolean): string | null {
+  if (syncStatus === 'synced') return 'fishCollection.syncStateSynced'
+  if (syncStatus === 'syncing') return 'fishCollection.syncStateSyncing'
+  if (syncStatus === 'auth-required') return 'fishCollection.syncStateAuthRequired'
+  if (syncStatus === 'local-only') {
+    return hasPendingChanges ? 'fishCollection.syncStateLocalPending' : 'fishCollection.syncStateLocalUnavailable'
+  }
+  return null
+}
+
+export function FishCollectionActions({
+  owned,
+  total,
+  canCopy,
+  getCopyText,
+  onReset,
+  isAccount = false,
+  syncStatus = isAccount ? 'synced' : 'guest',
+  hasPendingChanges = false,
+}: {
+  owned: number
+  total: number
+  canCopy: boolean
+  getCopyText: () => string
+  onReset: () => void
+  isAccount?: boolean
+  syncStatus?: AccountSyncStatus
+  hasPendingChanges?: boolean
 }) {
   const { t } = useTranslation()
   const [confirmReset, setConfirmReset] = useState(false)
@@ -99,6 +126,7 @@ export function FishCollectionActions({ owned, total, canCopy, getCopyText, onRe
     : clampedOwned >= safeTotal && safeTotal > 0
       ? 'complete'
       : 'partial'
+  const statusKey = isAccount ? syncStatusTextKey(syncStatus, hasPendingChanges) : null
 
   return <div className="grid max-w-full gap-3 text-sm">
     <div className="grid gap-2">
@@ -126,6 +154,15 @@ export function FishCollectionActions({ owned, total, canCopy, getCopyText, onRe
           style={{ width: `${rawPercent}%` }}
         />
       </div>
+      {statusKey && (
+        <p
+          className={syncStatus === 'local-only' || syncStatus === 'auth-required' ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+          data-testid="fish-sync-status"
+          data-sync-state={syncStatus}
+        >
+          {t(statusKey)}
+        </p>
+      )}
     </div>
     <div className="grid gap-2">
       <button className="fish-action-btn" type="button" disabled={!canCopy} data-testid="fish-copy-missing"
@@ -154,6 +191,8 @@ export function FishUnownedControl({
   total,
   canCopy,
   isAccount = false,
+  syncStatus = isAccount ? 'synced' : 'guest',
+  hasPendingChanges = false,
   onToggleActive,
   getCopyText,
   onReset,
@@ -165,17 +204,17 @@ export function FishUnownedControl({
   total: number
   canCopy: boolean
   isAccount?: boolean
+  syncStatus?: AccountSyncStatus
+  hasPendingChanges?: boolean
   onToggleActive: () => void
   getCopyText: () => string
   onReset: () => void
 }) {
   const { t } = useTranslation()
   const { open, restoreFocus, onOpenChange: setTrackOpen } = useCatalogFacetTrackMenu('fish-collection-menu')
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressOrigin = useRef<{ x: number; y: number } | null>(null)
   const longPressTriggered = useRef(false)
-  const hoverOpen = useRef(false)
   const preventAutoFocus = useRef(false)
   const skipFocusOpen = useRef(false)
   const focusPointerType = useRef<string | null>(null)
@@ -183,12 +222,14 @@ export function FishUnownedControl({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
-  const cancelClose = () => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current)
-      closeTimer.current = null
-    }
-  }
+  const hover = useCatalogFacetHover({
+    open,
+    onOpenChange: setTrackOpen,
+    closeDelayMs: 200,
+    onHoverOpen: () => {
+      preventAutoFocus.current = true
+    },
+  })
 
   const cancelLongPress = () => {
     if (longPressTimer.current) {
@@ -198,55 +239,21 @@ export function FishUnownedControl({
     longPressOrigin.current = null
   }
 
-  const scheduleHoverClose = () => {
-    cancelClose()
-    if (hoverOpen.current) {
-      closeTimer.current = setTimeout(() => {
-        closeTimer.current = null
-        hoverOpen.current = false
-        setTrackOpen(false)
-      }, 200)
-    }
-  }
-
   useEffect(() => () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current)
     if (longPressTimer.current) clearTimeout(longPressTimer.current)
   }, [])
 
   useEffect(() => {
     if (!open) {
-      cancelClose()
-      hoverOpen.current = false
       preventAutoFocus.current = false
-      return
     }
-    const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || !hoverOpen.current) return
-      const target = event.target as Node | null
-      const insideTrigger = Boolean(target && triggerRef.current?.contains(target))
-      const insideContent = Boolean(target && contentRef.current?.contains(target))
-      if (insideTrigger || insideContent) {
-        cancelClose()
-      } else if (!closeTimer.current) {
-        closeTimer.current = setTimeout(() => {
-          closeTimer.current = null
-          hoverOpen.current = false
-          setTrackOpen(false)
-        }, 200)
-      }
-    }
-    document.addEventListener('pointermove', handlePointerMove, { passive: true })
-    return () => document.removeEventListener('pointermove', handlePointerMove)
-  }, [open, setTrackOpen])
+  }, [open])
 
   const handleOpenChange = (nextOpen: boolean) => {
-    cancelClose()
     if (!nextOpen) {
-      hoverOpen.current = false
       preventAutoFocus.current = false
     }
-    setTrackOpen(nextOpen)
+    hover.handleOpenChange(nextOpen)
   }
 
   const focusFirstAction = () => {
@@ -265,20 +272,10 @@ export function FishUnownedControl({
           data-active={active ? 'true' : 'false'}
           data-open={open ? 'true' : 'false'}
           data-testid="fish-filter-missing"
-          onPointerEnter={event => {
-            if (event.pointerType !== 'mouse') return
-            cancelClose()
-            if (!open) {
-              hoverOpen.current = true
-              preventAutoFocus.current = true
-              setTrackOpen(true)
-            }
-          }}
-          onPointerLeave={event => {
-            if (event.pointerType !== 'mouse') return
-            scheduleHoverClose()
-          }}
+          onPointerEnter={hover.handleTriggerPointerEnter}
+          onPointerLeave={hover.handleTriggerPointerLeave}
           onPointerDown={event => {
+            hover.handleTriggerPointerDown(event)
             focusPointerType.current = event.pointerType
             clickPointerType.current = event.pointerType
             if (event.pointerType === 'touch' || event.pointerType === 'pen') {
@@ -288,14 +285,15 @@ export function FishUnownedControl({
               longPressTimer.current = setTimeout(() => {
                 longPressTimer.current = null
                 longPressTriggered.current = true
-                cancelClose()
-                hoverOpen.current = false
+                hover.cancelClose()
+                hover.hoverOpen.current = false
                 preventAutoFocus.current = true
                 setTrackOpen(true)
               }, 420)
             }
           }}
           onPointerMove={event => {
+            hover.handleTriggerPointerMove(event)
             if (!longPressOrigin.current) return
             const dx = Math.abs(event.clientX - longPressOrigin.current.x)
             const dy = Math.abs(event.clientY - longPressOrigin.current.y)
@@ -309,6 +307,7 @@ export function FishUnownedControl({
           onClick={event => {
             event.preventDefault()
             cancelLongPress()
+            hover.cancelDwellOpen()
             const pointerType = clickPointerType.current
             clickPointerType.current = null
             if (longPressTriggered.current) {
@@ -317,8 +316,8 @@ export function FishUnownedControl({
             }
             onToggleActive()
             if (pointerType === 'touch' || pointerType === 'pen') {
-              cancelClose()
-              hoverOpen.current = false
+              hover.cancelClose()
+              hover.hoverOpen.current = false
               preventAutoFocus.current = true
               setTrackOpen(!active)
             }
@@ -331,18 +330,20 @@ export function FishUnownedControl({
               return
             }
             if (recentPointer === 'mouse' || recentPointer === 'touch' || recentPointer === 'pen') return
-            if (open || hoverOpen.current) return
+            if (open || hover.hoverOpen.current) return
             if (!event.currentTarget.matches(':focus-visible')) return
-            cancelClose()
-            hoverOpen.current = false
+            hover.cancelClose()
+            hover.cancelDwellOpen()
+            hover.hoverOpen.current = false
             preventAutoFocus.current = true
             setTrackOpen(true)
           }}
           onKeyDown={event => {
             if (event.key !== 'ArrowDown') return
             event.preventDefault()
-            cancelClose()
-            hoverOpen.current = false
+            hover.cancelClose()
+            hover.cancelDwellOpen()
+            hover.hoverOpen.current = false
             preventAutoFocus.current = false
             setTrackOpen(true)
             focusFirstAction()
@@ -358,19 +359,13 @@ export function FishUnownedControl({
         collisionPadding={16}
         aria-label={t('fishCollection.menuActions')}
         data-testid="fish-collection-popover"
-        onPointerEnter={event => {
-          if (event.pointerType !== 'mouse') return
-          cancelClose()
-        }}
-        onPointerLeave={event => {
-          if (event.pointerType !== 'mouse') return
-          scheduleHoverClose()
-        }}
+        onPointerEnter={hover.handleContentPointerEnter}
+        onPointerLeave={hover.handleContentPointerLeave}
         onOpenAutoFocus={event => {
-          if (preventAutoFocus.current) event.preventDefault()
+          if (preventAutoFocus.current || hover.hoverOpen.current) event.preventDefault()
         }}
         onCloseAutoFocus={event => {
-          if (hoverOpen.current || preventAutoFocus.current || !restoreFocus) event.preventDefault()
+          if (hover.hoverOpen.current || preventAutoFocus.current || !restoreFocus) event.preventDefault()
           else skipFocusOpen.current = true
         }}
         onPointerDownOutside={event => {
@@ -387,6 +382,8 @@ export function FishUnownedControl({
           total={total}
           canCopy={canCopy}
           isAccount={isAccount}
+          syncStatus={syncStatus}
+          hasPendingChanges={hasPendingChanges}
           getCopyText={getCopyText}
           onReset={onReset}
         />

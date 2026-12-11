@@ -4,8 +4,9 @@ import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { browserMemory } from '@gamemap/state-memory'
+import { CatalogFacetTrack } from '@gamemap/ui'
 import { EntryCorrection } from './EntryCorrection'
-import { FishCollectionActions, FishOwnedButton } from './FishCollectionView'
+import { FishCollectionActions, FishOwnedButton, FishUnownedControl } from './FishCollectionView'
 import {
   activeProgressScopes,
   collectionMemory,
@@ -409,15 +410,20 @@ it('syncs signed-in collections via official account progress API, isolates acco
     expect(current.isOwned('creature-water-41002')).toBe(false)
     expect(current.ownedCount).toBe(0)
 
-    // Failed write sets syncError, does NOT touch guest storage, and recovers on retrySync.
+    // Failed write saves locally in the account bucket, sets syncStatus=local-only, never touches guest storage, and recovers cleanly on retrySync.
     api.setMapMarkerProgress.mockRejectedValueOnce(new Error('offline'))
     await act(async () => { current.toggleOwned('creature-water-41003') })
     expect(current.syncError).toBe(true)
-    expect(current.isOwned('creature-water-41003')).toBe(false)
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.hasPendingChanges).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
     expect(localStorage.getItem('arkive.memory.petit-planet.creatures.owned-water')).not.toContain('creature-water-41003')
 
     await act(async () => { current.retrySync() })
     expect(current.syncError).toBe(false)
+    expect(current.syncStatus).toBe('synced')
+    expect(current.hasPendingChanges).toBe(false)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
 
     // Reset on player A clears only creatures-water-v1.
     session.user = { id: 'player-a' }
@@ -441,7 +447,195 @@ it('syncs signed-in collections via official account progress API, isolates acco
   }
 })
 
-it('shows cloud reset warning when confirming reset in account mode', async () => {
+it('records account collections locally on 404/401/offline, isolates accounts and guest, and syncs idempotently on recovery', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const remoteStore = new Map<string, Set<string>>([
+    ['player-a:creatures-water-v1', new Set(['creature-water-41003'])],
+  ])
+  let mode: '404' | '401' | 'online' = '404'
+
+  api.getMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    return { completed: [...(remoteStore.get(`${session.user!.id}:${path.map}`) ?? [])] }
+  })
+  api.setMapMarkerProgress.mockImplementation(async ({ path, body }: { path: { game: string; map: string }; body: { marker: string; completed: boolean } }) => {
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    const k = `${session.user!.id}:${path.map}`
+    const set = remoteStore.get(k) ?? new Set<string>()
+    if (body.completed) set.add(body.marker)
+    else set.delete(body.marker)
+    remoteStore.set(k, set)
+    return {}
+  })
+  api.clearMapProgress.mockImplementation(async ({ path }: { path: { game: string; map: string } }) => {
+    if (mode === '404') throw { status: 404, code: 'NotFoundError' }
+    if (mode === '401') throw { status: 401, code: 'UnauthorizedError' }
+    remoteStore.delete(`${session.user!.id}:${path.map}`)
+    return {}
+  })
+
+  // Seed guest storage with a distinct fish to prove guest bucket is never read or mutated.
+  browserMemory.write(ownedFishMemory.record, ['creature-water-41006'])
+
+  const host = document.createElement('div')
+  document.body.append(host)
+  let root = createRoot(host)
+  let current!: ReturnType<typeof useCatalogCollection>
+  function Probe({ selection }: { selection: CollectionSelection }) {
+    current = useCatalogCollection(selection)
+    return null
+  }
+
+  try {
+    session.user = { id: 'player-a' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.hasPendingChanges).toBe(false)
+
+    // Toggle Grass Carp while progress endpoint returns 404 -> immediately collected locally.
+    await act(async () => { current.toggleOwned('creature-water-41002') })
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(1)
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.hasPendingChanges).toBe(true)
+    expect(browserMemory.read(ownedFishMemory.record)).toEqual(['creature-water-41006'])
+
+    // Reload same account while still 404 -> local collection persists immediately.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.ownedCount).toBe(1)
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.hasPendingChanges).toBe(true)
+
+    // Switch to another account -> completely isolated (0 owned, no bleed from player-a).
+    session.user = { id: 'player-b' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.isOwned('creature-water-41002')).toBe(false)
+    expect(current.ownedCount).toBe(0)
+
+    // Switch back to player-a under 401 -> auth-required status, local edits preserved.
+    mode = '401'
+    session.user = { id: 'player-a' }
+    await act(async () => root.render(<Probe selection="water" />))
+    expect(current.syncStatus).toBe('auth-required')
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+
+    // Backend recovers -> merges existing remote 41003 + flushes pending 41002 once, zero duplicate writes on re-sync.
+    mode = 'online'
+    api.setMapMarkerProgress.mockClear()
+    await act(async () => { current.retrySync() })
+    expect(current.syncStatus).toBe('synced')
+    expect(current.hasPendingChanges).toBe(false)
+    expect(current.isOwned('creature-water-41002')).toBe(true)
+    expect(current.isOwned('creature-water-41003')).toBe(true)
+    expect(current.ownedCount).toBe(2)
+    expect(api.setMapMarkerProgress).toHaveBeenCalledTimes(1)
+    expect(api.setMapMarkerProgress).toHaveBeenCalledWith(expect.objectContaining({
+      path: { game: 'petit-planet', map: 'creatures-water-v1' },
+      body: { marker: 'creature-water-41002', completed: true },
+    }))
+
+    // Subsequent refresh performs zero duplicate PUTs.
+    api.setMapMarkerProgress.mockClear()
+    await act(async () => { current.retrySync() })
+    expect(api.setMapMarkerProgress).not.toHaveBeenCalled()
+    expect(current.syncStatus).toBe('synced')
+
+    // Offline reset clears locally, survives reload, and sends DELETE when online.
+    mode = '404'
+    await act(async () => { current.resetOwned() })
+    expect(current.ownedCount).toBe(0)
+    expect(current.syncStatus).toBe('local-only')
+    expect(current.hasPendingChanges).toBe(true)
+
+    mode = 'online'
+    await act(async () => { current.retrySync() })
+    expect(api.clearMapProgress).toHaveBeenCalledWith(expect.objectContaining({
+      path: { game: 'petit-planet', map: 'creatures-water-v1' },
+    }))
+    expect(current.ownedCount).toBe(0)
+    expect(current.syncStatus).toBe('synced')
+    expect(browserMemory.read(ownedFishMemory.record)).toEqual(['creature-water-41006'])
+  } finally {
+    await act(() => root.unmount()); host.remove()
+  }
+})
+
+it('suppresses FishUnownedControl hover open under a stationary cursor and cancels dwell on Escape', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const OriginalResizeObserver = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as typeof ResizeObserver
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    await act(() => root.render(<>
+      <button type="button" data-testid="collapse-btn">Collapse</button>
+      <CatalogFacetTrack>
+        <FishUnownedControl
+          scopeLabel="Water"
+          active={false}
+          label="Uncollected"
+          owned={0}
+          total={109}
+          canCopy={true}
+          onToggleActive={() => {}}
+          getCopyText={() => ''}
+          onReset={() => {}}
+        />
+      </CatalogFacetTrack>
+    </>))
+    const collapse = host.querySelector<HTMLButtonElement>('[data-testid="collapse-btn"]')!
+    const trigger = host.querySelector<HTMLButtonElement>('[data-testid="fish-filter-missing"]')!
+
+    const dispatchPointer = (target: EventTarget, type: string, x: number, y: number) => {
+      const domType = type === 'pointerenter' ? 'pointerover' : type
+      const ev = new MouseEvent(domType, { bubbles: true, clientX: x, clientY: y })
+      Object.defineProperty(ev, 'pointerType', { value: 'mouse' })
+      target.dispatchEvent(ev)
+    }
+
+    // Park pointer at (750, 114), close with Escape, collapse via Enter without moving mouse.
+    await act(async () => {
+      dispatchPointer(window, 'pointermove', 750, 114)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      collapse.focus()
+      collapse.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      dispatchPointer(trigger, 'pointerenter', 750, 114)
+      await new Promise(resolve => setTimeout(resolve, 450))
+    })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+
+    // Nudge 2px and press Escape within 80ms -> must stay closed after 250ms.
+    await act(async () => {
+      dispatchPointer(trigger, 'pointermove', 752, 114)
+      await new Promise(resolve => setTimeout(resolve, 30))
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await new Promise(resolve => setTimeout(resolve, 250))
+    })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+
+    // Deliberate movement opens popover normally.
+    await act(async () => {
+      dispatchPointer(trigger, 'pointermove', 720, 120)
+      await new Promise(resolve => setTimeout(resolve, 120))
+    })
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  } finally {
+    await act(() => root.unmount()); host.remove()
+    globalThis.ResizeObserver = OriginalResizeObserver
+  }
+})
+
+it('shows cloud reset warning and distinguishes local-only vs synced status in FishCollectionActions', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const host = document.createElement('div')
   document.body.append(host)
@@ -449,8 +643,19 @@ it('shows cloud reset warning when confirming reset in account mode', async () =
   const onReset = vi.fn()
   try {
     await act(() => root.render(
-      <FishCollectionActions owned={3} total={10} canCopy={true} isAccount={true} getCopyText={() => 'a'} onReset={onReset} />,
+      <FishCollectionActions
+        owned={3}
+        total={10}
+        canCopy={true}
+        isAccount={true}
+        syncStatus="local-only"
+        hasPendingChanges={true}
+        getCopyText={() => 'a'}
+        onReset={onReset}
+      />,
     ))
+    expect(host.querySelector('[data-testid="fish-sync-status"]')?.getAttribute('data-sync-state')).toBe('local-only')
+    expect(host.querySelector('[data-testid="fish-sync-status"]')?.textContent).toBe('fishCollection.syncStateLocalPending')
     await act(() => { host.querySelector<HTMLButtonElement>('[data-testid="fish-reset-owned"]')!.click() })
     expect(host.querySelector('[data-testid="fish-cloud-reset-notice"]')?.textContent).toBe('fishCollection.cloudResetNotice')
     await act(() => { host.querySelector<HTMLButtonElement>('[data-testid="fish-reset-confirm"]')!.click() })
@@ -486,6 +691,8 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
   const fakeCollection = {
     selection: 'crop' as const,
     isGuest: true,
+    syncStatus: 'guest' as const,
+    hasPendingChanges: false,
     syncError: false,
     retrySync: () => {},
     allOwned: new Set<string>(),
@@ -541,6 +748,8 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
   const fakeCollection = {
     selection: 'flowers' as const,
     isGuest: true,
+    syncStatus: 'guest' as const,
+    hasPendingChanges: false,
     syncError: false,
     retrySync: () => {},
     allOwned: new Set<string>(),

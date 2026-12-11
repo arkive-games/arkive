@@ -90,6 +90,7 @@ arkive.memory.pbz.wiki-context.filters	-	apps/pbz/src/features/wiki/memory.ts
 arkive.memory.pbz.wiki-context.item-page	-	apps/pbz/src/features/wiki/memory.ts
 arkive.memory.pbz.wiki-context.query	-	apps/pbz/src/features/wiki/memory.ts
 arkive.memory.pbz.wiki-context.scroll	-	apps/pbz/src/features/wiki/memory.ts
+arkive.memory.petit-planet.collections.account-sync	account+scope	apps/petit-planet/src/accountCollectionSync.ts
 arkive.memory.petit-planet.creatures.coast-filters	-	apps/petit-planet/src/creature-filter-memory.ts
 arkive.memory.petit-planet.creatures.filters	-	apps/petit-planet/src/creature-filter-memory.ts
 arkive.memory.petit-planet.creatures.land-filters	-	apps/petit-planet/src/creature-filter-memory.ts
