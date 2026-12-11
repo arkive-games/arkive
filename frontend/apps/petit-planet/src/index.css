@@ -13,15 +13,31 @@
   --pp-honey-bg: #FCF4DF;
   --pp-honey-border: #DFC37A;
   --pp-owned-stripe: #2E7D52;
-  --pp-love-ink: #9F2B44;
-  --pp-love-bg: #FBF0F2;
-  --pp-love-border: #ECCAD2;
-  --pp-like-ink: #1F613A;
-  --pp-like-bg: #EEF6F0;
-  --pp-like-border: #C8E1CE;
-  --pp-dislike-ink: #4A5464;
-  --pp-dislike-bg: #EFF1F5;
-  --pp-dislike-border: #D4DAE3;
+  /* Unified, restrained semantic data-field tokens shared across all catalogs. */
+  --pp-sem-rose-ink: #9F2B44;
+  --pp-sem-rose-bg: #FBF0F2;
+  --pp-sem-rose-border: #ECCAD2;
+  --pp-sem-meadow-ink: #1F613A;
+  --pp-sem-meadow-bg: #EEF6F0;
+  --pp-sem-meadow-border: #C8E1CE;
+  --pp-sem-terracotta-ink: #8F4726;
+  --pp-sem-terracotta-bg: #FBF2ED;
+  --pp-sem-terracotta-border: #EBD2C5;
+  --pp-sem-amber-ink: #8A5610;
+  --pp-sem-amber-bg: #FCF5E4;
+  --pp-sem-amber-border: #E8D4A6;
+  --pp-sem-teal-ink: #165E63;
+  --pp-sem-teal-bg: #ECF6F7;
+  --pp-sem-teal-border: #C0DFE2;
+  --pp-sem-sky-ink: #26587A;
+  --pp-sem-sky-bg: #EDF5FA;
+  --pp-sem-sky-border: #C4DDEC;
+  --pp-sem-indigo-ink: #3C4B8C;
+  --pp-sem-indigo-bg: #F0F2FA;
+  --pp-sem-indigo-border: #CFD6EE;
+  --pp-sem-slate-ink: #4A5464;
+  --pp-sem-slate-bg: #EFF1F5;
+  --pp-sem-slate-border: #D4DAE3;
 
   --background: #F6F6F6;
   --foreground: #1C1C1C;
@@ -68,15 +84,30 @@
   --pp-honey-bg: #2A2414;
   --pp-honey-border: #5E4E24;
   --pp-owned-stripe: #5CB984;
-  --pp-love-ink: #F2A7B6;
-  --pp-love-bg: #2E1A1F;
-  --pp-love-border: #542C36;
-  --pp-like-ink: #9BD7B1;
-  --pp-like-bg: #172B1F;
-  --pp-like-border: #2B4E39;
-  --pp-dislike-ink: #B6C0CF;
-  --pp-dislike-bg: #21252B;
-  --pp-dislike-border: #39404B;
+  --pp-sem-rose-ink: #F2A7B6;
+  --pp-sem-rose-bg: #2E1A1F;
+  --pp-sem-rose-border: #542C36;
+  --pp-sem-meadow-ink: #9BD7B1;
+  --pp-sem-meadow-bg: #172B1F;
+  --pp-sem-meadow-border: #2B4E39;
+  --pp-sem-terracotta-ink: #F0B296;
+  --pp-sem-terracotta-bg: #2C1E17;
+  --pp-sem-terracotta-border: #55372A;
+  --pp-sem-amber-ink: #EDCA74;
+  --pp-sem-amber-bg: #2A2314;
+  --pp-sem-amber-border: #554520;
+  --pp-sem-teal-ink: #8ED6DB;
+  --pp-sem-teal-bg: #15282B;
+  --pp-sem-teal-border: #284B50;
+  --pp-sem-sky-ink: #95C9EC;
+  --pp-sem-sky-bg: #162530;
+  --pp-sem-sky-border: #2A465A;
+  --pp-sem-indigo-ink: #A9B8F5;
+  --pp-sem-indigo-bg: #1C2032;
+  --pp-sem-indigo-border: #343D60;
+  --pp-sem-slate-ink: #B6C0CF;
+  --pp-sem-slate-bg: #21252B;
+  --pp-sem-slate-border: #39404B;
 
   --background: #111111;
   --foreground: #EEEEEE;
@@ -447,34 +478,118 @@
   margin-top: 0.0625rem;
   color: var(--muted-foreground);
 }
-/* Calm, high-contrast semantic data-field colors (neighbor preferences & recipe stats). */
-.handbook-field[data-slot="love"] dt {
-  color: var(--pp-love-ink);
-  background: var(--pp-love-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-love-border);
+/* Unified calm, high-contrast semantic data-field badges across every handbook catalog and series card.
+ * Same semantic family shares identical tint across pages without tinting whole cards, rails, or filter tracks. */
+.handbook-field[data-slot="love"] dt,
+.handbook-field[data-slot="stamina"] dt {
+  color: var(--pp-sem-rose-ink);
+  background: var(--pp-sem-rose-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-rose-border);
 }
 .handbook-field[data-slot="love"] dt svg,
 .handbook-field[data-slot="stamina"] dt svg {
-  color: var(--pp-love-ink);
+  color: var(--pp-sem-rose-ink);
 }
-.handbook-field[data-slot="like"] dt {
-  color: var(--pp-like-ink);
-  background: var(--pp-like-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-like-border);
+
+.handbook-field[data-slot="like"] dt,
+.handbook-field[data-slot="drops"] dt,
+.handbook-field[data-slot="forms"] dt,
+.series-fact[data-slot="offspring"] dt {
+  color: var(--pp-sem-meadow-ink);
+  background: var(--pp-sem-meadow-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-meadow-border);
 }
-.handbook-field[data-slot="like"] dt svg {
-  color: var(--pp-like-ink);
+.handbook-field[data-slot="like"] dt svg,
+.handbook-field[data-slot="drops"] dt svg,
+.handbook-field[data-slot="forms"] dt svg,
+.series-fact[data-slot="offspring"] dt svg {
+  color: var(--pp-sem-meadow-ink);
 }
-.handbook-field[data-slot="dislike"] dt {
-  color: var(--pp-dislike-ink);
-  background: var(--pp-dislike-bg);
-  box-shadow: inset 0 0 0 1px var(--pp-dislike-border);
+
+.handbook-field[data-slot="ingredients"] dt,
+.handbook-field[data-slot="recipes"] dt,
+.series-fact[data-slot="recipes"] dt {
+  color: var(--pp-sem-terracotta-ink);
+  background: var(--pp-sem-terracotta-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-terracotta-border);
 }
-.handbook-field[data-slot="dislike"] dt svg {
-  color: var(--pp-dislike-ink);
+.handbook-field[data-slot="ingredients"] dt svg,
+.handbook-field[data-slot="recipes"] dt svg,
+.series-fact[data-slot="recipes"] dt svg {
+  color: var(--pp-sem-terracotta-ink);
 }
-.handbook-field[data-slot="effect"] dt svg {
-  color: var(--pp-honey-ink);
+
+.handbook-field[data-slot="effect"] dt,
+.handbook-field[data-slot="time"] dt,
+.handbook-field[data-slot="growth"] dt {
+  color: var(--pp-sem-amber-ink);
+  background: var(--pp-sem-amber-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-amber-border);
+}
+.handbook-field[data-slot="effect"] dt svg,
+.handbook-field[data-slot="time"] dt svg,
+.handbook-field[data-slot="growth"] dt svg {
+  color: var(--pp-sem-amber-ink);
+}
+
+.handbook-field[data-slot="place"] dt,
+.handbook-field[data-slot="habitat"] dt,
+.handbook-field[data-slot="origin"] dt {
+  color: var(--pp-sem-teal-ink);
+  background: var(--pp-sem-teal-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-teal-border);
+}
+.handbook-field[data-slot="place"] dt svg,
+.handbook-field[data-slot="habitat"] dt svg,
+.handbook-field[data-slot="origin"] dt svg {
+  color: var(--pp-sem-teal-ink);
+}
+
+.handbook-field[data-slot="weather"] dt {
+  color: var(--pp-sem-sky-ink);
+  background: var(--pp-sem-sky-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-sky-border);
+}
+.handbook-field[data-slot="weather"] dt svg {
+  color: var(--pp-sem-sky-ink);
+}
+
+.handbook-field[data-slot="group"] dt,
+.handbook-field[data-slot="category"] dt,
+.handbook-field[data-slot="source"] dt,
+.handbook-field[data-slot="obtain"] dt,
+.handbook-field[data-slot="route"] dt,
+.series-fact[data-slot="obtain"] dt,
+.series-fact[data-slot="route"] dt {
+  color: var(--pp-sem-indigo-ink);
+  background: var(--pp-sem-indigo-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-indigo-border);
+}
+.handbook-field[data-slot="group"] dt svg,
+.handbook-field[data-slot="category"] dt svg,
+.handbook-field[data-slot="source"] dt svg,
+.handbook-field[data-slot="obtain"] dt svg,
+.handbook-field[data-slot="route"] dt svg,
+.series-fact[data-slot="obtain"] dt svg,
+.series-fact[data-slot="route"] dt svg {
+  color: var(--pp-sem-indigo-ink);
+}
+
+.handbook-field[data-slot="dislike"] dt,
+.handbook-field[data-slot="role"] dt,
+.handbook-field[data-slot="cookware"] dt,
+.handbook-field[data-slot="size"] dt,
+.handbook-field[data-slot="quality"] dt {
+  color: var(--pp-sem-slate-ink);
+  background: var(--pp-sem-slate-bg);
+  box-shadow: inset 0 0 0 1px var(--pp-sem-slate-border);
+}
+.handbook-field[data-slot="dislike"] dt svg,
+.handbook-field[data-slot="role"] dt svg,
+.handbook-field[data-slot="cookware"] dt svg,
+.handbook-field[data-slot="size"] dt svg,
+.handbook-field[data-slot="quality"] dt svg {
+  color: var(--pp-sem-slate-ink);
 }
 .handbook-field dd {
   @apply min-w-0 text-sm leading-5 text-foreground;
@@ -583,8 +698,16 @@ a.formula-ingredient[data-quality="gold"] {
   font-weight: 600;
 }
 .handbook-rail nav a[aria-current="page"] > span:first-child {
-  @apply rounded-md;
-  background: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  background: transparent;
+}
+.handbook-rail-icon {
+  @apply block size-full object-contain;
+  max-width: 1.75rem;
+  max-height: 1.75rem;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16));
+}
+.handbook-nav-icon {
+  @apply block size-5 shrink-0 object-contain;
 }
 .handbook-tools .handbook-track {
   @apply min-w-0 flex-nowrap overflow-x-auto rounded-full border;

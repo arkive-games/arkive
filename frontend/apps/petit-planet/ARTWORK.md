@@ -64,3 +64,25 @@ are present, with no visible watermark, caption, site logo or third-party UI.
 The potato slot in 2110093 and pineapple slot in 2110074 require purple
 ingredients. That is distinct from the blue **finished dish** quality on
 2110091, 2110096, 2110112 and 2110114.
+
+## Sidebar and navigation icons
+
+The encyclopedia sidebar (`src/Shell.tsx`) reuses existing verified local assets
+from `public/assets/` rather than introducing new or fabricated icons:
+
+- `neighbors`: `public/assets/neighbors/yunguo.png` (Yunguo portrait)
+- `recipes`: `public/assets/recipes/carrotStew.png` (Carrot Stew dish icon)
+- `plants`: `public/assets/crops/30220-plant.png` (Mature Tomato plant icon)
+- `plants/crop`: `public/assets/crops/30220.png` (Tomato fruit icon)
+- `plants/flowers`: `public/assets/flowers/flower-50202.webp` (Yellow Daisy icon)
+- `plants/scenery`: `public/assets/plants/50134.png` (Ginkgo Tree icon)
+- `plants/forage`: `public/assets/plants/50130.png` (Shiitake Mushroom icon)
+- `creatures`: `public/assets/creatures/creature-land-44054.png` (Common Tiger Butterfly icon)
+- `creatures/water`: `public/assets/creatures/creature-water-41001.png` (Calico Koi icon)
+- `creatures/land`: `public/assets/creatures/creature-land-44052.png` (Kabuto Beetle icon)
+- `creatures/coast`: `public/assets/creatures/creature-coast-43007.png` (Hermit Crab icon)
+
+All eleven files inherit the exact upstream sources and rights boundaries
+documented above (third-party downloads for item identification only; game
+artwork remains owned by the respective rights holder, with no publisher license
+or official endorsement claimed).

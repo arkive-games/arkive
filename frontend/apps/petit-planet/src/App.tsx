@@ -549,8 +549,8 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (section === 'neighbors') {
     const local = localById.get(row.id)
     if (local) return <HandbookCard {...props} icon={crewIcons[local.key]} badge={<CardBadge>{t('kinds.starfolk')}</CardBadge>} submeta={<Birthday neighbor={local} language={language} />}>
-      <CardField icon={Users} label={t('localRole')}>{t('localRoles.' + local.key)}</CardField>
-      {'place' in local && <CardField icon={MapPin} label={t('localPlace')}>{t('crewPlaces.' + local.place)}</CardField>}
+      <CardField slot="role" icon={Users} label={t('localRole')}>{t('localRoles.' + local.key)}</CardField>
+      {'place' in local && <CardField slot="place" icon={MapPin} label={t('localPlace')}>{t('crewPlaces.' + local.place)}</CardField>}
     </HandbookCard>
     const n = neighbors.find(x => x.id === row.id)!
     return <HandbookCard {...props} icon={Users} badge={n.encounterZone ? <CardBadge>{t('neighborZoneBadges.' + n.encounterZone)}</CardBadge> : undefined} submeta={<Birthday neighbor={n} language={language} />}>
@@ -560,10 +560,10 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (section === 'recipes') {
     const r = recipes.find(x => x.id === row.id)!
     return <HandbookCard {...props} quality={recipeArtworkQuality(r)} icon={CookingPot}>
-      <CardField icon={Soup} label={t('ingredients')}>
+      <CardField slot="ingredients" icon={Soup} label={t('ingredients')}>
         {r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
       </CardField>
-      <CardField icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
+      <CardField slot="cookware" icon={ChefHat} label={t('cookware')}><PhraseList items={[nameOf(language, r.cookware),
         r.difficulty && t('difficulties.' + r.difficulty), r.dishQuality && t('dishQualities.' + r.dishQuality)]} /></CardField>
       {r.unlock && <CardField slot="source" icon={BookOpen} label={t('cardSource')}><CardSource recipe={r} language={language} /></CardField>}
       {r.effect && <CardField slot="effect" icon={Sparkles} label={t('effectLabel')}>{t('recipeEffects.' + r.effect)}</CardField>}
@@ -574,11 +574,11 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     const c = creatureById.get(row.id)!
     const icon = creatureCategoryIcon[c.category as CreatureCategory] ?? Fish
     return <HandbookCard {...props} quality={c.quality} ownership={ownership} icon={icon}>
-      <CardField icon={BookOpen} label={t('creatureGroup')}>{term(language, c.group)}</CardField>
-      <CardField icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
-      <CardField icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
-      <CardField icon={CloudSun} label={t('creatureWeather')}>{term(language, c.weather)}</CardField>
-      <CardField icon={Ruler} label={t('creatureSize')}><span className="tabular-nums">{c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown')}</span></CardField>
+      <CardField slot="group" icon={BookOpen} label={t('creatureGroup')}>{term(language, c.group)}</CardField>
+      <CardField slot="habitat" icon={MapPin} label={t('creatureHabitat')}><PhraseList items={[term(language, c.habitat), term(language, c.region)]} /></CardField>
+      <CardField slot="time" icon={CalendarDays} label={t('creatureTime')}><PhraseList items={[term(language, c.season), term(language, c.activeTime)]} /></CardField>
+      <CardField slot="weather" icon={CloudSun} label={t('creatureWeather')}>{term(language, c.weather)}</CardField>
+      <CardField slot="size" icon={Ruler} label={t('creatureSize')}><span className="tabular-nums">{c.lengthLi ? c.lengthLi + '\u00a0' + t('unitLi') : t('lengthUnknown')}</span></CardField>
     </HandbookCard>
   }
   const flower = flowers.get(row.id)
@@ -588,14 +588,14 @@ function CatalogCardEntry({ row, section, language, ownership }: {
     const methodText = t('breeding.methods.' + flower.method)
     const methodParts = language === 'zh-CN' ? methodText.split(sep) : [methodText]
     return <HandbookCard {...props} quality={plantQuality(row.id)} icon={Flower2} submeta={<span className="text-xs text-muted-foreground">{t('kinds.flowers')}</span>}>
-      <CardField icon={Leaf} label={t('breeding.cardObtain')}>
+      <CardField slot="obtain" icon={Leaf} label={t('breeding.cardObtain')}>
         {methodParts.map((part, i) => (
           <span key={part} className="handbook-item">
             {part}{i < methodParts.length - 1 && <span className="handbook-sep">{sep}</span>}
           </span>
         ))}
       </CardField>
-      {ways.length > 0 && <CardField icon={Sprout} label={t('breeding.cardRoute')}>{ways.map(({ parents: [a, b] }) =>
+      {ways.length > 0 && <CardField slot="route" icon={Sprout} label={t('breeding.cardRoute')}>{ways.map(({ parents: [a, b] }) =>
         <div key={a + ':' + b} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
           <FlowerLabel id={a} compact />{a === b ? <span className="font-medium tabular-nums">×2</span> : <><span className="text-muted-foreground">+</span><FlowerLabel id={b} compact /></>}
         </div>)}</CardField>}
@@ -605,15 +605,15 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   if (specimen && row.id.startsWith('specimen-')) {
     const Icon = plantCategoryIcon[specimen.kind] ?? Sprout
     return <HandbookCard {...props} quality={specimen.grade} icon={Icon}>
-      <CardField icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
-      {specimen.grade && <CardField icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
+      <CardField slot="category" icon={Leaf} label={t('category')}>{t('kinds.' + specimen.kind)}</CardField>
+      {specimen.grade && <CardField slot="quality" icon={Sparkles} label={t('creatureQuality')}>{t('quality.' + specimen.grade)}</CardField>}
       {specimen.drops && specimen.drops.length > 0 && (
-        <CardField icon={Package} label={t('plantDropsLabel')}>
+        <CardField slot="drops" icon={Package} label={t('plantDropsLabel')}>
           <SpecimenDropList drops={specimen.drops} language={language} />
         </CardField>
       )}
-      {specimen.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + specimen.origin)}</CardField>}
-      {specimen.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
+      {specimen.origin && <CardField slot="origin" icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + specimen.origin)}</CardField>}
+      {specimen.days !== undefined && <CardField slot="growth" icon={CalendarDays} label={t('specimenMaturity')}>
         <PhraseList items={[
           t('specimenDays', { count: specimen.days }),
           specimen.harvests !== undefined && t('cropCatalog.harvestCount', { count: specimen.harvests }),
@@ -624,16 +624,16 @@ function CatalogCardEntry({ row, section, language, ownership }: {
   const plant = plantEntryOf(row.id)!
   const plantSpec = specimenByRoute.get(row.id)
   return <HandbookCard {...props} quality={plantQuality(row.id)} icon={plantCategoryIcon[plant.plant!] ?? Sprout}>
-    {plantSpec?.origin && <CardField icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + plantSpec.origin)}</CardField>}
-    {plantSpec?.days !== undefined && <CardField icon={CalendarDays} label={t('specimenMaturity')}>
+    {plantSpec?.origin && <CardField slot="origin" icon={MapPin} label={t('cropCatalog.origin')}>{t('cropCatalog.origins.' + plantSpec.origin)}</CardField>}
+    {plantSpec?.days !== undefined && <CardField slot="growth" icon={CalendarDays} label={t('specimenMaturity')}>
       <PhraseList items={[
         t('specimenDays', { count: plantSpec.days }),
         plantSpec.harvests !== undefined && t('cropCatalog.harvestCount', { count: plantSpec.harvests }),
       ]} />
     </CardField>}
-    {cropProfile(plant.id) && <CardField icon={Leaf} label={t('cropForms.heading')}><PhraseList items={cropLabels(plant.id, language)} /></CardField>}
-    <CardField icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
-    {plant.obtain && <CardField icon={Sprout} label={t('breeding.cardObtain')}>{t(plant.obtain)}</CardField>}
+    {cropProfile(plant.id) && <CardField slot="forms" icon={Leaf} label={t('cropForms.heading')}><PhraseList items={cropLabels(plant.id, language)} /></CardField>}
+    <CardField slot="recipes" icon={CookingPot} label={t('usedIn')}><PlantRecipes ids={plant.recipes} language={language} /></CardField>
+    {plant.obtain && <CardField slot="obtain" icon={Sprout} label={t('breeding.cardObtain')}>{t(plant.obtain)}</CardField>}
   </HandbookCard>
 }
 
@@ -714,8 +714,14 @@ function CardBadge({ children }: { children: React.ReactNode }) {
   return <span className="handbook-corner-badge">{children}</span>
 }
 
+type FieldSlot =
+  | 'love' | 'like' | 'dislike' | 'role' | 'place'
+  | 'ingredients' | 'cookware' | 'source' | 'effect' | 'stamina'
+  | 'group' | 'habitat' | 'time' | 'weather' | 'size'
+  | 'category' | 'quality' | 'drops' | 'origin' | 'growth' | 'forms' | 'recipes' | 'obtain' | 'route'
+
 function CardField({ slot, icon: Icon, label, children }: {
-  slot?: 'stamina' | 'source' | 'effect' | 'love' | 'like' | 'dislike'; icon: LucideIcon; label: string; children: React.ReactNode
+  slot?: FieldSlot; icon: LucideIcon; label: string; children: React.ReactNode
 }) {
   return <div className="handbook-field" data-slot={slot}><dt><Icon aria-hidden />{label}</dt><dd>{children}</dd></div>
 }

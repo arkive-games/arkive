@@ -317,13 +317,13 @@ function CropFamilyCard({
       {(basePlant?.obtain || linkedRecipes.length > 0) && (
         <dl className="series-facts">
           {basePlant?.obtain && (
-            <div className="series-fact">
+            <div className="series-fact" data-slot="obtain">
               <dt><Sprout aria-hidden />{t('breeding.cardObtain')}</dt>
               <dd>{t(basePlant.obtain)}</dd>
             </div>
           )}
           {linkedRecipes.length > 0 && (
-            <div className="series-fact">
+            <div className="series-fact" data-slot="recipes">
               <dt><CookingPot aria-hidden />{t('usedIn')}</dt>
               <dd><SeriesRecipeLinks matched={linkedRecipes} language={language} familyKey={group.key} /></dd>
             </div>
@@ -493,7 +493,7 @@ function FlowerFamilyCard({
 
         <dl className="series-facts series-facts-inline">
           {activePlans.length > 0 && (
-            <div className="series-fact">
+            <div className="series-fact" data-slot="route">
               <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
               <dd className="series-cross-list" data-testid={`flower-card-routes-${group.species}`}>
                 {activePlans.map((plan, planIdx) => (
@@ -532,7 +532,7 @@ function FlowerFamilyCard({
           )}
 
           {activeOffspringCrosses.length > 0 && (
-            <div className="series-fact">
+            <div className="series-fact" data-slot="offspring">
               <dt><Leaf aria-hidden />{t('breeding.offspring')}</dt>
               <dd className="series-cross-list" data-testid={`flower-card-offspring-${group.species}`}>
                 {activeOffspringCrosses.map(({ parents: [a, b], result }) => (
@@ -559,7 +559,7 @@ function FlowerFamilyCard({
           )}
 
           {activePlans.length === 0 && activeOffspringCrosses.length === 0 && (
-            <div className="series-fact">
+            <div className="series-fact" data-slot="route">
               <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
               <dd className="text-muted-foreground" data-testid={`flower-card-unknown-${group.species}`}>
                 {t('breeding.unknown')}
