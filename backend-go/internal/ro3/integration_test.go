@@ -3,9 +3,6 @@ package ro3_test
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,16 +11,18 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
+	"github.com/arkive-games/arkive/backend-go/internal/core/auth"
+	"github.com/arkive-games/arkive/backend-go/internal/core/coredb"
 	"github.com/arkive-games/arkive/backend-go/internal/module"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/api"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
@@ -37,6 +36,7 @@ type harness struct {
 	t      *testing.T
 	router chi.Router
 	pool   *pgxpool.Pool
+	tokens *auth.Tokens
 }
 
 func newHarness(t *testing.T) *harness {
@@ -106,7 +106,7 @@ func newHarness(t *testing.T) *harness {
 			t.Fatalf("mount ro3: %v", err)
 		}
 	})
-	return &harness{t: t, router: r, pool: pool}
+	return &harness{t: t, router: r, pool: pool, tokens: auth.NewTokens(cfg.Auth)}
 }
 
 func ownDatabase(t *testing.T, dsn string) string {
@@ -171,38 +171,20 @@ func (h *harness) do(method, path string, body any, token string) resp {
 	return resp{status: rec.Code, body: rec.Body.String()}
 }
 
-func (h *harness) registerAndLogin(name, email string) string {
+func (h *harness) createUser(name, email string, superuser bool) (uuid.UUID, string) {
 	h.t.Helper()
-	ch := h.do(http.MethodGet, "/api/v1/core/auth/altcha", nil, "").data(h.t)
-	salt := ch["salt"].(string)
-	challenge := ch["challenge"].(string)
-	maxNum := int(ch["maxnumber"].(float64))
-	solution := -1
-	for n := 0; n <= maxNum; n++ {
-		sum := sha256.Sum256([]byte(salt + strconv.Itoa(n)))
-		if hex.EncodeToString(sum[:]) == challenge {
-			solution = n
-			break
-		}
+	id := uuid.New()
+	hash := "argon2-placeholder-" + name
+	if _, err := coredb.New(h.pool).CreateUser(context.Background(), coredb.CreateUserParams{
+		ID: id, Name: name, Email: email, HashedPassword: hash, IsActive: true, IsSuperuser: superuser, IsVerified: false,
+	}); err != nil {
+		h.t.Fatalf("create user %s: %v", name, err)
 	}
-	payloadBytes, _ := json.Marshal(map[string]any{
-		"algorithm": ch["algorithm"], "challenge": challenge, "number": solution,
-		"salt": salt, "signature": ch["signature"],
-	})
-	reg := h.do(http.MethodPost, "/api/v1/core/auth/register", map[string]any{
-		"name": name, "email": email, "password": "hunter2hunter2",
-		"altcha": base64.StdEncoding.EncodeToString(payloadBytes),
-	}, "")
-	if reg.status != http.StatusCreated {
-		h.t.Fatalf("register %s = %d: %s", name, reg.status, reg.body)
+	token, _, err := h.tokens.IssueAccess(id, h.tokens.SessionFingerprint(hash))
+	if err != nil {
+		h.t.Fatalf("issue token %s: %v", name, err)
 	}
-	login := h.do(http.MethodPost, "/api/v1/core/auth/login", map[string]any{
-		"email": email, "password": "hunter2hunter2",
-	}, "")
-	if login.status != http.StatusOK {
-		h.t.Fatalf("login %s = %d: %s", name, login.status, login.body)
-	}
-	return login.data(h.t)["accessToken"].(string)
+	return id, token
 }
 
 func samplePayload(title string, jobID, branchID int) map[string]any {
@@ -226,12 +208,9 @@ func samplePayload(title string, jobID, branchID int) map[string]any {
 
 func TestRO3CloudBuildsContractAndModerationFlow(t *testing.T) {
 	h := newHarness(t)
-	admin := h.registerAndLogin("ro3admin", "ro3admin@example.com")
-	if r := h.do(http.MethodPost, "/api/v1/core/users/become-superuser", nil, admin); r.status != http.StatusOK {
-		t.Fatalf("promote admin = %d: %s", r.status, r.body)
-	}
-	owner := h.registerAndLogin("builder", "builder@example.com")
-	reader := h.registerAndLogin("reader", "reader@example.com")
+	_, admin := h.createUser("ro3admin", "ro3admin@example.com", true)
+	ownerID, owner := h.createUser("builder", "builder@example.com", false)
+	_, reader := h.createUser("reader", "reader@example.com", false)
 
 	// Retry-safe private create deduplicates by requestId.
 	createBody := map[string]any{"requestId": "req-create-1", "data": samplePayload("Knight Spear", 1400, 131)}
@@ -341,8 +320,6 @@ func TestRO3CloudBuildsContractAndModerationFlow(t *testing.T) {
 	}
 
 	// Promote owner to verified+trusted: publishing revision 3 updates snapshot immediately!
-	me := h.do(http.MethodGet, "/api/v1/core/users/me", nil, owner).data(t)
-	ownerID := me["id"].(string)
 	if _, err := h.pool.Exec(context.Background(), `UPDATE core.users SET is_verified = true WHERE id = $1`, ownerID); err != nil {
 		t.Fatalf("verify owner: %v", err)
 	}
