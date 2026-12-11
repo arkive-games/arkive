@@ -71,4 +71,49 @@ describe("search engine discovery", () => {
       })
     })
   }
+
+  it("ships complete brand and guide SEO metadata for petit-planet and meta", () => {
+    const ppHtml = read("petit-planet", "index.html")
+    expect(ppHtml).toContain("星布谷地")
+    expect(ppHtml).toContain("藏舟攻略")
+    expect(ppHtml).toMatch(/<meta name="keywords"/)
+    expect(ppHtml).toMatch(/<meta property="og:description"/)
+    expect(ppHtml).toMatch(/<meta property="og:url" content="https:\/\/petit-planet\.arkive\.games\/"/)
+    expect(ppHtml).toMatch(/<meta property="og:image" content="https:\/\/petit-planet\.arkive\.games\/assets\/store-icon\/game-icon\.jpg"/)
+    expect(ppHtml).toMatch(/<meta name="twitter:card" content="summary"/)
+    expect(ppHtml).toMatch(/<link rel="canonical" href="https:\/\/petit-planet\.arkive\.games\/"/)
+    const ppLdMatch = ppHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    expect(ppLdMatch).not.toBeNull()
+    const ppLd = JSON.parse(ppLdMatch[1])
+    const ppWebsite = ppLd["@graph"].find((node) => node["@type"] === "WebSite")
+    expect(ppWebsite.url).toBe("https://petit-planet.arkive.games/")
+    expect(ppWebsite.alternateName).toEqual(expect.arrayContaining(["星布谷地藏舟攻略", "藏舟攻略", "Petit Planet Guide", "Petit Planet Wiki"]))
+
+    const ppPaths = sitemapPaths(read("petit-planet", "public/sitemap.xml"))
+    expect(ppPaths).toEqual(expect.arrayContaining([
+      "/",
+      "/recipes",
+      "/plants",
+      "/plants/crop",
+      "/plants/flowers",
+      "/plants/scenery",
+      "/plants/forage",
+      "/creatures",
+      "/creatures/water",
+      "/creatures/land",
+      "/creatures/coast",
+      "/changelog",
+    ]))
+
+    const metaHtml = read("meta", "index.html")
+    expect(metaHtml).toContain("藏舟攻略")
+    expect(metaHtml).toContain("星布谷地")
+    expect(metaHtml).toMatch(/<meta name="keywords"/)
+    expect(metaHtml).toMatch(/<meta name="baidu-site-verification" content="codeva-8DT7tLqTLq"/)
+    const metaLdMatch = metaHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    expect(metaLdMatch).not.toBeNull()
+    const metaLd = JSON.parse(metaLdMatch[1])
+    const metaWebsite = metaLd["@graph"].find((node) => node["@type"] === "WebSite")
+    expect(metaWebsite.hasPart.some((part) => part.url === "https://petit-planet.arkive.games/")).toBe(true)
+  })
 })

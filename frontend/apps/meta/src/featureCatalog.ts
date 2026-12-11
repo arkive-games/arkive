@@ -53,9 +53,36 @@ export const HOME_TOOL_IDS = new Set([
 ])
 
 export const FEATURES: readonly GameFeature[] = [
+  // Petit Planet
   {
     id: 'petit-planet-handbook', gameId: 'petit-planet', kind: 'wiki', path: '/',
     name: text(planetCopy['en-US'].feature, planetCopy['zh-CN'].feature, planetCopy['zh-TW'].feature, planetCopy['ja-JP'].feature, planetCopy['ko-KR'].feature),
+    keywords: ['星布谷地攻略', '星布谷地藏舟攻略', '藏舟攻略', '友邻喜好', '送礼攻略', 'petit planet guide', 'neighbors', 'gift guide'],
+  },
+  {
+    id: 'petit-planet-recipes', gameId: 'petit-planet', kind: 'wiki', path: '/recipes',
+    name: text('Recipes', '食谱图鉴', '食譜圖鑑', 'レシピ図鑑', '레시피 도감'),
+    keywords: ['料理配方', '星布谷地食谱', 'recipes', 'cooking'],
+  },
+  {
+    id: 'petit-planet-flowers', gameId: 'petit-planet', kind: 'wiki', path: '/plants/flowers',
+    name: text('Flowers & Hybrids', '花朵杂交图鉴', '花朵雜交圖鑑', '花の交配図鑑', '꽃 교배 도감'),
+    keywords: ['花朵杂交', '杂交花配方', '星布谷地花朵杂交', 'flowers', 'hybrids', 'cultivars'],
+  },
+  {
+    id: 'petit-planet-plants', gameId: 'petit-planet', kind: 'wiki', path: '/plants',
+    name: text('Plants & Crops', '作物与植物图鉴', '作物與植物圖鑑', '植物・作物図鑑', '작물 및 식물 도감'),
+    keywords: ['作物图鉴', '植物图鉴', '星布谷地植物', 'plants', 'crops'],
+  },
+  {
+    id: 'petit-planet-creatures', gameId: 'petit-planet', kind: 'wiki', path: '/creatures',
+    name: text('Creatures', '生物图鉴', '生物圖鑑', '生き物図鑑', '생물 도감'),
+    keywords: ['星布谷地生物图鉴', '水生生物', '陆地生物', '海岸生物', '沐雪季', 'creatures', 'wildlife'],
+  },
+  {
+    id: 'petit-planet-fishing', gameId: 'petit-planet', kind: 'wiki', path: '/creatures/water',
+    name: text('Aquatic & Fishing', '水生生物与钓鱼图鉴', '水生生物與釣魚圖鑑', '水生生物・釣り図鑑', '수생 생물 및 낚시 도감'),
+    keywords: ['钓鱼图鉴', '星布谷地钓鱼', '沐雪季', 'fishing', 'aquatic'],
   },
   { id: 'glimmith-map', gameId: 'glimmith', kind: 'map', path: GLIMMITH_MAP_PATH, name: text('Interactive Map', '\u4e92\u52a8\u5730\u56fe', '\u4e92\u52d5\u5730\u5716', 'インタラクティブマップ', '인터랙티브 지도') },
   { id: 'oss-map', gameId: 'oss', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖', 'インタラクティブマップ', '인터랙티브 지도') },

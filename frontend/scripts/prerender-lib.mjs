@@ -27,32 +27,62 @@ export function outputFile(route) {
 
 const escapeText = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const escapeAttr = (text) => escapeText(text).replace(/"/g, '&quot;')
+const escapeJsonLd = (json) => json.replace(/<\//g, '<\\/')
+
+function replaceOrInsertMeta(html, attr, key, value) {
+  const escaped = escapeAttr(value)
+  const pattern = new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`)
+  if (pattern.test(html)) {
+    return html.replace(pattern, (_, open, close) => `${open}${escaped}${close}`)
+  }
+  return html.replace('</head>', () => `  <meta ${attr}="${key}" content="${escaped}" />\n  </head>`)
+}
+
+function replaceMetaIfPresent(html, attr, key, value) {
+  const escaped = escapeAttr(value)
+  const pattern = new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`)
+  return html.replace(pattern, (_, open, close) => `${open}${escaped}${close}`)
+}
 
 /**
- * Fill the built shell with what the browser rendered: the page's title and
- * canonical URL in the head, and the root's markup in the body. The head is
- * otherwise left alone, so the entry script the deploy check looks for stays
- * exactly where the build put it. `<html lang>` is kept as built on purpose:
- * the apps read it as a language fallback on a first visit, so stamping the
- * render locale would switch unsupported-language visitors to Chinese on
- * prerendered pages only. The snapshot's own language goes on a wrapper inside
- * #root instead, which the app discards when it mounts. Scripts are stripped
- * from the captured markup: the entry script re-runs the app, and anything the
- * app injected (analytics) would otherwise run twice.
+ * Fill the built shell with what the browser rendered: the page's title,
+ * description, keywords, route JSON-LD, and canonical URL in the head, and the
+ * root's markup in the body. The rest of the head is left alone, so the entry
+ * script the deploy check looks for stays exactly where the build put it.
+ * `<html lang>` is kept as built on purpose: the apps read it as a language
+ * fallback on a first visit, so stamping the render locale would switch
+ * unsupported-language visitors to Chinese on prerendered pages only. The
+ * snapshot's own language goes on a wrapper inside #root instead, which the app
+ * discards when it mounts. Scripts are stripped from the captured markup: the
+ * entry script re-runs the app, and anything the app injected (analytics) would
+ * otherwise run twice.
  */
-export function fillShell(shell, { title, url, lang, rootHtml }) {
+export function fillShell(shell, { title, description, keywords, jsonLd, url, lang, rootHtml }) {
   const roots = shell.match(/<div id="root"[^>]*><\/div>/g) ?? []
   if (roots.length !== 1) throw new Error(`expected one empty #root in the shell, found ${roots.length}`)
   // Replacer functions throughout: a replacement string would expand `$&` or
-  // `$1` inside a title or URL as a substitution pattern.
+  // `$1` inside a title, description, JSON-LD, or URL as a substitution pattern.
   let html = shell
   if (title) {
     html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeText(title)}</title>`)
-    html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, (_, open, close) => `${open}${escapeAttr(title)}${close}`)
+    html = replaceMetaIfPresent(html, 'property', 'og:title', title)
+    html = replaceMetaIfPresent(html, 'name', 'twitter:title', title)
   }
-  html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, (_, open, close) => `${open}${escapeAttr(url)}${close}`)
+  if (description) {
+    html = replaceOrInsertMeta(html, 'name', 'description', description)
+    html = replaceMetaIfPresent(html, 'property', 'og:description', description)
+    html = replaceMetaIfPresent(html, 'name', 'twitter:description', description)
+  }
+  if (keywords) {
+    html = replaceOrInsertMeta(html, 'name', 'keywords', keywords)
+  }
+  html = replaceMetaIfPresent(html, 'property', 'og:url', url)
   html = html.replace(/[ \t]*<link rel="canonical"[^>]*>\r?\n?/, '')
   html = html.replace('</head>', () => `  <link rel="canonical" href="${escapeAttr(url)}" />\n  </head>`)
+  if (jsonLd) {
+    html = html.replace(/[ \t]*<script type="application\/ld\+json" data-seo-route[^>]*>[\s\S]*?<\/script>\r?\n?/g, '')
+    html = html.replace('</head>', () => `  <script type="application/ld+json" data-seo-route="true">${escapeJsonLd(jsonLd)}</script>\n  </head>`)
+  }
   const markup = rootHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   const content = lang ? `<div lang="${escapeAttr(lang)}">${markup}</div>` : markup
   return html.replace(/(<div id="root"[^>]*>)(<\/div>)/, (_, open, close) => `${open}${content}${close}`)

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice, CloudSun, ChevronDown, ChevronLeft, CookingPot, Fish, Flower2, Gift, Heart, HeartCrack, Leaf, MapPin, Package, Ruler, RotateCcw, Shell as ShellIcon, Soup, Sparkles, Sprout, Trees, Users, type LucideIcon } from 'lucide-react'
 import { AccountDialog, authStringsFor } from '@gamemap/auth'
-import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
+import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
 import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipeCategories, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
@@ -14,6 +14,7 @@ import { Contribution } from './Contribution'
 import { RouteLink } from './RouteLink'
 import { Shell } from './Shell'
 import { navigate, parseLocationSnapshot, readLocationSnapshot, routeHref, subscribeRoute } from './router'
+import { applyDocumentSeo, resolveRouteSeo } from './seo'
 import { flowerArt, flowerFamilies, flowerName, flowers, flowerSpeciesLabel, offspringOf, parentsOf, timelines } from './flowers'
 import { conditionFields, creatureById, groupsFor, isCreatureCategory, optionsFor, term, type Conditions, type CreatureCategory } from './creatures'
 import { formatMissingFishText, groupMissingFishByRegion, unownedRows } from './fishCollection'
@@ -1159,16 +1160,18 @@ export function App() {
       ? (plantCategory ? `plants/${plantCategory}` : id ? `plants/${plantCategoryOfId(id) ?? ''}`.replace(/\/$/, '') : 'plants')
       : section
   const entry = section !== 'changelog' && id && catalogRows(section,language,'','').find(e=>e.id===id)
-  const title = section === 'changelog'
-    ? t('history.title')
-    : entry
-      ? entry.title
-      : section === 'creatures' && creatureCategory
-        ? t('kinds.' + creatureCategory)
-        : section === 'plants' && plantCategory
-          ? t('kinds.' + plantCategory)
-          : t('sections.' + section)
-  useDocumentTitle(title + ' · ' + t('site'))
+  const routeSeo = useMemo(() => resolveRouteSeo({
+    route,
+    section,
+    language,
+    plantCategory,
+    creatureCategory,
+    entryId: id,
+    entryTitle: entry ? entry.title : undefined,
+  }), [route, section, language, plantCategory, creatureCategory, id, entry])
+  useEffect(() => {
+    applyDocumentSeo(routeSeo)
+  }, [routeSeo])
   useEffect(() => {
     trackListRoutes(route)
   }, [route])

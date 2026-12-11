@@ -14,26 +14,89 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/arkive-pwa-icon-192.png" />
-    <title>藏舟 Arkive | 万千攻略，藏于一舟</title>
-    <meta name="description" content="藏舟游戏攻略网：诡秘之主、永恒之塔2、幻兽帕鲁、V Rising、仙境传说3 的互动地图、资料库与计算工具，一站查齐。" />
-    <meta property="og:site_name" content="藏舟 Arkive" />
-    <meta property="og:title" content="藏舟 Arkive | 万千攻略，藏于一舟" />
-    <meta property="og:description" content="Sail Games With Us. 诡秘之主、永恒之塔2、幻兽帕鲁、V Rising、仙境传说3 的互动地图、资料库与计算工具。" />
+    <title>藏舟攻略 Arkive | 万千攻略，藏于一舟</title>
+    <meta name="description" content="藏舟攻略（Arkive）游戏攻略网：收录星布谷地攻略与图鉴、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零、沉星之序的互动地图、资料库与计算工具，一站查齐。" />
+    <meta name="keywords" content="藏舟,藏舟攻略,藏舟游戏攻略网,Arkive,星布谷地藏舟攻略,星布谷地攻略,星布谷地攻略站,藏舟星布谷地,星布谷地花朵杂交,星布谷地食谱图鉴,星布谷地生物图鉴,幻兽帕鲁互动地图,永恒之塔2互动地图,诡秘之主资料库,仙境传说3资料库,Petit Planet Guide" />
+    <meta property="og:site_name" content="藏舟攻略 Arkive" />
+    <meta property="og:title" content="藏舟攻略 Arkive | 万千攻略，藏于一舟" />
+    <meta property="og:description" content="Sail Games With Us. 藏舟游戏攻略网：星布谷地、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零的互动地图、图鉴资料库与计算工具。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://arkive.games/" />
+    <meta property="og:image" content="https://arkive.games/arkive-pwa-icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="藏舟攻略 Arkive | 万千攻略，藏于一舟" />
+    <meta name="twitter:description" content="藏舟攻略（Arkive）游戏攻略网：星布谷地、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零的互动地图、资料库与计算工具。" />
+    <meta name="twitter:image" content="https://arkive.games/arkive-pwa-icon-512.png" />
     <link rel="canonical" href="https://arkive.games/" />
     <!-- Search console ownership proofs. Removing one unverifies the site. -->
     <meta name="baidu-site-verification" content="codeva-8DT7tLqTLq" />
-    <!-- Tells search engines that 藏舟, Arkive and this domain are one site, so
-         either name can surface it as a site-name result. -->
+    <!-- Tells search engines that Arkive and its sibling game portals belong to one
+         network, so brand and game searches can surface the portal and its guides. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "藏舟",
-        "alternateName": ["Arkive", "藏舟游戏攻略网", "Arkive Games"],
-        "url": "https://arkive.games/",
-        "inLanguage": ["zh-CN", "zh-TW", "en-US"]
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://arkive.games/#organization",
+            "name": "藏舟攻略",
+            "alternateName": ["藏舟", "藏舟游戏攻略网", "Arkive", "Arkive Games"],
+            "url": "https://arkive.games/",
+            "logo": "https://arkive.games/arkive-pwa-icon-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://arkive.games/#website",
+            "name": "藏舟攻略",
+            "alternateName": ["藏舟", "Arkive", "藏舟游戏攻略网", "Arkive Games"],
+            "url": "https://arkive.games/",
+            "inLanguage": ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"],
+            "publisher": { "@id": "https://arkive.games/#organization" },
+            "hasPart": [
+              {
+                "@type": "WebSite",
+                "name": "星布谷地攻略站 - 藏舟攻略",
+                "alternateName": ["星布谷地藏舟攻略", "藏舟星布谷地", "星布谷地星球手册", "Petit Planet Guide", "Petit Planet Wiki"],
+                "url": "https://petit-planet.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "幻兽帕鲁互动地图与配种计算器 | 藏舟 Arkive",
+                "url": "https://palworld.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "永恒之塔2互动地图与资料库 | 藏舟 Arkive",
+                "url": "https://aion2.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "诡秘之主资料库 | 藏舟 Arkive",
+                "url": "https://gmzz.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "仙境传说3资料库 | 藏舟 Arkive",
+                "url": "https://ro3.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "V Rising 夜族崛起互动地图与资料库 | 藏舟 Arkive",
+                "url": "https://vrising.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "影之刃零攻略站 | 藏舟 Arkive",
+                "url": "https://pbz.arkive.games/"
+              },
+              {
+                "@type": "WebSite",
+                "name": "沉星之序互动地图 | 藏舟 Arkive",
+                "url": "https://oss.arkive.games/"
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>

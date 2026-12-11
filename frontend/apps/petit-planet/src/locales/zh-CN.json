@@ -1252,5 +1252,91 @@
   "plantSubtypes": {
     "tree": "树木",
     "shrub": "灌木"
+  },
+  "seo": {
+    "siteName": "藏舟攻略 Arkive",
+    "homeLabel": "星布谷地攻略站",
+    "routes": {
+      "neighbors": {
+        "title": "星布谷地友邻喜好与送礼攻略 - 藏舟攻略｜花朵杂交・食谱・生物图鉴 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地攻略站与星球手册：查询全部友邻与星球伙伴档案、邂逅地点、生日、喜爱与反感送礼攻略（含沐雪季友邻），同步收录花朵杂交、食谱料理与生物图鉴。",
+        "keywords": "星布谷地,藏舟,藏舟攻略,星布谷地藏舟攻略,星布谷地攻略,星布谷地攻略站,藏舟星布谷地,藏舟游戏攻略网,星布谷地友邻喜好,星布谷地送礼攻略,星布谷地沐雪季,星布谷地星球手册,Arkive,Petit Planet,Petit Planet Guide,Petit Planet Wiki,Arkive Petit Planet,Petit Planet neighbors gift guide"
+      },
+      "recipes": {
+        "title": "星布谷地食谱图鉴与料理配方 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地食谱图鉴：完整收录全部料理食谱配方，支持按分类、厨具、难度、品质、恢复体力与料理效果筛选，并可反查喜爱与反感该料理的友邻。",
+        "keywords": "星布谷地食谱图鉴,星布谷地料理配方,星布谷地食谱大全,星布谷地烹饪攻略,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,藏舟星布谷地,Arkive,Petit Planet recipes"
+      },
+      "plants": {
+        "title": "星布谷地作物与植物图鉴 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地植物图鉴：完整收录作物种植、花朵杂交品种、环境植物与采摘材料，支持品阶、产地、掉落物与关联食谱检索。",
+        "keywords": "星布谷地作物植物图鉴,星布谷地植物图鉴,星布谷地作物图鉴,星布谷地花朵杂交,星布谷地采摘材料,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet plants"
+      },
+      "plants/crop": {
+        "title": "星布谷地作物图鉴与紫色形态攻略 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地作物图鉴：查询全部作物家族、产地、品阶、紫色品质奇异/丰硕形态培育技巧与关联食谱。",
+        "keywords": "星布谷地作物植物图鉴,星布谷地作物图鉴,星布谷地紫色作物,星布谷地种植攻略,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet crops"
+      },
+      "plants/flowers": {
+        "title": "星布谷地花朵杂交与花卉图鉴 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地花朵杂交图鉴：完整收录全品种花卉与多步杂交花配方路线，支持按花种筛选、中英文检索与收集进度记录。",
+        "keywords": "星布谷地花朵杂交,星布谷地杂交花配方,星布谷地花卉图鉴,星布谷地花朵图鉴,星布谷地种花攻略,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet flower breeding"
+      },
+      "plants/scenery": {
+        "title": "星布谷地环境植物图鉴 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地环境植物图鉴：查询各类树木与景观植物的产地、采集方式与砍伐掉落木材果实资料。",
+        "keywords": "星布谷地环境植物,星布谷地树木图鉴,星布谷地作物植物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet environment plants"
+      },
+      "plants/forage": {
+        "title": "星布谷地采摘材料图鉴 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地采摘材料图鉴：查询野外采摘食材与素材来源及其可制作的料理食谱。",
+        "keywords": "星布谷地采摘材料,星布谷地野外采集,星布谷地作物植物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet foraged materials"
+      },
+      "creatures": {
+        "title": "星布谷地生物图鉴大全（水生・陆地・海岸含沐雪季）- 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地生物图鉴：完整收录水生钓鱼、陆地捕虫与海岸赶海生物（含沐雪季），支持按地区、出没地、季节、时间、天气与品质多维筛选。",
+        "keywords": "星布谷地生物图鉴,星布谷地钓鱼图鉴,星布谷地水生生物,星布谷地陆地生物,星布谷地海岸生物,星布谷地沐雪季,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet creatures"
+      },
+      "creatures/water": {
+        "title": "星布谷地水生生物与钓鱼图鉴（含沐雪季）- 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地水生生物与钓鱼图鉴：覆盖禾夏、塔法、星屿与沐雪季全部鱼类，标明水域、季节、出没时间、天气、体长与售价，支持缺鱼清单导出。",
+        "keywords": "星布谷地水生生物,星布谷地钓鱼图鉴,星布谷地鱼类图鉴,星布谷地沐雪季,星布谷地生物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet fishing"
+      },
+      "creatures/land": {
+        "title": "星布谷地陆地生物与捕虫图鉴（含沐雪季）- 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地陆地生物图鉴：覆盖全部昆虫与陆地生物（含沐雪季），标明栖息地、季节、出没时间、天气、品质与捕捉方式。",
+        "keywords": "星布谷地陆地生物,星布谷地昆虫图鉴,星布谷地捕虫图鉴,星布谷地沐雪季,星布谷地生物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet land creatures"
+      },
+      "creatures/coast": {
+        "title": "星布谷地海岸生物与赶海图鉴（含沐雪季）- 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地海岸生物与赶海图鉴：覆盖潮汐带全部虾蟹贝类与海岸生物（含沐雪季），标明地区、季节、出没时间、天气、品质与赶海要点。",
+        "keywords": "星布谷地海岸生物,星布谷地赶海图鉴,星布谷地沐雪季,星布谷地生物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet coastal creatures"
+      },
+      "changelog": {
+        "title": "星布谷地攻略站更新日志 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地攻略站版本历史与图鉴数据更新记录，同步查看藏舟平台动态与反馈渠道。",
+        "keywords": "星布谷地更新日志,星布谷地攻略站,星布谷地藏舟攻略,藏舟攻略,Arkive,Petit Planet changelog"
+      }
+    },
+    "details": {
+      "neighborTitle": "{{name}}送礼喜好与档案 - 星布谷地友邻攻略 - 藏舟攻略 | Arkive",
+      "neighborDescription": "星布谷地友邻{{name}}档案与送礼攻略（藏舟攻略）：查看{{name}}的生日、邂逅地点、喜爱与反感礼物及关联料理食谱。",
+      "neighborKeywords": "{{name}},星布谷地{{name}},星布谷地友邻喜好,星布谷地送礼攻略,星布谷地藏舟攻略,藏舟攻略,Arkive",
+      "crewTitle": "{{name}}角色档案 - 星布谷地星球伙伴 - 藏舟攻略 | Arkive",
+      "crewDescription": "星布谷地星球伙伴{{name}}角色档案（藏舟攻略）：查看{{name}}的身份定位与工作地点资料。",
+      "crewKeywords": "{{name}},星布谷地{{name}},星布谷地星球伙伴,星布谷地友邻喜好,星布谷地藏舟攻略,藏舟攻略,Arkive",
+      "recipeTitle": "{{name}}食谱配方与食材 - 星布谷地食谱图鉴 - 藏舟攻略 | Arkive",
+      "recipeDescription": "星布谷地料理「{{name}}」食谱配方（藏舟攻略）：查看所需食材、厨具、品质、恢复体力、料理效果及喜爱该料理的友邻。",
+      "recipeKeywords": "{{name}},星布谷地{{name}},星布谷地食谱图鉴,星布谷地料理配方,星布谷地藏舟攻略,藏舟攻略,Arkive",
+      "flowerTitle": "{{name}}杂交配方与获取方式 - 星布谷地花朵杂交图鉴 - 藏舟攻略 | Arkive",
+      "flowerDescription": "星布谷地花卉「{{name}}」图鉴与杂交攻略（藏舟攻略）：查看{{name}}的获取方式、多步花朵杂交路线与可培育后代品种。",
+      "flowerKeywords": "{{name}},星布谷地{{name}},星布谷地花朵杂交,星布谷地杂交花配方,星布谷地藏舟攻略,藏舟攻略,Arkive",
+      "plantTitle": "{{name}}图鉴与获取方式 - 星布谷地{{category}}图鉴 - 藏舟攻略 | Arkive",
+      "plantDescription": "星布谷地{{category}}「{{name}}」图鉴（藏舟攻略）：查看{{name}}的产地、获取方式、品阶与关联料理食谱。",
+      "plantKeywords": "{{name}},星布谷地{{name}},星布谷地{{category}},星布谷地作物植物图鉴,星布谷地藏舟攻略,藏舟攻略,Arkive",
+      "creatureTitle": "{{name}}出没条件与捕捉攻略 - 星布谷地{{category}}图鉴 - 藏舟攻略 | Arkive",
+      "creatureDescription": "星布谷地{{category}}「{{name}}」图鉴（藏舟攻略）：查看{{name}}的活动地区、出没地、季节、时间、天气、体长与售价。",
+      "creatureKeywords": "{{name}},星布谷地{{name}},星布谷地{{category}},星布谷地生物图鉴,星布谷地沐雪季,星布谷地藏舟攻略,藏舟攻略,Arkive"
+    }
   }
 }

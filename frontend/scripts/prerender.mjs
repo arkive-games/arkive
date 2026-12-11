@@ -114,8 +114,13 @@ async function render(route) {
       const root = document.getElementById('root')
       const body = root?.cloneNode(true)
       body?.querySelectorAll(chrome).forEach((element) => element.remove())
+      const meta = (selector) => document.querySelector(selector)?.getAttribute('content')?.trim() ?? ''
+      const jsonLd = document.querySelector('script[type="application/ld+json"][data-seo-route]')?.textContent?.trim() ?? ''
       return {
         title: document.title,
+        description: meta('meta[name="description"]'),
+        keywords: meta('meta[name="keywords"]'),
+        jsonLd,
         lang: document.documentElement.lang,
         rootHtml: root?.innerHTML ?? '',
         text: (body?.textContent ?? '').replace(/\s+/g, ' ').trim().length,

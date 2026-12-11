@@ -1238,5 +1238,91 @@
   "plantSubtypes": {
     "tree": "Tree",
     "shrub": "Shrub"
+  },
+  "seo": {
+    "siteName": "Arkive",
+    "homeLabel": "Petit Planet Guide",
+    "routes": {
+      "neighbors": {
+        "title": "Petit Planet Neighbors & Gift Guide - Arkive | Flower Breeding, Recipes & Creatures Wiki",
+        "description": "Arkive Petit Planet Guide & Wiki: look up every neighbor and planet crew profile, encounter zone, birthday, and gift preferences, alongside flower breeding, recipes, and creature catalogs.",
+        "keywords": "Petit Planet,Arkive,Arkive Petit Planet,Petit Planet Guide,Petit Planet Wiki,Petit Planet neighbors gift guide,Petit Planet neighbors,Petit Planet Snowfall,Petit Planet handbook"
+      },
+      "recipes": {
+        "title": "Petit Planet Recipes & Cooking Guide - Arkive",
+        "description": "Arkive Petit Planet recipes guide: complete cooking formulas filterable by category, cookware, difficulty, dish quality, stamina recovery, and effects, linked to neighbor gift preferences.",
+        "keywords": "Petit Planet recipes,Petit Planet cooking guide,Petit Planet dishes,Petit Planet formulas,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "plants": {
+        "title": "Petit Planet Plants & Crops Guide - Arkive",
+        "description": "Arkive Petit Planet plant catalog covering crops, crossbred flower cultivars, environment plants, and foraged materials with grades, origins, drops, and recipe links.",
+        "keywords": "Petit Planet plants,Petit Planet crops,Petit Planet flowers,Petit Planet foraging,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "plants/crop": {
+        "title": "Petit Planet Crops & Purple Forms Guide - Arkive",
+        "description": "Arkive Petit Planet crops guide: browse every crop family, origin, quality grade, purple unusual and oversized forms, and linked cooking recipes.",
+        "keywords": "Petit Planet crops,Petit Planet farming guide,Petit Planet purple crops,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "plants/flowers": {
+        "title": "Petit Planet Flower Breeding & Cultivars Guide - Arkive",
+        "description": "Arkive Petit Planet flower breeding guide: complete flower cultivars, step-by-step crossbreeding routes, parent pairs, and collection progress tracking.",
+        "keywords": "Petit Planet flower breeding,Petit Planet crossbreeding,Petit Planet flowers,Petit Planet cultivars,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "plants/scenery": {
+        "title": "Petit Planet Environment Plants Guide - Arkive",
+        "description": "Arkive Petit Planet environment plants catalog: look up trees, shrubs, origins, obtain methods, and harvestable wood or fruit drops.",
+        "keywords": "Petit Planet environment plants,Petit Planet trees,Petit Planet plant drops,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "plants/forage": {
+        "title": "Petit Planet Foraged Materials Guide - Arkive",
+        "description": "Arkive Petit Planet foraged materials guide: browse wild-gathered ingredients, harvest sources, and linked cooking recipes.",
+        "keywords": "Petit Planet foraged materials,Petit Planet foraging,Petit Planet ingredients,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "creatures": {
+        "title": "Petit Planet Creatures Catalog (Aquatic, Land & Coastal) - Arkive",
+        "description": "Arkive Petit Planet creatures guide: complete aquatic, land, and coastal wildlife (including Snowfall) filterable by region, habitat, season, active time, weather, and quality.",
+        "keywords": "Petit Planet creatures,Petit Planet fishing guide,Petit Planet bugs,Petit Planet coastal creatures,Petit Planet Snowfall,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "creatures/water": {
+        "title": "Petit Planet Aquatic Creatures & Fishing Guide - Arkive",
+        "description": "Arkive Petit Planet aquatic creatures and fishing catalog (including Snowfall): filter every fish by collection, region, water habitat, season, active time, weather, length, and sell price.",
+        "keywords": "Petit Planet aquatic creatures,Petit Planet fishing guide,Petit Planet fish list,Petit Planet Snowfall,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "creatures/land": {
+        "title": "Petit Planet Land Creatures & Bugs Guide - Arkive",
+        "description": "Arkive Petit Planet land creatures and bug-catching guide (including Snowfall): filter every insect and critter by habitat, season, active time, weather, and quality.",
+        "keywords": "Petit Planet land creatures,Petit Planet bugs,Petit Planet insects,Petit Planet Snowfall,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "creatures/coast": {
+        "title": "Petit Planet Coastal Creatures & Tidal Guide - Arkive",
+        "description": "Arkive Petit Planet coastal creatures guide (including Snowfall): look up intertidal shellfish, crustaceans, and marine critters by region, season, active time, weather, and quality.",
+        "keywords": "Petit Planet coastal creatures,Petit Planet intertidal guide,Petit Planet shellfish,Petit Planet Snowfall,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "changelog": {
+        "title": "Petit Planet Guide Changelog - Arkive",
+        "description": "Version history and catalog data updates for the Arkive Petit Planet Guide.",
+        "keywords": "Petit Planet changelog,Arkive Petit Planet updates,Petit Planet Guide,Arkive"
+      }
+    },
+    "details": {
+      "neighborTitle": "{{name}} Gift Guide & Profile - Petit Planet Neighbors - Arkive",
+      "neighborDescription": "Arkive Petit Planet neighbor guide for {{name}}: view birthday, encounter zone, loved and disliked gifts, and linked cooking recipes.",
+      "neighborKeywords": "{{name}},Petit Planet {{name}},Petit Planet neighbors gift guide,Petit Planet Wiki,Arkive",
+      "crewTitle": "{{name}} Profile - Petit Planet Crew - Arkive",
+      "crewDescription": "Arkive Petit Planet crew profile for {{name}}: view role and workplace details.",
+      "crewKeywords": "{{name}},Petit Planet {{name}},Petit Planet crew,Petit Planet Wiki,Arkive",
+      "recipeTitle": "{{name}} Recipe & Ingredients - Petit Planet Recipes - Arkive",
+      "recipeDescription": "Arkive Petit Planet recipe guide for {{name}}: check ingredients, cookware, dish quality, stamina recovery, effects, and neighbor preferences.",
+      "recipeKeywords": "{{name}},Petit Planet {{name}},Petit Planet recipes,Petit Planet cooking guide,Arkive",
+      "flowerTitle": "{{name}} Breeding Route & Guide - Petit Planet Flowers - Arkive",
+      "flowerDescription": "Arkive Petit Planet flower breeding guide for {{name}}: view obtain methods, step-by-step crossbreeding routes, and offspring cultivars.",
+      "flowerKeywords": "{{name}},Petit Planet {{name}},Petit Planet flower breeding,Petit Planet flowers,Arkive",
+      "plantTitle": "{{name}} Guide & Details - Petit Planet {{category}} - Arkive",
+      "plantDescription": "Arkive Petit Planet {{category}} entry for {{name}}: check origin, obtain method, quality grade, and linked recipes.",
+      "plantKeywords": "{{name}},Petit Planet {{name}},Petit Planet {{category}},Petit Planet plants,Arkive",
+      "creatureTitle": "{{name}} Habitat & Catch Guide - Petit Planet {{category}} - Arkive",
+      "creatureDescription": "Arkive Petit Planet {{category}} guide for {{name}}: check region, habitat, season, active time, weather, length, and sell price.",
+      "creatureKeywords": "{{name}},Petit Planet {{name}},Petit Planet {{category}},Petit Planet creatures,Petit Planet Snowfall,Arkive"
+    }
   }
 }

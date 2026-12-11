@@ -1199,7 +1199,21 @@ for (const code of LANGUAGES) {
   i18n.addResourceBundle(code, 'translation', {
     site: { 'petit-planet': petitPlanet },
     catalog: {
-      alias: { 'petit-planet': [petitPlanetLocale['en-US'].name, petitPlanetLocale['zh-CN'].name, 'xbgd'].join(' ') },
+      alias: {
+        'petit-planet': [
+          petitPlanetLocale['en-US'].name,
+          petitPlanetLocale['zh-CN'].name,
+          'xbgd',
+          '星布谷地攻略',
+          '星布谷地藏舟攻略',
+          '藏舟攻略',
+          '花朵杂交',
+          '食谱图鉴',
+          '生物图鉴',
+          '友邻送礼',
+          'Petit Planet Guide',
+        ].join(' '),
+      },
       genre: { lifeSim: genre },
     },
     forum: { games: { 'petit-planet': petitPlanet.name } },

@@ -72,6 +72,43 @@ describe("fillShell", () => {
   it("refuses a shell without an empty root", () => {
     expect(() => fillShell(SHELL.replace("></div>", ">x</div>"), page)).toThrow()
   })
+
+  it("updates route description, keywords, social tags, and route JSON-LD when captured", () => {
+    const richShell = `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <title>Home | 藏舟 Arkive</title>
+    <meta name="description" content="Default description" />
+    <meta name="keywords" content="default,keywords" />
+    <meta property="og:title" content="Home | 藏舟 Arkive" />
+    <meta property="og:description" content="Default description" />
+    <meta property="og:url" content="https://a.example/" />
+    <meta name="twitter:title" content="Home | 藏舟 Arkive" />
+    <meta name="twitter:description" content="Default description" />
+    <script type="module" crossorigin src="/assets/index-abc.js"></script>
+  </head>
+  <body>
+    <div id="root" class="notranslate" translate="no"></div>
+  </body>
+</html>
+`
+    const html = fillShell(richShell, {
+      ...page,
+      title: "Flowers Guide $1",
+      description: "Breeding routes & $2 tips",
+      keywords: "flower breeding,recipes",
+      jsonLd: JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", name: "</script>$&" }),
+    })
+    expect(html).toContain('<title>Flowers Guide $1</title>')
+    expect(html).toContain('<meta name="description" content="Breeding routes &amp; $2 tips" />')
+    expect(html).toContain('<meta name="keywords" content="flower breeding,recipes" />')
+    expect(html).toContain('<meta property="og:title" content="Flowers Guide $1" />')
+    expect(html).toContain('<meta property="og:description" content="Breeding routes &amp; $2 tips" />')
+    expect(html).toContain('<meta property="og:url" content="https://a.example/items" />')
+    expect(html).toContain('<meta name="twitter:title" content="Flowers Guide $1" />')
+    expect(html).toContain('<meta name="twitter:description" content="Breeding routes &amp; $2 tips" />')
+    expect(html).toContain('<script type="application/ld+json" data-seo-route="true">{"@context":"https://schema.org","@type":"CollectionPage","name":"<\\/script>$&"}</script>')
+  })
 })
 
 describe("prerenderedConfig", () => {
