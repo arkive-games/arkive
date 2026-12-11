@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,7 +26,35 @@ const (
 	ViolationLookback       = 30 * 24 * time.Hour
 	OrdinaryViolationsLimit = 2
 	CleanRestrictionPeriod  = 30 * 24 * time.Hour
+	AppealWindow            = 14 * 24 * time.Hour
 )
+
+// ToolOutputHandler updates a game module's published tool/build snapshot inside
+// the moderation decision transaction without coupling core to game schemas.
+type ToolOutputHandler func(ctx context.Context, tx pgx.Tx, sourceID uuid.UUID, revision int64, state string) error
+
+var (
+	toolHandlersMu sync.RWMutex
+	toolHandlers   = map[string]ToolOutputHandler{}
+)
+
+// RegisterToolOutputHandler registers the moderation state hook for a game's
+// shared tool outputs (for example RO3 cloud builds).
+func RegisterToolOutputHandler(game string, fn ToolOutputHandler) {
+	toolHandlersMu.Lock()
+	defer toolHandlersMu.Unlock()
+	if fn == nil {
+		delete(toolHandlers, game)
+		return
+	}
+	toolHandlers[game] = fn
+}
+
+func toolOutputHandler(game string) ToolOutputHandler {
+	toolHandlersMu.RLock()
+	defer toolHandlersMu.RUnlock()
+	return toolHandlers[game]
+}
 
 type Tier string
 
@@ -54,21 +84,31 @@ type Candidate struct {
 	Media  json.RawMessage `json:"media"`
 }
 
+type AuditEntry struct {
+	Actor  string    `json:"actor"`
+	At     time.Time `json:"at"`
+	Action string    `json:"action"`
+	Reason string    `json:"reason"`
+}
+
 type Unit struct {
-	ID             uuid.UUID       `json:"id"`
-	AuthorID       uuid.UUID       `json:"authorId"`
-	ContentType    string          `json:"contentType"`
-	SourceTable    string          `json:"sourceTable"`
-	SourceID       *uuid.UUID      `json:"sourceId"`
-	Game           string          `json:"game,omitempty"`
-	Revision       int64           `json:"revision"`
-	State          string          `json:"state"`
-	ReviewReason   string          `json:"reviewReason"`
-	Candidate      Candidate       `json:"candidate"`
-	PreviousPublic json.RawMessage `json:"previousPublic,omitempty"`
-	PolicyVersion  string          `json:"policyVersion"`
-	SubmittedAt    time.Time       `json:"submittedAt"`
-	Author         AuthorSummary   `json:"author"`
+	ID              uuid.UUID       `json:"id"`
+	AuthorID        uuid.UUID       `json:"authorId"`
+	ContentType     string          `json:"contentType"`
+	SourceTable     string          `json:"sourceTable"`
+	SourceID        *uuid.UUID      `json:"sourceId" nullable:"true"`
+	Game            string          `json:"game,omitempty"`
+	Revision        int64           `json:"revision"`
+	State           string          `json:"state"`
+	ReviewReason    string          `json:"reviewReason"`
+	Candidate       Candidate       `json:"candidate"`
+	PreviousPublic  json.RawMessage `json:"previousPublic,omitempty"`
+	PolicyVersion   string          `json:"policyVersion"`
+	SubmittedAt     time.Time       `json:"submittedAt"`
+	Author          AuthorSummary   `json:"author"`
+	CanAwardCredit  bool            `json:"canAwardCredit"`
+	CreditExclusion string          `json:"creditExclusion,omitempty"`
+	Audit           []AuditEntry    `json:"audit"`
 }
 
 type AuthorSummary struct {
@@ -108,9 +148,12 @@ func (s *Service) Eligibility(ctx context.Context, userID uuid.UUID) (Eligibilit
 	var approvals, ordinary, serious int
 	var tier string
 	var verified, active bool
+	var holdReason *string
+	var restrictedUntil *time.Time
 	err := s.pool.QueryRow(ctx, `
 		SELECT u.created_at, u.is_verified, u.is_active,
 		       COALESCE(t.tier, 'new'), COALESCE(t.qualifying_approvals, 0),
+		       t.administrator_hold, t.restricted_until,
 		       COALESCE((SELECT count(*) FROM core.moderation_violations v
 		          WHERE v.user_id = u.id AND v.severity = 'ordinary'
 		            AND v.overturned_at IS NULL AND v.created_at >= now() - $2::interval), 0),
@@ -118,7 +161,7 @@ func (s *Service) Eligibility(ctx context.Context, userID uuid.UUID) (Eligibilit
 		          WHERE v.user_id = u.id AND v.severity = 'serious'
 		            AND v.overturned_at IS NULL AND v.created_at >= now() - $2::interval), 0)
 		FROM core.users u LEFT JOIN core.moderation_trust t ON t.user_id = u.id
-		WHERE u.id = $1`, userID, "30 days").Scan(&created, &verified, &active, &tier, &approvals, &ordinary, &serious)
+		WHERE u.id = $1`, userID, "30 days").Scan(&created, &verified, &active, &tier, &approvals, &holdReason, &restrictedUntil, &ordinary, &serious)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Eligibility{}, apierr.New(apierr.UserNotFound, "no such user")
@@ -126,10 +169,14 @@ func (s *Service) Eligibility(ctx context.Context, userID uuid.UUID) (Eligibilit
 		return Eligibility{}, fmt.Errorf("load publication eligibility: %w", err)
 	}
 	e = Eligibility{Tier: Tier(tier), EmailVerified: verified, Active: active, AccountAge: time.Since(created), QualifyingApprovals: approvals, OrdinaryViolations: ordinary, SeriousViolations: serious, CleanHistory: ordinary == 0 && serious == 0}
-	if !active || !verified || e.AccountAge < MinimumAccountAge || approvals < QualifyingApprovals || serious > 0 || ordinary >= OrdinaryViolationsLimit {
-		if serious > 0 || ordinary >= OrdinaryViolationsLimit {
-			e.Tier = TierRestricted
-		} else if e.Tier == TierTrusted {
+	hasHold := holdReason != nil && strings.TrimSpace(*holdReason) != ""
+	underRestrictionWindow := restrictedUntil != nil && restrictedUntil.After(time.Now())
+	if serious > 0 || ordinary >= OrdinaryViolationsLimit || hasHold || (e.Tier == TierRestricted && underRestrictionWindow) {
+		e.Tier = TierRestricted
+	} else if e.Tier == TierTrusted {
+		// Trusted status is durable across ordinary changes; only an inactive account
+		// or unverified email pauses direct publication.
+		if !active || !verified {
 			e.Tier = TierNew
 		}
 	}
@@ -263,14 +310,18 @@ func (s *Service) CanReviewUnit(ctx context.Context, id uuid.UUID, games []strin
 	return allowed, nil
 }
 
-func (s *Service) ListUnits(ctx context.Context, filter ListFilter, games []string) (ListResult, error) {
+func (s *Service) ListUnits(ctx context.Context, filter ListFilter, games []string, viewerID uuid.UUID) (ListResult, error) {
 	if filter.Page < 1 {
 		filter.Page = 1
 	}
 	if filter.PageSize < 1 || filter.PageSize > 100 {
 		filter.PageSize = 20
 	}
-	args := []any{filter.ContentType, filter.State, filter.Game, games, filter.PageSize, (filter.Page - 1) * filter.PageSize}
+	stateFilter := filter.State
+	if stateFilter == "all" {
+		stateFilter = ""
+	}
+	args := []any{filter.ContentType, stateFilter, filter.Game, games, filter.PageSize, (filter.Page - 1) * filter.PageSize}
 	var count int64
 	if err := s.pool.QueryRow(ctx, `
 		SELECT count(*) FROM core.content_units
@@ -284,7 +335,7 @@ func (s *Service) ListUnits(ctx context.Context, filter ListFilter, games []stri
 		return ListResult{}, fmt.Errorf("count moderation units: %w", err)
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT c.id, c.author_id, c.content_type, c.source_table, c.scope_game, c.source_id, c.revision, c.state, c.review_reason, c.title, c.body, c.fields, c.media, COALESCE(c.previous_public, 'null'::jsonb), c.policy_version, c.submitted_at
+		SELECT c.id, c.author_id, c.content_type, c.source_table, COALESCE(c.scope_game, ''), c.source_id, c.revision, c.state, c.review_reason, c.title, c.body, c.fields, c.media, COALESCE(c.previous_public, 'null'::jsonb), c.policy_version, c.submitted_at
 		FROM core.content_units c
 		WHERE ($1 = '' OR content_type = $1)
 		  AND ($2 = '' OR state = $2)
@@ -304,15 +355,9 @@ func (s *Service) ListUnits(ctx context.Context, filter ListFilter, games []stri
 		if err := rows.Scan(&u.ID, &u.AuthorID, &u.ContentType, &u.SourceTable, &u.Game, &u.SourceID, &u.Revision, &u.State, &u.ReviewReason, &u.Candidate.Title, &u.Candidate.Body, &u.Candidate.Fields, &u.Candidate.Media, &u.PreviousPublic, &u.PolicyVersion, &u.SubmittedAt); err != nil {
 			return ListResult{}, fmt.Errorf("scan moderation unit: %w", err)
 		}
-		var name string
-		if err := s.pool.QueryRow(ctx, `SELECT name FROM core.users WHERE id=$1`, u.AuthorID).Scan(&name); err != nil {
-			return ListResult{}, fmt.Errorf("load moderation author: %w", err)
-		}
-		eligibility, err := s.Eligibility(ctx, u.AuthorID)
-		if err != nil {
+		if err := s.hydrateUnit(ctx, &u, viewerID); err != nil {
 			return ListResult{}, err
 		}
-		u.Author = AuthorSummary{ID: u.AuthorID, Name: name, Tier: eligibility.Tier, EmailVerified: eligibility.EmailVerified, AccountAgeHours: int(eligibility.AccountAge / time.Hour), QualifyingApprovals: eligibility.QualifyingApprovals, CleanHistory: eligibility.CleanHistory}
 		result.Units = append(result.Units, u)
 	}
 	if err := rows.Err(); err != nil {
@@ -321,15 +366,267 @@ func (s *Service) ListUnits(ctx context.Context, filter ListFilter, games []stri
 	return result, nil
 }
 
+func (s *Service) loadUnit(ctx context.Context, id uuid.UUID, viewerID uuid.UUID) (Unit, error) {
+	var u Unit
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, author_id, content_type, source_table, COALESCE(scope_game, ''), source_id, revision, state, review_reason, title, body, fields, media, COALESCE(previous_public, 'null'::jsonb), policy_version, submitted_at
+		FROM core.content_units WHERE id=$1`, id).Scan(
+		&u.ID, &u.AuthorID, &u.ContentType, &u.SourceTable, &u.Game, &u.SourceID, &u.Revision, &u.State, &u.ReviewReason,
+		&u.Candidate.Title, &u.Candidate.Body, &u.Candidate.Fields, &u.Candidate.Media, &u.PreviousPublic, &u.PolicyVersion, &u.SubmittedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Unit{}, apierr.New(apierr.NotFound, "no such moderation unit")
+		}
+		return Unit{}, fmt.Errorf("load moderation unit: %w", err)
+	}
+	if err := s.hydrateUnit(ctx, &u, viewerID); err != nil {
+		return Unit{}, err
+	}
+	return u, nil
+}
+
+func (s *Service) hydrateUnit(ctx context.Context, u *Unit, viewerID uuid.UUID) error {
+	var name string
+	if err := s.pool.QueryRow(ctx, `SELECT name FROM core.users WHERE id=$1`, u.AuthorID).Scan(&name); err != nil {
+		return fmt.Errorf("load moderation author: %w", err)
+	}
+	eligibility, err := s.Eligibility(ctx, u.AuthorID)
+	if err != nil {
+		return err
+	}
+	u.Author = AuthorSummary{
+		ID:                  u.AuthorID,
+		Name:                name,
+		Tier:                eligibility.Tier,
+		EmailVerified:       eligibility.EmailVerified,
+		AccountAgeHours:     int(eligibility.AccountAge / time.Hour),
+		QualifyingApprovals: eligibility.QualifyingApprovals,
+		CleanHistory:        eligibility.CleanHistory,
+	}
+	u.CanAwardCredit, u.CreditExclusion, err = s.creditEligibility(ctx, u, viewerID)
+	if err != nil {
+		return err
+	}
+	u.Audit, err = s.loadUnitAudit(ctx, u.ID)
+	return err
+}
+
+func (s *Service) creditEligibility(ctx context.Context, u *Unit, viewerID uuid.UUID) (bool, string, error) {
+	if u.ContentType == "profile" {
+		return false, "profile", nil
+	}
+	if u.Revision > 1 {
+		return false, "revision", nil
+	}
+	if viewerID != uuid.Nil && viewerID == u.AuthorID {
+		return false, "self", nil
+	}
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.moderation_credits WHERE unit_id=$1)`, u.ID).Scan(&exists); err != nil {
+		return false, "", fmt.Errorf("check unit credit: %w", err)
+	}
+	if exists {
+		return false, "duplicate", nil
+	}
+	return true, "", nil
+}
+
+func (s *Service) loadUnitAudit(ctx context.Context, unitID uuid.UUID) ([]AuditEntry, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT COALESCE(u.name, 'staff'), d.created_at, d.decision, d.reason
+		FROM core.moderation_decisions d
+		LEFT JOIN core.users u ON u.id = d.actor_id
+		WHERE d.unit_id = $1
+		ORDER BY d.created_at ASC, d.id ASC`, unitID)
+	if err != nil {
+		return nil, fmt.Errorf("load unit audit: %w", err)
+	}
+	defer rows.Close()
+	out := []AuditEntry{}
+	for rows.Next() {
+		var entry AuditEntry
+		if err := rows.Scan(&entry.Actor, &entry.At, &entry.Action, &entry.Reason); err != nil {
+			return nil, fmt.Errorf("scan unit audit: %w", err)
+		}
+		out = append(out, entry)
+	}
+	return out, rows.Err()
+}
+
+func applySourceStateTx(ctx context.Context, tx pgx.Tx, actorID uuid.UUID, sourceTable, scopeGame string, sourceID *uuid.UUID, revision int64, decision, unitState, title, body string, fields []byte) error {
+	if sourceID == nil {
+		return nil
+	}
+	sourceStatus := unitState
+	if decision == "reject" && revision > 1 && sourceTable != "marker_images" {
+		// A rejected replacement leaves the last public snapshot in place.
+		sourceStatus = "published"
+	}
+	if sourceTable == "tool_outputs" {
+		if fn := toolOutputHandler(scopeGame); fn != nil {
+			return fn(ctx, tx, *sourceID, revision, unitState)
+		}
+		return nil
+	}
+	var query string
+	switch sourceTable {
+	case "marker_comments":
+		query = `UPDATE core.marker_comments SET publication_status=$2, body=CASE WHEN $4::boolean THEN $3 ELSE body END WHERE id=$1`
+	case "forum_posts":
+		query = `UPDATE core.forum_posts SET publication_status=$2, title=CASE WHEN $5::boolean THEN NULLIF($3,'') ELSE title END, body=CASE WHEN $5::boolean THEN NULLIF($4,'') ELSE body END WHERE id=$1`
+	case "forum_comments":
+		query = `UPDATE core.forum_comments SET publication_status=$2, body=CASE WHEN $4::boolean THEN $3 ELSE body END WHERE id=$1`
+	case "marker_images":
+		query = `UPDATE core.marker_images SET status=$2, reviewed_by=$3, reviewed_at=now() WHERE id=$1`
+	}
+	isPublish := decision == "approve" || decision == "restore"
+	if query != "" {
+		applyCandidate := isPublish && revision > 1
+		var args []any
+		switch sourceTable {
+		case "marker_comments", "forum_comments":
+			args = []any{*sourceID, sourceStatus, body, applyCandidate}
+		case "forum_posts":
+			args = []any{*sourceID, sourceStatus, title, body, applyCandidate}
+		case "marker_images":
+			args = []any{*sourceID, sourceStatus, actorID}
+		}
+		if _, err := tx.Exec(ctx, query, args...); err != nil {
+			return fmt.Errorf("update published source: %w", err)
+		}
+		if sourceTable == "marker_comments" {
+			imageStatus := sourceStatus
+			if decision == "reject" {
+				imageStatus = "rejected"
+			}
+			if _, err := tx.Exec(ctx, `UPDATE core.marker_images SET status=$2, reviewed_by=$3, reviewed_at=now() WHERE comment_id=$1 AND status IN ('pending', 'rejected')`, *sourceID, imageStatus, actorID); err != nil {
+				return fmt.Errorf("update marker attachments: %w", err)
+			}
+		}
+	}
+	if sourceTable == "users" && isPublish {
+		var profile map[string]any
+		if err := json.Unmarshal(fields, &profile); err != nil {
+			return fmt.Errorf("decode profile candidate: %w", err)
+		}
+		if name, _ := profile["name"].(string); name != "" {
+			if _, err := tx.Exec(ctx, `UPDATE core.users SET name=$2 WHERE id=$1`, *sourceID, name); err != nil {
+				return fmt.Errorf("publish profile candidate: %w", err)
+			}
+		}
+		if avatarKey, ok := profile["avatarKey"].(string); ok {
+			var key *string
+			if avatarKey != "" {
+				key = &avatarKey
+			}
+			if _, err := tx.Exec(ctx, `UPDATE core.users SET avatar_key=$2 WHERE id=$1`, *sourceID, key); err != nil {
+				return fmt.Errorf("publish avatar candidate: %w", err)
+			}
+		}
+	}
+	if sourceTable == "forum_posts" && isPublish && revision > 1 {
+		var values map[string]json.RawMessage
+		if err := json.Unmarshal(fields, &values); err != nil {
+			return fmt.Errorf("decode forum candidate: %w", err)
+		}
+		var gameIDs, tags []string
+		_ = json.Unmarshal(values["gameIds"], &gameIDs)
+		_ = json.Unmarshal(values["tags"], &tags)
+		var topic, videoURL *string
+		if raw, ok := values["topic"]; ok && string(raw) != "null" {
+			var value string
+			if json.Unmarshal(raw, &value) == nil {
+				topic = &value
+			}
+		}
+		if raw, ok := values["videoUrl"]; ok && string(raw) != "null" {
+			var value string
+			if json.Unmarshal(raw, &value) == nil {
+				videoURL = &value
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE core.forum_posts SET topic=$2, game_ids=$3, tags=$4, video_url=$5 WHERE id=$1`, *sourceID, topic, gameIDs, tags, videoURL); err != nil {
+			return fmt.Errorf("publish forum candidate fields: %w", err)
+		}
+	}
+	if sourceTable == "forum_posts" {
+		imageStatus := sourceStatus
+		if decision == "reject" && revision > 1 {
+			imageStatus = "rejected"
+		}
+		if _, err := tx.Exec(ctx, `UPDATE core.forum_post_images SET publication_status=$2 WHERE post_id=$1 AND publication_status IN ('pending', 'rejected')`, *sourceID, imageStatus); err != nil {
+			return fmt.Errorf("update forum attachments: %w", err)
+		}
+	}
+	return nil
+}
+
+func sendModerationNotificationTx(ctx context.Context, tx pgx.Tx, recipient uuid.UUID, unitID, caseID *uuid.UUID, body string) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO core.notifications (id, recipient_id, kind, actor_id, moderation_unit_id, moderation_case_id, body)
+		VALUES ($1, $2, 'system', NULL, $3, $4, $5)`,
+		uuid.New(), recipient, unitID, caseID, body)
+	if err != nil {
+		return fmt.Errorf("write moderation notification: %w", err)
+	}
+	return nil
+}
+
+func reevaluateTrustTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+	// Lift violation-triggered restrictions when active violations drop below the
+	// threshold and no administrator hold remains.
+	if _, err := tx.Exec(ctx, `
+		UPDATE core.moderation_trust t
+		SET tier = 'new', restricted_until = NULL, revision = t.revision + 1, updated_at = now()
+		WHERE t.user_id = $1
+		  AND t.tier = 'restricted'
+		  AND (t.administrator_hold IS NULL OR btrim(t.administrator_hold) = '')
+		  AND (SELECT count(*) FROM core.moderation_violations v WHERE v.user_id = t.user_id AND v.severity = 'serious' AND v.overturned_at IS NULL AND v.created_at >= now() - interval '30 days') = 0
+		  AND (SELECT count(*) FROM core.moderation_violations v WHERE v.user_id = t.user_id AND v.severity = 'ordinary' AND v.overturned_at IS NULL AND v.created_at >= now() - interval '30 days') < $2`,
+		userID, OrdinaryViolationsLimit); err != nil {
+		return fmt.Errorf("re-evaluate restriction recovery: %w", err)
+	}
+	// Promote when all automatic promotion criteria hold and no hold or restriction blocks it.
+	if _, err := tx.Exec(ctx, `
+		UPDATE core.moderation_trust t
+		SET tier = 'trusted', revision = t.revision + 1, updated_at = now()
+		FROM core.users u
+		WHERE t.user_id = $1
+		  AND u.id = t.user_id
+		  AND t.tier = 'new'
+		  AND (t.administrator_hold IS NULL OR btrim(t.administrator_hold) = '')
+		  AND (t.restricted_until IS NULL OR t.restricted_until <= now())
+		  AND u.is_active
+		  AND u.is_verified
+		  AND u.created_at <= now() - interval '72 hours'
+		  AND t.qualifying_approvals >= $2
+		  AND NOT EXISTS (
+			SELECT 1 FROM core.moderation_violations v
+			WHERE v.user_id = t.user_id AND v.overturned_at IS NULL AND v.created_at >= now() - interval '30 days'
+		  )`, userID, QualifyingApprovals); err != nil {
+		return fmt.Errorf("promote trusted author: %w", err)
+	}
+	return nil
+}
+
 func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.UUID, expectedRevision int64, decision, classification, reason, evidence string, credit bool) error {
-	if reason == "" {
-		return apierr.New(apierr.Validation, "decision reason is required")
-	}
-	if classification != "quality" && evidence == "" {
-		return apierr.New(apierr.Validation, "confirmed violations require evidence")
-	}
+	trimmedReason := strings.TrimSpace(reason)
+	trimmedEvidence := strings.TrimSpace(evidence)
 	if decision != "approve" && decision != "reject" {
 		return apierr.New(apierr.Validation, "unsupported content decision")
+	}
+	if decision == "reject" && trimmedReason == "" {
+		return apierr.New(apierr.Validation, "decision reason is required")
+	}
+	if decision == "approve" && !credit && trimmedReason == "" {
+		return apierr.New(apierr.Validation, "a reason is required when approving without qualification credit")
+	}
+	if decision == "approve" && trimmedReason == "" {
+		trimmedReason = "Approved"
+	}
+	if classification != "quality" && trimmedEvidence == "" {
+		return apierr.New(apierr.Validation, "confirmed violations require evidence")
 	}
 	if decision == "approve" && classification != "quality" {
 		return apierr.New(apierr.Validation, "an approved submission cannot carry a violation classification")
@@ -340,13 +637,12 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	defer tx.Rollback(ctx)
 	var author uuid.UUID
-	var state, sourceTable string
+	var contentType, state, sourceTable, scopeGame string
 	var sourceID *uuid.UUID
 	var fields, media []byte
 	var title, body string
 	var revision int64
-	err = tx.QueryRow(ctx, `SELECT author_id, state, source_table, source_id, revision, title, body, fields, media FROM core.content_units WHERE id=$1 AND revision=$2 FOR UPDATE`, id, expectedRevision).Scan(&author, &state, &sourceTable, &sourceID, &revision, &title, &body, &fields, &media)
-	_ = title
+	err = tx.QueryRow(ctx, `SELECT author_id, content_type, state, source_table, COALESCE(scope_game, ''), source_id, revision, title, body, fields, media FROM core.content_units WHERE id=$1 AND revision=$2 FOR UPDATE`, id, expectedRevision).Scan(&author, &contentType, &state, &sourceTable, &scopeGame, &sourceID, &revision, &title, &body, &fields, &media)
 	_ = media
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apierr.New(apierr.Integrity, "the content revision changed")
@@ -357,141 +653,95 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	if state != "pending" {
 		return apierr.New(apierr.Integrity, "the content is no longer pending")
 	}
-	unitState := "rejected"
-	if decision == "approve" {
-		unitState = "published"
-	}
-	sourceStatus := unitState
-	if decision == "reject" && revision > 1 && sourceTable != "marker_images" {
-		// A rejected replacement leaves the last public snapshot in place.
-		sourceStatus = "published"
-	}
-	if sourceID != nil {
-		var query string
-		switch sourceTable {
-		case "marker_comments":
-			query = `UPDATE core.marker_comments SET publication_status=$2, body=CASE WHEN $4::boolean THEN $3 ELSE body END WHERE id=$1`
-		case "forum_posts":
-			query = `UPDATE core.forum_posts SET publication_status=$2, title=CASE WHEN $5::boolean THEN NULLIF($3,'') ELSE title END, body=CASE WHEN $5::boolean THEN NULLIF($4,'') ELSE body END WHERE id=$1`
-		case "forum_comments":
-			query = `UPDATE core.forum_comments SET publication_status=$2, body=CASE WHEN $4::boolean THEN $3 ELSE body END WHERE id=$1`
-		case "marker_images":
-			query = `UPDATE core.marker_images SET status=$2, reviewed_by=$3, reviewed_at=now() WHERE id=$1`
-		}
-		if query != "" {
-			applyCandidate := decision == "approve" && revision > 1
-			var args []any
-			switch sourceTable {
-			case "marker_comments", "forum_comments":
-				args = []any{*sourceID, sourceStatus, body, applyCandidate}
-			case "forum_posts":
-				args = []any{*sourceID, sourceStatus, title, body, applyCandidate}
-			case "marker_images":
-				args = []any{*sourceID, sourceStatus, actor.ID}
-			}
-			if _, err = tx.Exec(ctx, query, args...); err != nil {
-				return fmt.Errorf("update published source: %w", err)
-			}
-			if sourceTable == "marker_comments" {
-				imageStatus := sourceStatus
-				if decision == "reject" {
-					imageStatus = "rejected"
-				}
-				if _, err = tx.Exec(ctx, `UPDATE core.marker_images SET status=$2, reviewed_by=$3, reviewed_at=now() WHERE comment_id=$1 AND status='pending'`, *sourceID, imageStatus, actor.ID); err != nil {
-					return fmt.Errorf("update marker attachments: %w", err)
-				}
-			}
-		}
-		if sourceTable == "users" && decision == "approve" {
-			var profile map[string]any
-			if err := json.Unmarshal(fields, &profile); err != nil {
-				return fmt.Errorf("decode profile candidate: %w", err)
-			}
-			if name, _ := profile["name"].(string); name != "" {
-				if _, err = tx.Exec(ctx, `UPDATE core.users SET name=$2 WHERE id=$1`, *sourceID, name); err != nil {
-					return fmt.Errorf("publish profile candidate: %w", err)
-				}
-			}
-			if avatarKey, ok := profile["avatarKey"].(string); ok {
-				var key *string
-				if avatarKey != "" {
-					key = &avatarKey
-				}
-				if _, err = tx.Exec(ctx, `UPDATE core.users SET avatar_key=$2 WHERE id=$1`, *sourceID, key); err != nil {
-					return fmt.Errorf("publish avatar candidate: %w", err)
-				}
-			}
-		}
-		if sourceTable == "forum_posts" && decision == "approve" && revision > 1 {
-			var values map[string]json.RawMessage
-			if err := json.Unmarshal(fields, &values); err != nil {
-				return fmt.Errorf("decode forum candidate: %w", err)
-			}
-			var gameIDs, tags []string
-			_ = json.Unmarshal(values["gameIds"], &gameIDs)
-			_ = json.Unmarshal(values["tags"], &tags)
-			var topic, videoURL *string
-			if raw, ok := values["topic"]; ok && string(raw) != "null" {
-				var value string
-				if json.Unmarshal(raw, &value) == nil {
-					topic = &value
-				}
-			}
-			if raw, ok := values["videoUrl"]; ok && string(raw) != "null" {
-				var value string
-				if json.Unmarshal(raw, &value) == nil {
-					videoURL = &value
-				}
-			}
-			if _, err = tx.Exec(ctx, `UPDATE core.forum_posts SET topic=$2, game_ids=$3, tags=$4, video_url=$5 WHERE id=$1`, *sourceID, topic, gameIDs, tags, videoURL); err != nil {
-				return fmt.Errorf("publish forum candidate fields: %w", err)
-			}
-		}
-		if sourceTable == "forum_posts" {
-			imageStatus := sourceStatus
-			if decision == "reject" && revision > 1 {
-				imageStatus = "rejected"
-			}
-			if _, err = tx.Exec(ctx, `UPDATE core.forum_post_images SET publication_status=$2 WHERE post_id=$1 AND publication_status='pending'`, *sourceID, imageStatus); err != nil {
-				return fmt.Errorf("update forum attachments: %w", err)
-			}
-		}
-	}
-	if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state=$2, published_at=CASE WHEN $2='published' THEN now() ELSE published_at END, updated_at=now() WHERE id=$1`, id, unitState); err != nil {
-		return fmt.Errorf("update moderation unit: %w", err)
-	}
-	if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_decisions (id,unit_id,expected_revision,actor_id,decision,classification,qualification_credit,reason,evidence) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, uuid.New(), id, expectedRevision, actor.ID, decision, classification, credit, reason, evidence); err != nil {
-		return fmt.Errorf("record moderation decision: %w", err)
-	}
-	if classification != "quality" && decision == "reject" {
-		severity := classification
-		if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_violations (id,user_id,unit_id,severity,evidence) VALUES ($1,$2,$3,$4,$5)`, uuid.New(), author, id, severity, evidence); err != nil {
-			return fmt.Errorf("record moderation violation: %w", err)
-		}
-	}
 	if credit && decision == "approve" {
 		if actor.ID == author {
 			return apierr.New(apierr.Validation, "a reviewer cannot earn credit for their own submission")
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_credits (id,unit_id,reviewer_id,author_id,reason) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (unit_id) DO NOTHING`, uuid.New(), id, actor.ID, author, reason); err != nil {
-			return fmt.Errorf("record moderation credit: %w", err)
+		if contentType == "profile" {
+			return apierr.New(apierr.Validation, "profile changes do not earn qualification credit")
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_trust (user_id, qualifying_approvals, tier) VALUES ($1, 1, 'new') ON CONFLICT (user_id) DO UPDATE SET qualifying_approvals = core.moderation_trust.qualifying_approvals + 1, updated_at=now()`, author); err != nil {
-			return fmt.Errorf("record qualification progress: %w", err)
+		if revision > 1 {
+			return apierr.New(apierr.Validation, "replacement revisions do not earn additional qualification credit")
 		}
+	}
+	unitState := "rejected"
+	if decision == "approve" {
+		unitState = "published"
+	}
+	if err := applySourceStateTx(ctx, tx, actor.ID, sourceTable, scopeGame, sourceID, revision, decision, unitState, title, body, fields); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state=$2, published_at=CASE WHEN $2='published' THEN now() ELSE published_at END, updated_at=now() WHERE id=$1`, id, unitState); err != nil {
+		return fmt.Errorf("update moderation unit: %w", err)
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_decisions (id,unit_id,expected_revision,actor_id,decision,classification,qualification_credit,reason,evidence) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, uuid.New(), id, expectedRevision, actor.ID, decision, classification, credit && decision == "approve", trimmedReason, trimmedEvidence); err != nil {
+		return fmt.Errorf("record moderation decision: %w", err)
 	}
 	if classification != "quality" && decision == "reject" {
-		if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_trust (user_id, tier, restricted_until) VALUES ($1, 'restricted', now() + interval '30 days') ON CONFLICT (user_id) DO UPDATE SET tier='restricted', restricted_until=now() + interval '30 days', updated_at=now()`, author); err != nil {
-			return fmt.Errorf("restrict author: %w", err)
+		severity := classification
+		if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_violations (id,user_id,unit_id,severity,evidence) VALUES ($1,$2,$3,$4,$5)`, uuid.New(), author, id, severity, trimmedEvidence); err != nil {
+			return fmt.Errorf("record moderation violation: %w", err)
+		}
+		var ordinaryCount, seriousCount int
+		if err = tx.QueryRow(ctx, `
+			SELECT
+				COALESCE(count(*) FILTER (WHERE severity = 'ordinary'), 0),
+				COALESCE(count(*) FILTER (WHERE severity = 'serious'), 0)
+			FROM core.moderation_violations
+			WHERE user_id = $1 AND overturned_at IS NULL AND created_at >= now() - interval '30 days'`, author).Scan(&ordinaryCount, &seriousCount); err != nil {
+			return fmt.Errorf("count active violations: %w", err)
+		}
+		if seriousCount > 0 || ordinaryCount >= OrdinaryViolationsLimit {
+			if _, err = tx.Exec(ctx, `
+				INSERT INTO core.moderation_trust (user_id, tier, qualifying_approvals, restricted_until, revision)
+				VALUES ($1, 'restricted', 0, now() + interval '30 days', 1)
+				ON CONFLICT (user_id) DO UPDATE SET
+					tier = 'restricted',
+					qualifying_approvals = 0,
+					restricted_until = now() + interval '30 days',
+					revision = core.moderation_trust.revision + 1,
+					updated_at = now()`, author); err != nil {
+				return fmt.Errorf("restrict author: %w", err)
+			}
 		}
 	}
-	if decision == "approve" && credit {
-		if _, err = tx.Exec(ctx, `UPDATE core.moderation_trust t SET tier='trusted', updated_at=now() FROM core.users u WHERE t.user_id=$1 AND u.id=t.user_id AND u.is_active AND u.is_verified AND u.created_at <= now() - interval '72 hours' AND t.qualifying_approvals >= 3 AND NOT EXISTS (SELECT 1 FROM core.moderation_violations v WHERE v.user_id=t.user_id AND v.overturned_at IS NULL AND v.created_at >= now() - interval '30 days')`, author); err != nil {
-			return fmt.Errorf("promote trusted author: %w", err)
+	if credit && decision == "approve" {
+		tag, err := tx.Exec(ctx, `INSERT INTO core.moderation_credits (id,unit_id,reviewer_id,author_id,reason) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (unit_id) DO NOTHING`, uuid.New(), id, actor.ID, author, trimmedReason)
+		if err != nil {
+			return fmt.Errorf("record moderation credit: %w", err)
 		}
+		if tag.RowsAffected() > 0 {
+			if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_trust (user_id, qualifying_approvals, tier, revision) VALUES ($1, 1, 'new', 1) ON CONFLICT (user_id) DO UPDATE SET qualifying_approvals = core.moderation_trust.qualifying_approvals + 1, revision = core.moderation_trust.revision + 1, updated_at=now()`, author); err != nil {
+				return fmt.Errorf("record qualification progress: %w", err)
+			}
+		}
+		if err := reevaluateTrustTx(ctx, tx, author); err != nil {
+			return err
+		}
+	}
+	noticeBody := fmt.Sprintf("Moderation decision (%s): %s", unitState, trimmedReason)
+	unitRef := id
+	if err := sendModerationNotificationTx(ctx, tx, author, &unitRef, nil, noticeBody); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit moderation decision: %w", err)
+	}
+	return nil
+}
+
+// WithdrawPendingUnits marks any pending moderation units for a source withdrawn
+// when the author cancels or deletes an unpublished submission.
+func (s *Service) WithdrawPendingUnitsTx(ctx context.Context, tx pgx.Tx, sourceTable string, sourceID uuid.UUID, newState string) error {
+	if newState != "withdrawn" && newState != "deleted" {
+		newState = "withdrawn"
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE core.content_units
+		SET state = $3, updated_at = now()
+		WHERE source_table = $1 AND source_id = $2 AND state = 'pending'`, sourceTable, sourceID, newState)
+	if err != nil {
+		return fmt.Errorf("withdraw pending moderation units: %w", err)
 	}
 	return nil
 }

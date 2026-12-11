@@ -17,7 +17,7 @@ import (
 type moderationUnitsInput struct {
 	ContentType string `query:"type" default:"" enum:",map,forum,profile,build"`
 	Game        string `query:"game" default:""`
-	State       string `query:"state" default:"pending" enum:"pending,published,rejected,hidden,withdrawn,deleted"`
+	State       string `query:"state" default:"pending" enum:"all,pending,published,rejected,hidden,withdrawn,deleted"`
 	Page        int    `query:"page" default:"1" minimum:"1"`
 	PageSize    int    `query:"pageSize" default:"20" minimum:"1" maximum:"100"`
 }
@@ -29,14 +29,68 @@ type moderationDecisionInput struct {
 		Decision            string `json:"decision" enum:"approve,reject"`
 		Classification      string `json:"classification" enum:"quality,ordinary,serious"`
 		QualificationCredit bool   `json:"qualificationCredit"`
-		Reason              string `json:"reason" minLength:"1" maxLength:"4000"`
+		Reason              string `json:"reason" maxLength:"4000"`
 		Evidence            string `json:"evidence" maxLength:"10000"`
 	}
 }
 
-// RegisterPolicyRoutes exposes the server-owned publication contract. The current
-// release uses the existing role scope for queue filtering and keeps decisions
-// server-authorized through the same role service.
+type moderationCasesInput struct {
+	Kind        string `query:"kind" default:"reports" enum:"reports,appeals"`
+	CaseState   string `query:"caseState" default:"open" enum:"open,closed"`
+	ContentType string `query:"type" default:"" enum:",map,forum,profile,build"`
+	Game        string `query:"game" default:""`
+	Page        int    `query:"page" default:"1" minimum:"1"`
+	PageSize    int    `query:"pageSize" default:"20" minimum:"1" maximum:"100"`
+}
+
+type createModerationReportInput struct {
+	Body struct {
+		UnitID   uuid.UUID `json:"unitId"`
+		Reason   string    `json:"reason" minLength:"1" maxLength:"4000"`
+		Evidence string    `json:"evidence,omitempty" maxLength:"10000"`
+	}
+}
+
+type createModerationAppealInput struct {
+	Body struct {
+		UnitID     uuid.UUID  `json:"unitId"`
+		DecisionID *uuid.UUID `json:"decisionId,omitempty"`
+		Reason     string     `json:"reason" minLength:"1" maxLength:"4000"`
+		Evidence   string     `json:"evidence,omitempty" maxLength:"10000"`
+	}
+}
+
+type moderationCaseDecisionInput struct {
+	ID   uuid.UUID `path:"id"`
+	Body struct {
+		ExpectedRevision int64  `json:"expectedRevision" minimum:"1"`
+		Outcome          string `json:"outcome" enum:"upheld,dismissed,overturned"`
+		Reason           string `json:"reason" minLength:"1" maxLength:"4000"`
+	}
+}
+
+type moderationTrustListInput struct {
+	Page     int `query:"page" default:"1" minimum:"1"`
+	PageSize int `query:"pageSize" default:"20" minimum:"1" maximum:"100"`
+}
+
+type moderationTrustDecisionInput struct {
+	ID   uuid.UUID `path:"id"`
+	Body struct {
+		ExpectedRevision int64  `json:"expectedRevision" minimum:"1"`
+		Action           string `json:"action" enum:"grant,restrict,restore"`
+		Reason           string `json:"reason" minLength:"1" maxLength:"4000"`
+	}
+}
+
+type ownModerationDecisionsInput struct {
+	Page     int `query:"page" default:"1" minimum:"1"`
+	PageSize int `query:"pageSize" default:"20" minimum:"1" maximum:"100"`
+}
+
+// RegisterPolicyRoutes exposes the server-owned publication contract, unified
+// report/appeal cases, site-administrator trust governance, and author private
+// decision history.
 func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
 	huma.Register(a, huma.Operation{
 		OperationID: "listModerationUnits", Method: http.MethodGet, Path: "/moderation/units",
@@ -57,7 +111,7 @@ func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
 		if p.IsSuperuser {
 			games = nil
 		}
-		result, err := h.policy.ListUnits(ctx, policy.ListFilter{ContentType: in.ContentType, Game: in.Game, State: in.State, Page: in.Page, PageSize: in.PageSize}, games)
+		result, err := h.policy.ListUnits(ctx, policy.ListFilter{ContentType: in.ContentType, Game: in.Game, State: in.State, Page: in.Page, PageSize: in.PageSize}, games, p.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -93,5 +147,158 @@ func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
 			return nil, err
 		}
 		return api.OKEmpty(), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "createModerationReport", Method: http.MethodPost, Path: "/moderation/cases/reports",
+		Summary: "File a unified moderation report against a published content unit", Tags: []string{"moderation"},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *createModerationReportInput) (*api.Response[policy.Case], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c, err := h.policy.CreateReport(ctx, p, in.Body.UnitID, in.Body.Reason, in.Body.Evidence)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(c), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "createModerationAppeal", Method: http.MethodPost, Path: "/moderation/cases/appeals",
+		Summary: "Appeal a moderation rejection or removal within the appeal window", Tags: []string{"moderation"},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *createModerationAppealInput) (*api.Response[policy.Case], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c, err := h.policy.CreateAppeal(ctx, p, in.Body.UnitID, in.Body.DecisionID, in.Body.Reason, in.Body.Evidence)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(c), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "listModerationCases", Method: http.MethodGet, Path: "/moderation/cases",
+		Summary: "List scoped moderation reports or appeals", Tags: []string{"moderation"},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden},
+	}, func(ctx context.Context, in *moderationCasesInput) (*api.Response[api.List[policy.Case]], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		games, err := h.roles.GamesFor(ctx, p, roles.HideContent)
+		if err != nil {
+			return nil, err
+		}
+		if !p.IsSuperuser && len(games) == 0 {
+			return nil, apierr.New(apierr.Forbidden, "you do not moderate any game")
+		}
+		if p.IsSuperuser {
+			games = nil
+		}
+		res, err := h.policy.ListCases(ctx, policy.CaseListFilter{
+			Kind:        in.Kind,
+			CaseState:   in.CaseState,
+			ContentType: in.ContentType,
+			Game:        in.Game,
+			Page:        in.Page,
+			PageSize:    in.PageSize,
+		}, games, p.ID, p.IsSuperuser)
+		if err != nil {
+			return nil, err
+		}
+		return api.OKList(res.Cases, res.Count), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "decideModerationCase", Method: http.MethodPost, Path: "/moderation/cases/{id}/decision",
+		Summary: "Decide an open report or appeal case", Tags: []string{"moderation"},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *moderationCaseDecisionInput) (*api.Response[policy.Case], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !p.IsSuperuser {
+			games, scopeErr := h.roles.GamesFor(ctx, p, roles.HideContent)
+			if scopeErr != nil {
+				return nil, scopeErr
+			}
+			if len(games) == 0 {
+				return nil, apierr.New(apierr.Forbidden, "you do not moderate any game")
+			}
+			allowed, scopeErr := h.policy.CanReviewCase(ctx, in.ID, games)
+			if scopeErr != nil {
+				return nil, scopeErr
+			}
+			if !allowed {
+				return nil, apierr.New(apierr.Forbidden, "you do not moderate this case")
+			}
+		}
+		c, err := h.policy.DecideCase(ctx, p, in.ID, in.Body.ExpectedRevision, in.Body.Outcome, in.Body.Reason)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(c), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "listModerationTrust", Method: http.MethodGet, Path: "/moderation/trust",
+		Summary: "List account publication trust records (site administrators only)", Tags: []string{"moderation"},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden},
+	}, func(ctx context.Context, in *moderationTrustListInput) (*api.Response[api.List[policy.TrustRecord]], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !p.IsSuperuser {
+			return nil, apierr.New(apierr.Forbidden, "only site administrators may inspect global trust governance")
+		}
+		res, err := h.policy.ListTrust(ctx, in.Page, in.PageSize)
+		if err != nil {
+			return nil, err
+		}
+		return api.OKList(res.Records, res.Count), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "decideModerationTrust", Method: http.MethodPost, Path: "/moderation/trust/{id}/decision",
+		Summary: "Grant, restrict, or restore global publication trust (site administrators only)", Tags: []string{"moderation"},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *moderationTrustDecisionInput) (*api.Response[policy.TrustRecord], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !p.IsSuperuser {
+			return nil, apierr.New(apierr.Forbidden, "only site administrators may adjust global publication trust")
+		}
+		rec, err := h.policy.DecideTrust(ctx, p, in.ID, in.Body.ExpectedRevision, in.Body.Action, in.Body.Reason)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(rec), nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "listOwnModerationDecisions", Method: http.MethodGet, Path: "/moderation/me/decisions",
+		Summary: "List your own private moderation decision history and appeal deadlines", Tags: []string{"moderation"},
+		Errors: []int{http.StatusUnauthorized},
+	}, func(ctx context.Context, in *ownModerationDecisionsInput) (*api.Response[api.List[policy.AuthorDecision]], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		rows, count, err := h.policy.ListMyDecisions(ctx, p.ID, in.Page, in.PageSize)
+		if err != nil {
+			return nil, err
+		}
+		return api.OKList(rows, count), nil
 	})
 }

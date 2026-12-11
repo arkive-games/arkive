@@ -11,13 +11,13 @@
 Forum post/comment reporting was already integrated before this PR. Do not use
 site feedback to report forum content. Retired AION2 legacy features are out of scope.
 
-## Backend contracts still needed
+## Backend contracts implemented
 
-| Owner | Missing work and acceptance criteria |
+| Surface | Delivered contract and acceptance coverage |
 | --- | --- |
-| RO3 backend integration (tc-imba) | Implement [the cloud build contract](ro3-build-cloud-frontend-contract.md): private owner drafts, retry-safe creates, revision-checked updates, favorites and public snapshots. Only approved revisions should appear publicly. Then replace the unavailable production adapter and validate with two accounts. |
-| Moderation backend and portal adapter owners | The portal can list and decide content units; its unified reports, appeals and trust sections do not read real cases. The existing forum report queue is not an all-content case API. Supply scoped lists, revision-checked case decisions, appeal/restoration and administrator-only trust adjustments with auditable reasons. Wire the real adapter and verify forbidden roles cannot act. |
-| Moderation and notification backend owners | Connect case outcomes to affected users and the corresponding content/case, under the [moderation policy](ARKIVE_CONTENT_MODERATION_SPEC.yaml). Existing forum notifications alone do not establish case notification delivery. Verify an appeal, resulting visibility, audit history and recipient notification together. |
+| RO3 cloud builds (`backend-go/internal/ro3`, `frontend/apps/ro3/src/lib/apiBuildGateway.ts`) | Implements [the cloud build contract](ro3-build-cloud-frontend-contract.md): private owner drafts, retry-safe creates (`requestId`), revision-checked updates/unpublish/delete, isolated per-account favorites, public snapshots (`editable: false`), and unified moderation policy gating (`pending` vs `published` outcomes). |
+| Unified moderation cases & trust governance (`backend-go/internal/core/policy`, `frontend/apps/meta/src/moderation/apiGateway.ts`) | Implements scoped report and appeal case queues, revision-checked case decisions, appeal restoration and violation overturns, author private decision history with persisted 14-day appeal deadlines, and site-administrator-only revision-checked trust adjustments (`grant`, `restrict`, `restore`) with audit history. |
+| Moderation outcome notifications (`backend-go/internal/core/notify`, `backend-go/internal/core/policy`) | Delivers private moderation notifications linked to `moderationUnitId` and `moderationCaseId` without duplicating notices on appeal overturns. |
 
 ## Production release checklist
 

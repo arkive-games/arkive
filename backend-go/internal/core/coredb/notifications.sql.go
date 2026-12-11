@@ -48,35 +48,47 @@ func (q *Queries) CountUnreadNotifications(ctx context.Context, recipientID uuid
 }
 
 const createNotification = `-- name: CreateNotification :exec
-INSERT INTO core.notifications (id, recipient_id, kind, actor_id, post_id, comment_id, marker_comment_id, body)
+INSERT INTO core.notifications (
+    id, recipient_id, kind, actor_id, post_id, comment_id, marker_comment_id,
+    moderation_unit_id, moderation_case_id, body
+)
 SELECT $1, $2, $3,
        $4::uuid, $5::uuid,
        $6::uuid, $7::uuid,
-       $8::text
-WHERE COALESCE((
-    SELECT CASE $3
-        WHEN 'reply'        THEN p.reply
-        WHEN 'mention'      THEN p.mention
-        WHEN 'post_like'    THEN p.post_like
-        WHEN 'comment_like' THEN p.comment_like
-        WHEN 'follow'       THEN p.follow
-        WHEN 'system'       THEN p.system
-    END
-    FROM core.notification_preferences p
-    WHERE p.user_id = $2
-), true)
+       $8::uuid, $9::uuid,
+       $10::text
+WHERE (
+    -- Moderation notices must reach the affected user even if general system
+    -- announcements are muted, because the appeal window depends on private notice delivery.
+    $8::uuid IS NOT NULL
+    OR $9::uuid IS NOT NULL
+    OR COALESCE((
+        SELECT CASE $3
+            WHEN 'reply'        THEN p.reply
+            WHEN 'mention'      THEN p.mention
+            WHEN 'post_like'    THEN p.post_like
+            WHEN 'comment_like' THEN p.comment_like
+            WHEN 'follow'       THEN p.follow
+            WHEN 'system'       THEN p.system
+        END
+        FROM core.notification_preferences p
+        WHERE p.user_id = $2
+    ), true)
+)
 AND $4::uuid IS DISTINCT FROM $2
 `
 
 type CreateNotificationParams struct {
-	ID              uuid.UUID
-	RecipientID     uuid.UUID
-	Kind            string
-	ActorID         *uuid.UUID
-	PostID          *uuid.UUID
-	CommentID       *uuid.UUID
-	MarkerCommentID *uuid.UUID
-	Body            *string
+	ID               uuid.UUID
+	RecipientID      uuid.UUID
+	Kind             string
+	ActorID          *uuid.UUID
+	PostID           *uuid.UUID
+	CommentID        *uuid.UUID
+	MarkerCommentID  *uuid.UUID
+	ModerationUnitID *uuid.UUID
+	ModerationCaseID *uuid.UUID
+	Body             *string
 }
 
 // Gated on the recipient's preference for this kind, in the statement rather than in Go:
@@ -93,6 +105,8 @@ func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotification
 		arg.PostID,
 		arg.CommentID,
 		arg.MarkerCommentID,
+		arg.ModerationUnitID,
+		arg.ModerationCaseID,
 		arg.Body,
 	)
 	return err
@@ -207,7 +221,7 @@ func (q *Queries) GetNotificationPreferences(ctx context.Context, id uuid.UUID) 
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, recipient_id, kind, actor_id, post_id, comment_id, body, read_at, created_at, marker_comment_id FROM core.notifications
+SELECT id, recipient_id, kind, actor_id, post_id, comment_id, body, read_at, created_at, marker_comment_id, moderation_unit_id, moderation_case_id FROM core.notifications
 WHERE recipient_id = $1
   AND (NOT $2::boolean OR read_at IS NULL)
   -- An inbox tab asks for the kinds it shows. Empty means every kind, so an
@@ -253,6 +267,8 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.ReadAt,
 			&i.CreatedAt,
 			&i.MarkerCommentID,
+			&i.ModerationUnitID,
+			&i.ModerationCaseID,
 		); err != nil {
 			return nil, err
 		}

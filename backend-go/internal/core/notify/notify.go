@@ -96,12 +96,14 @@ type Read struct {
 	// nullable object cannot be expressed in this schema. All three are null when
 	// the notification is not about a marker comment, or when that comment has been
 	// hidden — a notification must not reveal where withheld content was.
-	MarkerGame *string    `json:"markerGame" doc:"The game of the marker the comment is on, or null"`
-	MarkerMap  *string    `json:"markerMap" doc:"The map of the marker the comment is on, or null"`
-	MarkerID   *string    `json:"markerId" doc:"The marker the comment is on, or null"`
-	Body       *string    `json:"body" doc:"The message text, for system notifications only"`
-	ReadAt     *time.Time `json:"readAt" doc:"When it was read, or null"`
-	CreatedAt  time.Time  `json:"createdAt" doc:"When it arrived"`
+	MarkerGame       *string    `json:"markerGame" doc:"The game of the marker the comment is on, or null"`
+	MarkerMap        *string    `json:"markerMap" doc:"The map of the marker the comment is on, or null"`
+	MarkerID         *string    `json:"markerId" doc:"The marker the comment is on, or null"`
+	ModerationUnitID *uuid.UUID `json:"moderationUnitId" nullable:"true" doc:"The moderation content unit it is about, or null"`
+	ModerationCaseID *uuid.UUID `json:"moderationCaseId" nullable:"true" doc:"The moderation report or appeal case it is about, or null"`
+	Body             *string    `json:"body" doc:"The message text, for system notifications only"`
+	ReadAt           *time.Time `json:"readAt" doc:"When it was read, or null"`
+	CreatedAt        time.Time  `json:"createdAt" doc:"When it arrived"`
 }
 
 // Preferences is which kinds an account wants.
@@ -140,7 +142,9 @@ type Event struct {
 	// beside CommentID rather than sharing it because the two are different tables:
 	// a foreign key can only point at one, and the client renders the notification
 	// from whichever is set.
-	MarkerCommentID *uuid.UUID
+	MarkerCommentID  *uuid.UUID
+	ModerationUnitID *uuid.UUID
+	ModerationCaseID *uuid.UUID
 
 	Body *string
 }
@@ -182,14 +186,16 @@ func NewService(q *coredb.Queries, accounts AccountSource, logger *slog.Logger) 
 // this is not an error.
 func (s *Service) Notify(ctx context.Context, e Event) error {
 	if err := s.q.CreateNotification(ctx, coredb.CreateNotificationParams{
-		ID:              uuid.New(),
-		RecipientID:     e.Recipient,
-		Kind:            string(e.Kind),
-		ActorID:         e.Actor,
-		PostID:          e.PostID,
-		CommentID:       e.CommentID,
-		MarkerCommentID: e.MarkerCommentID,
-		Body:            e.Body,
+		ID:               uuid.New(),
+		RecipientID:      e.Recipient,
+		Kind:             string(e.Kind),
+		ActorID:          e.Actor,
+		PostID:           e.PostID,
+		CommentID:        e.CommentID,
+		MarkerCommentID:  e.MarkerCommentID,
+		ModerationUnitID: e.ModerationUnitID,
+		ModerationCaseID: e.ModerationCaseID,
+		Body:             e.Body,
 	}); err != nil {
 		return fmt.Errorf("write notification: %w", err)
 	}
@@ -335,12 +341,14 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, unreadOnly bool, k
 	out := make([]Read, 0, len(rows))
 	for _, row := range rows {
 		read := Read{
-			ID:              row.ID,
-			Kind:            Kind(row.Kind),
-			CommentID:       row.CommentID,
-			MarkerCommentID: row.MarkerCommentID,
-			Body:            row.Body,
-			CreatedAt:       row.CreatedAt,
+			ID:               row.ID,
+			Kind:             Kind(row.Kind),
+			CommentID:        row.CommentID,
+			MarkerCommentID:  row.MarkerCommentID,
+			ModerationUnitID: row.ModerationUnitID,
+			ModerationCaseID: row.ModerationCaseID,
+			Body:             row.Body,
+			CreatedAt:        row.CreatedAt,
 		}
 		if row.ReadAt.Valid {
 			t := row.ReadAt.Time

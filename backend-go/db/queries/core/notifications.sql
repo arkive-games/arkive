@@ -2,23 +2,33 @@
 -- Gated on the recipient's preference for this kind, in the statement rather than in Go:
 -- the check and the insert are then one round trip and cannot race a preference change.
 -- An absent preferences row means every default, which COALESCE supplies.
-INSERT INTO core.notifications (id, recipient_id, kind, actor_id, post_id, comment_id, marker_comment_id, body)
+INSERT INTO core.notifications (
+    id, recipient_id, kind, actor_id, post_id, comment_id, marker_comment_id,
+    moderation_unit_id, moderation_case_id, body
+)
 SELECT sqlc.arg('id'), sqlc.arg('recipient_id'), sqlc.arg('kind'),
        sqlc.narg('actor_id')::uuid, sqlc.narg('post_id')::uuid,
        sqlc.narg('comment_id')::uuid, sqlc.narg('marker_comment_id')::uuid,
+       sqlc.narg('moderation_unit_id')::uuid, sqlc.narg('moderation_case_id')::uuid,
        sqlc.narg('body')::text
-WHERE COALESCE((
-    SELECT CASE sqlc.arg('kind')
-        WHEN 'reply'        THEN p.reply
-        WHEN 'mention'      THEN p.mention
-        WHEN 'post_like'    THEN p.post_like
-        WHEN 'comment_like' THEN p.comment_like
-        WHEN 'follow'       THEN p.follow
-        WHEN 'system'       THEN p.system
-    END
-    FROM core.notification_preferences p
-    WHERE p.user_id = sqlc.arg('recipient_id')
-), true)
+WHERE (
+    -- Moderation notices must reach the affected user even if general system
+    -- announcements are muted, because the appeal window depends on private notice delivery.
+    sqlc.narg('moderation_unit_id')::uuid IS NOT NULL
+    OR sqlc.narg('moderation_case_id')::uuid IS NOT NULL
+    OR COALESCE((
+        SELECT CASE sqlc.arg('kind')
+            WHEN 'reply'        THEN p.reply
+            WHEN 'mention'      THEN p.mention
+            WHEN 'post_like'    THEN p.post_like
+            WHEN 'comment_like' THEN p.comment_like
+            WHEN 'follow'       THEN p.follow
+            WHEN 'system'       THEN p.system
+        END
+        FROM core.notification_preferences p
+        WHERE p.user_id = sqlc.arg('recipient_id')
+    ), true)
+)
 -- The self-notification constraint would reject this anyway; skipping it here keeps a
 -- like on your own post from failing the request that caused it.
 AND sqlc.narg('actor_id')::uuid IS DISTINCT FROM sqlc.arg('recipient_id');

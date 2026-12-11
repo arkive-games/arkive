@@ -167,6 +167,25 @@ type CoreMarkerProgress struct {
 	MarkerID        string
 }
 
+type CoreModerationCase struct {
+	ID                 uuid.UUID
+	Kind               string
+	UnitID             uuid.UUID
+	OriginalDecisionID *uuid.UUID
+	ReporterID         uuid.UUID
+	State              string
+	Revision           int64
+	Reason             string
+	Evidence           string
+	AppealDeadline     pgtype.Timestamptz
+	ResolvedBy         *uuid.UUID
+	ResolvedAt         pgtype.Timestamptz
+	ResolutionReason   string
+	SelfReassessment   bool
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
 type CoreModerationCredit struct {
 	ID         uuid.UUID
 	UnitID     uuid.UUID
@@ -196,6 +215,18 @@ type CoreModerationTrust struct {
 	RestrictedUntil     pgtype.Timestamptz
 	AdministratorHold   *string
 	UpdatedAt           time.Time
+	Revision            int64
+}
+
+type CoreModerationTrustAudit struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ActorID   uuid.UUID
+	Action    string
+	OldTier   string
+	NewTier   string
+	Reason    string
+	CreatedAt time.Time
 }
 
 type CoreModerationViolation struct {
@@ -209,16 +240,18 @@ type CoreModerationViolation struct {
 }
 
 type CoreNotification struct {
-	ID              uuid.UUID
-	RecipientID     uuid.UUID
-	Kind            string
-	ActorID         *uuid.UUID
-	PostID          *uuid.UUID
-	CommentID       *uuid.UUID
-	Body            *string
-	ReadAt          pgtype.Timestamptz
-	CreatedAt       time.Time
-	MarkerCommentID *uuid.UUID
+	ID               uuid.UUID
+	RecipientID      uuid.UUID
+	Kind             string
+	ActorID          *uuid.UUID
+	PostID           *uuid.UUID
+	CommentID        *uuid.UUID
+	Body             *string
+	ReadAt           pgtype.Timestamptz
+	CreatedAt        time.Time
+	MarkerCommentID  *uuid.UUID
+	ModerationUnitID *uuid.UUID
+	ModerationCaseID *uuid.UUID
 }
 
 type CoreNotificationPreference struct {

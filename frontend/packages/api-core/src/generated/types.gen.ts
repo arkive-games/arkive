@@ -4,6 +4,32 @@ export type ClientOptions = {
     baseURL: `${string}://${string}` | (string & {});
 };
 
+export type AuditEntry = {
+    action: string;
+    actor: string;
+    at: string;
+    reason: string;
+};
+
+export type AuthorDecision = {
+    /**
+     * The appeal case identifier if appealed, or null
+     */
+    appealCaseId: string | null;
+    appealDeadline?: string;
+    appealState?: string;
+    classification: string;
+    contentType: string;
+    createdAt: string;
+    decision: string;
+    decisionId: string;
+    game?: string;
+    reason: string;
+    title: string;
+    unitId: string;
+    unitState: string;
+};
+
 export type AuthorSummary = {
     accountAgeHours: number;
     cleanHistory: boolean;
@@ -37,6 +63,27 @@ export type Candidate = {
     fields: unknown;
     media: unknown;
     title: string;
+};
+
+export type Case = {
+    canDecide: boolean;
+    content: Unit;
+    createdAt: string;
+    evidence: string;
+    id: string;
+    kind: 'reports' | 'appeals';
+    originalDecision?: OriginalDecision;
+    reason: string;
+    resolution?: CaseResolution;
+    revision: number;
+    state: 'open' | 'upheld' | 'dismissed' | 'overturned';
+};
+
+export type CaseResolution = {
+    actor: string;
+    at: string;
+    reason: string;
+    selfReassessment: boolean;
 };
 
 export type Challenge = {
@@ -154,6 +201,19 @@ export type CreateMarkerCommentBody = {
     parentId?: string;
 };
 
+export type CreateModerationAppealInputBody = {
+    decisionId?: string;
+    evidence?: string;
+    reason: string;
+    unitId: string;
+};
+
+export type CreateModerationReportInputBody = {
+    evidence?: string;
+    reason: string;
+    unitId: string;
+};
+
 export type CreatePostBody = {
     /**
      * Raw markdown. Render it with raw HTML disabled.
@@ -212,6 +272,25 @@ export type EnvelopeAvatarPresetList = {
      * The payload
      */
     data: AvatarPresetList;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeCase = {
+    /**
+     * The payload
+     */
+    data: Case;
     /**
      * Always "Success" on a 2xx response
      */
@@ -364,6 +443,44 @@ export type EnvelopeImageRead = {
      * The payload
      */
     data: ImageRead;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeListAuthorDecision = {
+    /**
+     * The payload
+     */
+    data: ListAuthorDecision;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeListCase = {
+    /**
+     * The payload
+     */
+    data: ListCase;
     /**
      * Always "Success" on a 2xx response
      */
@@ -587,6 +704,25 @@ export type EnvelopeListReportRead = {
     showType: number;
 };
 
+export type EnvelopeListTrustRecord = {
+    /**
+     * The payload
+     */
+    data: ListTrustRecord;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopeListUnit = {
     /**
      * The payload
@@ -796,6 +932,25 @@ export type EnvelopeSettings = {
     showType: number;
 };
 
+export type EnvelopeTrustRecord = {
+    /**
+     * The payload
+     */
+    data: TrustRecord;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopeUnreadCount = {
     /**
      * The payload
@@ -986,6 +1141,28 @@ export type ImageRead = {
     width: number;
 };
 
+export type ListAuthorDecision = {
+    /**
+     * Total number of matching records, ignoring pagination
+     */
+    count: number;
+    /**
+     * The current page of records
+     */
+    results: Array<AuthorDecision> | null;
+};
+
+export type ListCase = {
+    /**
+     * Total number of matching records, ignoring pagination
+     */
+    count: number;
+    /**
+     * The current page of records
+     */
+    results: Array<Case> | null;
+};
+
 export type ListCommentRead = {
     /**
      * Total number of matching records, ignoring pagination
@@ -1105,6 +1282,17 @@ export type ListReportRead = {
      * The current page of records
      */
     results: Array<ReportRead> | null;
+};
+
+export type ListTrustRecord = {
+    /**
+     * Total number of matching records, ignoring pagination
+     */
+    count: number;
+    /**
+     * The current page of records
+     */
+    results: Array<TrustRecord> | null;
 };
 
 export type ListUnit = {
@@ -1268,12 +1456,24 @@ export type MarkerProgressState = {
     completed: Array<string> | null;
 };
 
+export type ModerationCaseDecisionInputBody = {
+    expectedRevision: number;
+    outcome: 'upheld' | 'dismissed' | 'overturned';
+    reason: string;
+};
+
 export type ModerationDecisionInputBody = {
     classification: 'quality' | 'ordinary' | 'serious';
     decision: 'approve' | 'reject';
     evidence: string;
     expectedRevision: number;
     qualificationCredit: boolean;
+    reason: string;
+};
+
+export type ModerationTrustDecisionInputBody = {
+    action: 'grant' | 'restrict' | 'restore';
+    expectedRevision: number;
     reason: string;
 };
 
@@ -1302,6 +1502,13 @@ export type NotificationPreferencesBody = {
      * Announcements from the site
      */
     system?: boolean;
+};
+
+export type OriginalDecision = {
+    action: string;
+    appealDeadline: string;
+    at: string;
+    reason: string;
 };
 
 export type PostRead = {
@@ -1476,6 +1683,14 @@ export type Read = {
      */
     markerMap: string | null;
     /**
+     * The moderation report or appeal case it is about, or null
+     */
+    moderationCaseId: string | null;
+    /**
+     * The moderation content unit it is about, or null
+     */
+    moderationUnitId: string | null;
+    /**
      * The post it is about, or null
      */
     postNo: number | null;
@@ -1634,18 +1849,33 @@ export type TokenResponse = {
     tokenType: string;
 };
 
+export type TrustRecord = {
+    allowedActions: Array<string> | null;
+    audit: Array<AuditEntry> | null;
+    author: AuthorSummary;
+    holdReason?: string;
+    id: string;
+    ordinaryViolations: number;
+    recoveryAt?: string;
+    revision: number;
+    seriousViolations: number;
+};
+
 export type Unit = {
+    audit: Array<AuditEntry> | null;
     author: AuthorSummary;
     authorId: string;
+    canAwardCredit: boolean;
     candidate: Candidate;
     contentType: string;
+    creditExclusion?: string;
     game?: string;
     id: string;
     policyVersion: string;
     previousPublic?: unknown;
     reviewReason: string;
     revision: number;
-    sourceId: string;
+    sourceId: string | null;
     sourceTable: string;
     state: string;
     submittedAt: string;
@@ -4371,13 +4601,309 @@ export type SetMapMarkerProgressResponses = {
 
 export type SetMapMarkerProgressResponse = SetMapMarkerProgressResponses[keyof SetMapMarkerProgressResponses];
 
+export type ListModerationCasesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        kind?: 'reports' | 'appeals';
+        caseState?: 'open' | 'closed';
+        type?: '' | 'map' | 'forum' | 'profile' | 'build';
+        game?: string;
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/moderation/cases';
+};
+
+export type ListModerationCasesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ListModerationCasesError = ListModerationCasesErrors[keyof ListModerationCasesErrors];
+
+export type ListModerationCasesResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeListCase;
+};
+
+export type ListModerationCasesResponse = ListModerationCasesResponses[keyof ListModerationCasesResponses];
+
+export type CreateModerationAppealData = {
+    body: CreateModerationAppealInputBody;
+    path?: never;
+    query?: never;
+    url: '/moderation/cases/appeals';
+};
+
+export type CreateModerationAppealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type CreateModerationAppealError = CreateModerationAppealErrors[keyof CreateModerationAppealErrors];
+
+export type CreateModerationAppealResponses = {
+    /**
+     * Created
+     */
+    201: EnvelopeCase;
+};
+
+export type CreateModerationAppealResponse = CreateModerationAppealResponses[keyof CreateModerationAppealResponses];
+
+export type CreateModerationReportData = {
+    body: CreateModerationReportInputBody;
+    path?: never;
+    query?: never;
+    url: '/moderation/cases/reports';
+};
+
+export type CreateModerationReportErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type CreateModerationReportError = CreateModerationReportErrors[keyof CreateModerationReportErrors];
+
+export type CreateModerationReportResponses = {
+    /**
+     * Created
+     */
+    201: EnvelopeCase;
+};
+
+export type CreateModerationReportResponse = CreateModerationReportResponses[keyof CreateModerationReportResponses];
+
+export type DecideModerationCaseData = {
+    body: ModerationCaseDecisionInputBody;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/moderation/cases/{id}/decision';
+};
+
+export type DecideModerationCaseErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type DecideModerationCaseError = DecideModerationCaseErrors[keyof DecideModerationCaseErrors];
+
+export type DecideModerationCaseResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeCase;
+};
+
+export type DecideModerationCaseResponse = DecideModerationCaseResponses[keyof DecideModerationCaseResponses];
+
+export type ListOwnModerationDecisionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/moderation/me/decisions';
+};
+
+export type ListOwnModerationDecisionsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ListOwnModerationDecisionsError = ListOwnModerationDecisionsErrors[keyof ListOwnModerationDecisionsErrors];
+
+export type ListOwnModerationDecisionsResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeListAuthorDecision;
+};
+
+export type ListOwnModerationDecisionsResponse = ListOwnModerationDecisionsResponses[keyof ListOwnModerationDecisionsResponses];
+
+export type ListModerationTrustData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/moderation/trust';
+};
+
+export type ListModerationTrustErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type ListModerationTrustError = ListModerationTrustErrors[keyof ListModerationTrustErrors];
+
+export type ListModerationTrustResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeListTrustRecord;
+};
+
+export type ListModerationTrustResponse = ListModerationTrustResponses[keyof ListModerationTrustResponses];
+
+export type DecideModerationTrustData = {
+    body: ModerationTrustDecisionInputBody;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/moderation/trust/{id}/decision';
+};
+
+export type DecideModerationTrustErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+};
+
+export type DecideModerationTrustError = DecideModerationTrustErrors[keyof DecideModerationTrustErrors];
+
+export type DecideModerationTrustResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeTrustRecord;
+};
+
+export type DecideModerationTrustResponse = DecideModerationTrustResponses[keyof DecideModerationTrustResponses];
+
 export type ListModerationUnitsData = {
     body?: never;
     path?: never;
     query?: {
         type?: '' | 'map' | 'forum' | 'profile' | 'build';
         game?: string;
-        state?: 'pending' | 'published' | 'rejected' | 'hidden' | 'withdrawn' | 'deleted';
+        state?: 'all' | 'pending' | 'published' | 'rejected' | 'hidden' | 'withdrawn' | 'deleted';
         page?: number;
         pageSize?: number;
     };
