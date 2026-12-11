@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { findings, inScope, newFindings, checkTokenOwnership } from './ui-guard.mjs'
 
@@ -43,5 +45,11 @@ describe('shared UI guard', () => {
     expect(errors(`${themeImport}\n@custom-variant dark (&:is(.light *));`)).toHaveLength(1)
     expect(errors(`${themeImport}\n@custom-variant dark (&:is(.dark *));`)).toEqual([])
     expect(errors(`/* ${themeImport} */`)).toEqual([])
+  })
+  it('keeps collapsed encyclopedia rail width at 2.75rem and single-edge scrollbar gutter in the shared theme', () => {
+    const themeCss = readFileSync(fileURLToPath(new URL('../packages/map-shell/src/arkive-map-theme.css', import.meta.url)), 'utf8')
+    expect(themeCss).toMatch(/--arkive-encyclopedia-rail-collapsed:\s*2\.75rem;/)
+    expect(themeCss).toMatch(/\[data-content-scroll\]:has\(\.arkive-content-column \[data-encyclopedia-workspace\]\)\s*\{\s*scrollbar-gutter:\s*stable;\s*\}/)
+    expect(themeCss).not.toContain('scrollbar-gutter: stable both-edges')
   })
 })

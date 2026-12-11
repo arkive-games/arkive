@@ -2,7 +2,7 @@ schema_version: "2.0.0"
 spec_id: "arkive.ui-foundations"
 title: "Arkive UI Foundations Specification"
 status: "canonical"
-last_reviewed: "2026-11-25"
+last_reviewed: "2026-12-12"
 
 references:
   parent: "docs/ARKIVE_SITE_SPEC.yaml"
@@ -225,7 +225,7 @@ spacing:
     utility: "arkive-content-page"
   desktop_page_rails:
     scope: "Desktop navigation sidebars in personal and public profiles, notifications, content moderation, and game directories including build directories."
-    width: "Use --arkive-page-rail-width (11.5rem) when expanded. Directories with manual collapse use --arkive-encyclopedia-rail-collapsed (4rem); changing sections must not collapse or shift the rail."
+    width: "Use --arkive-page-rail-width (11.5rem) when expanded. Directories with manual collapse use --arkive-encyclopedia-rail-collapsed (2.75rem, matching the size-11 collapsed control track so the left outer gutter, rail-to-content gap, and right gutter to the scrollbar inner edge stay equal via --arkive-encyclopedia-desktop-gutter and single-edge scrollbar-gutter: stable); changing sections or folding the rail must not shift top-level icons horizontally."
     height: "Use --arkive-page-rail-height at the same viewport height regardless of list length. Start short lists at the top and scroll long lists within the rail."
     alignment: "At the top of the page, apply --arkive-content-page-top-space once below the navigation bar. The rail and the first right-column surface (profile card, toolbar, or content) start at that same edge."
     exceptions: "Keep the existing forum layout, mobile navigation, fullscreen map overlays, and tool result panels outside this contract."

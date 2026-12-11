@@ -20,12 +20,13 @@ with current section active. Flush-top geometry and ordinary footer follow
 
 One primary document scroller; detail surfaces may scroll internally. At the
 desktop directory breakpoint, use the full workspace width for the directory
-and results together. Give both viewport edges the same compact gutter, fluid
-between space-4 and space-6; balance any reserved scrollbar space as well.
-Keep the directory's internal padding and the gap to the results. When the
-directory is hidden, retain the ordinary mobile page gutters.
-Folding a quiet directory keeps its leading guide and each top-level icon
-center on the same horizontal coordinate; nested entries retain their hierarchy.
+and results together. Use single-edge `scrollbar-gutter: stable` and bind the
+left outer gutter, the rail-to-content column gap, and the right outer gutter
+(measured to the scrollbar inner edge) to the same `--arkive-encyclopedia-desktop-gutter`
+token, fluid between `space-4` and `space-6`. When the directory is hidden,
+retain the ordinary mobile page gutters.
+Folding a directory keeps its leading guide and each top-level icon left edge
+and center on the same horizontal coordinate; nested entries retain their hierarchy.
 Shared states come from [States](state-matrix.md);
 loading reserves geometry and errors retain query/filters.
 The complete filter region, including any selected-condition row, ends one
@@ -87,7 +88,7 @@ values, initially calibrated from RO3:
 
 ```css
 --arkive-encyclopedia-rail-expanded: 11.5rem;
---arkive-encyclopedia-rail-collapsed: 4rem;
+--arkive-encyclopedia-rail-collapsed: 2.75rem;
 ```
 
 Collapse shows only primary icons, hides labels/inline children and releases

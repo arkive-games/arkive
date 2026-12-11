@@ -68,7 +68,7 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
     </Tooltip> : link
   }
   return <TooltipProvider delayDuration={150}><div data-encyclopedia-workspace data-collapsed={collapsed}
-    className="lg:grid lg:grid-cols-[var(--arkive-encyclopedia-rail-size)_minmax(0,1fr)] lg:items-start lg:gap-8"
+    className="lg:grid lg:grid-cols-[var(--arkive-encyclopedia-rail-size)_minmax(0,1fr)] lg:items-start lg:gap-[var(--arkive-encyclopedia-desktop-gutter)]"
     style={{ '--arkive-encyclopedia-rail-size': collapsed ? 'var(--arkive-encyclopedia-rail-collapsed)' : 'var(--arkive-encyclopedia-rail-expanded)' } as CSSProperties}>
     <aside className={cn('arkive-page-rail hidden flex-col [scrollbar-width:none] lg:flex', railClassName)} data-testid="encyclopedia-rail">
       <div className={cn('flex gap-2', appearance === 'quiet' ? 'mb-4 items-start' : 'mb-3 min-h-10 items-center', collapsed ? 'justify-center' : 'justify-between px-2')}>
@@ -92,11 +92,11 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
           {group.entries.map(entry => {
             const iconOnly = collapsed
             return <div key={entry.key}>
-            {entryLink(entry, cn('group flex items-center px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-              appearance === 'quiet' ? 'min-h-10 rounded-lg font-medium' : 'min-h-12 rounded-xl font-semibold',
-              iconOnly ? appearance === 'quiet' ? 'size-11' : 'justify-center' : 'gap-3',
-              currentEntry(entry, active) ? appearance === 'quiet' ? 'bg-[color:var(--arkive-filter-active)] font-semibold text-[color:var(--arkive-nav-active)]' : 'bg-card text-[color:var(--arkive-nav-active)] shadow-sm ring-1 ring-border' : 'text-muted-foreground hover:bg-muted hover:text-foreground'),
-              <><span className={cn('grid shrink-0 place-items-center', appearance === 'quiet' ? 'size-6' : 'size-9 rounded-lg', appearance === 'framed' && (currentEntry(entry, active) ? 'bg-[color:var(--arkive-filter-active)]' : 'bg-muted group-hover:bg-card'))}>{entry.icon}</span>
+            {entryLink(entry, cn('group flex items-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+              appearance === 'quiet' ? 'min-h-10 rounded-lg px-2 font-medium' : 'min-h-12 rounded-xl px-1 font-semibold',
+              iconOnly ? appearance === 'quiet' ? 'size-11' : 'w-full justify-center' : 'gap-3',
+              currentEntry(entry, active) ? appearance === 'quiet' ? 'bg-[color:var(--arkive-filter-active)] font-semibold text-[color:var(--arkive-nav-active)]' : 'bg-card text-[color:var(--arkive-nav-active)] shadow-sm ring-1 ring-inset ring-border' : 'text-muted-foreground hover:bg-muted hover:text-foreground'),
+              <><span className={cn('grid shrink-0 place-items-center', appearance === 'quiet' ? 'size-7' : 'size-9 rounded-lg', appearance === 'framed' && (currentEntry(entry, active) ? 'bg-[color:var(--arkive-filter-active)]' : 'bg-muted group-hover:bg-card'))}>{entry.icon}</span>
                 <span className={iconOnly ? 'sr-only' : 'min-w-0 break-words'}>{entry.label}</span></>, iconOnly)}
             {!iconOnly && currentEntry(entry, active) && entry.children && <div className="my-1 ml-6 space-y-1 border-l-2 border-border pl-2">
               {entry.children.map(child => <div key={child.key}>{renderLink(child,

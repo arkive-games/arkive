@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ArkiveContentPage, type ArkiveContentPageProps } from "./ArkiveContentPage"
+import { ArkiveEncyclopediaWorkspace } from "./ArkiveEncyclopediaWorkspace"
 import { useLayoutEffect, useRef } from 'react'
 
 let mobile = false
@@ -99,5 +100,31 @@ describe("ArkiveContentPage", () => {
   it("keeps the footer to desktop when asked", () => {
     const api = render(page({ hideMobileFooter: true }))
     expect(api.getByText("Footer").parentElement!.className).toBe("hidden md:block")
+  })
+
+  it("composes the encyclopedia workspace inside a single-edge stable scroller with shared gutter gap", () => {
+    const api = render(page({
+      children: (
+        <ArkiveEncyclopediaWorkspace
+          groups={[{ key: "wiki", label: "Encyclopedia", entries: [{ key: "/items", label: "Items", icon: <span aria-hidden>I</span> }] }]}
+          active="/items"
+          label="Encyclopedia"
+          collapsed
+          onCollapsedChange={() => {}}
+          collapseLabel="Collapse"
+          expandLabel="Expand"
+          renderLink={(entry, className, children) => <a href={entry.key} className={className}>{children}</a>}
+        >
+          <article>Result</article>
+        </ArkiveEncyclopediaWorkspace>
+      ),
+    }))
+    const scroller = api.container.querySelector("[data-content-scroll]")!
+    const column = api.container.querySelector("main.arkive-content-column")!
+    const workspace = api.container.querySelector("[data-encyclopedia-workspace]")!
+    expect(scroller.className).toContain("[scrollbar-gutter:stable]")
+    expect(column.contains(workspace)).toBe(true)
+    expect(workspace.className).toContain("lg:gap-[var(--arkive-encyclopedia-desktop-gutter)]")
+    expect(workspace.getAttribute("data-collapsed")).toBe("true")
   })
 })

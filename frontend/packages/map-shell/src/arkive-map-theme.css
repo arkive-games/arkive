@@ -63,7 +63,7 @@
   --arkive-content-wide-data: 96rem;
   --arkive-page-rail-width: 11.5rem;
   --arkive-encyclopedia-rail-expanded: var(--arkive-page-rail-width);
-  --arkive-encyclopedia-rail-collapsed: 4rem;
+  --arkive-encyclopedia-rail-collapsed: 2.75rem;
   --arkive-encyclopedia-desktop-gutter: clamp(1rem, 1.25vw, 1.5rem);
   /* Budget for the tallest desktop header, including its top inset. */
   --arkive-floating-header-bottom: 4.75rem;
@@ -220,10 +220,10 @@ textarea {
 }
 
 @media (min-width: 64rem) {
-  /* Mirror the reserved scrollbar gutter so the workspace is centered in the
-     viewport on systems with classic scrollbars as well as overlay scrollbars. */
+  /* Keep a single-edge scrollbar gutter so the left outer gutter, rail-to-content
+     gap, and right gutter to the scrollbar inner edge stay strictly equal. */
   [data-content-scroll]:has(.arkive-content-column [data-encyclopedia-workspace]) {
-    scrollbar-gutter: stable both-edges;
+    scrollbar-gutter: stable;
   }
 
   .arkive-content-column:has([data-encyclopedia-workspace]) {

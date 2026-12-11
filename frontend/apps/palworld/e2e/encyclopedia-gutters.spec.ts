@@ -2,30 +2,65 @@ import { expect, test } from '@playwright/test'
 
 test('the encyclopedia workspace leaves balanced viewport gutters', async ({ page }) => {
   await page.goto('/pals')
+  const scroller = page.locator('[data-content-scroll]')
   const rail = page.getByTestId('encyclopedia-rail')
   const toggle = rail.locator(':scope > div > button')
   const nav = rail.getByRole('navigation')
   const parentArt = nav.locator('section > button > span:first-child > img').first()
-  const center = () => parentArt.evaluate(el => {
+  const measureArt = () => parentArt.evaluate(el => {
     const { left, width } = el.getBoundingClientRect()
-    return left + width / 2
+    return { left, center: left + width / 2 }
+  })
+  const measureScroller = () => scroller.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return { left: rect.left, innerRight: rect.left + el.clientWidth }
   })
   const results = page.locator('[data-encyclopedia-content]')
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(rail).toBeVisible()
-    const left = (await rail.boundingBox())!.x
-    const box = (await results.boundingBox())!
-    const right = width - box.x - box.width
-    expect(left).toBeGreaterThan(0)
-    expect(left).toBeLessThan(48)
-    expect(Math.abs(left - right)).toBeLessThan(1)
-    const artX = await center()
+    const bounds = await measureScroller()
+    const expandedRail = (await rail.boundingBox())!
+    const expandedResults = (await results.boundingBox())!
+    const expandedLeft = expandedRail.x - bounds.left
+    const expandedGap = expandedResults.x - (expandedRail.x + expandedRail.width)
+    const expandedRight = bounds.innerRight - (expandedResults.x + expandedResults.width)
+    expect(expandedLeft).toBeGreaterThan(0)
+    expect(expandedLeft).toBeLessThan(48)
+    expect(Math.abs(expandedLeft - expandedGap)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(expandedLeft - expandedRight)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(expandedGap - expandedRight)).toBeLessThanOrEqual(0.5)
+
+    const artExpanded = await measureArt()
     const navX = (await nav.boundingBox())!.x
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect((await nav.boundingBox())!.x).toBe(navX)
-    expect(await center()).toBe(artX)
+    const artCollapsed = await measureArt()
+    expect(artCollapsed.left).toBe(artExpanded.left)
+    expect(artCollapsed.center).toBe(artExpanded.center)
+
+    const collapsedBounds = await measureScroller()
+    const collapsedRail = (await rail.boundingBox())!
+    const collapsedResults = (await results.boundingBox())!
+    const collapsedToggle = (await toggle.boundingBox())!
+    const collapsedParentButton = (await nav.locator('section > button').first().boundingBox())!
+    const collapsedLink = (await nav.locator('a').first().boundingBox())!
+    const rootFontSize = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+    expect(Math.abs(collapsedRail.width - 2.75 * rootFontSize)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(collapsedParentButton.width - collapsedRail.width)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(collapsedLink.width - collapsedRail.width)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs((collapsedToggle.x + collapsedToggle.width / 2) - (collapsedRail.x + collapsedRail.width / 2))).toBeLessThanOrEqual(0.5)
+    const railOverflow = await rail.evaluate(el => el.scrollWidth - el.clientWidth)
+    expect(railOverflow).toBeLessThanOrEqual(0.5)
+
+    const collapsedLeft = collapsedRail.x - collapsedBounds.left
+    const collapsedGap = collapsedResults.x - (collapsedRail.x + collapsedRail.width)
+    const collapsedRight = collapsedBounds.innerRight - (collapsedResults.x + collapsedResults.width)
+    expect(Math.abs(collapsedLeft - collapsedGap)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(collapsedLeft - collapsedRight)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(collapsedGap - collapsedRight)).toBeLessThanOrEqual(0.5)
+
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   }

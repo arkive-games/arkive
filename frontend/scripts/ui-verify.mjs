@@ -112,11 +112,11 @@ try {
     await rail.getByRole('button', { name: /收起/ }).click()
     await page.locator('[data-encyclopedia-workspace][data-collapsed=true]').waitFor()
     // React's state attribute can settle before the next layout frame.
-    await waitForWidth(4)
+    await waitForWidth(2.75)
     const collapsed = await rail.boundingBox()
     const scale = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
     assert.ok(Math.abs(expanded.width - 11.5 * scale) < 1)
-    assert.ok(Math.abs(collapsed.width - 4 * scale) < 1)
+    assert.ok(Math.abs(collapsed.width - 2.75 * scale) < 1)
     assert.equal(await rail.getByRole('button', { name: '道具', exact: true }).getAttribute('aria-current'), 'page')
     await rail.getByRole('button', { name: /展开/ }).click()
     await page.locator('[data-encyclopedia-workspace][data-collapsed=false]').waitFor()

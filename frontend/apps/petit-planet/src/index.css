@@ -680,19 +680,18 @@ a.formula-ingredient[data-quality="gold"] {
 }
 
 /* Encyclopedia rail & toolbar chrome (Arkive monochrome grayscale). */
-.handbook-rail nav { @apply border-l border-dashed pl-2; border-color: var(--border); }
 .handbook-rail nav > div,
 .handbook-rail nav > section { @apply mb-1; }
 .handbook-rail nav > section > button { @apply min-h-10 font-medium; }
-.handbook-rail nav a { @apply my-1 rounded-lg border border-transparent transition-colors; }
+.handbook-rail nav a { @apply my-1 rounded-lg transition-colors; }
 .handbook-rail nav a:hover {
-  border-color: var(--border);
+  box-shadow: inset 0 0 0 1px var(--border);
   background: var(--accent);
   color: var(--foreground);
 }
 .handbook-rail nav a[aria-current="page"],
 .handbook-rail nav a[aria-current="page"]:hover {
-  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
