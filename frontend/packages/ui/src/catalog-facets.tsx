@@ -14,6 +14,7 @@ let mountedFacetMenus = 0
 let lastMousePointer: PointerPoint | null = null
 let mouseMovedSinceReset = false
 let resetMovedFrame: number | null = null
+const pendingHoverCancellers = new Set<() => void>()
 
 const isSamePointerPoint = (a: PointerPoint, x: number, y: number) =>
   Math.abs(a.x - x) < 0.5 && Math.abs(a.y - y) < 0.5
@@ -24,6 +25,10 @@ function clearMouseMoved() {
     cancelAnimationFrame(resetMovedFrame)
     resetMovedFrame = null
   }
+}
+
+function cancelPendingHovers() {
+  for (const cancel of pendingHoverCancellers) cancel()
 }
 
 function handleWindowPointerMove(event: PointerEvent) {
@@ -45,6 +50,7 @@ function handleWindowPointerMove(event: PointerEvent) {
 }
 
 function handleWindowPointerButton(event: PointerEvent) {
+  cancelPendingHovers()
   if (event.pointerType !== 'mouse') return
   lastMousePointer = { x: event.clientX, y: event.clientY }
   clearMouseMoved()
@@ -52,9 +58,10 @@ function handleWindowPointerButton(event: PointerEvent) {
 
 function handleWindowStaticInteraction() {
   clearMouseMoved()
+  cancelPendingHovers()
 }
 
-function subscribeMousePointerTracker() {
+function subscribeMousePointerTracker(onCancelPendingHover: () => void) {
   if (typeof window === 'undefined') return () => {}
   if (mountedFacetMenus === 0) {
     window.addEventListener('pointermove', handleWindowPointerMove, { capture: true, passive: true })
@@ -65,9 +72,12 @@ function subscribeMousePointerTracker() {
     window.addEventListener('wheel', handleWindowStaticInteraction, { capture: true, passive: true })
     window.addEventListener('scroll', handleWindowStaticInteraction, { capture: true, passive: true })
     window.addEventListener('resize', handleWindowStaticInteraction, { capture: true, passive: true })
+    window.addEventListener('blur', handleWindowStaticInteraction)
   }
   mountedFacetMenus += 1
+  pendingHoverCancellers.add(onCancelPendingHover)
   return () => {
+    pendingHoverCancellers.delete(onCancelPendingHover)
     mountedFacetMenus = Math.max(0, mountedFacetMenus - 1)
     if (mountedFacetMenus === 0) {
       window.removeEventListener('pointermove', handleWindowPointerMove, true)
@@ -78,6 +88,7 @@ function subscribeMousePointerTracker() {
       window.removeEventListener('wheel', handleWindowStaticInteraction, true)
       window.removeEventListener('scroll', handleWindowStaticInteraction, true)
       window.removeEventListener('resize', handleWindowStaticInteraction, true)
+      window.removeEventListener('blur', handleWindowStaticInteraction)
       clearMouseMoved()
       lastMousePointer = null
     }
@@ -124,7 +135,12 @@ export function CatalogFacetMenu({ label, count, testId, open, onOpenChange, res
     if (hoverOpen.current) closeTimer.current = setTimeout(() => onOpenChangeRef.current(false), 160)
   }
 
-  useEffect(() => subscribeMousePointerTracker(), [])
+  useEffect(() => subscribeMousePointerTracker(() => {
+    cancelDwellOpen()
+    if (suppressedEnter.current && lastMousePointer) {
+      suppressedEnter.current = { ...lastMousePointer }
+    }
+  }), [])
 
   // Enforce mutual exclusion even when a page renders multiple independent facet tracks.
   useEffect(() => {

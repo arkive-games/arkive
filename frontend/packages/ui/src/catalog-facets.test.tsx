@@ -184,3 +184,40 @@ it('suppresses layout-shift pointerenter under a stationary cursor until real po
   fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 180, clientY: 112 })
   await screen.findByRole('button', { name: 'Fire' })
 })
+
+it('cancels a pending suppressed hover-open timer on Escape or external pointerdown and stays closed while stationary', async () => {
+  render(<>
+    <button type="button">Collapse directory</button>
+    <Catalog />
+  </>)
+  const collapse = screen.getByRole('button', { name: 'Collapse directory' })
+  const elements = screen.getByRole('button', { name: 'Elements' })
+
+  // Collapse shifts the trigger under the stationary pointer at (206, 102).
+  fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerDown(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.pointerUp(collapse, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+  fireEvent.click(collapse, { clientX: 206, clientY: 102 })
+  fireEvent.pointerEnter(elements, { pointerType: 'mouse', clientX: 206, clientY: 102 })
+
+  // Nudge 2px inside the trigger to start the 80ms dwell timer, then press Escape after 30ms.
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 208, clientY: 102 })
+  await new Promise(resolve => setTimeout(resolve, 30))
+  fireEvent.keyDown(document, { key: 'Escape' })
+
+  // Wait past the 80ms dwell window with the pointer stationary at (208, 102).
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 208, clientY: 102 })
+  await new Promise(resolve => setTimeout(resolve, 120))
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+
+  // Another 2px nudge cancelled by clicking elsewhere before 80ms also stays closed.
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 210, clientY: 102 })
+  await new Promise(resolve => setTimeout(resolve, 30))
+  fireEvent.pointerDown(collapse, { pointerType: 'mouse', clientX: 40, clientY: 40 })
+  await new Promise(resolve => setTimeout(resolve, 120))
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull()
+
+  // Subsequent real pointer movement inside the trigger opens normally.
+  fireEvent.pointerMove(elements, { pointerType: 'mouse', clientX: 180, clientY: 112 })
+  await screen.findByRole('button', { name: 'Fire' })
+})

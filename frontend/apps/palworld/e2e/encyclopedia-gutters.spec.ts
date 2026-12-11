@@ -48,9 +48,21 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
 
       // Collapse the directory and leave the pointer stationary in place.
+      const clickPosPromise = page.evaluate(() => new Promise<{ x: number; y: number }>(resolve => {
+        window.addEventListener('pointerup', event => resolve({ x: event.clientX, y: event.clientY }), { capture: true, once: true })
+      }))
       await toggle.click()
+      const clickPos = await clickPosPromise
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await page.waitForTimeout(250)
+      await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(0)
+
+      // Nudging the pointer by 2px inside the shifted trigger and pressing Escape within
+      // the 80ms dwell window must cancel the pending hover-open and stay closed.
+      await page.mouse.move(clickPos.x + 2, clickPos.y)
+      await page.waitForTimeout(30)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(200)
       await expect(page.locator('[data-catalog-facet-panel]')).toHaveCount(0)
 
       // Real pointer movement into the trigger that slid under the cursor opens its popover.
