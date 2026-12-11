@@ -95,6 +95,7 @@ export function useBuildCloud(query: BuildQuery, gateway: BuildGateway = pending
       const published = await gateway.publish(result.id, result.revision)
       if (owner !== liveAccount.current || token !== epoch.current) return
       setSaved(published); setRefresh(v => v + 1)
+      if (published.publicationState === 'pending') setError(c.pendingNotice)
     }
     return version === generation.current
   }, promptLogin)

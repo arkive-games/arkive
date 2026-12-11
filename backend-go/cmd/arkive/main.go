@@ -26,6 +26,7 @@ import (
 	"github.com/arkive-games/arkive/backend-go/internal/platform/api"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/db"
+	"github.com/arkive-games/arkive/backend-go/internal/ro3"
 )
 
 func main() {
@@ -40,6 +41,7 @@ func registry() (*module.Registry, error) {
 	return module.NewRegistry(
 		core.New(),
 		gmzz.New(),
+		ro3.New(),
 	)
 }
 

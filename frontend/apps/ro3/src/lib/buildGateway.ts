@@ -3,10 +3,13 @@ import type { PlannerBuild } from './plannerModel'
 /** Frontend contract only. The backend integration is owned by the API maintainer. */
 export type BuildPayload = Omit<PlannerBuild, 'id' | 'original' | 'recovery'>
 export type BuildCollection = 'public' | 'mine' | 'favorites'
+export type BuildPublicationState = 'private' | 'pending' | 'published' | 'rejected'
 export interface CloudBuild {
   id: string
   revision: number
   publishedRevision: number | null
+  pendingRevision?: number | null
+  publicationState?: BuildPublicationState
   editable: boolean
   favorited: boolean
   data: BuildPayload

@@ -10,7 +10,8 @@ import { AccountDialog, authStringsFor } from '@gamemap/auth'
 import { browserMemory } from '@gamemap/state-memory'
 import { favoritesRecord, BUILD_STORAGE_KEY } from './lib/buildState'
 import { useBuildCloud } from './lib/useBuildCloud'
-import { pendingBuildGateway, editableBuild, publicBuildLink, type BuildGateway, type CloudBuild } from './lib/buildGateway'
+import { editableBuild, publicBuildLink, type BuildGateway, type CloudBuild } from './lib/buildGateway'
+import { defaultBuildGateway } from './lib/apiBuildGateway'
 import { registerBuildNavigationGuard } from './lib/buildNavigation'
 import { jobEmblem, rootBranches, rootEmblem, rootTint, ROOTS, type ManualData } from './lib/buildView'
 import { qualityColor } from './lib/quality'
@@ -52,7 +53,8 @@ function BuildRow({ build, data, faved, onOpen }: { build: PlannerBuild; data: M
   </button>
 }
 
-export function BuildManual({ gateway = pendingBuildGateway }: { gateway?: BuildGateway }) {
+export function BuildManual({ gateway }: { gateway?: BuildGateway } = {}) {
+  const activeGateway = useMemo(() => gateway ?? defaultBuildGateway(), [gateway])
   const [data, setData] = useState<ManualData | null>(null)
   const [section, setSection] = useState<Section>('rec')
   const [view, setView] = useState<View>(() => {
@@ -64,7 +66,7 @@ export function BuildManual({ gateway = pendingBuildGateway }: { gateway?: Build
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [loaded, setLoaded] = useState(false)
-  const cloud = useBuildCloud({ collection: section === 'rec' ? 'public' : section === 'mine' ? 'mine' : 'favorites', search: query, root, branch, page, pageSize: 20 }, gateway)
+  const cloud = useBuildCloud({ collection: section === 'rec' ? 'public' : section === 'mine' ? 'mine' : 'favorites', search: query, root, branch, page, pageSize: 20 }, activeGateway)
   const { draft, dirty, error } = cloud
   const { request, dialog } = useUnsavedChanges({
     dirty, onSave: () => cloud.save(false, false), onDiscard: cloud.discard,
@@ -159,9 +161,9 @@ export function BuildManual({ gateway = pendingBuildGateway }: { gateway?: Build
   </>
 
   if (view.mode === 'edit') return <div className="ro3-bm">{nav}
-    {!gateway.available ? <p className="bm-note bm-cloud-notice">{c.unavailable}</p> : null}
+    {!activeGateway.available ? <p className="bm-note bm-cloud-notice">{c.unavailable}</p> : null}
     <BuildEditor draft={draft} data={data} plans={[]} dirty={dirty} error={error} backLabel={sectionLabel}
-      busy={cloud.busy} cloudStatus={!cloud.saved ? c.newDraft : dirty ? m.unsaved : cloud.saved.publishedRevision === null ? c.private : cloud.saved.publishedRevision === cloud.saved.revision ? c.published : c.unpublishedChanges}
+      busy={cloud.busy} cloudStatus={!cloud.saved ? c.newDraft : dirty ? m.unsaved : cloud.saved.publicationState === 'pending' ? c.pendingReview : cloud.saved.publicationState === 'rejected' && cloud.saved.publishedRevision === null ? c.rejectedReview : cloud.saved.publishedRevision === null ? c.private : cloud.saved.publishedRevision === cloud.saved.revision ? c.published : c.unpublishedChanges}
       publishLabel={cloud.saved?.publishedRevision ? c.updatePublish : c.publish} onPublish={() => void cloud.save(true)}
       onChange={cloud.patch} onSave={() => void cloud.save()} onOpen={() => {}}
       onBack={backToList} />
@@ -172,7 +174,7 @@ export function BuildManual({ gateway = pendingBuildGateway }: { gateway?: Build
     {error ? <p role="status" className="bm-note">{error}</p> : null}
     {detail ? <>
       <div className="bm-cloud-actions">
-        <span>{detail.publishedRevision === null ? c.private : c.published}</span>
+        <span>{detail.publicationState === 'pending' ? c.pendingReview : detail.publicationState === 'rejected' && detail.publishedRevision === null ? c.rejectedReview : detail.publishedRevision === null ? c.private : c.published}</span>
         {detail.publishedRevision !== null ? <button className="bm-chip" type="button" onClick={() => void share(detail.id)}>{c.share}</button> : null}
         {detail.editable && detail.publishedRevision !== null ? <button className="bm-chip" disabled={cloud.busy} type="button" onClick={() => void cloud.mutate(detail, 'unpublish')}>{c.unpublish}</button> : null}
         {detail.editable ? <button className="bm-chip" disabled={cloud.busy} type="button" onClick={() => void cloud.mutate(detail, 'remove')}>{c.delete}</button> : null}
@@ -212,7 +214,7 @@ export function BuildManual({ gateway = pendingBuildGateway }: { gateway?: Build
     </div>
     {error ? <p className="bm-note" role="status">{error}</p> : null}
     {cloud.loading ? <p className="bm-note" role="status">{c.loading}</p>
-      : cloud.listError ? <div className="bm-empty"><p>{cloud.listError}</p>{gateway.available ? <button type="button" className="bm-chip" onClick={cloud.retry}>{c.retry}</button> : null}</div>
+      : cloud.listError ? <div className="bm-empty"><p>{cloud.listError}</p>{activeGateway.available ? <button type="button" className="bm-chip" onClick={cloud.retry}>{c.retry}</button> : null}</div>
       : section !== 'rec' && cloud.auth.status !== 'authenticated' ? <div className="bm-empty"><p>{c.loginRequired}</p><button type="button" className="bm-pill" onClick={() => cloud.auth.enabled ? cloud.setLoginOpen(true) : cloud.setError(c.unavailable)}>{c.login}</button></div>
       : shown.length ? <div className="bm-rows">{shown.map(b => <BuildRow key={b.id} build={editableBuild(b)} data={data} faved={b.favorited} onOpen={() => { window.history.replaceState(window.history.state, '', section === 'mine' ? '/builds' : publicBuildLink(b.id)); cloud.selectDetail(b); setView({ mode: 'detail', id: b.id }) }} />)}</div>
       : <div className="bm-empty"><p>{emptyText}</p>{needle ? null : <button type="button" className="bm-pill warm" disabled={!loaded} onClick={() => startEdit()}><Plus aria-hidden="true" />{m.newBuild}</button>}</div>}

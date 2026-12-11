@@ -1,13 +1,6 @@
 # RO3 build manual: frontend integration contract
 
-Status: frontend preparation only. Backend implementation and integration belong to tc-imba. No backend routes or database changes are included in this change.
-
-Public build snapshots follow the canonical
-[content-moderation policy](ARKIVE_CONTENT_MODERATION_SPEC.yaml); private saves
-remain outside its review queue. Before integration, extend the adapter's
-result/state contract to distinguish pending, rejected and published outcomes.
-A queued publication request must not be reported as a public snapshot. Rollout
-status belongs in [Adoption](ui-system/adoption.md).
+Status: implemented in `backend-go/internal/ro3` (`/api/v1/ro3/builds*`) and wired in `frontend/apps/ro3/src/lib/apiBuildGateway.ts` (falling back to `pendingBuildGateway` only when API auth is disabled). Public build snapshots follow the canonical [content-moderation policy](ARKIVE_CONTENT_MODERATION_SPEC.yaml); private saves remain outside its review queue.
 
 ## Integration point
 
