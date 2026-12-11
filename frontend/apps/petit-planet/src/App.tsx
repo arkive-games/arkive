@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Bug, CalendarDays, CakeSlice
 import { AccountDialog, authStringsFor } from '@gamemap/auth'
 import { CatalogFacetGroup, CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput, CatalogSelectedFilters, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, useDocumentTitle } from '@gamemap/ui'
 import { trackPageview } from '@gamemap/map-shell'
-import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
+import { catalogRows, catalogText, creatureName, creatures, dislikedBy, ingredientImage, ingredientQualityLabel, likedBy, nameOf, neighbors, plantEntryOf, preferenceNotes, recipeCategories, recipes, resolvePublicRoute, type Language, type Recipe, type RecipeFilters, type RecipeSort, type Section } from './data'
 import { recipeArtworkQuality } from './artworkQuality'
 import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute, specimenDescription, specimenDropName, specimenName, type PlantCategory, type SpecimenDrop } from './specimens'
 import { useMemory } from '@gamemap/state-memory'
@@ -46,7 +46,7 @@ const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decorati
 const subheading = 'mb-3 text-base font-semibold'
 const facetKeys = {
   neighbors: ['taffehT31', 'hexiaH83', 'hexiaH84', 'starfolk'],
-  recipes: ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'],
+  recipes: recipeCategories,
   plants: ['crop', 'flowers', 'scenery', 'forage'],
   creatures: ['water', 'land', 'coast'],
 } as const
@@ -555,7 +555,7 @@ function CatalogCardEntry({ row, section, language, ownership }: {
       submeta={<span className="handbook-submeta-line"><PhraseList items={[t('kinds.' + r.kind), nameOf(language, r.cookware), r.difficulty && t('difficulties.' + r.difficulty)]} /></span>}
     >
       <CardField slot="ingredients" icon={Soup} label={t('ingredients')}>
-        {r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })}
+        {r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + (r.miracleKind ?? r.kind)) })}
       </CardField>
       {r.unlock && <CardField slot="source" icon={BookOpen} label={t('cardSource')}><CardSource recipe={r} language={language} /></CardField>}
       {r.effect && <CardField slot="effect" icon={Sparkles} label={t('effectLabel')}>{t('recipeEffects.' + r.effect)}</CardField>}
@@ -769,7 +769,7 @@ function RecipeSource({recipe, language}: {recipe: Recipe; language: Language}) 
     const detail = recipe.unlock === 'friendActivity' ? t('friendActivitySource') : t('eventSource')
     return <><RouteLink to={'neighbors/' + n.id} className={textLink}>{nameOf(language, n.key)}</RouteLink><span> · {detail}</span></>
   }
-  if (recipe.unlock === 'miracle') return t('miracleSource', { kind: t('kinds.' + recipe.kind) })
+  if (recipe.unlock === 'miracle') return t('miracleSource', { kind: t('kinds.' + (recipe.miracleKind ?? recipe.kind)) })
   return t(recipe.unlock === 'story' ? 'storySource' : recipe.unlock === 'banquet' ? 'unlockBanquet' : 'unlockFriend')
 }
 function PreferenceFacts({ neighbor, language }: { neighbor: typeof neighbors[number]; language: Language }) {
@@ -892,7 +892,7 @@ function RecipePage({ id, language }: { id: string; language: Language }) {
     ...(r.difficulty ? [[t('difficultyLabel'), t('difficulties.' + r.difficulty)] as [string, React.ReactNode]] : []),
     ...(r.stamina !== undefined ? [[t('staminaLabel'), <span key="stamina" className="tabular-nums">+{r.stamina}</span>] as [string, React.ReactNode]] : []),
     ...(r.effect ? [[t('effectLabel'), t('recipeEffects.' + r.effect)] as [string, React.ReactNode]] : []),
-    [t('ingredients'), r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + r.kind) })],
+    [t('ingredients'), r.ingredients.length > 0 ? recipeIngredients(r, language) : t('miracleFormula', { kind: t('kinds.' + (r.miracleKind ?? r.kind)) })],
     ...(cropsForRecipe(r.id).length ? [[t('cropForms.examples'), <span className="flex flex-wrap gap-x-3 gap-y-1">{cropsForRecipe(r.id).map(key =>
       <RouteLink key={key} className={textLink} to={'plants/' + key}>{nameOf(language, key)}</RouteLink>)}</span>] as [string, React.ReactNode]] : []),
     [t('cookware'), nameOf(language, r.cookware)],

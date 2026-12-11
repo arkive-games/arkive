@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
+import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipeCategories, recipes, resolvePublicRoute } from './data'
+import dishEvidence from './dish-evidence.json'
 import { compareCreatures, creatureById, creatureCategories, creatureGroupOrder, creatureNumericId, groupsFor, optionsFor, term } from './creatures'
 import creatureRecords from './creature-records.json'
 import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
@@ -70,7 +71,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(resolvePublicRoute('unknown')).toBe('neighbors')
   })
   it.each(languages)('finds a gift, opens its recipe and derives the recipient in %s', language => {
-    const recipe = recipes[0]
+    const recipe = recipes.find(r => r.id === 'bamboo-apple-ice')!
     const label = nameOf(language, recipe.key)!
     expect(catalogRows('neighbors', language, label, '').map(n => n.id)).toEqual(['neighbor-yunguo'])
     expect(neighbors[0].gifts.find(g => g.key === recipe.key)?.recipe).toBe(recipe.id)
@@ -134,12 +135,80 @@ describe('Petit Planet encyclopedia', () => {
     expect(catalogRows('recipes', language, query, 'soup').map(r => r.id)).toContain('mushroom-soup')
     expect(catalogRows('recipes', language, query, 'dessert').map(r => r.id)).not.toContain('mushroom-soup')
   })
-  it.each(languages)('exposes eight unmerged recipe categories without dropping any dish in %s', language => {
-    const categories = ['main', 'soup', 'stirFry', 'stew', 'fried', 'bbq', 'dessert', 'drink'] as const
-    const ids = categories.flatMap(facet => catalogRows('recipes', language, '', facet).map(row => row.id))
-    expect(ids.sort()).toEqual(recipes.map(row => row.id).sort())
-    expect(catalogRows('recipes', language, '', 'fried').map(r => r.id)).toContain('mushroom-bbq')
-    expect(catalogRows('recipes', language, '', 'dessert').map(r => r.id)).toEqual(expect.arrayContaining(['bamboo-apple-ice', 'wheat-cake', 'crimson-tassel-peach-bun']))
+  it.each(languages)('matches in-game Omnipedia order across all ten recipe categories and 157 dishes in %s', language => {
+    const expectedGroups = [
+      ['stirFry', 9],
+      ['stew', 14],
+      ['bbq', 15],
+      ['soup', 13],
+      ['dessert', 24],
+      ['drink', 27],
+      ['fried', 6],
+      ['main', 36],
+      ['miracle', 8],
+      ['snowfall', 5],
+    ] as const
+    expect(recipeCategories).toEqual(expectedGroups.map(([key]) => key))
+
+    const defaultIds = catalogRows('recipes', language, '', '').map(row => row.id)
+    expect(defaultIds).toHaveLength(157)
+
+    const groupedIds: string[] = []
+    for (const [category, expectedCount] of expectedGroups) {
+      const label = catalogText[language].kinds[category]
+      expect(label).toBeTruthy()
+      if (language === 'en-US') expect(label).not.toMatch(/[\u3400-\u9fff]/)
+      const rows = catalogRows('recipes', language, '', category)
+      expect(rows).toHaveLength(expectedCount)
+      const numericIds = rows.map(row => {
+        const recipe = recipes.find(r => r.id === row.id)!
+        return dishEvidence[recipe.key].id
+      })
+      for (let i = 1; i < numericIds.length; i++) {
+        expect(numericIds[i]).toBeGreaterThan(numericIds[i - 1])
+      }
+      groupedIds.push(...rows.map(row => row.id))
+    }
+
+    expect(groupedIds).toEqual(defaultIds)
+    expect(new Set(groupedIds).size).toBe(157)
+
+    const idsOf = (category: typeof recipeCategories[number]) => catalogRows('recipes', language, '', category).map(row => row.id)
+    // Verify in-game screenshot anchor slots for each of the 10 groups
+    expect([idsOf('stirFry')[0], idsOf('stirFry')[3], idsOf('stirFry')[5], idsOf('stirFry')[8]]).toEqual([
+      'stir-fried-vegetables', 'urchin-shell-steamed-egg', 'fish-tomato-sauce', 'fruit-seafood',
+    ])
+    expect([idsOf('stew')[0], idsOf('stew')[2], idsOf('stew')[6], idsOf('stew')[13]]).toEqual([
+      'steamed-seafood', 'fruit-fish-pot', 'tomato-bamboo-shoot-borscht', 'spicy-lobster-soup',
+    ])
+    expect([idsOf('bbq')[0], idsOf('bbq')[2], idsOf('bbq')[7], idsOf('bbq')[12], idsOf('bbq')[14]]).toEqual([
+      'fruit-crusted-baked-fish', 'pineapple-fish-skewers', 'sizzling-mixed-fruit-skewers', 'homestyle-mixed-grill', 'dreamy-mixed-grill',
+    ])
+    expect([idsOf('soup')[0], idsOf('soup')[6], idsOf('soup')[10], idsOf('soup')[12]]).toEqual([
+      'seasonal-fish-soup', 'mushroom-soup', 'pork-egg-custard', 'four-seasons-soup',
+    ])
+    expect([idsOf('dessert')[0], idsOf('dessert')[1], idsOf('dessert')[12], idsOf('dessert')[23]]).toEqual([
+      'floral-melon-pie', 'bamboo-apple-ice', 'baked-rice-pudding', 'cream-cheese-garlic-bun',
+    ])
+    expect([idsOf('drink')[0], idsOf('drink')[4], idsOf('drink')[13], idsOf('drink')[23], idsOf('drink')[26]]).toEqual([
+      'floral-fruit-tea', 'bright-fruit-juice', 'vibrant-veggie-juice', 'taffean-fruit-blend', 'dreamy-blend',
+    ])
+    expect([idsOf('fried')[0], idsOf('fried')[2], idsOf('fried')[4], idsOf('fried')[5]]).toEqual([
+      'shrimp-fish-tempura', 'mushroom-bbq', 'tomato-potato-cakes', 'crispy-stuffed-eggplant',
+    ])
+    expect([idsOf('main')[0], idsOf('main')[7], idsOf('main')[21], idsOf('main')[30], idsOf('main')[35]]).toEqual([
+      'grain-congee', 'crystal-fish-rice', 'garden-salad', 'seafood-noodles', 'dreamy-tomato-noodle-soup',
+    ])
+    expect([idsOf('miracle')[0], idsOf('miracle')[5], idsOf('miracle')[7]]).toEqual([
+      'miracle-feast-stew', 'miracle-feast-claypot-soup', 'miracle-feast-barrel-punch',
+    ])
+    expect(idsOf('snowfall')).toEqual([
+      'spring-revel-dumplings',
+      'spring-revel-tangyuan',
+      'baa-rilliant-cake',
+      'net-fortune-braised-fish',
+      'gingerbread-cookie',
+    ])
   })
 
   it.each(languages)('filters recipes by cookware, difficulty, effect toggle and sorts with unknowns last in %s', language => {
@@ -166,7 +235,7 @@ describe('Petit Planet encyclopedia', () => {
     expect(unconfirmedIds).toHaveLength(0)
     const stamAsc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaAsc' }).map(r => r.id)
     const stamDesc = catalogRows('recipes', language, '', '', {}, { sort: 'staminaDesc' }).map(r => r.id)
-    expect(stamAsc[0]).toBe('mushroom-soup')
+    expect(recipes.find(r => r.id === stamAsc[0])?.stamina).toBe(30)
     const knownStamina = recipes.flatMap(r => r.stamina === undefined ? [] : [r.stamina]).sort((a,b) => a-b)
     const staminaValues = (ids: string[]) => ids.map(id => recipes.find(r => r.id === id)?.stamina)
     expect(staminaValues(stamAsc)).toEqual(knownStamina)
@@ -181,7 +250,8 @@ describe('Petit Planet encyclopedia', () => {
     expect(unconfirmedQualityIds).toHaveLength(0)
     const qualAsc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityAsc' }).map(r => r.id)
     const qualDesc = catalogRows('recipes', language, '', '', {}, { sort: 'qualityDesc' }).map(r => r.id)
-    expect(qualAsc[0]).toBe('mushroom-soup')
+    expect(qualAsc[0]).toBe('stir-fried-vegetables')
+    expect(recipes.find(r => r.id === qualAsc[0])?.dishQuality).toBe('blue')
     expect(recipes.find(r => r.id === qualAsc[qualAsc.length - 1])?.dishQuality).toBe('gold')
     expect(recipes.find(r => r.id === qualDesc[0])?.dishQuality).toBe('gold')
   })
@@ -664,7 +734,7 @@ describe('Petit Planet encyclopedia', () => {
   })
 
   it('uses the recorded pot and ingredient slots for the slushie', () => {
-    expect(recipes[0]).toMatchObject({ cookware: 'pot', ingredients: ['shoot', 'fruit'], quality: { 1: 'purple' }, unlock: 'friend' })
+    expect(recipes.find(r => r.id === 'bamboo-apple-ice')).toMatchObject({ cookware: 'pot', ingredients: ['shoot', 'fruit'], quality: { 1: 'purple' }, unlock: 'friend' })
   })
 
   it('keeps recipe quality separate from ingredient thresholds for cross-checked dishes', () => {
@@ -786,7 +856,8 @@ describe('Petit Planet encyclopedia', () => {
     })
     const miracles = recipes.filter(r => r.unlock === 'miracle')
     expect(miracles).toHaveLength(8)
-    expect(new Set(miracles.map(r => r.kind)).size).toBe(8)
+    expect(miracles.every(r => r.kind === 'miracle')).toBe(true)
+    expect(new Set(miracles.map(r => r.miracleKind)).size).toBe(8)
     expect(miracles.every(r => r.cookware === 'any' && r.stamina === 180 && r.dishQuality === 'gold' && r.ingredients.length === 0)).toBe(true)
   })
 
