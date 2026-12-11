@@ -12,12 +12,15 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
@@ -42,6 +45,7 @@ func newHarness(t *testing.T) *harness {
 	if dsn == "" {
 		t.Skipf("%s is not set; skipping database-backed tests", dsnEnv)
 	}
+	dsn = ownDatabase(t, dsn)
 
 	cfg := config.Config{
 		Debug:    true,
@@ -103,6 +107,32 @@ func newHarness(t *testing.T) *harness {
 		}
 	})
 	return &harness{t: t, router: r, pool: pool}
+}
+
+func ownDatabase(t *testing.T, dsn string) string {
+	t.Helper()
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parse %s: %v", dsnEnv, err)
+	}
+	name := strings.TrimPrefix(u.Path, "/") + "_ro3"
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer admin.Close(ctx)
+	var exists bool
+	if err := admin.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)`, name).Scan(&exists); err != nil {
+		t.Fatalf("look up test database: %v", err)
+	}
+	if !exists {
+		if _, err := admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil && !strings.Contains(err.Error(), "already exists") {
+			t.Fatalf("create test database %s: %v", name, err)
+		}
+	}
+	u.Path = "/" + name
+	return u.String()
 }
 
 type resp struct {
