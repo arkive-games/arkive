@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogRows, catalogText, creatures, dislikedBy, ingredientLabel, ingredientQualityLabel, ingredients, languages, likedBy, preferenceNotes, nameOf, neighbors, plantEntryOf, recipes, resolvePublicRoute } from './data'
-import { creatureById, creatureCategories, groupsFor, optionsFor, term } from './creatures'
+import { compareCreatures, creatureById, creatureCategories, creatureGroupOrder, creatureNumericId, groupsFor, optionsFor, term } from './creatures'
+import creatureRecords from './creature-records.json'
 import { crewPortraits, ingredientIcons, neighborPortraits, recipeIcons } from './artwork'
 import { draftArtworkQuality, recipeArtworkQuality } from './artworkQuality'
 import { crosses, flowerAliases, flowerArt, flowerName, flowers, flowerSpeciesLabel, timelines } from './flowers'
@@ -257,6 +258,8 @@ describe('Petit Planet encyclopedia', () => {
   it.each(languages)('exposes complete per-category creature collection groups and scoped condition options in %s', language => {
     const expectedGroups = {
       water: [
+        ['overtheflowingstreamssnowfall', 12],
+        ['overtheabyssaldeepssnowfall', 12],
         ['glidingthroughtheseasons', 20],
         ['glidingthroughtheseasonsspecialty', 8],
         ['intotheopensea', 16],
@@ -266,10 +269,9 @@ describe('Petit Planet encyclopedia', () => {
         ['azureisletwatershexia', 8],
         ['sereneisletwaterstaffeh', 8],
         ['azureisletwaterstaffeh', 8],
-        ['overtheflowingstreamssnowfall', 12],
-        ['overtheabyssaldeepssnowfall', 12],
       ],
       land: [
+        ['entomicchorusoftheforestsnowfall', 12],
         ['perennialchorusground', 9],
         ['perennialchoruseyelevel', 8],
         ['perennialchorusoverhead', 9],
@@ -278,16 +280,15 @@ describe('Petit Planet encyclopedia', () => {
         ['springschirpingchorus', 17],
         ['isletflutterershexia', 8],
         ['isletfluttererstaffeh', 8],
-        ['entomicchorusoftheforestsnowfall', 12],
       ],
       coast: [
+        ['wherethetidesbreaksnowfall', 12],
         ['eversurgingtides', 22],
         ['eversurgingtidesspecialty', 4],
         ['wintertiderising', 14],
         ['springkissedshores', 14],
         ['isletshoreshexia', 8],
         ['isletshorestaffeh', 8],
-        ['wherethetidesbreaksnowfall', 12],
       ],
     } as const
 
@@ -323,6 +324,309 @@ describe('Petit Planet encyclopedia', () => {
     expect(optionsFor('habitat', 'land')).not.toContain('intertidalzone')
     expect(optionsFor('habitat', 'land')).not.toContain('coastalwaters')
     expect(optionsFor('habitat', 'coast')).toEqual(['intertidalzone'])
+  })
+
+  it.each(languages)('orders all 317 creatures strictly by in-game Omnidex group and slot sequence in %s', language => {
+    // Raw dataset itself stays canonically sorted so diffs and runtime order never drift apart.
+    const sortedRecords = [...creatureRecords].sort((a, b) => compareCreatures(a as never, b as never))
+    expect(creatureRecords.map(r => r.id)).toEqual(sortedRecords.map(r => r.id))
+
+    // Every category renders contiguous collection groups matching creatureGroupOrder,
+    // with strictly ascending internal numeric IDs inside every group.
+    for (const category of creatureCategories) {
+      const categoryRows = catalogRows('creatures', language, '', category)
+      const seenGroups: string[] = []
+      let prevGroup = ''
+      for (const row of categoryRows) {
+        const entry = creatureById.get(row.id)!
+        if (entry.group !== prevGroup) {
+          seenGroups.push(entry.group)
+          prevGroup = entry.group
+        }
+      }
+      expect(seenGroups).toEqual([...creatureGroupOrder[category]])
+
+      let cursor = 0
+      for (const groupKey of creatureGroupOrder[category]) {
+        const groupRows = catalogRows('creatures', language, '', category, { group: groupKey })
+        const slice = categoryRows.slice(cursor, cursor + groupRows.length)
+        expect(groupRows.map(r => r.id)).toEqual(slice.map(r => r.id))
+        const numericIds = groupRows.map(r => creatureNumericId(r.id))
+        expect(numericIds).toEqual([...numericIds].sort((a, b) => a - b))
+        cursor += groupRows.length
+      }
+      expect(cursor).toBe(categoryRows.length)
+    }
+
+    // Verified in-game anchor slots: Gliding Through the Seasons (1..20)
+    const glidingIds = catalogRows('creatures', language, '', 'water', { group: 'glidingthroughtheseasons' }).map(r => r.id)
+    expect(glidingIds).toEqual([
+      'creature-water-41002', // #1 Grass Carp
+      'creature-water-41003', // #2 Rainbow Trout
+      'creature-water-41006', // #3 Mosquitofish
+      'creature-water-41007', // #4 Red-Line Torpedo Barb
+      'creature-water-41008', // #5 Redmoon Snakehead
+      'creature-water-41011', // #6 Bluegill
+      'creature-water-41013', // #7 Rice Fish
+      'creature-water-41014', // #8 Shadow Bass
+      'creature-water-41017', // #9 Golden Rainbow Trout
+      'creature-water-41018', // #10 Sockeye Salmon
+      'creature-water-41019', // #11 Black Tilapia
+      'creature-water-41058', // #12 Red-Spotted Loach
+      'creature-water-41059', // #13 Eel Loach
+      'creature-water-41060', // #14 Yellow Dappled Koi
+      'creature-water-41061', // #15 Hooksnout Carp
+      'creature-water-41062', // #16 Light's Bitterling
+      'creature-water-41069', // #17 Red-Striped Perch
+      'creature-water-41070', // #18 Spined Loach
+      'creature-water-41074', // #19 Chum Salmon
+      'creature-water-41075', // #20 Pond Smelt
+    ])
+
+    // Verified in-game anchor slots: Gliding Through the Seasons: Specialty (1..8)
+    expect(catalogRows('creatures', language, '', 'water', { group: 'glidingthroughtheseasonsspecialty' }).map(r => r.id)).toEqual([
+      'creature-water-41012',
+      'creature-water-41015',
+      'creature-water-41048',
+      'creature-water-41050',
+      'creature-water-41264',
+      'creature-water-41268',
+      'creature-water-41277',
+      'creature-water-41280',
+    ])
+
+    // Verified in-game anchor slots: Into the Open Sea (1..16)
+    expect(catalogRows('creatures', language, '', 'water', { group: 'intotheopensea' }).map(r => r.id)).toEqual([
+      'creature-water-41251',
+      'creature-water-41253',
+      'creature-water-41254',
+      'creature-water-41255',
+      'creature-water-41256',
+      'creature-water-41258',
+      'creature-water-41259',
+      'creature-water-41261',
+      'creature-water-41262',
+      'creature-water-41263',
+      'creature-water-41267',
+      'creature-water-41270',
+      'creature-water-41285',
+      'creature-water-41286',
+      'creature-water-41287',
+      'creature-water-41288',
+    ])
+
+    // Verified in-game anchor slots: Wintertide Denizens (1..20)
+    expect(catalogRows('creatures', language, '', 'water', { group: 'wintertidedenizens' }).map(r => r.id)).toEqual([
+      'creature-water-41077',
+      'creature-water-41079',
+      'creature-water-41080',
+      'creature-water-41081',
+      'creature-water-41083',
+      'creature-water-41084',
+      'creature-water-41085',
+      'creature-water-41086',
+      'creature-water-41087',
+      'creature-water-41088',
+      'creature-water-41298',
+      'creature-water-41299',
+      'creature-water-41300',
+      'creature-water-41301',
+      'creature-water-41302',
+      'creature-water-41303',
+      'creature-water-41304',
+      'creature-water-41305',
+      'creature-water-41307',
+      'creature-water-41309',
+    ])
+
+    // Verified in-game land anchor slots (Eye Level, Overhead, Specialty, Winter, Spring, Islet Hexia & Taffeh)
+    expect(catalogRows('creatures', language, '', 'land', { group: 'perennialchoruseyelevel' }).map(r => r.id)).toEqual([
+      'creature-land-44052',
+      'creature-land-44061',
+      'creature-land-44064',
+      'creature-land-44067',
+      'creature-land-44078',
+      'creature-land-44096',
+      'creature-land-44107',
+      'creature-land-44137',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'perennialchorusoverhead' }).map(r => r.id)).toEqual([
+      'creature-land-44054',
+      'creature-land-44062',
+      'creature-land-44066',
+      'creature-land-44069',
+      'creature-land-44094',
+      'creature-land-44100',
+      'creature-land-44101',
+      'creature-land-44135',
+      'creature-land-44136',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'perennialchorusspecialty' }).map(r => r.id)).toEqual([
+      'creature-land-44055',
+      'creature-land-44074',
+      'creature-land-44084',
+      'creature-land-44087',
+      'creature-land-44099',
+      'creature-land-44114',
+      'creature-land-44119',
+      'creature-land-44120',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'winterschirpingchorus' }).map(r => r.id)).toEqual([
+      'creature-land-44068',
+      'creature-land-44098',
+      'creature-land-44118',
+      'creature-land-44121',
+      'creature-land-44122',
+      'creature-land-44123',
+      'creature-land-44125',
+      'creature-land-44126',
+      'creature-land-44127',
+      'creature-land-44128',
+      'creature-land-44129',
+      'creature-land-44130',
+      'creature-land-44132',
+      'creature-land-44133',
+      'creature-land-44138',
+      'creature-land-44139',
+      'creature-land-44140',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'springschirpingchorus' }).map(r => r.id)).toEqual([
+      'creature-land-44056',
+      'creature-land-44058',
+      'creature-land-44059',
+      'creature-land-44060',
+      'creature-land-44063',
+      'creature-land-44065',
+      'creature-land-44070',
+      'creature-land-44071',
+      'creature-land-44072',
+      'creature-land-44075',
+      'creature-land-44076',
+      'creature-land-44077',
+      'creature-land-44085',
+      'creature-land-44086',
+      'creature-land-44095',
+      'creature-land-44097',
+      'creature-land-44113',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'isletflutterershexia' }).map(r => r.id)).toEqual([
+      'creature-land-44057',
+      'creature-land-44079',
+      'creature-land-44080',
+      'creature-land-44081',
+      'creature-land-44082',
+      'creature-land-44109',
+      'creature-land-44110',
+      'creature-land-44111',
+    ])
+    expect(catalogRows('creatures', language, '', 'land', { group: 'isletfluttererstaffeh' }).map(r => r.id)).toEqual([
+      'creature-land-44088',
+      'creature-land-44089',
+      'creature-land-44090',
+      'creature-land-44091',
+      'creature-land-44092',
+      'creature-land-44115',
+      'creature-land-44116',
+      'creature-land-44117',
+    ])
+
+    // Verified in-game coastal anchor slots (all 7 groups, 82/82 slots)
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'wherethetidesbreaksnowfall' }).map(r => r.id)).toEqual([
+      'creature-coast-43069',
+      'creature-coast-43072',
+      'creature-coast-43112',
+      'creature-coast-43113',
+      'creature-coast-43114',
+      'creature-coast-43115',
+      'creature-coast-43116',
+      'creature-coast-43117',
+      'creature-coast-43118',
+      'creature-coast-43119',
+      'creature-coast-43120',
+      'creature-coast-43121',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'eversurgingtides' }).map(r => r.id)).toEqual([
+      'creature-coast-43004',
+      'creature-coast-43007',
+      'creature-coast-43011',
+      'creature-coast-43014',
+      'creature-coast-43017',
+      'creature-coast-43018',
+      'creature-coast-43020',
+      'creature-coast-43023',
+      'creature-coast-43029',
+      'creature-coast-43030',
+      'creature-coast-43032',
+      'creature-coast-43034',
+      'creature-coast-43035',
+      'creature-coast-43036',
+      'creature-coast-43043',
+      'creature-coast-43044',
+      'creature-coast-43062',
+      'creature-coast-43064',
+      'creature-coast-43068',
+      'creature-coast-43070',
+      'creature-coast-43097',
+      'creature-coast-43133',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'eversurgingtidesspecialty' }).map(r => r.id)).toEqual([
+      'creature-coast-43005',
+      'creature-coast-43026',
+      'creature-coast-43052',
+      'creature-coast-43053',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'wintertiderising' }).map(r => r.id)).toEqual([
+      'creature-coast-43073',
+      'creature-coast-43075',
+      'creature-coast-43076',
+      'creature-coast-43077',
+      'creature-coast-43079',
+      'creature-coast-43080',
+      'creature-coast-43083',
+      'creature-coast-43090',
+      'creature-coast-43091',
+      'creature-coast-43092',
+      'creature-coast-43093',
+      'creature-coast-43094',
+      'creature-coast-43095',
+      'creature-coast-43096',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'springkissedshores' }).map(r => r.id)).toEqual([
+      'creature-coast-43001',
+      'creature-coast-43016',
+      'creature-coast-43024',
+      'creature-coast-43025',
+      'creature-coast-43027',
+      'creature-coast-43031',
+      'creature-coast-43033',
+      'creature-coast-43056',
+      'creature-coast-43058',
+      'creature-coast-43085',
+      'creature-coast-43086',
+      'creature-coast-43087',
+      'creature-coast-43088',
+      'creature-coast-43089',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'isletshoreshexia' }).map(r => r.id)).toEqual([
+      'creature-coast-43037',
+      'creature-coast-43038',
+      'creature-coast-43039',
+      'creature-coast-43040',
+      'creature-coast-43041',
+      'creature-coast-43042',
+      'creature-coast-43061',
+      'creature-coast-43063',
+    ])
+    expect(catalogRows('creatures', language, '', 'coast', { group: 'isletshorestaffeh' }).map(r => r.id)).toEqual([
+      'creature-coast-43054',
+      'creature-coast-43055',
+      'creature-coast-43057',
+      'creature-coast-43059',
+      'creature-coast-43060',
+      'creature-coast-43065',
+      'creature-coast-43066',
+      'creature-coast-43067',
+    ])
   })
 
   it('safely redirects legacy ingredient routes to plant entries or live catalogs', () => {
@@ -520,7 +824,9 @@ describe('Petit Planet encyclopedia', () => {
     expect(neighbors[0].birthday).toEqual([9, 19])
     expect(preferenceNotes.yunguo.positive.slice(0, 2)).toEqual(['farm', 'green'])
     expect(creatures.filter(c => c.lengthLi)).toHaveLength(317)
-    expect(creatures[0].lengthLi).toBe('36.00–72.00')
+    expect(creatures[0].id).toBe('creature-water-41082')
+    expect(creatureById.get('creature-water-41002')?.lengthLi).toBe('36.00–72.00')
+    expect(creatureById.get('creature-water-41001')?.lengthLi).toBe('36.00–72.00')
     for (const c of creatures.filter(c => c.lengthLi)) {
       const [min, max] = c.lengthLi!.split('–').map(Number)
       expect(max).toBeGreaterThanOrEqual(min)

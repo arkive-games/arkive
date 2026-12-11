@@ -20,14 +20,6 @@ export interface CreatureRecord {
   source: string
 }
 
-// Keep the source URL in each record for provenance, but render the archived
-// image from the app's own static asset tree.
-export const creatures = [
-  ...(records as CreatureRecord[]).map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
-  ...(supplement as CreatureRecord[]).map(record => ({ ...record, icon: '' })),
-]
-export type Creature = typeof creatures[number]
-export const creatureById = new Map(creatures.map(c => [c.id, c]))
 export const creatureCategories = ['water', 'land', 'coast'] as const
 export type CreatureCategory = typeof creatureCategories[number]
 export const creatureQualities = ['blue', 'purple', 'gold'] as const
@@ -36,9 +28,12 @@ export const isCreatureCategory = (value: string | undefined): value is Creature
   creatureCategories.includes(value as CreatureCategory)
 
 // Canonical Omnidex collection group order per creature category.
+// Active seasonal groups (Season of Snowfall) are pinned first, matching the in-game Omnidex.
 // Groups with zero recorded entries in the current dataset are omitted at runtime.
 export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
   water: [
+    'overtheflowingstreamssnowfall',
+    'overtheabyssaldeepssnowfall',
     'glidingthroughtheseasons',
     'glidingthroughtheseasonsspecialty',
     'intotheopensea',
@@ -48,10 +43,9 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'azureisletwatershexia',
     'sereneisletwaterstaffeh',
     'azureisletwaterstaffeh',
-    'overtheflowingstreamssnowfall',
-    'overtheabyssaldeepssnowfall',
   ],
   land: [
+    'entomicchorusoftheforestsnowfall',
     'perennialchorusground',
     'perennialchoruseyelevel',
     'perennialchorusoverhead',
@@ -60,18 +54,57 @@ export const creatureGroupOrder: Record<CreatureCategory, readonly string[]> = {
     'springschirpingchorus',
     'isletflutterershexia',
     'isletfluttererstaffeh',
-    'entomicchorusoftheforestsnowfall',
   ],
   coast: [
+    'wherethetidesbreaksnowfall',
     'eversurgingtides',
     'eversurgingtidesspecialty',
     'wintertiderising',
     'springkissedshores',
     'isletshoreshexia',
     'isletshorestaffeh',
-    'wherethetidesbreaksnowfall',
   ],
 }
+
+const creatureCategoryRank = new Map<CreatureCategory, number>(
+  creatureCategories.map((category, index) => [category, index]),
+)
+const creatureGroupRank: Record<CreatureCategory, ReadonlyMap<string, number>> = {
+  water: new Map(creatureGroupOrder.water.map((group, index) => [group, index])),
+  land: new Map(creatureGroupOrder.land.map((group, index) => [group, index])),
+  coast: new Map(creatureGroupOrder.coast.map((group, index) => [group, index])),
+}
+
+export function creatureNumericId(id: string): number {
+  const match = /-(\d+)$/.exec(id)
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER
+}
+
+// Match the in-game Omnidex "Grouped / Default Order": category -> canonical
+// collection group order -> ascending internal numeric creature ID.
+export function compareCreatures(a: CreatureRecord, b: CreatureRecord): number {
+  const categoryDiff =
+    (creatureCategoryRank.get(a.category) ?? Number.MAX_SAFE_INTEGER) -
+    (creatureCategoryRank.get(b.category) ?? Number.MAX_SAFE_INTEGER)
+  if (categoryDiff !== 0) return categoryDiff
+  const ranks = creatureGroupRank[a.category]
+  const groupDiff =
+    (ranks.get(a.group) ?? Number.MAX_SAFE_INTEGER) -
+    (ranks.get(b.group) ?? Number.MAX_SAFE_INTEGER)
+  if (groupDiff !== 0) return groupDiff
+  const idDiff = creatureNumericId(a.id) - creatureNumericId(b.id)
+  if (idDiff !== 0) return idDiff
+  return a.id.localeCompare(b.id)
+}
+
+// Keep the source URL in each record for provenance, but render the archived
+// image from the app's own static asset tree.
+export const creatures = [
+  ...(records as CreatureRecord[]).map(record => ({ ...record, icon: `/assets/creatures/${record.id}.png` })),
+  ...(supplement as CreatureRecord[]).map(record => ({ ...record, icon: '' })),
+].sort(compareCreatures)
+export type Creature = typeof creatures[number]
+export const creatureById = new Map(creatures.map(c => [c.id, c]))
 
 export const conditionFields = ['quality', 'region', 'habitat', 'season', 'activeTime', 'weather'] as const
 export type Condition = typeof conditionFields[number]
