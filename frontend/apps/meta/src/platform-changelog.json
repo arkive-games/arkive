@@ -1,6 +1,31 @@
 {
   "entries": [
     {
+      "date": "2026-12-12",
+      "commit": "2dc7d35d1cf2ee15c7519974662f22d2dd2b9a73",
+      "targets": [
+        "aion2",
+        "gmzz",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Equalize desktop encyclopedia outer margins and the sidebar-to-content gap while tightening the collapsed directory rail to fit its icon controls cleanly.",
+            "zh-CN": "统一桌面端百科页左右外边距与侧栏到主内容的间距，并收紧收起态目录栏宽度使其贴合图标按钮且收展不偏移。",
+            "zh-TW": "統一桌面端百科頁左右外邊距與側欄到主內容的間距，並收緊收合態目錄欄寬度使其貼合圖示按鈕且收展不偏移。",
+            "ja-JP": "デスクトップ版百科事典の左右余白とサイドバー・本文間の間隔を均等に揃え、折りたたみ時の目次幅をアイコンボタンに合わせて最適化しました。",
+            "ko-KR": "데스크톱 백과사전의 좌우 바깥 여백과 사이드바-본문 간격을 동일하게 맞추고, 접힌 디렉터리 폭을 아이콘 버튼에 맞게 조정했습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-11",
       "commit": "4df1565b8ae624fcd3078d3bf3cd8648b235e6fa",
       "targets": [
