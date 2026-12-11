@@ -11,7 +11,7 @@ test('every registered flower icon ships as a local asset', async () => {
   expect(files.sort()).toEqual([...flowerArt.keys()].map(id => id + '.webp').sort())
 })
 
-test('standalone preview serves assets below the portal mount instead of the HTML fallback', async () => {
+test('standalone preview serves assets from the site root instead of the HTML fallback', async () => {
   const root = fileURLToPath(new URL('../apps/petit-planet/', import.meta.url))
   const outDir = await mkdtemp(path.join(tmpdir(), 'petit-planet-preview-'))
   let server
@@ -24,7 +24,7 @@ test('standalone preview serves assets below the portal mount instead of the HTM
       writeFile(path.join(outDir, 'assets/dish.png'), image),
     ])
     server = await preview({ root, logLevel: 'silent', build: { outDir }, preview: { port: 0 } })
-    const base = 'http://127.0.0.1:' + server.httpServer.address().port + '/petit-planet/'
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port + '/'
     const script = await fetch(base + 'assets/entry.js')
     expect(script.headers.get('content-type')).toMatch(/javascript/)
     expect(await script.text()).toBe('export default true')

@@ -11,7 +11,7 @@ import { createServer, preview } from 'vite'
 const apps = fileURLToPath(new URL('../apps/', import.meta.url))
 const { parse } = createRequire(path.join(apps, 'aion2/package.json'))('yaml')
 const deploy = parse(await readFile(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8'))
-const portalGames = deploy.jobs['build-deploy'].strategy.matrix.include.find(row => row.app === 'meta').portal_games
+const portalGames = deploy.jobs['build-deploy'].strategy.matrix.include.find(row => row.app === 'meta').portal_games ?? []
 const catalog = await createServer({
   root: path.join(apps, 'meta'), configFile: false, logLevel: 'error', server: { middlewareMode: true },
 })

@@ -115,7 +115,7 @@ export const SITES: SiteCard[] = [
   {
     id: 'petit-planet',
     kind: 'online',
-    url: resolveSiteUrl(import.meta.env.VITE_PETIT_PLANET_URL, 'http://localhost:15182', '/petit-planet/'),
+    url: resolveSiteUrl(import.meta.env.VITE_PETIT_PLANET_URL, 'http://localhost:15182', 'https://petit-planet.arkive.games'),
     bg: petitPlanetCover,
     icon: petitPlanetIcon,
     catalogCover: { src: petitPlanetCover, position: '51% 50%' },

@@ -38,7 +38,7 @@ jobs:
       # broken build must not hold back the others.
       fail-fast: false
       matrix:
-        app: [meta, aion2, palworld, vrising, ro3, gmzz, pbz, oss]
+        app: [meta, aion2, palworld, vrising, ro3, gmzz, pbz, oss, petit-planet]
         include:
           # `project` is the EdgeOne project name. It is spelled out here rather
           # than derived from `app` because `deploy -n` CREATES a project when the
@@ -61,7 +61,6 @@ jobs:
             project: arkive-meta
             domain: arkive.games
             smoke_path: /
-            portal_games: [petit-planet]
           - app: aion2
             project: arkive-aion2
             domain: aion2.arkive.games
@@ -113,6 +112,12 @@ jobs:
             smoke_path: /changelog
             data_base_url: https://data-oss.arkive.games
             resource_base_url: https://resource-oss.arkive.games
+          # Petit Planet bundles its own handbook data and artwork directly in the app,
+          # so it needs neither external data/resource host.
+          - app: petit-planet
+            project: arkive-petit-planet
+            domain: petit-planet.arkive.games
+            smoke_path: /
 
     # Two pushes in quick succession must not race the same project. Queue rather
     # than cancel: an interrupted upload is a half-published site.
@@ -154,7 +159,8 @@ jobs:
         # does not fall back to the production host — it makes every data fetch
         # relative to the site's own origin, and the build still SUCCEEDS. Fail
         # here, where it is visible, instead of shipping a site whose data 404s.
-        if: matrix.app != 'meta'
+        # Meta and Petit Planet ship self-contained builds with no external data or resource hosts.
+        if: matrix.app != 'meta' && matrix.app != 'petit-planet'
         env:
           DATA_BASE_URL: ${{ matrix.data_base_url }}
           RESOURCE_BASE_URL: ${{ matrix.resource_base_url }}
@@ -196,20 +202,6 @@ jobs:
           else
             echo "no $src — ${{ matrix.app }} needs no host rules"
           fi
-
-      # The guide is a hash-routed static site under the existing portal host;
-      # uploading it with meta avoids creating a new project, DNS record or token.
-      - name: Bundle the same-origin guides into the portal
-        if: matrix.app == 'meta'
-        working-directory: frontend
-        env:
-          PORTAL_GAMES: ${{ join(matrix.portal_games, ' ') }}
-        run: |
-          for game in $PORTAL_GAMES; do
-            pnpm --filter "$game" --fail-if-no-match build
-            test ! -e "apps/meta/dist/$game"
-            cp -R "apps/$game/dist" "apps/meta/dist/$game"
-          done
 
       - name: Prerender the sitemap pages
         # Crawlers that run no JavaScript (Baidu, mostly) read an empty #root
@@ -315,12 +307,12 @@ jobs:
           exit 1
 
       - name: Verify the Petit Planet entry and a recipe image
-        if: matrix.app == 'meta'
-        working-directory: frontend/apps/meta/dist/petit-planet
+        if: matrix.app == 'petit-planet'
+        working-directory: frontend/apps/petit-planet/dist
         run: |
-          origin="https://${{ matrix.domain }}/petit-planet"
+          origin="https://${{ matrix.domain }}"
           entry=$(sed -n 's/.*<script[^>]*type="module"[^>]*src="\([^"]*\)".*/\1/p' index.html | head -1)
-          [[ "$entry" == /petit-planet/assets/*.js ]]
+          [[ "$entry" == /assets/*.js ]]
           for attempt in 1 2 3 4 5 6; do
             if curl -fsS --max-time 20 "$origin/" | grep -Fq "$entry" &&
                curl -fsS --max-time 20 "$origin/assets/recipes/porkEgg.png" | cmp -s assets/recipes/porkEgg.png -; then
@@ -330,3 +322,23 @@ jobs:
           done
           echo "::error::Petit Planet entry or recipe image does not match this upload"
           exit 1
+
+      - name: Verify legacy Petit Planet portal URLs redirect to the standalone host
+        if: matrix.app == 'meta'
+        run: |
+          for path in /petit-planet /petit-planet/; do
+            for attempt in 1 2 3 4 5 6; do
+              headers=$(curl -sSI --max-time 20 "https://${{ matrix.domain }}$path") || headers=""
+              status=$(printf '%s\n' "$headers" | awk 'NR==1 { print $2 }')
+              location=$(printf '%s\n' "$headers" | awk 'tolower($1)=="location:" { gsub(/\r/, "", $2); print $2; exit }')
+              if [ "$status" = "301" ] && [ "$location" = "https://petit-planet.arkive.games/" ]; then
+                echo "https://${{ matrix.domain }}$path -> $status $location"
+                break
+              fi
+              if [ "$attempt" = "6" ]; then
+                echo "::error::https://${{ matrix.domain }}$path returned status=${status:-<none>} location=${location:-<none>}"
+                exit 1
+              fi
+              sleep 10
+            done
+          done

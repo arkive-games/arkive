@@ -19,7 +19,7 @@ it('links every deployed game from the production directory', async () => {
   const { VISIBLE_SITES, siteHref } = await import('../apps/meta/src/sites')
   const expected = [
     ...projects.filter(id => id !== 'meta').map(id => [id, 'https://' + include.find(project => project.app === id).domain]),
-    ...portal.portal_games.map(id => [id, 'https://' + portal.domain + '/' + id + '/']),
+    ...(portal.portal_games ?? []).map(id => [id, 'https://' + portal.domain + '/' + id + '/']),
   ]
   for (const [id, url] of expected) {
     const cards = VISIBLE_SITES.filter(site => site.id === id)

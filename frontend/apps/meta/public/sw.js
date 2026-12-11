@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'arkive-pwa-v1'
+const CACHE_VERSION = 'arkive-pwa-v2'
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -32,13 +32,16 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  if (url.pathname === '/petit-planet' || url.pathname.startsWith('/petit-planet/')) return
 
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy))
+          if (response.ok) {
+            const copy = response.clone()
+            void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy))
+          }
           return response
         })
         .catch(() => caches.match(request).then((cached) => cached || caches.match('/'))),

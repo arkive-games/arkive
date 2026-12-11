@@ -63,6 +63,8 @@ REDIRECTS: dict[str, str] = {
 # made before the move keep loading.
 HOSTS: dict[str, str] = {
     "oss.arkive.games": "arkive-oss",
+    # Self-contained handbook app: bundles its own data and artwork, so it has no data-/resource- hosts.
+    "petit-planet.arkive.games": "arkive-petit-planet",
     "arkive.games": "arkive-meta",
     "www.arkive.games": "arkive-redirect-meta",
     "tc-imba.com": "arkive-redirect-meta",

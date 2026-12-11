@@ -1,4 +1,26 @@
 {
+  "redirects": [
+    {
+      "source": "/petit-planet",
+      "destination": "https://petit-planet.arkive.games/",
+      "statusCode": 301
+    },
+    {
+      "source": "/petit-planet?*",
+      "destination": "https://petit-planet.arkive.games/",
+      "statusCode": 301
+    },
+    {
+      "source": "/petit-planet/",
+      "destination": "https://petit-planet.arkive.games/",
+      "statusCode": 301
+    },
+    {
+      "source": "/petit-planet/*",
+      "destination": "https://petit-planet.arkive.games/:splat",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/user",
