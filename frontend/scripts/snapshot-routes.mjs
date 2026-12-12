@@ -30,7 +30,8 @@ export function requireSnapshots(app, paths) {
 }
 
 // Fragments (e.g. /#forum) are client-only; they never travel over HTTP.
-// Query variants deliberately boot the SPA and preserve the visitor's language.
+// Query variants normally boot the SPA. Shared code links keep the public
+// snapshot; the app still reads the original query when choosing a language.
 export function probes(app) {
   const checks = []
   const snapshot = (path, route = path) => checks.push({ path, route })
@@ -54,8 +55,15 @@ export function probes(app) {
       shell(route + '/')
       shell(route + '/index.html')
     }
-    shell(route + '?lng=en-US')
-    shell(route + '/?lng=en-US')
+    if (app === 'petit-planet' && route === '/codes') {
+      for (const query of ['utm_source=share', 'lang=en', 'lng=en-US', 'utm_source=share&lng=zh-CN']) {
+        snapshot(route + '?' + query, route)
+        snapshot(route + '/?' + query, route)
+      }
+    } else {
+      shell(route + '?lng=en-US')
+      shell(route + '/?lng=en-US')
+    }
   }
   if (app === 'aion2') {
     for (const type of ['quest', 'npc', 'item']) {

@@ -92,8 +92,8 @@ export function fillShell(shell, { title, description, keywords, jsonLd, url, la
  * The deployed edgeone.json: every rule that served the SPA entry now serves
  * the shell, and each prerendered route gets an exact rule to its own file,
  * placed first so it wins over the route's existing rules. Only the exact path
- * is claimed — `/x?query` and `/x/child` keep reaching the shell through the
- * rules that already cover them.
+ * is added here. Query and child paths retain the app's explicit rules,
+ * including any query-only mappings to a required snapshot.
  */
 export function prerenderedConfig(config, routes) {
   const existing = (config.rewrites ?? []).map((rule) =>

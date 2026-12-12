@@ -19,6 +19,19 @@ const SITES = [...DEPLOY.matchAll(/- app: (\S+)\s+project: \S+\s+domain: (\S+)/g
 const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf8")
 
 describe("deployment regressions", () => {
+  it("rejects a shell or redirect on shared code links without changing other deep links", () => {
+    const app = "petit-planet"
+    const config = prerenderedConfig(JSON.parse(read(app, "edgeone.json")), required[app])
+    for (const source of ["/codes?*", "/codes/?*"]) {
+      const rewrites = [{ source, destination: "/app-shell.html" }, ...config.rewrites]
+      expect(() => checkConfig(app, { ...config, rewrites })).toThrow(/expected \/codes\/index.html/)
+      const redirects = [{ source, destination: "/codes", statusCode: 301 }, ...config.redirects]
+      expect(() => checkConfig(app, { ...config, redirects })).toThrow(/unexpected redirect/)
+    }
+    const paths = config.rewrites.filter(rule => rule.destination === "/codes/index.html")
+    expect(paths.map(rule => rule.source).sort()).toEqual(["/codes", "/codes/?*", "/codes?*"])
+  })
+
   it("requires a named PBZ item, not the loading page, toolbar or unrelated wiki links", () => {
     const url = "https://pbz.arkive.games/items"
     const inspectList = body => inspect(`<title>Items - Wiki</title><link rel="canonical" href="${url}">
