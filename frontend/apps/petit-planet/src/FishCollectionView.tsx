@@ -120,18 +120,21 @@ export function FishOwnedButton({
   onToggle,
   variant = 'card',
   testId,
+  ariaLabel: customAriaLabel,
 }: {
   fishName: string
   owned: boolean
   onToggle: () => void
   variant?: 'card' | 'detail' | 'slot' | 'icon'
   testId?: string
+  ariaLabel?: string
 }) {
   const { t } = useTranslation()
   const label = owned
     ? t('fishCollection.owned')
     : t('fishCollection.markOwned')
-  const ariaLabel = t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
+  const ariaLabel = customAriaLabel
+    ?? t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
   const className = variant === 'detail'
     ? 'fish-detail-owned-toggle'
     : variant === 'icon'

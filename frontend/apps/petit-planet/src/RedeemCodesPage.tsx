@@ -1,16 +1,21 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Copy, ExternalLink, Gift, Globe, Smartphone } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, Clock, Copy, ExternalLink, Gift, Globe, Plus, Smartphone, Sparkles } from 'lucide-react'
+import { useMemory } from '@gamemap/state-memory'
 import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput } from '@gamemap/ui'
 import { CatalogPagination } from './CatalogPagination'
+import { collectionMemory, type useCatalogCollection } from './collections'
+import { FishOwnedButton } from './FishCollectionView'
 import type { Language } from './data'
 import { useCatalogPagination } from './pagination'
+import { RedeemCodeSubmitDialog } from './RedeemCodeSubmitDialog'
 import {
   copyCodeToClipboard,
   filterRedeemCodes,
   formatRedeemCountdown,
   formatRedeemReward,
   officialWebRedeemUrl,
+  redeemCodeKey,
   redeemCodes,
   type RedeemCodeEntry,
   type RedeemServer,
@@ -25,20 +30,44 @@ function FacetLabel({ label, count }: { label: string; count: number }) {
   )
 }
 
+function useLocalOwnedCodes(enabled: boolean) {
+  const [raw, set] = useMemory(collectionMemory.codes)
+  return useMemo(() => {
+    const owned = new Set(raw)
+    return {
+      isOwned: (id: string) => (enabled ? owned.has(id) : false),
+      toggleOwned: (id: string) => {
+        if (!enabled) return
+        set(prev => {
+          const next = new Set(prev)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return [...next]
+        })
+      },
+    }
+  }, [enabled, raw, set])
+}
+
 export function RedeemCodesPage({
   language,
   entries = redeemCodes,
   now,
+  collection,
 }: {
   language: Language
   entries?: readonly RedeemCodeEntry[]
   now?: number
+  collection?: Pick<ReturnType<typeof useCatalogCollection>, 'isOwned' | 'toggleOwned'>
 }) {
   const { t } = useTranslation()
+  const localOwned = useLocalOwnedCodes(!collection)
+  const ownedStore = collection ?? localOwned
   const [server, setServer] = useState<RedeemServer | ''>('')
   const [query, setQuery] = useState('')
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [cnGuideOpen, setCnGuideOpen] = useState(false)
+  const [submitOpen, setSubmitOpen] = useState(false)
   const [liveNow, setLiveNow] = useState(() => now ?? Date.now())
   const copyTimerRef = useRef<number | null>(null)
   const cnGuideId = useId()
@@ -88,6 +117,55 @@ export function RedeemCodesPage({
   const cnSteps = t('redeemCodes.cnSteps', { returnObjects: true }) as string[]
   const webRedeemHome = officialWebRedeemUrl(language)
   const hasActiveFilter = Boolean(server || query.trim())
+  const defaultSubmitServer: RedeemServer = server || 'cn'
+  const showSubmitCardInGrid = paging.page === paging.pageCount
+
+  const submitCardSlot = (
+    <li key="submit-new-code" className="min-w-0">
+      <button
+        type="button"
+        className="code-submit-card"
+        data-testid="code-submit-card"
+        aria-label={t('redeemCodes.submitCard.aria')}
+        onClick={() => setSubmitOpen(true)}
+      >
+        <span className="code-card-row code-submit-card-row">
+          <span className="code-submit-icon" aria-hidden>
+            <Plus className="size-3.5 shrink-0" strokeWidth={2.4} />
+          </span>
+          <span className="code-submit-title">
+            {t('redeemCodes.submitCard.title')}
+          </span>
+          <span className="code-copy-btn code-submit-pill" aria-hidden>
+            <Plus className="size-3 shrink-0" />
+            <span>{t('redeemCodes.submitCard.action')}</span>
+          </span>
+        </span>
+
+        <span className="code-card-body code-submit-card-body">
+          <span className="code-card-field">
+            <span className="code-field-tag code-submit-tag-scope">
+              <Sparkles className="size-3 shrink-0" aria-hidden />
+              <span>{t('redeemCodes.submitCard.scopeLabel')}</span>
+            </span>
+            <span className="code-reward-text code-submit-desc">
+              {t('redeemCodes.submitCard.scopeValue')}
+            </span>
+          </span>
+
+          <span className="code-card-field">
+            <span className="code-field-tag code-submit-tag-review">
+              <CheckCircle2 className="size-3 shrink-0" aria-hidden />
+              <span>{t('redeemCodes.submitCard.reviewLabel')}</span>
+            </span>
+            <span className="code-validity-value code-submit-note">
+              {t('redeemCodes.submitCard.reviewValue')}
+            </span>
+          </span>
+        </span>
+      </button>
+    </li>
+  )
 
   return (
     <div className="codes-page" data-testid="redeem-codes-page">
@@ -188,31 +266,38 @@ export function RedeemCodesPage({
       </section>
 
       {filtered.length === 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground" data-testid="codes-empty-state">
-          <p role="status">{t('empty')}</p>
-          {hasActiveFilter && (
-            <button
-              type="button"
-              className="font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() => { setServer(''); setQuery('') }}
-            >
-              {t('reset')}
-            </button>
-          )}
-        </div>
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground" data-testid="codes-empty-state">
+            <p role="status">{t('empty')}</p>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                className="font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => { setServer(''); setQuery('') }}
+              >
+                {t('reset')}
+              </button>
+            )}
+          </div>
+          <ul className="codes-grid" data-testid="codes-grid" data-pagination-anchor>
+            {submitCardSlot}
+          </ul>
+        </>
       ) : (
         <>
           <ul className="codes-grid" data-testid="codes-grid" data-pagination-anchor>
             {paging.visibleItems.map(entry => {
+              const entryKey = redeemCodeKey(entry)
               const isCopied = copiedCode === entry.code
+              const isOwned = ownedStore.isOwned(entryKey)
               const countdown = formatRedeemCountdown(entry, language, nowMs)
               return (
-                <li key={`${entry.server}-${entry.code}`} className="min-w-0">
+                <li key={entryKey} className="min-w-0">
                   <article
                     className="code-card"
                     data-code={entry.code}
                     data-server={entry.server}
-                    data-featured={entry.featured ? 'true' : undefined}
+                    data-owned={isOwned ? 'true' : undefined}
                   >
                     <div className="code-card-row" data-testid={`code-row-${entry.code}`}>
                       <span
@@ -229,7 +314,7 @@ export function RedeemCodesPage({
 
                       <button
                         type="button"
-                        className="code-copy-icon-btn"
+                        className="code-copy-btn"
                         data-copied={isCopied ? 'true' : undefined}
                         data-testid={`code-copy-${entry.code}`}
                         title={isCopied ? t('redeemCodes.copied') : t('redeemCodes.copy')}
@@ -239,43 +324,61 @@ export function RedeemCodesPage({
                         onClick={() => { void handleCopy(entry.code) }}
                       >
                         {isCopied
-                          ? <Check className="size-3.5 shrink-0" aria-hidden />
-                          : <Copy className="size-3.5 shrink-0" aria-hidden />}
-                        {isCopied && (
-                          <span className="code-copied-tip" role="status" aria-live="polite">
-                            {t('redeemCodes.copied')}
-                          </span>
-                        )}
+                          ? <Check className="size-3 shrink-0" aria-hidden />
+                          : <Copy className="size-3 shrink-0" aria-hidden />}
+                        <span role={isCopied ? 'status' : undefined} aria-live={isCopied ? 'polite' : undefined}>
+                          {isCopied ? t('redeemCodes.copied') : t('redeemCodes.copy')}
+                        </span>
                       </button>
 
-                      <span
-                        className="code-countdown-badge"
-                        data-urgency={countdown.urgency}
-                        data-testid={`code-countdown-${entry.code}`}
-                        title={countdown.title}
-                      >
-                        {countdown.label}
-                      </span>
+                      <FishOwnedButton
+                        variant="icon"
+                        fishName={entry.code}
+                        owned={isOwned}
+                        onToggle={() => ownedStore.toggleOwned(entryKey)}
+                        testId={`code-owned-${entry.code}`}
+                        ariaLabel={isOwned
+                          ? t('redeemCodes.unmarkCollectedAria', { code: entry.code })
+                          : t('redeemCodes.markCollectedAria', { code: entry.code })}
+                      />
                     </div>
 
-                    <div className="code-card-reward">
-                      <span className="code-reward-tag">
-                        <Gift className="size-3 shrink-0" aria-hidden />
-                        <span>{t('redeemCodes.rewardLabel')}</span>
-                      </span>
-                      <p className="code-reward-text">
-                        {entry.rewards.map((reward, index) => (
-                          <span key={reward.item} className="handbook-item">
-                            {formatRedeemReward(reward, language)}
-                            {index < entry.rewards.length - 1 && <span className="handbook-sep">{sep}</span>}
-                          </span>
-                        ))}
-                      </p>
-                    </div>
+                    <dl className="code-card-body">
+                      <div className="code-card-field code-card-reward">
+                        <dt className="code-field-tag code-reward-tag">
+                          <Gift className="size-3 shrink-0" aria-hidden />
+                          <span>{t('redeemCodes.rewardLabel')}</span>
+                        </dt>
+                        <dd className="code-reward-text">
+                          {entry.rewards.map((reward, index) => (
+                            <span key={reward.item} className="handbook-item">
+                              {formatRedeemReward(reward, language)}
+                              {index < entry.rewards.length - 1 && <span className="handbook-sep">{sep}</span>}
+                            </span>
+                          ))}
+                        </dd>
+                      </div>
+
+                      <div className="code-card-field code-card-validity">
+                        <dt className="code-field-tag code-validity-tag">
+                          <Clock className="size-3 shrink-0" aria-hidden />
+                          <span>{t('redeemCodes.validityLabel')}</span>
+                        </dt>
+                        <dd
+                          className="code-validity-value"
+                          data-urgency={countdown.urgency}
+                          data-testid={`code-countdown-${entry.code}`}
+                          title={countdown.title}
+                        >
+                          {countdown.label}
+                        </dd>
+                      </div>
+                    </dl>
                   </article>
                 </li>
               )
             })}
+            {showSubmitCardInGrid && submitCardSlot}
           </ul>
           <CatalogPagination
             page={paging.page}
@@ -288,6 +391,14 @@ export function RedeemCodesPage({
           />
         </>
       )}
+
+      <RedeemCodeSubmitDialog
+        open={submitOpen}
+        onOpenChange={setSubmitOpen}
+        defaultServer={defaultSubmitServer}
+        entries={entries}
+        nowMs={nowMs}
+      />
     </div>
   )
 }

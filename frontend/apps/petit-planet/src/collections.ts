@@ -5,6 +5,7 @@ import { creatureById, creatures, isCreatureCategory } from './creatures'
 import { flowers } from './flowers'
 import { isPlantCategory, specimenByRoute } from './specimens'
 import { ownedFishMemory } from './fishCollection'
+import { redeemCodeKey, redeemCodes } from './redeemCodes'
 import { useAccountProgressScope, type AccountSyncStatus } from './accountCollectionSync'
 
 export { accountCollectionMemory, type AccountSyncStatus } from './accountCollectionSync'
@@ -18,6 +19,7 @@ export const collectionMemory = {
   recipes: memory.progress('recipes/owned', { ...options, clearAction: 'clear-owned-recipes' }),
   plants: memory.progress('plants/owned', { ...options, clearAction: 'clear-owned-plants' }),
   flowers: memory.progress('flowers/owned', { ...options, clearAction: 'clear-owned-flowers' }),
+  codes: memory.progress('codes/owned', { ...options, clearAction: 'clear-owned-codes' }),
 }
 
 /** Stable server progress namespaces under `/map-progress/petit-planet/{map}`. */
@@ -30,6 +32,7 @@ export const collectionProgressMapKeys = {
   flowers: 'plants-flowers-v1',
   scenery: 'plants-scenery-v1',
   forage: 'plants-forage-v1',
+  codes: 'codes-v1',
 } as const
 
 type StorageScope = keyof typeof collectionMemory
@@ -51,6 +54,7 @@ const storageIds: Record<StorageScope, ReadonlySet<string>> = {
   recipes: new Set(recipes.map(r => r.id)),
   plants: new Set(allPlantRows.filter(r => !flowers.has(r.id)).map(r => r.id)),
   flowers: new Set(flowers.keys()),
+  codes: new Set(redeemCodes.map(redeemCodeKey)),
 }
 
 const plantCategoryIds = {
@@ -69,6 +73,7 @@ export const remoteScopeIds: Record<RemoteCollectionScope, ReadonlySet<string>> 
   flowers: storageIds.flowers,
   scenery: plantCategoryIds.scenery,
   forage: plantCategoryIds.forage,
+  codes: storageIds.codes,
 }
 
 const ACTIVE_SCOPES: Record<CollectionSelection, readonly RemoteCollectionScope[]> = {
@@ -80,6 +85,7 @@ const ACTIVE_SCOPES: Record<CollectionSelection, readonly RemoteCollectionScope[
   flowers: ['flowers'],
   scenery: ['scenery'],
   forage: ['forage'],
+  codes: ['codes'],
   plants: ['crop', 'scenery', 'forage'],
   allPlants: ['crop', 'flowers', 'scenery', 'forage'],
   allCreatures: ['water', 'land', 'coast'],
@@ -117,6 +123,7 @@ function aggregateSyncStatus(isGuest: boolean, statuses: readonly AccountSyncSta
 
 export function selectCollection(section: Section | 'codes' | 'changelog', id?: string, kind?: string): CollectionSelection {
   if (section === 'recipes') return 'recipes'
+  if (section === 'codes') return 'codes'
   if (section === 'plants') {
     if (id) return plantKindForId(id) ?? 'plants'
     if (isPlantCategory(kind)) return kind
@@ -157,6 +164,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const recipesBucket = useBucket('recipes')
   const plantsBucket = useBucket('plants')
   const flowersBucket = useBucket('flowers')
+  const codesBucket = useBucket('codes')
 
   const activeScopes = activeProgressScopes(selection)
   const activeSet = useMemo(() => new Set(activeScopes), [activeScopes])
@@ -169,9 +177,10 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const flowersRemote = useAccountProgressScope(activeSet.has('flowers') ? collectionProgressMapKeys.flowers : '')
   const sceneryRemote = useAccountProgressScope(activeSet.has('scenery') ? collectionProgressMapKeys.scenery : '')
   const forageRemote = useAccountProgressScope(activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
+  const codesRemote = useAccountProgressScope(activeSet.has('codes') ? collectionProgressMapKeys.codes : '')
 
   return useMemo(() => {
-    const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket }
+    const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket, codes: codesBucket }
     const remotes = {
       water: waterRemote,
       land: landRemote,
@@ -181,6 +190,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
       flowers: flowersRemote,
       scenery: sceneryRemote,
       forage: forageRemote,
+      codes: codesRemote,
     }
     const isGuest = waterRemote.guest
     const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
@@ -195,6 +205,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
       flowers: filterValid(flowersRemote.completed, storageIds.flowers),
       scenery: filterValid(sceneryRemote.completed, plantCategoryIds.scenery),
       forage: filterValid(forageRemote.completed, plantCategoryIds.forage),
+      codes: filterValid(codesRemote.completed, storageIds.codes),
     }
 
     let scopedIds: ReadonlySet<string>
@@ -277,6 +288,8 @@ export function useCatalogCollection(selection: CollectionSelection) {
             else if (storageIds.coast.has(id)) remotes.coast.toggle(id)
           } else if (selection === 'recipes' && storageIds.recipes.has(id)) {
             remotes.recipes.toggle(id)
+          } else if (selection === 'codes' && storageIds.codes.has(id)) {
+            remotes.codes.toggle(id)
           }
           return
         }
@@ -321,6 +334,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
     recipesBucket,
     plantsBucket,
     flowersBucket,
+    codesBucket,
     waterRemote,
     landRemote,
     coastRemote,
@@ -329,5 +343,6 @@ export function useCatalogCollection(selection: CollectionSelection) {
     flowersRemote,
     sceneryRemote,
     forageRemote,
+    codesRemote,
   ])
 }

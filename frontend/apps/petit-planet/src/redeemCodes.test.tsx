@@ -4,15 +4,19 @@ import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from 'i18next'
+import { AuthProvider, type AuthProviderProps } from '@gamemap/auth'
 import './i18n'
 import edgeoneConfigRaw from '../edgeone.json?raw'
 import { catalogText, languages } from './data'
 import {
   copyCodeToClipboard,
   filterRedeemCodes,
+  findDuplicateActiveCode,
+  formatRedeemCodeSubmissionMessage,
   formatRedeemCountdown,
   formatRedeemReward,
   isRedeemCodeActive,
+  normalizeRedeemCodeInput,
   officialWebRedeemUrl,
   redeemCodes,
   type RedeemCodeEntry,
@@ -212,20 +216,55 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
     expect(filterRedeemCodes(redeemCodes, { query: 'xbgdgogo', language, nowMs: FIXED_NOW }).map(e => e.code)).toEqual(['XBGDGOGO'])
     expect(filterRedeemCodes(redeemCodes, { query: 'cozygift', language, nowMs: FIXED_NOW }).map(e => e.code)).toEqual(['PTPLCOZYGIFT'])
     expect(filterRedeemCodes(redeemCodes, { query: '奇物海哨', language, nowMs: FIXED_NOW }).map(e => e.code)).toEqual([
-      'XBGDGOGO',
-      'PTPLCOZYGIFT',
       'XBGD1204',
       'PTPL1204',
+      'XBGDGOGO',
+      'PTPLCOZYGIFT',
     ])
     expect(filterRedeemCodes(redeemCodes, { query: 'Curio Sea Whistle', language, nowMs: FIXED_NOW }).map(e => e.code)).toEqual([
-      'XBGDGOGO',
-      'PTPLCOZYGIFT',
       'XBGD1204',
       'PTPL1204',
+      'XBGDGOGO',
+      'PTPLCOZYGIFT',
     ])
     expect(filterRedeemCodes(redeemCodes, { query: 'B站', language, nowMs: FIXED_NOW }).map(e => e.code)).toContain('XBGDbzYY')
     expect(filterRedeemCodes(redeemCodes, { query: '国服', language, nowMs: FIXED_NOW }).every(e => e.server === 'cn')).toBe(true)
     expect(filterRedeemCodes(redeemCodes, { query: 'Global', language, nowMs: FIXED_NOW }).every(e => e.server === 'global')).toBe(true)
+  })
+
+  it('sorts active codes by shortest remaining validity first and places permanent codes last across all filters and searches', () => {
+    const allSorted = filterRedeemCodes(redeemCodes, { language: 'zh-CN', nowMs: FIXED_NOW })
+    // 8BPTGJZNWM8Z expires soonest (2026-12-17), ahead of featured 2027-01-03 and 2027-01-05 codes.
+    expect(allSorted.slice(0, 6).map(e => e.code)).toEqual([
+      '8BPTGJZNWM8Z',
+      'XBGD1204',
+      'PTPL1204',
+      'XBGDGOGO',
+      'PTPLCOZYGIFT',
+      'EB6BZW2FK4YV',
+    ])
+    const firstPermanentIdx = allSorted.findIndex(e => !e.expiresAtIso)
+    expect(firstPermanentIdx).toBeGreaterThan(0)
+    expect(allSorted.slice(0, firstPermanentIdx).every(e => Boolean(e.expiresAtIso))).toBe(true)
+    expect(allSorted.slice(firstPermanentIdx).every(e => !e.expiresAtIso)).toBe(true)
+
+    // CN filter: timed codes (Jan 3 -> Jan 5) precede all permanent CN codes in stable order.
+    const cnSorted = filterRedeemCodes(redeemCodes, { server: 'cn', language: 'zh-CN', nowMs: FIXED_NOW })
+    expect(cnSorted.slice(0, 3).map(e => e.code)).toEqual(['XBGD1204', 'XBGDGOGO', 'MWDX1204'])
+
+    // Global filter: 8BPTGJZNWM8Z (soonest) first, PTPL1204LIFE3 (permanent) last.
+    const globalSorted = filterRedeemCodes(redeemCodes, { server: 'global', language: 'zh-CN', nowMs: FIXED_NOW })
+    expect(globalSorted[0].code).toBe('8BPTGJZNWM8Z')
+    expect(globalSorted[1].code).toBe('PTPL1204')
+    expect(globalSorted[2].code).toBe('PTPLCOZYGIFT')
+    expect(globalSorted[globalSorted.length - 1].code).toBe('PTPL1204LIFE3')
+
+    // Search results also obey shortest validity first with permanent codes after timed codes.
+    const doughSorted = filterRedeemCodes(redeemCodes, { query: '碎钱', language: 'zh-CN', nowMs: FIXED_NOW })
+    expect(doughSorted[0].code).toBe('8BPTGJZNWM8Z')
+    const firstPermDough = doughSorted.findIndex(e => !e.expiresAtIso)
+    expect(firstPermDough).toBeGreaterThan(0)
+    expect(doughSorted.slice(firstPermDough).every(e => !e.expiresAtIso)).toBe(true)
   })
 
   it('falls back to execCommand when Clipboard API is unavailable or fails', async () => {
@@ -238,6 +277,58 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
     expect(writeText).toHaveBeenCalledWith('XBGDGOGO')
     expect(execCommand).toHaveBeenCalledWith('copy')
   })
+
+  it('normalizes player-entered codes, detects active duplicates case-insensitively, and formats structured feedback payloads', () => {
+    expect(normalizeRedeemCodeInput('  xbgd gogo \t\n ')).toBe('XBGDGOGO')
+    expect(findDuplicateActiveCode(redeemCodes, ' xbgd gogo ', FIXED_NOW)?.code).toBe('XBGDGOGO')
+    expect(findDuplicateActiveCode(redeemCodes, 'xbgdmysgz', FIXED_NOW)?.code).toBe('XBGDmysGZ')
+    expect(findDuplicateActiveCode(redeemCodes, 'BRANDNEW2026', FIXED_NOW)).toBeUndefined()
+
+    const expiredOnly: RedeemCodeEntry[] = [
+      { code: 'EXPIRED01', server: 'cn', status: 'expired', rewards: [{ item: 'dough', count: 50 }] },
+    ]
+    expect(findDuplicateActiveCode(expiredOnly, 'expired01', FIXED_NOW)).toBeUndefined()
+
+    const fullMsg = formatRedeemCodeSubmissionMessage({
+      server: 'global',
+      code: ' new star 2026 ',
+      rewards: 'Curio Sea Whistle ×5',
+      notes: 'Official livestream',
+      pageUrl: 'https://petit-planet.arkive.games/codes',
+      labels: {
+        site: 'Petit Planet',
+        tag: 'Redeem Code Submission',
+        serverLabel: 'Server',
+        serverName: 'Global',
+        codeLabel: 'Redeem Code',
+        rewardsLabel: 'Rewards',
+        notesLabel: 'Validity / Source Notes',
+      },
+    })
+    expect(fullMsg).toContain('[petit-planet] Petit Planet · codes/submission (Redeem Code Submission)')
+    expect(fullMsg).toContain('https://petit-planet.arkive.games/codes')
+    expect(fullMsg).toContain('Server: Global (global)')
+    expect(fullMsg).toContain('Redeem Code: NEWSTAR2026')
+    expect(fullMsg).toContain('Rewards: Curio Sea Whistle ×5')
+    expect(fullMsg).toContain('Validity / Source Notes: Official livestream')
+
+    const minimalMsg = formatRedeemCodeSubmissionMessage({
+      server: 'cn',
+      code: 'MINIMAL01',
+      pageUrl: 'https://petit-planet.arkive.games/codes',
+      labels: {
+        site: 'Petit Planet',
+        tag: 'Redeem Code Submission',
+        serverLabel: 'Server',
+        serverName: 'CN',
+        codeLabel: 'Redeem Code',
+        rewardsLabel: 'Rewards',
+        notesLabel: 'Validity / Source Notes',
+      },
+    })
+    expect(minimalMsg).not.toContain('Rewards:')
+    expect(minimalMsg).not.toContain('Validity / Source Notes:')
+  })
 })
 
 describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual output', () => {
@@ -245,6 +336,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
   let root: ReturnType<typeof createRoot>
 
   beforeEach(async () => {
+    localStorage.clear()
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -288,16 +380,79 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     // Zero card-level external links anywhere inside the grid.
     expect(host.querySelectorAll('[data-testid="codes-grid"] a')).toHaveLength(0)
 
-    // Single-row header contains server badge, code, copy icon button, and countdown badge.
+    // Rendered card order puts the shortest remaining validity first and permanent codes last.
+    const renderedCodes = [...host.querySelectorAll<HTMLElement>('.code-card')].map(el => el.dataset.code)
+    expect(renderedCodes.slice(0, 5)).toEqual([
+      '8BPTGJZNWM8Z',
+      'XBGD1204',
+      'PTPL1204',
+      'XBGDGOGO',
+      'PTPLCOZYGIFT',
+    ])
+    expect(renderedCodes[renderedCodes.length - 1]).toBe('XBGDKLxhs')
+
+    // No card starts with a pre-highlighted collected/featured stripe by default.
+    expect(host.querySelectorAll('.code-card[data-owned="true"]')).toHaveLength(0)
+    expect(host.querySelectorAll('.code-card[data-featured]')).toHaveLength(0)
+
+    // Header row keeps server badge, code, copy capsule, and top-right collected stamp; paired Reward + Validity rows sit in code-card-body.
+    const card = host.querySelector<HTMLElement>('article[data-code="XBGDGOGO"]')!
     const row = host.querySelector('[data-testid="code-row-XBGDGOGO"]')!
     expect(row.querySelector('[data-testid="code-server-XBGDGOGO"]')?.textContent).toBe('国服')
     expect(row.querySelector('[data-testid="code-value-XBGDGOGO"]')?.textContent).toBe('XBGDGOGO')
-    expect(row.querySelector('[data-testid="code-countdown-XBGDGOGO"]')?.textContent).toBe('剩 24 天')
-    expect(row.querySelector('[data-testid="code-countdown-XBGDGOGO"]')?.getAttribute('title')).toBe('截止 2027-01-05 23:59 (UTC+8)')
+    expect(row.querySelector('[data-testid="code-countdown-XBGDGOGO"]')).toBeNull()
+    const ownedBtn = row.querySelector<HTMLButtonElement>('[data-testid="code-owned-XBGDGOGO"]')!
+    expect(ownedBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(ownedBtn.getAttribute('aria-label')).toBe('标记兑换码 XBGDGOGO 为已收集')
+    expect(card.dataset.owned).toBeUndefined()
+
+    // Toggling the top-right collected stamp highlights only that card and persists across remount.
+    await act(async () => {
+      ownedBtn.click()
+    })
+    expect(ownedBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(ownedBtn.getAttribute('aria-label')).toBe('取消兑换码 XBGDGOGO 的已收集标记')
+    expect(card.dataset.owned).toBe('true')
+    expect(host.querySelectorAll('.code-card[data-owned="true"]')).toHaveLength(1)
+
+    // Remounting preserves persisted collected state while keeping validity order unchanged.
+    await act(async () => {
+      root.unmount()
+      root = createRoot(host)
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <RedeemCodesPage language="zh-CN" now={FIXED_NOW} />
+        </I18nextProvider>,
+      )
+    })
+    const remountedCard = host.querySelector<HTMLElement>('article[data-code="XBGDGOGO"]')!
+    const remountedRow = host.querySelector('[data-testid="code-row-XBGDGOGO"]')!
+    const remountedOwnedBtn = remountedRow.querySelector<HTMLButtonElement>('[data-testid="code-owned-XBGDGOGO"]')!
+    expect(remountedCard.dataset.owned).toBe('true')
+    expect(remountedOwnedBtn.getAttribute('aria-pressed')).toBe('true')
+    expect([...host.querySelectorAll<HTMLElement>('.code-card')][0].dataset.code).toBe('8BPTGJZNWM8Z')
+
+    // Unmarking returns the card cleanly to the default uncollected look.
+    await act(async () => {
+      remountedOwnedBtn.click()
+    })
+    expect(remountedCard.dataset.owned).toBeUndefined()
+    expect(remountedOwnedBtn.getAttribute('aria-pressed')).toBe('false')
+
+    const body = remountedRow.nextElementSibling!
+    expect(body.tagName).toBe('DL')
+    expect(body.classList.contains('code-card-body')).toBe(true)
+    expect(body.querySelector('.code-reward-tag')?.textContent).toBe('奖励')
+    expect(body.querySelector('.code-validity-tag')?.textContent).toBe('有效期')
+    const countdown = remountedCard.querySelector('[data-testid="code-countdown-XBGDGOGO"]')!
+    expect(body.querySelector('.code-card-validity')?.contains(countdown)).toBe(true)
+    expect(countdown.textContent).toBe('剩 24 天')
+    expect(countdown.getAttribute('title')).toBe('截止 2027-01-05 23:59 (UTC+8)')
     expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('长期有效')
 
-    // Copy icon button writes code and surfaces floating copied feedback.
-    const copyBtn = row.querySelector<HTMLButtonElement>('[data-testid="code-copy-XBGDGOGO"]')!
+    // Copy capsule shows label, writes code, and transitions cleanly to copied feedback.
+    const copyBtn = remountedRow.querySelector<HTMLButtonElement>('[data-testid="code-copy-XBGDGOGO"]')!
+    expect(copyBtn.textContent).toContain('复制')
     await act(async () => {
       copyBtn.click()
     })
@@ -366,6 +521,9 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
 
     const portalLink = host.querySelector<HTMLAnchorElement>('[data-testid="codes-official-portal-link"]')!
     expect(portalLink.href).toBe('https://planet.hoyoverse.com/en/redeem')
+    expect(host.querySelector('.code-reward-tag')?.textContent).toBe('Rewards')
+    expect(host.querySelector('.code-validity-tag')?.textContent).toBe('Validity')
+    expect(host.querySelector('[data-testid="code-owned-XBGDGOGO"]')?.getAttribute('aria-label')).toBe('Mark redeem code XBGDGOGO as collected')
     expect(host.querySelector('[data-testid="code-countdown-XBGDGOGO"]')?.textContent).toBe('24d left')
     expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('Permanent')
 
@@ -409,9 +567,209 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
         host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-cn"]')!.click()
       })
       expect(host.querySelectorAll('.code-card')).toHaveLength(15)
+      expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
       expect(host.querySelector('[data-testid="catalog-pagination"]')).toBeNull()
     } finally {
       window.matchMedia = origMatchMedia
+    }
+  })
+
+  it('places the matching submit card at the end of the grid across filters and handles duplicate guard, auth gating, submit, retry, and bilingual modal UI', async () => {
+    const requests: Array<{ method?: string; url?: string; data?: unknown }> = []
+    let authenticated = false
+    const feedbackQueue: Array<{ status: number; body: unknown }> = []
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      requests.push({ method: config.method, url, data: config.data })
+      if (url.endsWith('/users/me')) {
+        if (!authenticated) {
+          return {
+            status: 401,
+            statusText: 'Unauthorized',
+            headers: {},
+            config,
+            data: { code: 'UnauthorizedError', detail: 'sign in required' },
+          }
+        }
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            errorCode: 'Success',
+            errorMessage: '',
+            showType: 0,
+            data: {
+              id: 'user-1',
+              uid: 1001,
+              name: 'Explorer',
+              email: 'explorer@example.test',
+              emailVerified: true,
+              isSuperuser: false,
+              roles: [],
+              avatarUrl: null,
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          },
+        }
+      }
+      if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
+        const next = feedbackQueue.shift() ?? {
+          status: 200,
+          body: {
+            errorCode: 'Success',
+            errorMessage: '',
+            showType: 0,
+            data: { id: 'ticket-001', message: 'ok', status: 'open', createdAt: '2026-12-12T10:00:00Z' },
+          },
+        }
+        return {
+          status: next.status,
+          statusText: next.status === 200 ? 'OK' : 'Error',
+          headers: {},
+          config,
+          data: next.body,
+        }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    const renderWithAuth = async (lang: 'zh-CN' | 'en-US') => {
+      await act(async () => {
+        await i18n.changeLanguage(lang)
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+              <RedeemCodesPage language={lang} now={FIXED_NOW} />
+            </AuthProvider>
+          </I18nextProvider>,
+        )
+      })
+    }
+
+    const setInputValue = async (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
+      await act(async () => {
+        setter.call(el, value)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+
+    // 1. Desktop grid renders 31 active code cards + 1 submit card = 32 grid items, with submit card last.
+    await renderWithAuth('zh-CN')
+    const gridItems = [...host.querySelectorAll('[data-testid="codes-grid"] > li')]
+    expect(gridItems).toHaveLength(32)
+    expect(gridItems[31].querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
+
+    // Filtering Global keeps the submit card and pre-selects Global inside the modal.
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-global"]')!.click()
+    })
+    expect(host.querySelectorAll('[data-testid="codes-grid"] > li')).toHaveLength(17)
+    expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
+
+    // Open modal while anonymous: pre-selected Global, login CTA shown, duplicate guard active immediately.
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector('[data-testid="code-submit-signin"]')).not.toBeNull()
+
+    const codeInput = document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!
+    const submitBtn = document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!
+    expect(codeInput.className).toContain('text-base')
+    expect(submitBtn.disabled).toBe(true)
+
+    // Typing an existing active code with spaces and lowercase trims, uppercases, and flags duplicate.
+    await setInputValue(codeInput, '  xbgd gogo ')
+    expect(codeInput.value).toBe('XBGDGOGO')
+    expect(document.querySelector('[data-testid="code-submit-duplicate"]')?.textContent).toContain('该兑换码已收录，无需重复提交')
+    expect(submitBtn.disabled).toBe(true)
+
+    // Close modal cleanly via close button.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-close"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
+
+    // 2. Authenticated submission flow: error retry preserves values, then succeeds and clears fields.
+    authenticated = true
+    await act(async () => {
+      root.unmount()
+      root = createRoot(host)
+    })
+    await renderWithAuth('zh-CN')
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+
+    const authedCodeInput = document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!
+    const rewardsInput = document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!
+    const notesInput = document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!
+    const authedSubmitBtn = document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!
+
+    await setInputValue(authedCodeInput, ' new gift 2026 ')
+    expect(authedCodeInput.value).toBe('NEWGIFT2026')
+    await setInputValue(rewardsInput, '奇物海哨 ×5')
+    await setInputValue(notesInput, '官方直播预告')
+    expect(authedSubmitBtn.disabled).toBe(false)
+
+    // First attempt returns 500 -> shows error alert and keeps entered values for retry.
+    feedbackQueue.push({ status: 500, body: { code: 'InternalError', detail: 'temporary error' } })
+    await act(async () => {
+      authedSubmitBtn.click()
+    })
+    const errStatus = document.querySelector('[data-testid="code-submit-status"]')!
+    expect(errStatus.getAttribute('role')).toBe('alert')
+    expect(errStatus.textContent).toContain('重试')
+    expect(authedCodeInput.value).toBe('NEWGIFT2026')
+    expect(rewardsInput.value).toBe('奇物海哨 ×5')
+    expect(notesInput.value).toBe('官方直播预告')
+
+    // Second attempt succeeds -> verifies exact payload sent to /feedback, shows thank-you banner, clears inputs.
+    feedbackQueue.push({
+      status: 200,
+      body: {
+        errorCode: 'Success',
+        errorMessage: '',
+        showType: 0,
+        data: { id: 'ticket-999', message: 'ok', status: 'open', createdAt: '2026-12-12T10:00:00Z' },
+      },
+    })
+    await act(async () => {
+      authedSubmitBtn.click()
+    })
+    const okStatus = document.querySelector('[data-testid="code-submit-status"]')!
+    expect(okStatus.getAttribute('role')).toBe('status')
+    expect(okStatus.textContent).toContain('感谢分享！已提交，核实有效后将尽快收录')
+    expect(authedCodeInput.value).toBe('')
+    expect(rewardsInput.value).toBe('')
+    expect(notesInput.value).toBe('')
+
+    const lastPost = [...requests].reverse().find(r => r.url?.endsWith('/feedback'))!
+    const parsedBody = typeof lastPost.data === 'string' ? JSON.parse(lastPost.data) as { message: string } : lastPost.data as { message: string }
+    expect(parsedBody.message).toContain('[petit-planet]')
+    expect(parsedBody.message).toContain('codes/submission')
+    expect(parsedBody.message).toContain('(cn)')
+    expect(parsedBody.message).toContain('NEWGIFT2026')
+    expect(parsedBody.message).toContain('奇物海哨 ×5')
+    expect(parsedBody.message).toContain('官方直播预告')
+
+    // 3. Pure English check with modal open and duplicate warning visible.
+    await renderWithAuth('en-US')
+    const enCodeInput = document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!
+    await setInputValue(enCodeInput, 'ptplcozygift')
+    const dialogEl = document.querySelector('[data-testid="code-submit-dialog"]')!
+    expect(dialogEl.textContent).toContain('already listed')
+    expect(CJK.test(dialogEl.textContent ?? '')).toBe(false)
+    for (const el of dialogEl.querySelectorAll('[aria-label], [placeholder]')) {
+      expect(CJK.test(el.getAttribute('aria-label') ?? '')).toBe(false)
+      expect(CJK.test(el.getAttribute('placeholder') ?? '')).toBe(false)
     }
   })
 })

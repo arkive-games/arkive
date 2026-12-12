@@ -105,7 +105,7 @@ const confirmedBlueFishIds = [
 
 it('keeps the old water store and isolates all four plant categories, creature and recipe IDs', () => {
   expect(collectionMemory.water).toBe(ownedFishMemory)
-  expect(new Set(Object.values(collectionMemory).map(s => s.record.surface + '/' + s.record.id)).size).toBe(6)
+  expect(new Set(Object.values(collectionMemory).map(s => s.record.surface + '/' + s.record.id)).size).toBe(7)
   expect(selectCollection('plants')).toBe('allPlants')
   expect(selectCollection('plants', undefined, 'crop')).toBe('crop')
   expect(selectCollection('plants', undefined, 'flowers')).toBe('flowers')
@@ -119,11 +119,12 @@ it('keeps the old water store and isolates all four plant categories, creature a
   expect(selectCollection('plants', 'specimen-50000')).toBe('forage')
   expect(selectCollection('neighbors')).toBe('none')
   expect(selectCollection('recipes')).toBe('recipes')
+  expect(selectCollection('codes')).toBe('codes')
   for (const c of creatures) expect(selectCollection('creatures', c.id)).toBe(c.category)
 
   // Every server progress map key is unique, stable, and within the 128-char backend limit.
   const mapKeys = Object.values(collectionProgressMapKeys)
-  expect(new Set(mapKeys).size).toBe(8)
+  expect(new Set(mapKeys).size).toBe(9)
   for (const key of mapKeys) expect(key.length).toBeGreaterThan(0)
   for (const key of mapKeys) expect(key.length).toBeLessThanOrEqual(128)
 
@@ -135,6 +136,7 @@ it('keeps the old water store and isolates all four plant categories, creature a
     expect(owners).toHaveLength(1)
   }
   expect(activeProgressScopes('none')).toEqual([])
+  expect(activeProgressScopes('codes')).toEqual(['codes'])
   expect(activeProgressScopes('allPlants')).toEqual(['crop', 'flowers', 'scenery', 'forage'])
   expect(activeProgressScopes('allCreatures')).toEqual(['water', 'land', 'coast'])
 })

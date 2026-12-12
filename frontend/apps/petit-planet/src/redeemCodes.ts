@@ -21,6 +21,10 @@ export interface RedeemCodeEntry {
   featured?: boolean
 }
 
+export function redeemCodeKey(entry: Pick<RedeemCodeEntry, 'server' | 'code'>): string {
+  return `${entry.server}:${entry.code}`
+}
+
 export const OFFICIAL_WEB_REDEEM_BASE: Record<Language, string> = {
   'zh-CN': 'https://planet.hoyoverse.com/zh-tw/redeem',
   'en-US': 'https://planet.hoyoverse.com/en/redeem',
@@ -371,6 +375,19 @@ export function formatRedeemReward(reward: RedeemReward, language: Language): st
   return `${name} ×${reward.count}`
 }
 
+function getValiditySortKey(entry: RedeemCodeEntry): number {
+  if (!entry.expiresAtIso) return Number.POSITIVE_INFINITY
+  const deadline = Date.parse(entry.expiresAtIso)
+  return Number.isNaN(deadline) ? Number.POSITIVE_INFINITY : deadline
+}
+
+export function sortRedeemCodesByValidity(entries: readonly RedeemCodeEntry[]): RedeemCodeEntry[] {
+  return entries
+    .map((entry, index) => ({ entry, index, deadline: getValiditySortKey(entry) }))
+    .sort((a, b) => (a.deadline - b.deadline) || (a.index - b.index))
+    .map(item => item.entry)
+}
+
 export function filterRedeemCodes(
   entries: readonly RedeemCodeEntry[],
   options: {
@@ -381,15 +398,17 @@ export function filterRedeemCodes(
   },
 ): RedeemCodeEntry[] {
   const nowMs = options.nowMs ?? Date.now()
-  const scoped = entries.filter(entry => {
-    if (!isRedeemCodeActive(entry, nowMs)) return false
-    if (options.server && entry.server !== options.server) return false
-    return true
-  })
+  const scoped = sortRedeemCodesByValidity(
+    entries.filter(entry => {
+      if (!isRedeemCodeActive(entry, nowMs)) return false
+      if (options.server && entry.server !== options.server) return false
+      return true
+    }),
+  )
   const query = options.query?.trim() ?? ''
   if (!query) return scoped
 
-  return fuzzyFilter(
+  const matched = fuzzyFilter(
     scoped,
     query,
     (entry): SearchFieldInput[] => {
@@ -411,6 +430,60 @@ export function filterRedeemCodes(
       ]
     },
   )
+  return sortRedeemCodesByValidity(matched)
+}
+
+export const REDEEM_CODE_MAX_LENGTH = 40
+export const REDEEM_REWARDS_MAX_LENGTH = 200
+export const REDEEM_NOTES_MAX_LENGTH = 400
+export const MAX_FEEDBACK_MESSAGE_LENGTH = 2000
+
+export function normalizeRedeemCodeInput(raw: string): string {
+  return raw.replace(/\s+/g, '').toUpperCase()
+}
+
+export function findDuplicateActiveCode(
+  entries: readonly RedeemCodeEntry[],
+  rawCode: string,
+  nowMs: number = Date.now(),
+): RedeemCodeEntry | undefined {
+  const normalized = normalizeRedeemCodeInput(rawCode)
+  if (!normalized) return undefined
+  return entries.find(
+    entry => isRedeemCodeActive(entry, nowMs) && entry.code.toUpperCase() === normalized,
+  )
+}
+
+export interface RedeemCodeSubmissionPayload {
+  server: RedeemServer
+  code: string
+  rewards?: string
+  notes?: string
+  pageUrl: string
+  labels: {
+    site: string
+    tag: string
+    serverLabel: string
+    serverName: string
+    codeLabel: string
+    rewardsLabel: string
+    notesLabel: string
+  }
+}
+
+export function formatRedeemCodeSubmissionMessage(payload: RedeemCodeSubmissionPayload): string {
+  const normalizedCode = normalizeRedeemCodeInput(payload.code)
+  const trimmedRewards = payload.rewards?.trim() ?? ''
+  const trimmedNotes = payload.notes?.trim() ?? ''
+  const lines = [
+    `[petit-planet] ${payload.labels.site} · codes/submission (${payload.labels.tag})`,
+    payload.pageUrl,
+    `${payload.labels.serverLabel}: ${payload.labels.serverName} (${payload.server})`,
+    `${payload.labels.codeLabel}: ${normalizedCode}`,
+  ]
+  if (trimmedRewards) lines.push(`${payload.labels.rewardsLabel}: ${trimmedRewards}`)
+  if (trimmedNotes) lines.push(`${payload.labels.notesLabel}: ${trimmedNotes}`)
+  return lines.join('\n')
 }
 
 export async function copyCodeToClipboard(code: string): Promise<boolean> {

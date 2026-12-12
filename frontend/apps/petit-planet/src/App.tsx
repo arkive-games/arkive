@@ -1284,7 +1284,7 @@ export function App() {
       <EntryCorrection key={route} section={section} id={id} name={entry.title} variant="detail" />
     </div>}
     {section === 'changelog' ? <ChangelogPage language={language} />
-      : section === 'codes' ? <RedeemCodesPage language={language} />
+      : section === 'codes' ? <RedeemCodesPage language={language} collection={collection} />
       : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language} />)
       : section === 'creatures' ? <CreatureCatalog missingOnly={stored.missingOnly} setMissingOnly={value => setFilters(prev => ({ ...prev, [filterKey]: { ...prev[filterKey] ?? initialFilter, missingOnly: value } }))} key={creatureCategory ?? 'all'} category={creatureCategory} language={language} collection={collection} />
       : <CatalogList section={section} plantCategory={plantCategory} language={language} filter={filter} onChange={updateFilter} collection={collection} />}
