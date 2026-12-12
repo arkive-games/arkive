@@ -4,6 +4,7 @@ import { catalogText, languages, type Language } from './data'
 export type RedeemServer = 'cn' | 'global'
 export type RedeemCodeStatus = 'active' | 'expired'
 export type RedeemRewardItemKey = keyof typeof catalogText['zh-CN']['redeemCodes']['items']
+export type CountdownUrgency = 'permanent' | 'normal' | 'soon'
 
 export interface RedeemReward {
   item: RedeemRewardItemKey
@@ -16,6 +17,7 @@ export interface RedeemCodeEntry {
   status: RedeemCodeStatus
   rewards: readonly RedeemReward[]
   expiresAt?: string
+  expiresAtIso?: string
   featured?: boolean
 }
 
@@ -37,6 +39,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'curioSeaWhistle', count: 5 }],
     expiresAt: '2027-01-05 23:59 (UTC+8)',
+    expiresAtIso: '2027-01-05T23:59:00+08:00',
     featured: true,
   },
   {
@@ -45,6 +48,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'curioSeaWhistle', count: 5 }],
     expiresAt: '2027-01-05 23:59 (UTC+8)',
+    expiresAtIso: '2027-01-05T23:59:00+08:00',
     featured: true,
   },
   {
@@ -53,6 +57,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'curioSeaWhistle', count: 10 }],
     expiresAt: '2027-01-03 10:00 (UTC+8)',
+    expiresAtIso: '2027-01-03T10:00:00+08:00',
     featured: true,
   },
   {
@@ -61,6 +66,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'curioSeaWhistle', count: 10 }],
     expiresAt: '2027-01-03 10:00 (UTC+8)',
+    expiresAtIso: '2027-01-03T10:00:00+08:00',
     featured: true,
   },
   {
@@ -69,6 +75,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'dough', count: 50 }],
     expiresAt: '2026-12-17 23:59 (UTC+8)',
+    expiresAtIso: '2026-12-17T23:59:00+08:00',
   },
   {
     code: 'MWDX1204',
@@ -88,6 +95,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'lucasprout', count: 60 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'HANVT5WDAL86',
@@ -118,6 +126,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'stone', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204COZY',
@@ -125,6 +134,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
     status: 'active',
     rewards: [{ item: 'lucasprout', count: 60 }],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204LIFE3',
@@ -141,6 +151,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'quartz', count: 2 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204LOOPY',
@@ -151,6 +162,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'ironOre', count: 2 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204LIFESIM',
@@ -162,6 +174,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'stone', count: 8 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204GA',
@@ -173,6 +186,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'stone', count: 8 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204WINX',
@@ -183,6 +197,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'rawTimber', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204SMURFS',
@@ -193,6 +208,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'flamewood', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204MUFFIN',
@@ -203,6 +219,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'brokenWood', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204MIRALA',
@@ -213,6 +230,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'brokenWood', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'PTPL1204PLANET',
@@ -223,6 +241,7 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
       { item: 'brokenSeashell', count: 10 },
     ],
     expiresAt: '2027-02-24 23:59 (UTC+8)',
+    expiresAtIso: '2027-02-24T23:59:00+08:00',
   },
   {
     code: 'XBGD666',
@@ -292,39 +311,86 @@ export const redeemCodes: readonly RedeemCodeEntry[] = [
   },
 ] as const
 
+const HOUR_MS = 3_600_000
+
+export function isRedeemCodeActive(entry: RedeemCodeEntry, nowMs: number = Date.now()): boolean {
+  if (entry.status !== 'active') return false
+  if (!entry.expiresAtIso) return true
+  const deadline = Date.parse(entry.expiresAtIso)
+  if (Number.isNaN(deadline)) return true
+  return deadline > nowMs
+}
+
+export function formatRedeemCountdown(
+  entry: RedeemCodeEntry,
+  language: Language,
+  nowMs: number = Date.now(),
+): { label: string; title: string; urgency: CountdownUrgency } {
+  const copy = catalogText[language].redeemCodes
+  if (!entry.expiresAtIso) {
+    return {
+      label: copy.permanent,
+      title: copy.permanentTitle,
+      urgency: 'permanent',
+    }
+  }
+  const deadline = Date.parse(entry.expiresAtIso)
+  const remainingMs = Math.max(0, deadline - nowMs)
+  const title = copy.expiresTitle.replace('{{date}}', entry.expiresAt ?? entry.expiresAtIso)
+
+  if (remainingMs < HOUR_MS) {
+    return { label: copy.countdownUnderHour, title, urgency: 'soon' }
+  }
+  const totalHours = Math.floor(remainingMs / HOUR_MS)
+  const days = Math.floor(totalHours / 24)
+  const hours = totalHours % 24
+
+  if (days === 0) {
+    return {
+      label: copy.countdownHours.replace('{{hours}}', String(hours)),
+      title,
+      urgency: 'soon',
+    }
+  }
+  if (days <= 7) {
+    const label = hours > 0
+      ? copy.countdownDaysHours.replace('{{days}}', String(days)).replace('{{hours}}', String(hours))
+      : copy.countdownDays.replace('{{days}}', String(days))
+    return { label, title, urgency: 'soon' }
+  }
+  return {
+    label: copy.countdownDays.replace('{{days}}', String(days)),
+    title,
+    urgency: 'normal',
+  }
+}
+
 export function formatRedeemReward(reward: RedeemReward, language: Language): string {
   const name = catalogText[language].redeemCodes.items[reward.item]
   if (reward.count === undefined) return name
   return `${name} ×${reward.count}`
 }
 
-export function sortRedeemCodes(entries: readonly RedeemCodeEntry[]): RedeemCodeEntry[] {
-  return [...entries].sort((a, b) => {
-    if (a.status !== b.status) return a.status === 'active' ? -1 : 1
-    return 0
-  })
-}
-
 export function filterRedeemCodes(
   entries: readonly RedeemCodeEntry[],
   options: {
     server?: RedeemServer | ''
-    status?: RedeemCodeStatus | ''
     query?: string
     language: Language
+    nowMs?: number
   },
 ): RedeemCodeEntry[] {
+  const nowMs = options.nowMs ?? Date.now()
   const scoped = entries.filter(entry => {
+    if (!isRedeemCodeActive(entry, nowMs)) return false
     if (options.server && entry.server !== options.server) return false
-    if (options.status && entry.status !== options.status) return false
     return true
   })
-  const ordered = sortRedeemCodes(scoped)
   const query = options.query?.trim() ?? ''
-  if (!query) return ordered
+  if (!query) return scoped
 
-  const matched = fuzzyFilter(
-    ordered,
+  return fuzzyFilter(
+    scoped,
     query,
     (entry): SearchFieldInput[] => {
       const serverTags = languages.flatMap(lang => [
@@ -337,17 +403,14 @@ export function filterRedeemCodes(
           formatRedeemReward(reward, lang),
         ]),
       )
-      const statusTags = languages.map(lang => catalogText[lang].redeemCodes.statuses[entry.status])
       return [
         { text: entry.code, weight: 1 },
         ...rewardTags.map(text => ({ text, weight: 0.85 })),
         ...serverTags.map(text => ({ text, weight: 0.7 })),
-        ...statusTags.map(text => ({ text, weight: 0.5 })),
         ...(entry.expiresAt ? [{ text: entry.expiresAt, weight: 0.4 }] : []),
       ]
     },
   )
-  return sortRedeemCodes(matched)
 }
 
 export async function copyCodeToClipboard(code: string): Promise<boolean> {

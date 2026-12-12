@@ -1257,21 +1257,24 @@
   },
   "redeemCodes": {
     "serverFilterLabel": "按区服筛选兑换码",
-    "entrySectionLabel": "官方兑换入口与路径",
-    "globalPortalTitle": "国际服网页兑换",
-    "globalPortalDesc": "登录 HoYoverse 账号兑换，国际服卡片支持带码直达。",
-    "globalPortalButton": "官方网页兑换入口",
-    "cnGuideTitle": "国服游戏内兑换",
+    "entrySectionLabel": "官方兑换入口",
+    "entryBarTitle": "官方兑换入口",
+    "cnButton": "国服游戏内兑换",
+    "globalButton": "国际服网页兑换",
+    "cnGuidePrefix": "游戏内：",
     "cnSteps": ["设置", "账号", "兑换码", "飞件箱领取"],
     "rewardLabel": "奖励",
-    "expiryLabel": "有效期",
-    "noExpiry": "长期 / 未公布截止",
-    "copy": "一键复制",
+    "permanent": "长期有效",
+    "permanentTitle": "长期有效（官方未公布截止时间）",
+    "expiresTitle": "截止 {{date}}",
+    "countdownDays": "剩 {{days}} 天",
+    "countdownDaysHours": "剩 {{days}} 天 {{hours}} 时",
+    "countdownHours": "剩 {{hours}} 小时",
+    "countdownUnderHour": "< 1 小时",
+    "copy": "复制",
     "copied": "已复制",
     "copyAria": "复制兑换码 {{code}}",
     "copiedAria": "已复制兑换码 {{code}}",
-    "webRedeem": "带码网页兑换",
-    "webRedeemAria": "前往国际服官方网页兑换 {{code}}",
     "servers": {
       "cn": "国服",
       "global": "国际服"
@@ -1279,10 +1282,6 @@
     "serverSearchTags": {
       "cn": "中国大陆服 国服 官服 米哈游 CN",
       "global": "国际服 全球服 港台澳 亚服 欧服 美服 HoYoverse Global"
-    },
-    "statuses": {
-      "active": "生效中",
-      "expired": "已过期"
     },
     "items": {
       "curioSeaWhistle": "奇物海哨",

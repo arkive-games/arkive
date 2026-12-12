@@ -1243,21 +1243,24 @@
   },
   "redeemCodes": {
     "serverFilterLabel": "Filter redeem codes by server",
-    "entrySectionLabel": "Official redemption portals and instructions",
-    "globalPortalTitle": "Global Web Redemption",
-    "globalPortalDesc": "Sign in with your HoYoverse account. Each Global card opens with its code pre-filled.",
-    "globalPortalButton": "Official Web Redeem",
-    "cnGuideTitle": "CN In-Game Redemption",
+    "entrySectionLabel": "Official redemption portal",
+    "entryBarTitle": "Official Redemption",
+    "cnButton": "CN In-Game",
+    "globalButton": "Global Web",
+    "cnGuidePrefix": "In-game:",
     "cnSteps": ["Settings", "Account", "Redeem Code", "PuffPost Box"],
     "rewardLabel": "Rewards",
-    "expiryLabel": "Valid until",
-    "noExpiry": "Ongoing / No announced end",
-    "copy": "Copy code",
+    "permanent": "Permanent",
+    "permanentTitle": "Permanent (no announced expiration date)",
+    "expiresTitle": "Expires {{date}}",
+    "countdownDays": "{{days}}d left",
+    "countdownDaysHours": "{{days}}d {{hours}}h left",
+    "countdownHours": "{{hours}}h left",
+    "countdownUnderHour": "<1h left",
+    "copy": "Copy",
     "copied": "Copied",
     "copyAria": "Copy redeem code {{code}}",
     "copiedAria": "Copied redeem code {{code}}",
-    "webRedeem": "Web Redeem",
-    "webRedeemAria": "Redeem {{code}} on the official HoYoverse web portal",
     "servers": {
       "cn": "CN",
       "global": "Global"
@@ -1265,10 +1268,6 @@
     "serverSearchTags": {
       "cn": "CN Mainland China miHoYo",
       "global": "Global HoYoverse Asia Europe America TW HK MO"
-    },
-    "statuses": {
-      "active": "Active",
-      "expired": "Expired"
     },
     "items": {
       "curioSeaWhistle": "Curio Sea Whistle",
