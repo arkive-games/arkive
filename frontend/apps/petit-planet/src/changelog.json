@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.13.1",
+      "date": "2026-12-12",
+      "commit": "22e401fcde0176f26bfd9d28c13461863869f904",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Redirected trailing-slash /codes/ requests (301) to /codes and scoped query-only SPA rewrites in edgeone.json so /codes, /codes/, and /codes/index.html always serve the full prerendered Redeem Codes HTML rather than falling back to app-shell.html.",
+            "zh-CN": "在 edgeone.json 中将带尾斜杠的 /codes/ 配置为 301 重定向至 /codes，并收窄 SPA 查询参数重写规则，确保访问 /codes、/codes/ 与 /codes/index.html 始终返回完整兑换码预渲染页面而不再回落至通用 app-shell.html。",
+            "zh-TW": "在 edgeone.json 中將帶尾斜線的 /codes/ 設定為 301 重新導向至 /codes，並收窄 SPA 查詢參數重寫規則，確保存取 /codes、/codes/ 與 /codes/index.html 始終回傳完整兌換碼預渲染頁面而不再回落至通用 app-shell.html。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Refined compact mobile (<640px) English reward-row spacing and typography on /codes so all 31 active redeem code cards stay cleanly single-line with complete item names and quantities and zero truncation.",
+            "zh-CN": "微调窄屏（<640px）英文界面兑换码卡片奖励行的间距与字号，确保全部 31 张兑换码卡片的奖励信息在 390px 手机端均保持单行完整展示，零折行且零裁切。",
+            "zh-TW": "微調窄螢幕（<640px）英文介面兌換碼卡片獎勵列的間距與字級，確保全部 31 張兌換碼卡片的獎勵資訊在 390px 手機端均保持單列完整展示，零換行且零裁切。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.13.0",
       "date": "2026-12-12",
       "commit": "cdfb6441e0583a318abf3a3deeb2f1b4e14f693c",
