@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.14.3",
+      "date": "2026-12-13",
+      "commit": "32ae8228df4fd2622be97df28d2715bed93054c0",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Code submissions keep your server, code, rewards and notes when delivery cannot be confirmed.",
+            "zh-CN": "无法确认兑换码投稿是否送达时，会保留区服、兑换码、奖励和备注。",
+            "zh-TW": "無法確認兌換碼投稿是否送達時，會保留伺服器、兌換碼、獎勵和備註。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.14.2",
       "date": "2026-12-13",
       "commit": "11d5775189570614de31c37be45b0504b1a920c4",
