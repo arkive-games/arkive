@@ -1267,7 +1267,10 @@
     "rewardLabel": "Rewards",
     "validityLabel": "Validity",
     "permanent": "Permanent",
-    "permanentTitle": "Permanent (no announced expiration date)",
+    "permanentTitle": "Confirmed permanent",
+    "unknown": "Unannounced",
+    "unknownTitle": "No expiry date announced",
+    "expired": "Expired",
     "expiresTitle": "Expires {{date}}",
     "countdownDays": "{{days}}d left",
     "countdownDaysHours": "{{days}}d {{hours}}h left",
@@ -1422,7 +1425,7 @@
       },
       "codes": {
         "title": "Petit Planet Redeem Codes & Official Web Redemption - Arkive",
-        "description": "Arkive Petit Planet redeem codes: verified active Global and CN gift codes with Curio Sea Whistle rewards, expiration dates, one-click copy, and direct HoYoverse web redemption links.",
+        "description": "Arkive Petit Planet redeem codes: Global and CN gift codes with Curio Sea Whistle rewards, expiration dates, one-click copy, and direct HoYoverse web redemption links.",
         "keywords": "Petit Planet redeem codes,Petit Planet codes,Petit Planet gift codes,PTPLCOZYGIFT,PTPL1204,Petit Planet web redeem,Arkive Petit Planet,Petit Planet Guide"
       },
       "changelog": {

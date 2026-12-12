@@ -1281,7 +1281,10 @@
     "rewardLabel": "奖励",
     "validityLabel": "有效期",
     "permanent": "长期有效",
-    "permanentTitle": "长期有效（官方未公布截止时间）",
+    "permanentTitle": "已确认长期有效",
+    "unknown": "未公布",
+    "unknownTitle": "截止时间未公布",
+    "expired": "已过期",
     "expiresTitle": "截止 {{date}}",
     "countdownDays": "剩 {{days}} 天",
     "countdownDaysHours": "剩 {{days}} 天 {{hours}} 时",
@@ -1441,7 +1444,7 @@
       },
       "codes": {
         "title": "星布谷地兑换码大全与官方网页兑换入口 - 藏舟攻略 | Arkive",
-        "description": "藏舟攻略（Arkive）星布谷地兑换码大全：汇总国服与国际服全部有效兑换码、奇物海哨与限定头像奖励及有效期，支持一键复制与国际服官方网页带码直达兑换。",
+        "description": "藏舟攻略（Arkive）星布谷地兑换码大全：汇总国服与国际服兑换码、奇物海哨与限定头像奖励及有效期，支持一键复制与国际服官方网页带码直达兑换。",
         "keywords": "星布谷地兑换码,星布谷地兑换码大全,星布谷地礼包码,星布谷地官网兑换入口,星布谷地网页兑换,XBGDGOGO,PTPLCOZYGIFT,星布谷地奇物海哨,星布谷地藏舟攻略,藏舟攻略,Arkive,Petit Planet codes,Petit Planet redeem codes"
       },
       "changelog": {

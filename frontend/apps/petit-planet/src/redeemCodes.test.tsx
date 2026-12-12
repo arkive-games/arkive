@@ -116,11 +116,12 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
   })
 
   it('formats live countdowns cleanly across >7d, <=7d, <24h, <1h, and permanent codes', () => {
-    const base: Omit<RedeemCodeEntry, 'code' | 'expiresAt' | 'expiresAtIso'> = {
+    const base = {
+      expiry: 'limited',
       server: 'global',
       status: 'active',
       rewards: [{ item: 'dough', count: 50 }],
-    }
+    } as const
 
     const over7d: RedeemCodeEntry = {
       ...base,
@@ -184,7 +185,7 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
       urgency: 'soon',
     })
 
-    const permanent: RedeemCodeEntry = { ...base, code: 'PERM01' }
+    const permanent: RedeemCodeEntry = { ...base, code: 'PERM01', expiry: 'permanent', confirmation: 'Official notice fixture' }
     expect(formatRedeemCountdown(permanent, 'zh-CN', FIXED_NOW)).toMatchObject({
       label: '长期有效',
       urgency: 'permanent',
@@ -195,12 +196,49 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
     })
   })
 
+  it('distinguishes unannounced dates from confirmed permanence in both locales', () => {
+    const unknown = redeemCodes.filter(entry => entry.expiry === 'unknown')
+    expect(unknown).toHaveLength(14)
+    expect(redeemCodes.filter(entry => entry.expiry === 'limited')).toHaveLength(17)
+    for (const entry of unknown) {
+      expect(formatRedeemCountdown(entry, 'zh-CN')).toEqual({ label: '未公布', title: '截止时间未公布', urgency: 'unknown' })
+      expect(formatRedeemCountdown(entry, 'en-US')).toEqual({ label: 'Unannounced', title: 'No expiry date announced', urgency: 'unknown' })
+    }
+  })
+
+  it.each(['', '0', '2026-12-31', '2026-12-31T12:00:00', '2027-02-29T00:00:00Z', '2027-02-30T00:00:00Z',
+    '2027-04-31T00:00:00Z', '2027-01-01T24:00:00Z', '2027-01-01T13:00:00+08:60'])('rejects invalid deadline %s', expiresAtIso => {
+    const bad: RedeemCodeEntry = { server: 'cn', code: 'BAD', rewards: [], status: 'active', expiry: 'limited', expiresAtIso }
+    expect(isRedeemCodeActive(bad, FIXED_NOW)).toBe(false)
+    expect(filterRedeemCodes([bad], { language: 'en-US', nowMs: FIXED_NOW })).toEqual([])
+    expect(formatRedeemCountdown(bad, 'en-US', FIXED_NOW).urgency).toBe('unknown')
+  })
+
+  it.each(languages)('preserves validity order and server identity across an exact deadline in %s', language => {
+    const timed: RedeemCodeEntry = { code: 'SAME', server: 'global', expiry: 'limited', expiresAtIso: '2028-02-29T08:00:00+08:00', status: 'active', rewards: [] }
+    const cn: RedeemCodeEntry = { code: 'SAME', server: 'cn', expiry: 'unknown', status: 'active', rewards: [] }
+    const confirmed: RedeemCodeEntry = { ...cn, code: 'OTHER', expiry: 'permanent', confirmation: 'Official notice fixture' }
+    const entries = [cn, timed, confirmed]
+    expect(findDuplicateActiveCode([cn], 'same', FIXED_NOW, 'global')).toBeUndefined()
+    expect(findDuplicateActiveCode([cn], 'same', FIXED_NOW, 'cn')).toBe(cn)
+    const end = Date.parse('2028-02-29T00:00:00Z')
+    expect(filterRedeemCodes(entries, { language, nowMs: end - 1 })).toEqual([timed, cn, confirmed])
+    expect(filterRedeemCodes(entries, { language, query: 'SAME', nowMs: end - 1 })).toEqual([timed, cn])
+    expect(filterRedeemCodes(entries, { language, server: 'global', nowMs: end - 1 })).toEqual([timed])
+    for (const nowMs of [end, end + 1]) {
+      expect(filterRedeemCodes(entries, { language, nowMs })).toEqual([cn, confirmed])
+      expect(filterRedeemCodes(entries, { language, query: 'SAME', nowMs })).toEqual([cn])
+      expect(formatRedeemCountdown(timed, language, nowMs).urgency).toBe('expired')
+    }
+    expect(isRedeemCodeActive({ ...confirmed, confirmation: ' ' }, end)).toBe(false)
+  })
+
   it('automatically excludes expired or inactive codes by status and live timestamp', () => {
     const sample: RedeemCodeEntry[] = [
-      { code: 'STILLLIVE', server: 'cn', status: 'active', rewards: [{ item: 'curioSeaWhistle', count: 5 }], expiresAtIso: '2027-01-05T23:59:00+08:00' },
-      { code: 'PASTDEADLINE', server: 'global', status: 'active', rewards: [{ item: 'dough', count: 50 }], expiresAtIso: '2026-12-12T09:59:00+08:00' },
-      { code: 'MARKEDEXPIRED', server: 'cn', status: 'expired', rewards: [{ item: 'dough', count: 50 }] },
-      { code: 'PERMCODE', server: 'cn', status: 'active', rewards: [{ item: 'avatarTapTap' }] },
+      { code: 'STILLLIVE', server: 'cn', status: 'active', expiry: 'limited', rewards: [{ item: 'curioSeaWhistle', count: 5 }], expiresAtIso: '2027-01-05T23:59:00+08:00' },
+      { code: 'PASTDEADLINE', server: 'global', status: 'active', expiry: 'limited', rewards: [{ item: 'dough', count: 50 }], expiresAtIso: '2026-12-12T09:59:00+08:00' },
+      { code: 'MARKEDEXPIRED', server: 'cn', status: 'expired', expiry: 'unknown', rewards: [{ item: 'dough', count: 50 }] },
+      { code: 'PERMCODE', server: 'cn', status: 'active', expiry: 'unknown', rewards: [{ item: 'avatarTapTap' }] },
     ]
     expect(filterRedeemCodes(sample, { language: 'en-US', nowMs: FIXED_NOW }).map(e => e.code)).toEqual([
       'STILLLIVE',
@@ -235,7 +273,7 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
     expect(filterRedeemCodes(redeemCodes, { query: 'Global', language, nowMs: FIXED_NOW }).every(e => e.server === 'global')).toBe(true)
   })
 
-  it('sorts active codes by shortest remaining validity first and places permanent codes last across all filters and searches', () => {
+  it('sorts active codes by shortest remaining validity first and places undated codes last across all filters and searches', () => {
     const allSorted = filterRedeemCodes(redeemCodes, { language: 'zh-CN', nowMs: FIXED_NOW })
     // 8BPTGJZNWM8Z expires soonest (2026-12-17), ahead of featured 2027-01-03 and 2027-01-05 codes.
     expect(allSorted.slice(0, 6).map(e => e.code)).toEqual([
@@ -246,23 +284,23 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
       'PTPLCOZYGIFT',
       'EB6BZW2FK4YV',
     ])
-    const firstPermanentIdx = allSorted.findIndex(e => !e.expiresAtIso)
-    expect(firstPermanentIdx).toBeGreaterThan(0)
-    expect(allSorted.slice(0, firstPermanentIdx).every(e => Boolean(e.expiresAtIso))).toBe(true)
-    expect(allSorted.slice(firstPermanentIdx).every(e => !e.expiresAtIso)).toBe(true)
+    const firstUndatedIdx = allSorted.findIndex(e => !e.expiresAtIso)
+    expect(firstUndatedIdx).toBeGreaterThan(0)
+    expect(allSorted.slice(0, firstUndatedIdx).every(e => Boolean(e.expiresAtIso))).toBe(true)
+    expect(allSorted.slice(firstUndatedIdx).every(e => !e.expiresAtIso)).toBe(true)
 
-    // CN filter: timed codes (Jan 3 -> Jan 5) precede all permanent CN codes in stable order.
+    // CN filter: timed codes (Jan 3 -> Jan 5) precede all undated CN codes in stable order.
     const cnSorted = filterRedeemCodes(redeemCodes, { server: 'cn', language: 'zh-CN', nowMs: FIXED_NOW })
     expect(cnSorted.slice(0, 3).map(e => e.code)).toEqual(['XBGD1204', 'XBGDGOGO', 'MWDX1204'])
 
-    // Global filter: 8BPTGJZNWM8Z (soonest) first, PTPL1204LIFE3 (permanent) last.
+    // Global filter: 8BPTGJZNWM8Z (soonest) first, PTPL1204LIFE3 (undated) last.
     const globalSorted = filterRedeemCodes(redeemCodes, { server: 'global', language: 'zh-CN', nowMs: FIXED_NOW })
     expect(globalSorted[0].code).toBe('8BPTGJZNWM8Z')
     expect(globalSorted[1].code).toBe('PTPL1204')
     expect(globalSorted[2].code).toBe('PTPLCOZYGIFT')
     expect(globalSorted[globalSorted.length - 1].code).toBe('PTPL1204LIFE3')
 
-    // Search results also obey shortest validity first with permanent codes after timed codes.
+    // Search results also obey shortest validity first with undated codes after timed codes.
     const doughSorted = filterRedeemCodes(redeemCodes, { query: '碎钱', language: 'zh-CN', nowMs: FIXED_NOW })
     expect(doughSorted[0].code).toBe('8BPTGJZNWM8Z')
     const firstPermDough = doughSorted.findIndex(e => !e.expiresAtIso)
@@ -288,7 +326,7 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
     expect(findDuplicateActiveCode(redeemCodes, 'BRANDNEW2026', FIXED_NOW)).toBeUndefined()
 
     const expiredOnly: RedeemCodeEntry[] = [
-      { code: 'EXPIRED01', server: 'cn', status: 'expired', rewards: [{ item: 'dough', count: 50 }] },
+      { code: 'EXPIRED01', server: 'cn', status: 'expired', expiry: 'unknown', rewards: [{ item: 'dough', count: 50 }] },
     ]
     expect(findDuplicateActiveCode(expiredOnly, 'expired01', FIXED_NOW)).toBeUndefined()
 
@@ -383,7 +421,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     // Zero card-level external links anywhere inside the grid.
     expect(host.querySelectorAll('[data-testid="codes-grid"] a')).toHaveLength(0)
 
-    // Rendered card order puts the shortest remaining validity first and permanent codes last.
+    // Rendered card order puts the shortest remaining validity first and undated codes last.
     const renderedCodes = [...host.querySelectorAll<HTMLElement>('.code-card')].map(el => el.dataset.code)
     expect(renderedCodes.slice(0, 5)).toEqual([
       '8BPTGJZNWM8Z',
@@ -451,7 +489,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(body.querySelector('.code-card-validity')?.contains(countdown)).toBe(true)
     expect(countdown.textContent).toBe('剩 24 天')
     expect(countdown.getAttribute('title')).toBe('截止 2027-01-05 23:59 (UTC+8)')
-    expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('长期有效')
+    expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('未公布')
 
     // Copy capsule shows label, writes code, and transitions cleanly to copied feedback.
     const copyBtn = remountedRow.querySelector<HTMLButtonElement>('[data-testid="code-copy-XBGDGOGO"]')!
@@ -484,11 +522,35 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(host.querySelector('[data-testid="code-value-PTPLCOZYGIFT"]')).not.toBeNull()
   })
 
+  it('copies only the selected server and removes the expiring row at the deadline', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXED_NOW)
+    try {
+      const entries: RedeemCodeEntry[] = [
+        { code: 'SAME', server: 'cn', status: 'active', expiry: 'unknown', rewards: [] },
+        { code: 'SAME', server: 'global', status: 'active', expiry: 'limited', expiresAtIso: new Date(FIXED_NOW + 500).toISOString(), rewards: [] },
+      ]
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
+      await act(async () => root.render(<RedeemCodesPage entries={entries} language="en-US" />))
+      const buttons = host.querySelectorAll<HTMLButtonElement>('.code-copy-btn[data-testid^="code-copy-"]')
+      await act(async () => buttons[1].click())
+      expect(buttons[0].dataset.copied).toBeUndefined()
+      expect(buttons[1].dataset.copied).toBe('true')
+      await act(async () => { vi.advanceTimersByTime(499) })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(2)
+      await act(async () => { vi.advanceTimersByTime(1) })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(1)
+      expect(host.querySelector('.code-card')?.getAttribute('data-server')).toBe('cn')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('omits expired codes completely from rendering and counts without any expired filter toggle', async () => {
     const mixed: RedeemCodeEntry[] = [
-      { code: 'PTPLCOZYGIFT', server: 'global', status: 'active', rewards: [{ item: 'curioSeaWhistle', count: 5 }], expiresAtIso: '2027-01-05T23:59:00+08:00' },
-      { code: 'OLDGIFT2026', server: 'cn', status: 'expired', rewards: [{ item: 'dough', count: 50 }] },
-      { code: 'TIMEDOUT2026', server: 'global', status: 'active', rewards: [{ item: 'dough', count: 50 }], expiresAtIso: '2026-12-11T23:59:00+08:00' },
+      { code: 'PTPLCOZYGIFT', server: 'global', status: 'active', expiry: 'limited', rewards: [{ item: 'curioSeaWhistle', count: 5 }], expiresAtIso: '2027-01-05T23:59:00+08:00' },
+      { code: 'OLDGIFT2026', server: 'cn', status: 'expired', expiry: 'unknown', rewards: [{ item: 'dough', count: 50 }] },
+      { code: 'TIMEDOUT2026', server: 'global', status: 'active', expiry: 'limited', rewards: [{ item: 'dough', count: 50 }], expiresAtIso: '2026-12-11T23:59:00+08:00' },
     ]
     await act(async () => {
       root.render(
@@ -528,7 +590,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(host.querySelector('.code-validity-tag')?.textContent).toBe('Validity')
     expect(host.querySelector('[data-testid="code-owned-XBGDGOGO"]')?.getAttribute('aria-label')).toBe('Mark redeem code XBGDGOGO as collected')
     expect(host.querySelector('[data-testid="code-countdown-XBGDGOGO"]')?.textContent).toBe('24d left')
-    expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('Permanent')
+    expect(host.querySelector('[data-testid="code-countdown-MWDX1204"]')?.textContent).toBe('Unannounced')
 
     expect(CJK.test(host.textContent ?? '')).toBe(false)
     for (const el of host.querySelectorAll('[aria-label], [title]')) {
@@ -712,9 +774,13 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(codeInput.className).toContain('text-base')
     expect(submitBtn.disabled).toBe(true)
 
-    // Typing an existing active code with spaces and lowercase trims, uppercases, and flags duplicate.
+    // The existing code belongs to CN, not Global. Switching servers rechecks it.
     await setInputValue(codeInput, '  xbgd gogo ')
     expect(codeInput.value).toBe('XBGDGOGO')
+    expect(document.querySelector('[data-testid="code-submit-duplicate"]')).toBeNull()
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-cn"]')!.click()
+    })
     expect(document.querySelector('[data-testid="code-submit-duplicate"]')?.textContent).toContain('该兑换码已收录，无需重复提交')
     expect(submitBtn.disabled).toBe(true)
 
@@ -791,6 +857,10 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     await renderWithAuth('en-US')
     const enCodeInput = document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!
     await setInputValue(enCodeInput, 'ptplcozygift')
+    expect(document.querySelector('[data-testid="code-submit-duplicate"]')).toBeNull()
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-global"]')!.click()
+    })
     const dialogEl = document.querySelector('[data-testid="code-submit-dialog"]')!
     expect(dialogEl.textContent).toContain('already listed')
     expect(CJK.test(dialogEl.textContent ?? '')).toBe(false)

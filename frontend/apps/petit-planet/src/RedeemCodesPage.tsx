@@ -17,6 +17,7 @@ import {
   officialWebRedeemUrl,
   redeemCodeKey,
   redeemCodes,
+  redeemDeadline,
   type RedeemCodeEntry,
   type RedeemServer,
 } from './redeemCodes'
@@ -85,11 +86,15 @@ export function RedeemCodesPage({
 
   useEffect(() => {
     if (now !== undefined) return
-    const timer = window.setInterval(() => {
-      setLiveNow(Date.now())
-    }, 60_000)
-    return () => window.clearInterval(timer)
-  }, [now])
+    const current = Date.now()
+    let delay = 60_000
+    for (const entry of entries) {
+      const deadline = redeemDeadline(entry)
+      if (deadline !== undefined && deadline > liveNow) delay = Math.min(delay, deadline - current)
+    }
+    const timer = window.setTimeout(() => setLiveNow(Date.now()), Math.max(0, delay))
+    return () => window.clearTimeout(timer)
+  }, [entries, liveNow, now])
 
   const nowMs = now ?? liveNow
 
@@ -110,13 +115,15 @@ export function RedeemCodesPage({
     return { all, cn, global }
   }, [entries, query, language, nowMs])
 
-  const handleCopy = async (code: string) => {
+  const handleCopy = async (entry: RedeemCodeEntry) => {
+    const code = entry.code
+    const key = redeemCodeKey(entry)
     const ok = await copyCodeToClipboard(code)
     if (!ok) return
-    setCopiedCode(code)
+    setCopiedCode(key)
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
     copyTimerRef.current = window.setTimeout(() => {
-      setCopiedCode(current => (current === code ? null : current))
+      setCopiedCode(current => (current === key ? null : current))
     }, 2000)
   }
 
@@ -295,7 +302,7 @@ export function RedeemCodesPage({
           <ul className="codes-grid" data-testid="codes-grid" data-pagination-anchor>
             {paging.visibleItems.map(entry => {
               const entryKey = redeemCodeKey(entry)
-              const isCopied = copiedCode === entry.code
+              const isCopied = copiedCode === entryKey
               const isOwned = ownedStore.isOwned(entryKey)
               const countdown = formatRedeemCountdown(entry, language, nowMs)
               return (
@@ -328,7 +335,7 @@ export function RedeemCodesPage({
                         aria-label={isCopied
                           ? t('redeemCodes.copiedAria', { code: entry.code })
                           : t('redeemCodes.copyAria', { code: entry.code })}
-                        onClick={() => { void handleCopy(entry.code) }}
+                        onClick={() => { void handleCopy(entry) }}
                       >
                         {isCopied
                           ? <Check className="size-3 shrink-0" aria-hidden />

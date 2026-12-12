@@ -2298,6 +2298,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply font-medium;
   color: var(--pp-mint-ink);
 }
+.code-validity-value[data-urgency="unknown"],
 .code-validity-value[data-urgency="permanent"] {
   @apply font-normal;
   color: var(--muted-foreground);

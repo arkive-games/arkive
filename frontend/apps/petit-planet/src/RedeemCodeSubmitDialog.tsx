@@ -178,8 +178,8 @@ export function RedeemCodeSubmitDialog({
 
   const normalizedCode = normalizeRedeemCodeInput(code)
   const duplicateEntry = useMemo(
-    () => findDuplicateActiveCode(entries, normalizedCode, nowMs),
-    [entries, normalizedCode, nowMs],
+    () => findDuplicateActiveCode(entries, normalizedCode, nowMs, server),
+    [entries, normalizedCode, nowMs, server],
   )
   const isDuplicate = Boolean(duplicateEntry)
 
