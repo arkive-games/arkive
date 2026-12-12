@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, ChevronUp, CookingPot, Flower2, Heart, Leaf, Sprout } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, CookingPot, Flower2, Heart, Leaf, Sprout } from 'lucide-react'
 import { nameOf, plantEntryOf, recipes, type Language, type Recipe } from './data'
 import {
   cropFamilies,
@@ -190,6 +190,7 @@ function CropFamilyCard({
   const originLabel = t('cropCatalog.origins.' + group.origin)
   const complete = ownedInGroup === group.members.length
   const activeTitle = specimenName(activeMember.id, language)
+  const activeOwned = collection.isOwned(activeMember.route)
   const activeDesc = specimenDescription(activeMember, language)
   const activeStages = activeMember.stages ?? []
   const basePlant = plantEntryOf(group.key)
@@ -231,6 +232,7 @@ function CropFamilyCard({
           const owned = collection.isOwned(member.route)
           const isSelected = member.route === activeMember.route
           const gradeLabel = member.grade ? t('quality.' + member.grade) : undefined
+          const slotLabel = gradeLabel ? `${title} · ${gradeLabel}` : title
           return (
             <li
               key={member.route}
@@ -246,7 +248,8 @@ function CropFamilyCard({
                   type="button"
                   className="series-slot-art-btn"
                   aria-pressed={isSelected}
-                  aria-label={gradeLabel ? `${title} · ${gradeLabel}` : title}
+                  aria-label={slotLabel}
+                  title={slotLabel}
                   data-testid={`crop-slot-select-${member.route}`}
                   onClick={() => setSelectedRoute(member.route)}
                 >
@@ -254,23 +257,15 @@ function CropFamilyCard({
                     <SeriesThumb src={member.image ?? ''} kind="crop" />
                   </span>
                 </button>
-              </div>
-              <button
-                type="button"
-                className="series-slot-name"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedRoute(member.route)}
-              >
-                {title}
-              </button>
-              <div className="series-slot-actions">
-                <FishOwnedButton
-                  variant="icon"
-                  fishName={title}
-                  owned={owned}
-                  onToggle={() => collection.toggleOwned(member.route)}
-                  testId={`fish-owned-toggle-${member.route}`}
-                />
+                {owned && (
+                  <span
+                    className="crop-slot-owned-mark"
+                    aria-hidden="true"
+                    data-testid={`crop-slot-owned-mark-${member.route}`}
+                  >
+                    <Check aria-hidden className="size-2.5" strokeWidth={3} />
+                  </span>
+                )}
               </div>
             </li>
           )
@@ -282,6 +277,13 @@ function CropFamilyCard({
           <span className="crop-inspector-title-group">
             {activeMember.grade && <span className="crop-quality-dot" data-quality={activeMember.grade} aria-hidden />}
             <strong className="crop-active-name" data-testid={`crop-card-active-name-${group.key}`}>{activeTitle}</strong>
+            <FishOwnedButton
+              variant="icon"
+              fishName={activeTitle}
+              owned={activeOwned}
+              onToggle={() => collection.toggleOwned(activeMember.route)}
+              testId={`fish-owned-toggle-${activeMember.route}`}
+            />
           </span>
           {activeMember.score !== undefined && (
             <span className="crop-inline-score tabular-nums" data-testid={`crop-card-score-${group.key}`}>

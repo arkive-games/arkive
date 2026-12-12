@@ -1077,15 +1077,50 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .recipe-sort-menu [data-highlighted] { background: var(--accent); color: var(--foreground); }
 .recipe-sort-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .recipe-toolbar-row .catalog-search { @apply ml-auto min-w-0; width: min(29%, 19rem); }
-@media (max-width: 36rem) {
-  .recipe-toolbar-row { @apply gap-1; }
-  .handbook-track > button { @apply px-2.5; }
-  .handbook-facet-label { @apply gap-1; }
-  .recipe-sort span { @apply sr-only; }
-  .recipe-sort { @apply w-11 px-0; }
-  .recipe-toolbar-row .catalog-search { flex: 0 0 max(39%, 8.25rem); padding-inline-start: .5rem; gap: .25rem; }
-  .recipe-toolbar-row .catalog-search:focus-within,
-  .recipe-toolbar-row .catalog-search:has(input:not(:placeholder-shown)) { flex-basis: max(48%, 10rem); }
+@media (max-width: 47.99rem) {
+  .recipe-toolbar-row {
+    @apply flex-wrap items-center gap-2;
+  }
+  .handbook-tools .handbook-track {
+    @apply w-full flex-wrap overflow-x-visible;
+    flex: 1 1 100%;
+    border-radius: var(--arkive-radius-card);
+  }
+  .handbook-tools .handbook-track > button,
+  .handbook-tools .handbook-track .fish-unowned-trigger {
+    @apply px-2.5;
+    max-width: 100%;
+  }
+  .handbook-tools .handbook-facet-label {
+    @apply gap-1;
+  }
+  .recipe-toolbar-row .recipe-sort span {
+    @apply sr-only;
+  }
+  .recipe-toolbar-row .recipe-sort {
+    @apply shrink-0 px-0;
+    width: var(--arkive-catalog-control-height);
+  }
+  .recipe-toolbar-row .catalog-search {
+    flex: 1 1 0%;
+    width: auto;
+    margin-left: 0;
+  }
+}
+
+/* Prevent iOS Safari focus auto-zoom (and unrecovered horizontal shift on blur) without disabling
+ * pinch-zoom accessibility: keep every mobile/touch text input, search input, textarea, and select
+ * at >= 16px (1rem = 17px root). */
+@media (max-width: 47.99rem), (pointer: coarse) {
+  .handbook-tools form[role="search"] input,
+  .arkive-content-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .arkive-content-page textarea,
+  .arkive-content-page select,
+  [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  [role="dialog"] textarea,
+  [role="dialog"] select {
+    font-size: 1rem;
+  }
 }
 
 @media (pointer: coarse) {
@@ -1193,6 +1228,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .series-slot-grid[data-slot-layout="crop"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.125rem 0.125rem 0.2rem;
 }
 .series-slot-grid[data-slot-layout="flowers"] {
   grid-template-columns: repeat(auto-fill, minmax(5.65rem, 1fr));
@@ -1202,16 +1239,21 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 @media (max-width: 35.99rem) {
   .series-slot-grid[data-slot-layout="crop"] {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(6.5rem, 1fr);
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding-bottom: 0.25rem;
-    scrollbar-width: thin;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.125rem 0.125rem 0.2rem;
   }
-  .series-slot-grid[data-slot-layout="crop"] > .series-slot {
-    scroll-snap-align: start;
+  .series-slot-grid[data-slot-layout="crop"] .series-slot-frame {
+    height: 3.1rem;
+  }
+  .series-slot-grid[data-slot-layout="crop"] .series-slot-art-btn {
+    padding: 0.2rem 0.2rem 0.24rem;
+  }
+  .series-slot-grid[data-slot-layout="crop"] .series-slot-art-btn img {
+    width: 2.45rem;
+    height: 2.45rem;
+    max-width: 2.45rem;
+    max-height: 2.45rem;
   }
   .series-slot-grid[data-slot-layout="flowers"] {
     grid-template-columns: repeat(auto-fill, minmax(5.65rem, 1fr));
@@ -1273,6 +1315,37 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   height: 3.15rem;
   max-width: 3.15rem;
   max-height: 3.15rem;
+}
+.crop-slot-owned-mark {
+  @apply pointer-events-none absolute grid place-items-center rounded-full;
+  top: -0.1rem;
+  right: 0.05rem;
+  z-index: 3;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--card);
+  background: var(--pp-stamp-on-mid);
+  color: #FFFDF5;
+  box-shadow: 0 1px 2px rgb(31 110 78 / 0.24);
+}
+.crop-slot-owned-mark svg {
+  width: 0.56rem;
+  height: 0.56rem;
+}
+.dark .crop-slot-owned-mark {
+  box-shadow: 0 1px 3px rgb(4 10 20 / 0.45);
+}
+@media (max-width: 35.99rem) {
+  .crop-slot-owned-mark {
+    top: -0.08rem;
+    right: 0.02rem;
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .crop-slot-owned-mark svg {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
 }
 
 /* Clean non-overlapping collection toggle neatly beneath the cultivar name */
@@ -1336,7 +1409,8 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   height: 28px;
   transition: transform 180ms var(--arkive-motion-easing), filter 180ms ease;
 }
-.series-slot-actions .fish-icon-owned-btn {
+.series-slot-actions .fish-icon-owned-btn,
+.crop-inspector-title-group .fish-icon-owned-btn {
   width: 24px;
   height: 24px;
 }
@@ -1701,6 +1775,18 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .series-fact {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.2rem;
+  }
+  .series-slot-grid[data-slot-layout="crop"] {
+    gap: 0.25rem;
+  }
+  .series-slot-grid[data-slot-layout="crop"] .series-slot-frame {
+    height: 2.65rem;
+  }
+  .series-slot-grid[data-slot-layout="crop"] .series-slot-art-btn img {
+    width: 2.05rem;
+    height: 2.05rem;
+    max-width: 2.05rem;
+    max-height: 2.05rem;
   }
 }
 
@@ -2164,7 +2250,6 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   overflow-wrap: break-word;
 }
 @media (max-width: 36rem) {
-  .handbook-tools .handbook-track .fish-unowned-trigger { @apply px-2.5; }
   .fish-owned-toggle { @apply gap-0.5 px-1; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1190,50 +1190,70 @@ it('uses unified collected/uncollected copy in both locales and switches crop sl
   expect(catalogText['en-US'].fishCollection.markOwned).toBe('Uncollected')
 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  session.status = 'anonymous'
+  session.user = null
   const host = document.createElement('div')
   document.body.append(host)
-  const root = createRoot(host)
-  const toggled: string[] = []
+  let root = createRoot(host)
   const tomato = cropFamilies.find(f => f.key === 'tomato')!
   const matchingIds = new Set(tomato.members.map(m => m.route))
-  const fakeCollection = {
-    selection: 'crop' as const,
-    isGuest: true,
-    syncStatus: 'guest' as const,
-    hasPendingChanges: false,
-    syncError: false,
-    retrySync: () => {},
-    allOwned: new Set<string>(),
-    ownedSet: new Set<string>(),
-    isOwned: (id: string) => toggled.includes(id),
-    toggleOwned: (id: string) => { toggled.push(id) },
-    resetOwned: () => {},
-    ownedCount: 0,
-    totalCount: 85,
-    missingCount: 85,
+
+  function StatefulCropHarness() {
+    const collection = useCatalogCollection('crop')
+    return <CropFamilyList matchingIds={matchingIds} language="zh-CN" collection={collection} />
   }
+
   const initialUrl = location.pathname + location.search + location.hash
   try {
-    await act(() => root.render(
-      <CropFamilyList matchingIds={matchingIds} language="zh-CN" collection={fakeCollection} />,
-    ))
-    const card = host.querySelector('[data-crop-family="tomato"]')!
-    expect(card.getAttribute('data-selected-crop')).toBe('tomato')
-    expect(card.querySelector('[data-testid^="entry-correction-"]')).toBeNull()
+    await act(() => root.render(<StatefulCropHarness />))
+    const card = () => host.querySelector('[data-crop-family="tomato"]')!
+    expect(card().getAttribute('data-selected-crop')).toBe('tomato')
+    expect(card().querySelector('[data-testid^="entry-correction-"]')).toBeNull()
+    // Crop ovals omit redundant text labels and per-slot stamp rows while retaining accessible labels and tooltips.
+    expect(card().querySelectorAll('.series-slot-name')).toHaveLength(0)
+    expect(card().querySelectorAll('.series-slot-actions')).toHaveLength(0)
+    const tomatoSlotBtn = card().querySelector<HTMLButtonElement>('[data-testid="crop-slot-select-tomato"]')!
+    expect(tomatoSlotBtn.getAttribute('aria-label')).toContain('番茄')
+    expect(tomatoSlotBtn.getAttribute('title')).toContain('番茄')
     expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('番茄')
 
+    // Scalloped collection stamp lives directly beside the active crop nickname inside the inspector.
+    const inspectorGroup = () => host.querySelector('[data-testid="crop-card-inspector-tomato"] .crop-inspector-title-group')!
+    const initialStamp = inspectorGroup().querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-tomato"]')!
+    expect(initialStamp).toBeTruthy()
+    expect(initialStamp.querySelector('svg.pp-stamp-svg')).toBeTruthy()
+    expect(initialStamp.getAttribute('aria-pressed')).toBe('false')
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-tomato"]')).toBeNull()
+
+    // Clicking the inspector stamp collects the active variant, updates the slot badge, and preserves selection.
+    await act(async () => { initialStamp.click() })
+    expect(inspectorGroup().querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-tomato"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-tomato"]')).toBeTruthy()
+
+    // Switching to another crop oval rebinds the inspector nickname and stamp to that variant without navigating.
     const plumpBtn = host.querySelector<HTMLButtonElement>('[data-testid="crop-slot-select-specimen-30222"]')!
+    expect(plumpBtn.getAttribute('title')).toContain('丰硕番茄')
     await act(async () => { plumpBtn.click() })
     expect(location.pathname + location.search + location.hash).toBe(initialUrl)
-    expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
+    expect(card().getAttribute('data-selected-crop')).toBe('specimen-30222')
     expect(host.querySelector('[data-testid="crop-card-active-name-tomato"]')?.textContent).toBe('丰硕番茄')
     expect(host.querySelector('[data-testid="crop-card-score-tomato"]')?.textContent).toContain('+15')
+    const plumpStamp = inspectorGroup().querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-specimen-30222"]')!
+    expect(plumpStamp).toBeTruthy()
+    expect(plumpStamp.getAttribute('aria-pressed')).toBe('false')
 
-    // Toggling collection on another slot targets that slot and keeps active selection unchanged.
-    const dreamToggle = host.querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-specimen-30223"]')!
-    await act(async () => { dreamToggle.click() })
-    expect(toggled).toEqual(['specimen-30223'])
-    expect(card.getAttribute('data-selected-crop')).toBe('specimen-30222')
+    await act(async () => { plumpStamp.click() })
+    expect(inspectorGroup().querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-specimen-30222"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-specimen-30222"]')).toBeTruthy()
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-tomato"]')).toBeTruthy()
+
+    // Remounting verifies guest persistence across reloads for both collected crop variants.
+    await act(() => root.unmount())
+    root = createRoot(host)
+    await act(() => root.render(<StatefulCropHarness />))
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-tomato"]')).toBeTruthy()
+    expect(card().querySelector('[data-testid="crop-slot-owned-mark-specimen-30222"]')).toBeTruthy()
+    expect(inspectorGroup().querySelector<HTMLButtonElement>('[data-testid="fish-owned-toggle-tomato"]')?.getAttribute('aria-pressed')).toBe('true')
   } finally {
     await act(() => root.unmount()); host.remove()
   }
