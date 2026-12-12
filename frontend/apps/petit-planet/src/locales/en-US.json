@@ -118,6 +118,14 @@
   "dark": "Dark",
   "more": "Menu",
   "back": "Back",
+  "backToTop": "Back to top",
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "range": "Showing {{start}}–{{end}} of {{total}}"
+  },
   "collapse": "Collapse directory",
   "expand": "Expand directory",
   "backNeighbors": "Back to neighbors & crew",

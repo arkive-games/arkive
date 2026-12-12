@@ -111,6 +111,7 @@ export function Shell({ section, route, activeNav, children }: {
   const name = t('site')
   const shared = { homeUrl, homeLabel: t('home'), loginLabel: t('login'), brandName: getArkiveBrandName(locale, t('brand')) }
   return <ArkiveContentPage width="wide" resultsKey={route} scrollRestoration={scrollRestoration}
+    backToTopLabel={t('backToTop')}
     topBar={<ArkiveMapTopBar {...shared} game={{ name, icon: gameIcon }}
       nav={{
         items: topBarItems,

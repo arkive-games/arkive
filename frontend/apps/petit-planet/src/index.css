@@ -2252,6 +2252,94 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 @media (max-width: 36rem) {
   .fish-owned-toggle { @apply gap-0.5 px-1; }
 }
+
+/* Morning-Dew & Starlit Indigo pagination controls */
+.handbook-pagination {
+  @apply mt-6 flex flex-col items-center justify-center gap-2 pt-4;
+  border-top: 1.5px dotted var(--pp-dot-rule);
+}
+.handbook-pagination-controls {
+  @apply flex max-w-full items-center justify-center gap-1.5;
+}
+.handbook-pagination-btn {
+  @apply inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 md:size-10 md:text-sm;
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(47 43 38 / 0.05);
+}
+.dark .handbook-pagination-btn {
+  box-shadow: 0 1px 3px rgb(4 7 15 / 0.35);
+}
+.handbook-pagination-btn:hover:not(:disabled):not([data-active="true"]) {
+  border-color: color-mix(in srgb, var(--pp-progress-accent) 62%, var(--border));
+  background: var(--accent);
+}
+.handbook-pagination-btn[data-active="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pp-butter) 48%, transparent),
+    0 3px 10px -4px rgb(47 43 38 / 0.25);
+}
+.dark .handbook-pagination-btn[data-active="true"] {
+  box-shadow:
+    0 4px 12px -4px rgb(244 206 98 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.handbook-pagination-nav {
+  background: var(--pp-strip-bg);
+  border-color: var(--pp-strip-border);
+}
+.handbook-pagination-compact {
+  @apply min-w-20 text-center text-sm font-semibold tabular-nums text-foreground;
+}
+.handbook-pagination-ellipsis {
+  @apply inline-flex size-8 select-none items-center justify-center text-sm font-semibold text-muted-foreground;
+}
+.handbook-pagination-summary {
+  @apply text-xs font-medium tabular-nums text-muted-foreground;
+}
+
+/* Back-to-top floating pill harmonized with Morning-Dew cocoa/butter (light) and Starlit gold (dark). */
+[data-testid="content-back-to-top"] {
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--pp-butter) 42%, var(--primary));
+  box-shadow:
+    0 8px 20px -6px rgb(47 43 38 / 0.28),
+    0 2px 6px -2px rgb(47 43 38 / 0.14),
+    inset 0 1px 0 rgb(255 253 246 / 0.18);
+  animation: pp-back-to-top-in var(--arkive-motion-panel) var(--arkive-motion-easing);
+}
+[data-testid="content-back-to-top"]:hover {
+  border-color: var(--pp-butter);
+  box-shadow:
+    0 10px 24px -6px rgb(47 43 38 / 0.34),
+    0 0 0 2px color-mix(in srgb, var(--pp-butter) 36%, transparent);
+}
+[data-testid="content-back-to-top"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.dark [data-testid="content-back-to-top"],
+.abyss [data-testid="content-back-to-top"] {
+  border-color: color-mix(in srgb, var(--pp-butter) 72%, transparent);
+  box-shadow:
+    0 8px 22px -6px rgb(4 7 15 / 0.62),
+    0 0 0 1px color-mix(in srgb, var(--pp-butter) 28%, transparent);
+}
+@keyframes pp-back-to-top-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .handbook-card,
   .handbook-art-stage img,
@@ -2275,7 +2363,10 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .code-card,
   .code-copy-icon-btn,
   .codes-entry-btn,
-  .codes-entry-chevron {
+  .codes-entry-chevron,
+  .handbook-pagination-btn,
+  [data-testid="content-back-to-top"] {
+    animation: none;
     transition: none;
     transform: none;
   }

@@ -27,6 +27,8 @@ import { cropLabels, cropProfile } from './cropForms'
 import type { useCatalogCollection } from './collections'
 import { FishOwnedButton } from './FishCollectionView'
 import { RouteLink } from './RouteLink'
+import { CatalogPagination } from './CatalogPagination'
+import { useCatalogPagination } from './pagination'
 
 const textLink = 'font-medium text-[var(--arkive-nav-active)] underline decoration-[var(--arkive-nav-active)]/35 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring'
 const subheading = 'mb-3 text-base font-semibold'
@@ -344,10 +346,12 @@ export function CropFamilyList({
   matchingIds,
   language,
   collection,
+  resetKey = '',
 }: {
   matchingIds: ReadonlySet<string>
   language: Language
   collection: ReturnType<typeof useCatalogCollection>
+  resetKey?: string
 }) {
   const visibleGroups = cropFamilies
     .map(group => ({
@@ -356,22 +360,38 @@ export function CropFamilyList({
       ownedInGroup: group.members.filter(member => collection.isOwned(member.route)).length,
     }))
     .filter(item => item.visibleMembers.length > 0)
+  const paging = useCatalogPagination(visibleGroups, {
+    pageSize: 6,
+    desktopPageSize: 18,
+    resetKey,
+  })
 
   if (!visibleGroups.length) return null
 
   return (
-    <div className="series-grid" data-series-kind="crop" data-testid="crop-family-list">
-      {visibleGroups.map(({ group, visibleMembers, ownedInGroup }) => (
-        <CropFamilyCard
-          key={group.key}
-          group={group}
-          visibleMembers={visibleMembers}
-          ownedInGroup={ownedInGroup}
-          language={language}
-          collection={collection}
-        />
-      ))}
-    </div>
+    <>
+      <div className="series-grid" data-series-kind="crop" data-testid="crop-family-list" data-pagination-anchor>
+        {paging.visibleItems.map(({ group, visibleMembers, ownedInGroup }) => (
+          <CropFamilyCard
+            key={group.key}
+            group={group}
+            visibleMembers={visibleMembers}
+            ownedInGroup={ownedInGroup}
+            language={language}
+            collection={collection}
+          />
+        ))}
+      </div>
+      <CatalogPagination
+        page={paging.page}
+        pageCount={paging.pageCount}
+        rangeStart={paging.rangeStart}
+        rangeEnd={paging.rangeEnd}
+        totalCount={paging.totalCount}
+        isMobile={paging.isMobile}
+        onPageChange={paging.goToPage}
+      />
+    </>
   )
 }
 
@@ -642,10 +662,12 @@ export function FlowerFamilyList({
   matchingIds,
   language,
   collection,
+  resetKey = '',
 }: {
   matchingIds: ReadonlySet<string>
   language: Language
   collection: ReturnType<typeof useCatalogCollection>
+  resetKey?: string
 }) {
   const visibleGroups = flowerFamilies
     .map(group => ({
@@ -654,22 +676,38 @@ export function FlowerFamilyList({
       ownedInGroup: group.members.filter(member => collection.isOwned(member.id)).length,
     }))
     .filter(item => item.visibleMembers.length > 0)
+  const paging = useCatalogPagination(visibleGroups, {
+    pageSize: 6,
+    desktopPageSize: 18,
+    resetKey,
+  })
 
   if (!visibleGroups.length) return null
 
   return (
-    <div className="series-grid" data-series-kind="flowers" data-testid="flower-family-list">
-      {visibleGroups.map(({ group, visibleMembers, ownedInGroup }) => (
-        <FlowerFamilyCard
-          key={group.species}
-          group={group}
-          visibleMembers={visibleMembers}
-          ownedInGroup={ownedInGroup}
-          language={language}
-          collection={collection}
-        />
-      ))}
-    </div>
+    <>
+      <div className="series-grid" data-series-kind="flowers" data-testid="flower-family-list" data-pagination-anchor>
+        {paging.visibleItems.map(({ group, visibleMembers, ownedInGroup }) => (
+          <FlowerFamilyCard
+            key={group.species}
+            group={group}
+            visibleMembers={visibleMembers}
+            ownedInGroup={ownedInGroup}
+            language={language}
+            collection={collection}
+          />
+        ))}
+      </div>
+      <CatalogPagination
+        page={paging.page}
+        pageCount={paging.pageCount}
+        rangeStart={paging.rangeStart}
+        rangeEnd={paging.rangeEnd}
+        totalCount={paging.totalCount}
+        isMobile={paging.isMobile}
+        onPageChange={paging.goToPage}
+      />
+    </>
   )
 }
 

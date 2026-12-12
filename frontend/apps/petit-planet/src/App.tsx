@@ -25,6 +25,8 @@ import { FishOwnedButton, FishUnownedControl } from './FishCollectionView'
 import { creatureFilterScopes, queryLimit } from './creature-filter-memory'
 import { cropLabels, cropProfile, cropsForRecipe } from './cropForms'
 import { CropDetailContent, CropFamilyList, FlowerFamilyList } from './CropCatalogView'
+import { CatalogPagination } from './CatalogPagination'
+import { useCatalogPagination } from './pagination'
 import { localById } from './locals'
 import { Store, Rocket, Landmark, Radio, ClipboardList } from 'lucide-react'
 const crewIcons = { local3: Store, local5: Rocket, local7: Landmark, local16: Radio, local1007: ClipboardList }
@@ -355,6 +357,37 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
       : t('sections.' + section)
 
   const matchingRowIdSet = useMemo(() => new Set(rows.map(r => r.id)), [rows])
+  const paginationResetKey = useMemo(
+    () => JSON.stringify([
+      section,
+      creatureCategory ?? '',
+      plantCategory ?? '',
+      filter.query,
+      filter.kind,
+      filter.missingOnly,
+      filter.flowerSpecies,
+      filter.conditions,
+      filter.recipe,
+      filter.crop,
+    ]),
+    [
+      section,
+      creatureCategory,
+      plantCategory,
+      filter.query,
+      filter.kind,
+      filter.missingOnly,
+      filter.flowerSpecies,
+      filter.conditions,
+      filter.recipe,
+      filter.crop,
+    ],
+  )
+  const paging = useCatalogPagination(rows, {
+    pageSize: 24,
+    desktopPageSize: 60,
+    resetKey: paginationResetKey,
+  })
 
   return <>
     <h1 className="mb-4 text-2xl font-bold lg:sr-only">{pageHeading}</h1>
@@ -505,20 +538,33 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
       </button>}
     </div>}
     {isCropView ? <>
-      <CropFamilyList matchingIds={matchingRowIdSet} language={language} collection={collection} />
+      <CropFamilyList matchingIds={matchingRowIdSet} language={language} collection={collection} resetKey={paginationResetKey} />
       <div className="mt-4 max-w-md"><Contribution section="plants" categories={facetKeys.plants} current="crop" entries={allRows} /></div>
     </> : isFlowerView ? <>
-      <FlowerFamilyList matchingIds={matchingRowIdSet} language={language} collection={collection} />
+      <FlowerFamilyList matchingIds={matchingRowIdSet} language={language} collection={collection} resetKey={paginationResetKey} />
       <div className="mt-4 max-w-md"><Contribution section="plants" categories={facetKeys.plants} current="flowers" entries={allRows} /></div>
-    </> : <ul className="handbook-grid" data-section={section}>
-      {rows.map(row => renderCatalogCard(
-        row,
-        section,
-        language,
-        section !== 'neighbors' ? { owned: collection.isOwned(row.id), onToggleOwned: () => collection.toggleOwned(row.id) } : undefined,
-      ))}
-      <li className="handbook-contribute-slot min-w-0"><Contribution section={section} categories={facetKeys[section]} current={effectiveKind} entries={allRows}/></li>
-    </ul>}
+    </> : <>
+      <ul className="handbook-grid" data-section={section} data-pagination-anchor>
+        {paging.visibleItems.map(row => renderCatalogCard(
+          row,
+          section,
+          language,
+          section !== 'neighbors' ? { owned: collection.isOwned(row.id), onToggleOwned: () => collection.toggleOwned(row.id) } : undefined,
+        ))}
+        {paging.page === paging.pageCount && (
+          <li className="handbook-contribute-slot min-w-0"><Contribution section={section} categories={facetKeys[section]} current={effectiveKind} entries={allRows}/></li>
+        )}
+      </ul>
+      <CatalogPagination
+        page={paging.page}
+        pageCount={paging.pageCount}
+        rangeStart={paging.rangeStart}
+        rangeEnd={paging.rangeEnd}
+        totalCount={paging.totalCount}
+        isMobile={paging.isMobile}
+        onPageChange={paging.goToPage}
+      />
+    </>}
   </>
 }
 

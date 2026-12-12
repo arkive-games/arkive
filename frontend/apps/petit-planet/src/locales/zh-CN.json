@@ -127,6 +127,14 @@
   "dark": "深色",
   "more": "菜单",
   "back": "返回",
+  "backToTop": "返回顶部",
+  "pagination": {
+    "label": "分页导航",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "第 {{page}} 页",
+    "range": "第 {{start}}–{{end}} 项 · 共 {{total}} 项"
+  },
   "collapse": "收起百科目录",
   "expand": "展开百科目录",
   "backNeighbors": "返回友邻与伙伴",
