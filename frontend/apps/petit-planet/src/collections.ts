@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isStringArray, memoryFor, useMemory } from '@gamemap/state-memory'
 import { catalogRows, plantEntryOf, recipes, type Section } from './data'
 import { creatureById, creatures, isCreatureCategory } from './creatures'
@@ -150,6 +150,16 @@ function useBucket(scope: StorageScope) {
         })
       }
     },
+    setOwned(id: string, wantOwned: boolean) {
+      if (storageIds[scope].has(id)) {
+        set(prev => {
+          const next = new Set(prev.filter(v => storageIds[scope].has(v)))
+          if (wantOwned) next.add(id)
+          else next.delete(id)
+          return [...next]
+        })
+      }
+    },
     clearSubset(subset: ReadonlySet<string>) {
       set(prev => prev.filter(v => storageIds[scope].has(v) && !subset.has(v)))
     },
@@ -179,6 +189,95 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const forageRemote = useAccountProgressScope(activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
   const codesRemote = useAccountProgressScope(activeSet.has('codes') ? collectionProgressMapKeys.codes : '')
 
+  const pendingAuthIntentsRef = useRef<Map<string, boolean>>(new Map())
+  const [pendingAuthIntents, setPendingAuthIntents] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+
+  const isGuest = waterRemote.guest
+  const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
+  const isCreatureSelection = selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast'
+  const activeStatuses = activeScopes.map(scope => {
+    switch (scope) {
+      case 'water': return waterRemote.status
+      case 'land': return landRemote.status
+      case 'coast': return coastRemote.status
+      case 'recipes': return recipesRemote.status
+      case 'crop': return cropRemote.status
+      case 'flowers': return flowersRemote.status
+      case 'scenery': return sceneryRemote.status
+      case 'forage': return forageRemote.status
+      case 'codes': return codesRemote.status
+    }
+  })
+  const isAuthLoading = !isGuest && activeStatuses.includes('loading')
+
+  useEffect(() => {
+    if (isAuthLoading || pendingAuthIntentsRef.current.size === 0) return
+    const queued = [...pendingAuthIntentsRef.current.entries()]
+    pendingAuthIntentsRef.current = new Map()
+    setPendingAuthIntents(new Map())
+
+    const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket, codes: codesBucket }
+    const remotes = {
+      water: waterRemote,
+      land: landRemote,
+      coast: coastRemote,
+      recipes: recipesRemote,
+      crop: cropRemote,
+      flowers: flowersRemote,
+      scenery: sceneryRemote,
+      forage: forageRemote,
+      codes: codesRemote,
+    }
+
+    for (const [id, wantOwned] of queued) {
+      if (!isGuest) {
+        if (isPlantSelection) {
+          const kind = plantKindForId(id)
+          if (kind && remoteScopeIds[kind].has(id)) remotes[kind].setOwned(id, wantOwned)
+        } else if (isCreatureSelection) {
+          if (storageIds.water.has(id)) remotes.water.setOwned(id, wantOwned)
+          else if (storageIds.land.has(id)) remotes.land.setOwned(id, wantOwned)
+          else if (storageIds.coast.has(id)) remotes.coast.setOwned(id, wantOwned)
+        } else if (selection === 'recipes' && storageIds.recipes.has(id)) {
+          remotes.recipes.setOwned(id, wantOwned)
+        } else if (selection === 'codes' && storageIds.codes.has(id)) {
+          remotes.codes.setOwned(id, wantOwned)
+        }
+      } else if (isPlantSelection) {
+        if (flowers.has(id)) flowersBucket.setOwned(id, wantOwned)
+        else plantsBucket.setOwned(id, wantOwned)
+      } else if (isCreatureSelection) {
+        water.setOwned(id, wantOwned)
+        land.setOwned(id, wantOwned)
+        coast.setOwned(id, wantOwned)
+      } else if (selection !== 'none') {
+        buckets[selection].setOwned(id, wantOwned)
+      }
+    }
+  }, [
+    isAuthLoading,
+    isGuest,
+    isPlantSelection,
+    isCreatureSelection,
+    selection,
+    water,
+    land,
+    coast,
+    recipesBucket,
+    plantsBucket,
+    flowersBucket,
+    codesBucket,
+    waterRemote,
+    landRemote,
+    coastRemote,
+    recipesRemote,
+    cropRemote,
+    flowersRemote,
+    sceneryRemote,
+    forageRemote,
+    codesRemote,
+  ])
+
   return useMemo(() => {
     const buckets = { water, land, coast, recipes: recipesBucket, plants: plantsBucket, flowers: flowersBucket, codes: codesBucket }
     const remotes = {
@@ -192,9 +291,6 @@ export function useCatalogCollection(selection: CollectionSelection) {
       forage: forageRemote,
       codes: codesRemote,
     }
-    const isGuest = waterRemote.guest
-    const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
-    const isCreatureSelection = selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast'
 
     const remoteOwned: Record<RemoteCollectionScope, Set<string>> = {
       water: filterValid(waterRemote.completed, storageIds.water),
@@ -247,16 +343,28 @@ export function useCatalogCollection(selection: CollectionSelection) {
         ? new Set([...plantsBucket.owned, ...flowersBucket.owned])
         : isCreatureSelection
           ? new Set([...water.owned, ...land.owned, ...coast.owned])
-          : ownedSet
+          : new Set(ownedSet)
       : isPlantSelection
         ? new Set([...remoteOwned.crop, ...remoteOwned.flowers, ...remoteOwned.scenery, ...remoteOwned.forage])
         : isCreatureSelection
           ? new Set([...remoteOwned.water, ...remoteOwned.land, ...remoteOwned.coast])
-          : ownedSet
+          : new Set(ownedSet)
+
+    if (pendingAuthIntents.size > 0) {
+      for (const [id, wantOwned] of pendingAuthIntents) {
+        if (wantOwned) {
+          allOwned.add(id)
+          if (scopedIds.has(id)) ownedSet.add(id)
+        } else {
+          allOwned.delete(id)
+          ownedSet.delete(id)
+        }
+      }
+    }
 
     const totalCount = scopedIds.size
     const syncStatus = aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
-    const hasPendingChanges = !isGuest && activeScopes.some(scope => remotes[scope].hasPending)
+    const hasPendingChanges = !isGuest && (activeScopes.some(scope => remotes[scope].hasPending) || pendingAuthIntents.size > 0)
     const syncError = syncStatus === 'local-only' || syncStatus === 'auth-required'
 
     return {
@@ -278,6 +386,20 @@ export function useCatalogCollection(selection: CollectionSelection) {
       missingCount: totalCount - ownedSet.size,
       isOwned: (id: string) => allOwned.has(id),
       toggleOwned: (id: string) => {
+        if (isAuthLoading) {
+          const valid = isPlantSelection
+            ? Boolean(plantKindForId(id))
+            : isCreatureSelection
+              ? storageIds.water.has(id) || storageIds.land.has(id) || storageIds.coast.has(id)
+              : selection !== 'none' && storageIds[selection].has(id)
+          if (!valid) return
+          const next = new Map(pendingAuthIntentsRef.current)
+          if (next.get(id)) next.delete(id)
+          else next.set(id, true)
+          pendingAuthIntentsRef.current = next
+          setPendingAuthIntents(next)
+          return
+        }
         if (!isGuest) {
           if (isPlantSelection) {
             const kind = plantKindForId(id)
@@ -344,5 +466,10 @@ export function useCatalogCollection(selection: CollectionSelection) {
     sceneryRemote,
     forageRemote,
     codesRemote,
+    isAuthLoading,
+    isGuest,
+    isPlantSelection,
+    isCreatureSelection,
+    pendingAuthIntents,
   ])
 }

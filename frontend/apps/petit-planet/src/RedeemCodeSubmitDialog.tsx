@@ -12,10 +12,13 @@ import {
   REDEEM_REWARDS_MAX_LENGTH,
   findDuplicateActiveCode,
   formatRedeemCodeSubmissionMessage,
+  isValidFeedbackTicket,
   normalizeRedeemCodeInput,
   type RedeemCodeEntry,
   type RedeemServer,
 } from './redeemCodes'
+
+type DraftOwner = 'anonymous' | `user:${string}` | 'disabled'
 
 type SubmitErrorKey = 'empty' | 'duplicate' | 'tooLong' | 'sessionExpired' | 'rateLimited' | 'invalid' | 'failed'
 
@@ -65,6 +68,10 @@ export function RedeemCodeSubmitDialog({
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
   const lockRef = useRef(false)
   const returnAfterAuthRef = useRef(false)
+  const handoffSourceOwnerRef = useRef<DraftOwner | null>(null)
+  const authSawUnauthenticatedRef = useRef(false)
+  const serverTouchedRef = useRef(false)
+  const submissionEpochRef = useRef(0)
   const wasOpenRef = useRef(false)
 
   const serverGroupId = useId()
@@ -78,27 +85,101 @@ export function RedeemCodeSubmitDialog({
   const isAuthenticated = Boolean(auth?.enabled && auth.status === 'authenticated' && auth.user)
   const needsLogin = Boolean(auth?.enabled && !isLoadingSession && !isAuthenticated)
 
+  const settledOwner: DraftOwner | null = !auth?.enabled
+    ? 'disabled'
+    : auth.status === 'loading'
+      ? null
+      : auth.status === 'authenticated' && auth.user?.id
+        ? `user:${auth.user.id}`
+        : 'anonymous'
+
+  const draftOwnerRef = useRef<DraftOwner | null>(settledOwner)
+  const currentOwnerRef = useRef<DraftOwner | null>(settledOwner)
+
+  function clearDraftAndState(nextServer: RedeemServer) {
+    submissionEpochRef.current += 1
+    lockRef.current = false
+    serverTouchedRef.current = false
+    setBusy(false)
+    setServer(nextServer)
+    setCode('')
+    setRewards('')
+    setNotes('')
+    setNotice(null)
+  }
+
+  useEffect(() => {
+    currentOwnerRef.current = settledOwner
+    if (settledOwner === null) return
+
+    if (returnAfterAuthRef.current) {
+      if (settledOwner === 'anonymous') {
+        authSawUnauthenticatedRef.current = true
+        if (authDialogOpen) return
+        returnAfterAuthRef.current = false
+        const sourceOwner = handoffSourceOwnerRef.current
+        handoffSourceOwnerRef.current = null
+        if (sourceOwner && sourceOwner !== 'anonymous') {
+          draftOwnerRef.current = 'anonymous'
+          clearDraftAndState(defaultServer)
+        }
+        return
+      }
+      if (settledOwner.startsWith('user:')) {
+        const sourceOwner = handoffSourceOwnerRef.current
+        const switchedAccount = Boolean(sourceOwner && sourceOwner !== 'anonymous' && sourceOwner !== settledOwner)
+        if (!authSawUnauthenticatedRef.current && !switchedAccount) {
+          // Still awaiting user action in AccountDialog after a 401 sessionExpired prompt.
+          return
+        }
+        handoffSourceOwnerRef.current = null
+        authSawUnauthenticatedRef.current = false
+        draftOwnerRef.current = settledOwner
+        if (switchedAccount) {
+          clearDraftAndState(defaultServer)
+        } else {
+          setNotice(null)
+        }
+        setAuthDialogOpen(false)
+        onOpenChange(true)
+        return
+      }
+      if (authDialogOpen) {
+        return
+      }
+      returnAfterAuthRef.current = false
+      handoffSourceOwnerRef.current = null
+      authSawUnauthenticatedRef.current = false
+    }
+
+    if (draftOwnerRef.current === null) {
+      draftOwnerRef.current = settledOwner
+      return
+    }
+
+    if (draftOwnerRef.current !== settledOwner) {
+      draftOwnerRef.current = settledOwner
+      clearDraftAndState(defaultServer)
+    }
+  }, [settledOwner, defaultServer, authDialogOpen, onOpenChange])
+
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       if (returnAfterAuthRef.current) {
         returnAfterAuthRef.current = false
       } else {
-        setServer(defaultServer)
         setNotice(null)
+        const hasDraft = Boolean(code || rewards || notes || serverTouchedRef.current)
+        if (!hasDraft) {
+          setServer(defaultServer)
+        }
       }
     }
     if (!open && wasOpenRef.current && !returnAfterAuthRef.current) {
       setNotice(null)
     }
     wasOpenRef.current = open
-  }, [open, defaultServer])
-
-  useEffect(() => {
-    if (returnAfterAuthRef.current && isAuthenticated) {
-      setAuthDialogOpen(false)
-      onOpenChange(true)
-    }
-  }, [isAuthenticated, onOpenChange])
+  }, [open, defaultServer, code, rewards, notes])
 
   const normalizedCode = normalizeRedeemCodeInput(code)
   const duplicateEntry = useMemo(
@@ -110,6 +191,9 @@ export function RedeemCodeSubmitDialog({
   const canSubmit = isAuthenticated && !busy && normalizedCode.length > 0 && !isDuplicate
 
   function handleOpenSignIn() {
+    const sourceOwner = draftOwnerRef.current ?? settledOwner ?? 'anonymous'
+    handoffSourceOwnerRef.current = sourceOwner
+    authSawUnauthenticatedRef.current = !settledOwner?.startsWith('user:')
     returnAfterAuthRef.current = true
     onOpenChange(false)
     setAuthDialogOpen(true)
@@ -117,7 +201,7 @@ export function RedeemCodeSubmitDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!isAuthenticated || !auth || lockRef.current) return
+    if (!isAuthenticated || !auth?.user?.id || lockRef.current) return
     if (!normalizedCode) {
       setNotice({ kind: 'error', key: 'empty' })
       return
@@ -150,6 +234,8 @@ export function RedeemCodeSubmitDialog({
       return
     }
 
+    const requestEpoch = submissionEpochRef.current
+    const requestOwner: DraftOwner = `user:${auth.user.id}`
     lockRef.current = true
     setBusy(true)
     setNotice(null)
@@ -159,16 +245,28 @@ export function RedeemCodeSubmitDialog({
         throwOnError: true,
         body: { message },
       }))
-      if (!ticket?.id) throw new Error('No feedback receipt')
-      setNotice({ kind: 'success', key: 'success' })
+      if (submissionEpochRef.current !== requestEpoch || currentOwnerRef.current !== requestOwner) {
+        return
+      }
+      if (!isValidFeedbackTicket(ticket)) {
+        throw new Error('Invalid feedback receipt')
+      }
+      serverTouchedRef.current = false
+      setServer(defaultServer)
       setCode('')
       setRewards('')
       setNotes('')
+      setNotice({ kind: 'success', key: 'success' })
     } catch (caught) {
+      if (submissionEpochRef.current !== requestEpoch || currentOwnerRef.current !== requestOwner) {
+        return
+      }
       setNotice({ kind: 'error', key: classifySubmissionError(caught) })
     } finally {
-      lockRef.current = false
-      setBusy(false)
+      if (submissionEpochRef.current === requestEpoch) {
+        lockRef.current = false
+        setBusy(false)
+      }
     }
   }
 
@@ -218,6 +316,7 @@ export function RedeemCodeSubmitDialog({
                       data-testid={`code-submit-server-${option}`}
                       className="code-submit-server-pill"
                       onClick={() => {
+                        serverTouchedRef.current = true
                         setServer(option)
                         setNotice(null)
                       }}
@@ -369,7 +468,16 @@ export function RedeemCodeSubmitDialog({
           open={authDialogOpen}
           onOpenChange={nextOpen => {
             setAuthDialogOpen(nextOpen)
-            if (!nextOpen && !isAuthenticated) returnAfterAuthRef.current = false
+            if (!nextOpen) {
+              returnAfterAuthRef.current = false
+              authSawUnauthenticatedRef.current = false
+              const sourceOwner = handoffSourceOwnerRef.current
+              handoffSourceOwnerRef.current = null
+              if (!isAuthenticated && sourceOwner && sourceOwner !== 'anonymous' && currentOwnerRef.current !== sourceOwner) {
+                draftOwnerRef.current = currentOwnerRef.current ?? 'anonymous'
+                clearDraftAndState(defaultServer)
+              }
+            }
           }}
           strings={authStringsFor(i18n?.resolvedLanguage)}
         />

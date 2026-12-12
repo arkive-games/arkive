@@ -118,7 +118,6 @@ export function RedeemCodesPage({
   const webRedeemHome = officialWebRedeemUrl(language)
   const hasActiveFilter = Boolean(server || query.trim())
   const defaultSubmitServer: RedeemServer = server || 'cn'
-  const showSubmitCardInGrid = paging.page === paging.pageCount
 
   const submitCardSlot = (
     <li key="submit-new-code" className="min-w-0">
@@ -378,7 +377,7 @@ export function RedeemCodesPage({
                 </li>
               )
             })}
-            {showSubmitCardInGrid && submitCardSlot}
+            {submitCardSlot}
           </ul>
           <CatalogPagination
             page={paging.page}

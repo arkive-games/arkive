@@ -29,6 +29,7 @@
   --pp-honey-bg: #FDF4DB;
   --pp-honey-border: #DFC06F;
   --pp-owned-stripe: #35946B;
+  --pp-code-owned-stripe: var(--arkive-orange);
 
   /* Bespoke Petit Planet botanical wax-seal stamp tokens (light) */
   --pp-stamp-idle-bg: #F3F2E7;
@@ -188,6 +189,7 @@ html[data-pp-section="codes"] {
   --pp-honey-bg: #2C2617;
   --pp-honey-border: #6B5728;
   --pp-owned-stripe: #5DC796;
+  --pp-code-owned-stripe: var(--arkive-orange);
 
   /* Bespoke Petit Planet botanical wax-seal stamp tokens (dark) */
   --pp-stamp-idle-bg: #232A3F;
@@ -2114,15 +2116,15 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   box-shadow: 0 2px 8px -2px rgb(6 9 18 / 0.42);
 }
 .code-card[data-owned="true"] {
-  border-color: color-mix(in srgb, var(--pp-owned-stripe) 64%, var(--border));
+  border-color: color-mix(in srgb, var(--pp-code-owned-stripe) 64%, var(--border));
   box-shadow:
-    inset 3px 0 0 var(--pp-owned-stripe),
+    inset 3px 0 0 var(--pp-code-owned-stripe),
     0 2px 6px -2px rgb(47 43 38 / 0.055);
 }
 .dark .code-card[data-owned="true"] {
-  border-color: color-mix(in srgb, var(--pp-owned-stripe) 56%, var(--border));
+  border-color: color-mix(in srgb, var(--pp-code-owned-stripe) 56%, var(--border));
   box-shadow:
-    inset 3px 0 0 var(--pp-owned-stripe),
+    inset 3px 0 0 var(--pp-code-owned-stripe),
     0 2px 8px -2px rgb(6 9 18 / 0.42);
 }
 .code-card:has(:focus-visible) {
@@ -2137,9 +2139,9 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
       0 2px 6px -2px rgb(47 43 38 / 0.08);
   }
   .code-card[data-owned="true"]:hover {
-    border-color: var(--pp-owned-stripe);
+    border-color: var(--pp-code-owned-stripe);
     box-shadow:
-      inset 3px 0 0 var(--pp-owned-stripe),
+      inset 3px 0 0 var(--pp-code-owned-stripe),
       0 8px 20px -10px rgb(47 43 38 / 0.16),
       0 2px 6px -2px rgb(47 43 38 / 0.08);
   }
@@ -2150,16 +2152,16 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
       0 10px 24px -10px rgb(5 8 16 / 0.65);
   }
   .dark .code-card[data-owned="true"]:hover {
-    border-color: var(--pp-owned-stripe);
+    border-color: var(--pp-code-owned-stripe);
     box-shadow:
-      inset 3px 0 0 var(--pp-owned-stripe),
+      inset 3px 0 0 var(--pp-code-owned-stripe),
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 10px 24px -10px rgb(5 8 16 / 0.65);
   }
 }
 
 .code-card-row {
-  @apply flex min-w-0 flex-nowrap items-center gap-1.25 px-2.5 py-2;
+  @apply flex min-w-0 flex-nowrap items-center gap-1 px-2 py-2;
   border-top-left-radius: var(--arkive-radius-media);
   border-top-right-radius: var(--arkive-radius-media);
   background: linear-gradient(180deg, color-mix(in srgb, var(--pp-strip-bg) 62%, var(--card)) 0%, var(--card) 100%);
@@ -2186,7 +2188,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply block min-w-0 shrink select-all whitespace-nowrap font-mono text-sm font-bold leading-none tracking-tight text-foreground;
 }
 .code-copy-btn {
-  @apply relative inline-flex h-6.5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-1.75 text-xs font-semibold leading-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  @apply relative inline-flex h-6.5 shrink-0 cursor-pointer items-center gap-0.75 whitespace-nowrap rounded-full border px-1.5 text-xs font-semibold leading-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   border-color: color-mix(in srgb, var(--pp-butter-deep) 44%, var(--border));
   background: linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--pp-sem-amber-bg) 82%, var(--card)) 100%);
   color: var(--pp-honey-ink);

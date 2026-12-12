@@ -4,9 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from 'i18next'
-import { AuthProvider, type AuthProviderProps } from '@gamemap/auth'
+import { AuthProvider, useAuth, type AuthProviderProps } from '@gamemap/auth'
 import './i18n'
 import edgeoneConfigRaw from '../edgeone.json?raw'
+import { useCatalogCollection } from './collections'
 import { catalogText, languages } from './data'
 import {
   copyCodeToClipboard,
@@ -16,6 +17,7 @@ import {
   formatRedeemCountdown,
   formatRedeemReward,
   isRedeemCodeActive,
+  isValidFeedbackTicket,
   normalizeRedeemCodeInput,
   officialWebRedeemUrl,
   redeemCodes,
@@ -555,20 +557,44 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
         )
       })
       expect(host.querySelectorAll('.code-card')).toHaveLength(24)
+      expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
       expect(host.querySelector('[data-testid="catalog-pagination"]')).not.toBeNull()
+
+      // Mobile Page 1 of "All" (31 active codes) opens the submit modal directly.
+      await act(async () => {
+        host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+      })
+      expect(document.querySelector('[data-testid="code-submit-dialog"]')).not.toBeNull()
+      await act(async () => {
+        document.querySelector<HTMLButtonElement>('[data-testid="code-submit-close"]')!.click()
+      })
+      expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
 
       await act(async () => {
         host.querySelector<HTMLButtonElement>('[data-testid="pagination-page-2"]')!.click()
       })
       expect(host.querySelectorAll('.code-card')).toHaveLength(7)
+      expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
 
-      // Switching server filter resets to page 1 and hides pagination when <= 24.
+      // Switching server filter resets to page 1 and keeps the submit card across CN, Global, All, and empty search.
       await act(async () => {
         host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-cn"]')!.click()
       })
       expect(host.querySelectorAll('.code-card')).toHaveLength(15)
       expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
       expect(host.querySelector('[data-testid="catalog-pagination"]')).toBeNull()
+
+      await act(async () => {
+        host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-global"]')!.click()
+      })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(16)
+      expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
+
+      await act(async () => {
+        host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-all"]')!.click()
+      })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(24)
+      expect(host.querySelector('[data-testid="code-submit-card"]')).not.toBeNull()
     } finally {
       window.matchMedia = origMatchMedia
     }
@@ -771,5 +797,453 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       expect(CJK.test(el.getAttribute('aria-label') ?? '')).toBe(false)
       expect(CJK.test(el.getAttribute('placeholder') ?? '')).toBe(false)
     }
+  })
+
+  it('validates FeedbackTicket receipts strictly and preserves server + full draft on malformed 2xx and 429 across reopen', async () => {
+    expect(isValidFeedbackTicket(null)).toBe(false)
+    expect(isValidFeedbackTicket({})).toBe(false)
+    expect(isValidFeedbackTicket({ id: {} })).toBe(false)
+    expect(isValidFeedbackTicket({ id: '', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'open' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: 'not-a-date', message: 'ok', status: 'open' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'invalid' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'open' })).toBe(true)
+    expect(isValidFeedbackTicket({ id: 't2', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'resolved' })).toBe(true)
+
+    const postedBodies: string[] = []
+    const feedbackQueue: Array<{ status: number; body: unknown }> = [
+      { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: {} } } },
+      { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: 'missing-fields' } } },
+      { status: 429, body: { code: 'RateLimitExceededError', detail: 'too many' } },
+      {
+        status: 200,
+        body: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: { id: 'ticket-valid', createdAt: '2026-12-13T03:00:00Z', message: 'ok', status: 'open' },
+        },
+      },
+    ]
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            errorCode: 'Success',
+            errorMessage: '',
+            showType: 0,
+            data: {
+              id: 'user-1',
+              uid: 1001,
+              name: 'Explorer',
+              email: 'explorer@example.test',
+              emailVerified: true,
+              isSuperuser: false,
+              roles: [],
+              avatarUrl: null,
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          },
+        }
+      }
+      if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
+        const parsed = typeof config.data === 'string' ? JSON.parse(config.data) as { message: string } : config.data as { message: string }
+        postedBodies.push(parsed.message)
+        const next = feedbackQueue.shift()!
+        return { status: next.status, statusText: next.status === 200 ? 'OK' : 'Error', headers: {}, config, data: next.body }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    const setInputValue = async (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
+      await act(async () => {
+        setter.call(el, value)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <RedeemCodesPage language="en-US" now={FIXED_NOW} />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    // Under default "All" filter (defaultServer === 'cn'), open dialog and manually select Global.
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-global"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!, 'SERVERTEST')
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!, 'Dough x100')
+    await setInputValue(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!, 'Livestream')
+
+    // 1. Malformed 200 data: { id: {} } must error and keep server + all 3 fields.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Dough x100')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
+
+    // 2. Malformed 200 missing required ticket fields must also error and preserve draft.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+
+    // 3. 429 rate-limit, close modal, reopen modal -> Global server + all 3 fields must still be intact.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-close"]')!.click()
+    })
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Dough x100')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
+
+    // 4. Retry succeeds with valid FeedbackTicket -> payload carries (global), fields clear, and reopen resets server to default ('cn').
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('success')
+    expect(postedBodies[postedBodies.length - 1]).toContain('(global)')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
+    expect(document.querySelector('[data-testid="code-submit-server-cn"]')?.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('isolates submit drafts, notices, and late receipts on logout and account switch while preserving intentional anonymous sign-in handoff', async () => {
+    let activeUser: { id: string; uid: number; name: string } | null = { id: 'user-a', uid: 1001, name: 'Alice' }
+    let resolvePendingFeedback: ((res: { status: number; data: unknown }) => void) | null = null
+    let authControls: ReturnType<typeof useAuth> | null = null
+
+    function AuthHarness() {
+      const auth = useAuth()
+      authControls = auth
+      return <RedeemCodesPage language="en-US" now={FIXED_NOW} />
+    }
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        if (!activeUser) {
+          return { status: 401, statusText: 'Unauthorized', headers: {}, config, data: { code: 'UnauthorizedError' } }
+        }
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            errorCode: 'Success',
+            errorMessage: '',
+            showType: 0,
+            data: {
+              ...activeUser,
+              email: `${activeUser.id}@example.test`,
+              emailVerified: true,
+              isSuperuser: false,
+              roles: [],
+              avatarUrl: null,
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          },
+        }
+      }
+      if (url.endsWith('/auth/cookie/logout')) {
+        activeUser = null
+        return { status: 204, statusText: 'No Content', headers: {}, config, data: '' }
+      }
+      if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
+        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          resolvePendingFeedback = resolve
+        })
+        return { status: res.status, statusText: res.status === 200 ? 'OK' : 'Error', headers: {}, config, data: res.data }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    const setInputValue = async (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
+      await act(async () => {
+        setter.call(el, value)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <AuthHarness />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    // 1. User A enters private draft, closes modal, logs out -> anonymous sees empty fields and default server.
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-global"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!, 'PRIVATE2026')
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!, 'my reward')
+    await setInputValue(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!, 'my private note')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-close"]')!.click()
+    })
+
+    await act(async () => {
+      await authControls!.logout()
+    })
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-signin"]')).not.toBeNull()
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('')
+    expect(document.querySelector('[data-testid="code-submit-server-cn"]')?.getAttribute('aria-checked')).toBe('true')
+
+    // 2. Intentional anonymous -> login handoff preserves Global + draft fields and reopens dialog.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-global"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!, 'HANDOFF2026')
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!, 'Star Whistle')
+    await setInputValue(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!, 'From stream')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-signin"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
+
+    activeUser = { id: 'user-a', uid: 1001, name: 'Alice' }
+    await act(async () => {
+      await authControls!.refresh()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('HANDOFF2026')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Star Whistle')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('From stream')
+
+    // 3. User A starts submission; before receipt returns, account switches to User B -> draft clears and late receipt is ignored.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(resolvePendingFeedback).not.toBeNull()
+
+    activeUser = { id: 'user-b', uid: 1002, name: 'Bob' }
+    await act(async () => {
+      await authControls!.refresh()
+    })
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
+    expect(document.querySelector('[data-testid="code-submit-status"]')).toBeNull()
+
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!, 'BOBDRAFT2026')
+    await act(async () => {
+      resolvePendingFeedback!({
+        status: 200,
+        data: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: { id: 'late-ticket-a', createdAt: '2026-12-13T03:00:00Z', message: 'ok', status: 'open' },
+        },
+      })
+      await Promise.resolve()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')).toBeNull()
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('BOBDRAFT2026')
+  })
+
+  it('scopes orange collected stripe to redeem codes only without altering other catalog stripes', () => {
+    const nodeProcess = (globalThis as {
+      process?: {
+        cwd: () => string
+        getBuiltinModule?: (name: string) => { readFileSync: (file: string, enc: string) => string }
+      }
+    }).process
+    const fsModule = nodeProcess?.getBuiltinModule?.('node:fs')
+    expect(fsModule).toBeDefined()
+    const indexCssRaw = fsModule!.readFileSync(`${nodeProcess!.cwd()}/apps/petit-planet/src/index.css`, 'utf8')
+    expect(indexCssRaw).toContain('--pp-code-owned-stripe: var(--arkive-orange);')
+    expect(indexCssRaw).toMatch(/\.code-card\[data-owned="true"\][\s\S]*?var\(--pp-code-owned-stripe\)/)
+    expect(indexCssRaw).not.toMatch(/\.code-card\[data-owned="true"\][\s\S]*?var\(--pp-owned-stripe\)/)
+    expect(indexCssRaw).toContain('--pp-owned-stripe: #35946B;')
+    expect(indexCssRaw).toContain('--pp-owned-stripe: #5DC796;')
+  })
+
+  it('preserves stamp clicks made while auth users/me is pending and commits to the resolved account without touching guest storage', async () => {
+    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+    const putBodies: Array<{ url: string; marker: string; completed: boolean }> = []
+
+    function CodesWithCollection() {
+      const collection = useCatalogCollection('codes')
+      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
+    }
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          resolveMe = resolve
+        })
+        return { status: res.status, statusText: res.status === 200 ? 'OK' : 'Unauthorized', headers: {}, config, data: res.data }
+      }
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'get') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: [] } },
+        }
+      }
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'put') {
+        const parsed = typeof config.data === 'string'
+          ? JSON.parse(config.data) as { marker: string; completed: boolean }
+          : config.data as { marker: string; completed: boolean }
+        putBodies.push({ url, ...parsed })
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
+        }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    expect(resolveMe).not.toBeNull()
+    const stampBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
+
+    // Click while users/me is still pending: optimistic pressed=true, guest storage untouched.
+    await act(async () => {
+      stampBtn.click()
+    })
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    // Resolve users/me as authenticated user with empty cloud progress -> flushes PUT true to codes-v1, guest storage still untouched.
+    await act(async () => {
+      resolveMe!({
+        status: 200,
+        data: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: {
+            id: 'user-pending-1',
+            uid: 2001,
+            name: 'EarlyClicker',
+            email: 'early@example.test',
+            emailVerified: true,
+            isSuperuser: false,
+            roles: [],
+            avatarUrl: null,
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        },
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(putBodies).toEqual([
+      expect.objectContaining({ marker: 'global:8BPTGJZNWM8Z', completed: true }),
+    ])
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+  })
+
+  it('commits stamp clicks made while auth users/me is pending into guest storage when users/me resolves anonymous (401)', async () => {
+    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+    let progressCalls = 0
+
+    function CodesWithCollection() {
+      const collection = useCatalogCollection('codes')
+      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
+    }
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          resolveMe = resolve
+        })
+        return { status: res.status, statusText: 'Unauthorized', headers: {}, config, data: res.data }
+      }
+      if (url.includes('/map-progress/')) {
+        progressCalls += 1
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    const stampBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    await act(async () => {
+      stampBtn.click()
+    })
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    await act(async () => {
+      resolveMe!({ status: 401, data: { code: 'UnauthorizedError' } })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
+    expect(progressCalls).toBe(0)
   })
 })

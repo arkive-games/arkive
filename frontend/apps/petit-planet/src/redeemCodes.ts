@@ -438,6 +438,29 @@ export const REDEEM_REWARDS_MAX_LENGTH = 200
 export const REDEEM_NOTES_MAX_LENGTH = 400
 export const MAX_FEEDBACK_MESSAGE_LENGTH = 2000
 
+export interface ValidFeedbackTicket {
+  id: string
+  createdAt: string
+  message: string
+  status: 'open' | 'resolved'
+}
+
+export function isValidFeedbackTicket(value: unknown): value is ValidFeedbackTicket {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const candidate = value as Record<string, unknown>
+  if (typeof candidate.id !== 'string' || candidate.id.trim().length === 0) return false
+  if (
+    typeof candidate.createdAt !== 'string'
+    || candidate.createdAt.trim().length === 0
+    || Number.isNaN(Date.parse(candidate.createdAt))
+  ) {
+    return false
+  }
+  if (typeof candidate.message !== 'string' || candidate.message.trim().length === 0) return false
+  if (candidate.status !== 'open' && candidate.status !== 'resolved') return false
+  return true
+}
+
 export function normalizeRedeemCodeInput(raw: string): string {
   return raw.replace(/\s+/g, '').toUpperCase()
 }
