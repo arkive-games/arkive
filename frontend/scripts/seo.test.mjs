@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { prerenderedConfig, sitemapPaths } from "./prerender-lib.mjs"
-import { checkConfig, probes, required, requireSnapshots } from "./snapshot-routes.mjs"
+import { checkConfig, probes, records, required, requireSnapshots } from "./snapshot-routes.mjs"
 import { checkFirstHop, inspect } from "./snapshot-check.mjs"
 
 // Every deployed site must be findable: a crawlable index.html carrying the
@@ -19,6 +19,26 @@ const SITES = [...DEPLOY.matchAll(/- app: (\S+)\s+project: \S+\s+domain: (\S+)/g
 const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf8")
 
 describe("deployment regressions", () => {
+  it("requires a named PBZ item, not the loading page, toolbar or unrelated wiki links", () => {
+    const url = "https://pbz.arkive.games/items"
+    const inspectList = body => inspect(`<title>Items - Wiki</title><link rel="canonical" href="${url}">
+      <script type="module" src="/assets/index-abc.js"></script>
+      <div id="root"><h1>Items</h1><div>Search by name and filter by category</div>${body}</div>`,
+      records.pbz["/items"], url)
+    expect(() => inspectList("Loading...")).toThrow(/data-backed/)
+    expect(() => inspectList('<a data-testid="wiki-tile" href="/enemies/1"><span>Enemy</span></a>')).toThrow(/data-backed/)
+    expect(() => inspectList('<a data-testid="wiki-tile" href="/items/1"><span></span><span>Category</span></a>')).toThrow(/data-backed/)
+    expect(inspectList('<a data-testid="wiki-tile" href="/items/1"><span>Stone</span></a>').title).toBe("Items - Wiki")
+  })
+
+  it("blocks a missing PBZ list while retaining dynamic detail links and reserving index.html", () => {
+    expect(() => requireSnapshots("pbz", ["/changelog"])).toThrow(/Missing required snapshot/)
+    const config = prerenderedConfig(JSON.parse(read("pbz", "edgeone.json")), required.pbz)
+    expect(() => checkConfig("pbz", { ...config, redirects: config.redirects.filter(r => r.source !== "/items/index.html") })).toThrow(/301/)
+    const wrongDetail = { source: "/items/Item_001", destination: "/items/index.html" }
+    expect(() => checkConfig("pbz", { ...config, rewrites: [wrongDetail, ...config.rewrites] })).toThrow(/Item_001/)
+  })
+
   it.each([["aion2", "/wiki"], ["gmzz", "/reforge"], ["petit-planet", "/codes"]])(
     "rejects a missing %s snapshot even if an SPA fallback exists",
     (app, route) => {

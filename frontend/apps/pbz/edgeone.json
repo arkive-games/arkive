@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/items/", "destination": "/items", "statusCode": 301 },
+    { "source": "/items/index.html", "destination": "/items", "statusCode": 301 }
+  ],
   "rewrites": [
     {
       "source": "/changelog",
@@ -61,7 +65,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/items*",
+      "source": "/items?*",
       "destination": "/index.html"
     },
     {

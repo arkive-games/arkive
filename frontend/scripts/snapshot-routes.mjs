@@ -6,6 +6,7 @@ import { SHELL_FILE } from './prerender-lib.mjs'
 export const records = {
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
   gmzz: { '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
+  pbz: { '/items': 'a[data-testid="wiki-tile"][href^="/items/"]:not([href="/items/"]) > span:first-of-type' },
   'petit-planet': { '/codes': '[data-testid="codes-grid"] article[data-code] code' },
 }
 
@@ -18,7 +19,7 @@ export const required = {
   vrising: ['/changelog'],
   ro3: ['/changelog'],
   gmzz: ['/changelog', '/reforge'],
-  pbz: ['/changelog'],
+  pbz: ['/changelog', '/items'],
   oss: ['/changelog'],
   'petit-planet': ['/changelog', '/codes'],
 }
@@ -44,7 +45,10 @@ export function probes(app) {
     }
     if (records[app]?.[route]) {
       redirect(route + '/', route)
-      snapshot(route + '/index.html', route)
+      // PBZ has a dynamic /items/$id route. Reserve the file name before
+      // the detail wildcard so it can never be interpreted as an item ID.
+      if (app === 'pbz' && route === '/items') redirect(route + '/index.html', route)
+      else snapshot(route + '/index.html', route)
     } else {
       // Legacy deep links: the registered wildcard still serves the SPA.
       shell(route + '/')
@@ -59,6 +63,11 @@ export function probes(app) {
       shell('/wiki/' + type + '?lng=en-US')
       shell('/wiki/' + type + '/1')
     }
+  }
+  if (app === 'pbz') {
+    shell('/items/index.html?lng=en-US')
+    shell('/items/Item_001')
+    shell('/items/ShaqiHexin?lng=en-US')
   }
   if (app === 'meta') {
     shell('/user?deploy-check')

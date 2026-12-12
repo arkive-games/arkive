@@ -1,5 +1,5 @@
 import { useWikiQuery, useWikiFilters, useItemPage } from './memory'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
@@ -9,6 +9,20 @@ import { DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose,
 export function ItemListPage() {
   const { t } = useTranslation()
   const { data, labels, error } = useWiki('items')
+  const title = labels?.section.items ?? t('nav.items')
+  const siteTitle = t('siteTitle')
+  useEffect(() => {
+    if (import.meta.env.VITE_TOY) return
+    document.title = `${title} - ${siteTitle}`
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      ?? document.head.appendChild(document.createElement('link'))
+    canonical.rel = 'canonical'
+    canonical.href = 'https://pbz.arkive.games/items'
+    return () => {
+      document.title = siteTitle
+      canonical.remove()
+    }
+  }, [title, siteTitle])
   const [query, setQuery] = useWikiQuery('items')
   const [categories, setCategories] = useWikiFilters('items', 'categories')
   const rows = useMemo(() => {
@@ -21,7 +35,7 @@ export function ItemListPage() {
   }, [data, categories, query])
 
   return (
-    <ContentPage browsing={{ scope: 'items', ready: !!data && !!labels, resultsKey: JSON.stringify([query, categories]) }} active="/items" title={labels?.section.items ?? t('nav.items')} heading wide>
+    <ContentPage browsing={{ scope: 'items', ready: !!data && !!labels, resultsKey: JSON.stringify([query, categories]) }} active="/items" title={title} heading wide>
       <PageState error={error} loading={!data || !labels} />
       {data && labels ? (
         <>

@@ -70,6 +70,11 @@ const wikiRoutes = [
 
 const routeTree = rootRoute.addChildren([mapRoute, changelogRoute, ...wikiRoutes])
 
+// A query on the physical snapshot path bypasses the exact edge redirect.
+if (!import.meta.env.VITE_TOY && location.pathname === '/items/index.html') {
+  history.replaceState(history.state, '', '/items' + location.search + location.hash)
+}
+
 // Toy builds (VITE_TOY, see scripts/toy-build.mjs) are served under
 // https://www.bilibili.com/toy/<slug>/ where only index.html exists as a real
 // file — deep links must live in the hash or refreshes 404.
