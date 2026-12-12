@@ -449,22 +449,22 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
             label={<FacetLabel label={t('hasEffect')} count={facetCounts.hasEffect} />}
             onClick={() => onChange({ ...filter, recipe: { ...filter.recipe, hasEffect: !filter.recipe.hasEffect } })} />
           {collectionControl}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild><button type="button" className="recipe-sort" data-testid="recipe-result-sort"
+              aria-label={t('sortLabel') + ': ' + t('sorts.' + recipeSort)} title={t('sortLabel') + ': ' + t('sorts.' + recipeSort)}>
+              <SortIcon aria-hidden /><span>{sortField === 'default' ? t('sortLabel') : t('sortFields.' + sortField)}</span>
+            </button></DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="recipe-sort-menu" aria-label={t('sortLabel')}>
+              {sortFields.map(field => {
+                const next: RecipeSort = field === 'default' ? 'default' : recipeSort === field + 'Asc' ? `${field}Desc` : `${field}Asc`
+                return <DropdownMenuItem key={field} data-current={sortField === field} aria-label={t('sorts.' + next)}
+                  onSelect={() => onChange({ ...filter, recipe: { ...filter.recipe, sort: next } })}>
+                  {t('sortFields.' + field)}{sortField === field && field !== 'default' && <SortIcon aria-hidden />}
+                </DropdownMenuItem>
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </CatalogFacetTrack>
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><button type="button" className="recipe-sort" data-testid="recipe-result-sort"
-            aria-label={t('sortLabel') + ': ' + t('sorts.' + recipeSort)} title={t('sortLabel') + ': ' + t('sorts.' + recipeSort)}>
-            <SortIcon aria-hidden /><span>{sortField === 'default' ? t('sortLabel') : t('sortFields.' + sortField)}</span>
-          </button></DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="recipe-sort-menu" aria-label={t('sortLabel')}>
-            {sortFields.map(field => {
-              const next: RecipeSort = field === 'default' ? 'default' : recipeSort === field + 'Asc' ? `${field}Desc` : `${field}Asc`
-              return <DropdownMenuItem key={field} data-current={sortField === field} aria-label={t('sorts.' + next)}
-                onSelect={() => onChange({ ...filter, recipe: { ...filter.recipe, sort: next } })}>
-                {t('sortFields.' + field)}{sortField === field && field !== 'default' && <SortIcon aria-hidden />}
-              </DropdownMenuItem>
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
         {searchControl}
       </div>
       <CatalogSelectedFilters label={t('filters')} clearLabel={t('reset')} choices={recipeChoices}
