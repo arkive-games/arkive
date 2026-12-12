@@ -2354,27 +2354,30 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply font-normal;
   color: var(--muted-foreground);
 }
+.code-submit-card:disabled {
+  cursor: wait;
+}
 @media (hover: hover) and (pointer: fine) {
-  .code-submit-card:hover {
+  .code-submit-card:not(:disabled):hover {
     border-color: var(--pp-butter-deep);
     background: var(--card);
     box-shadow:
       0 8px 20px -10px rgb(47 43 38 / 0.16),
       0 2px 6px -2px rgb(47 43 38 / 0.08);
   }
-  .dark .code-submit-card:hover {
+  .dark .code-submit-card:not(:disabled):hover {
     border-color: var(--pp-butter);
     background: color-mix(in srgb, var(--pp-butter) 6%, var(--card));
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 10px 24px -10px rgb(5 8 16 / 0.65);
   }
-  .code-submit-card:hover .code-submit-icon {
+  .code-submit-card:not(:disabled):hover .code-submit-icon {
     border-color: var(--pp-butter-deep);
     background: var(--pp-butter);
     color: var(--pp-butter-ink);
   }
-  .code-submit-card:hover .code-submit-pill {
+  .code-submit-card:not(:disabled):hover .code-submit-pill {
     border-color: var(--pp-butter-deep);
     background: linear-gradient(180deg, color-mix(in srgb, var(--pp-butter) 52%, var(--card)) 0%, color-mix(in srgb, var(--pp-butter) 82%, var(--pp-sem-amber-bg)) 100%);
     color: var(--pp-butter-ink);
@@ -2383,7 +2386,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
       inset 0 1px 0 rgb(255 255 255 / 0.7),
       0 4px 10px -4px rgb(229 180 46 / 0.45);
   }
-  .dark .code-submit-card:hover .code-submit-pill {
+  .dark .code-submit-card:not(:disabled):hover .code-submit-pill {
     border-color: var(--pp-butter);
     background: linear-gradient(180deg, color-mix(in srgb, var(--pp-butter) 30%, var(--card)) 0%, color-mix(in srgb, var(--pp-butter) 20%, var(--card)) 100%);
     color: var(--foreground);
@@ -2392,7 +2395,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
       0 4px 12px -4px rgb(244 206 98 / 0.35);
   }
 }
-.code-submit-card:active .code-submit-pill {
+.code-submit-card:not(:disabled):active .code-submit-pill {
   transform: translateY(0) scale(0.96);
 }
 

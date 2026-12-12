@@ -102,6 +102,12 @@ const browser = await chromium.launch({
 const context = await browser.newContext({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
 // A snapshot run is not a visit: keep it out of the traffic report.
 await context.route(/hm\.baidu\.com/, (route) => route.abort())
+// Build-time snapshot contract: signal AuthProvider to keep identity controls
+// neutral and disabled rather than probing live session cookies from 127.0.0.1
+// and baking CORS/session failures into shared public HTML.
+await context.addInitScript(() => {
+  globalThis.__ARKIVE_PRERENDER__ = true
+})
 
 async function render(route) {
   const page = await context.newPage()

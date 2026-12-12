@@ -59,6 +59,7 @@ export function RedeemCodesPage({
   entries?: readonly RedeemCodeEntry[]
   now?: number
   collection?: Pick<ReturnType<typeof useCatalogCollection>, 'isOwned' | 'toggleOwned'> & {
+    isAuthPrerender?: boolean
     isAuthLoading?: boolean
     isAuthUnknown?: boolean
   }
@@ -66,6 +67,7 @@ export function RedeemCodesPage({
   const { t } = useTranslation()
   const localOwned = useLocalOwnedCodes(!collection)
   const ownedStore = collection ?? localOwned
+  const isCollectionPrerender = Boolean(collection?.isAuthPrerender)
   const isCollectionLoading = Boolean(collection?.isAuthLoading)
   const isCollectionAuthUnknown = Boolean(collection?.isAuthUnknown)
   const [server, setServer] = useState<RedeemServer | ''>('')
@@ -128,6 +130,7 @@ export function RedeemCodesPage({
     <li key="submit-new-code" className="min-w-0">
       <button
         type="button"
+        disabled={isCollectionPrerender}
         className="code-submit-card"
         data-testid="code-submit-card"
         aria-label={t('redeemCodes.submitCard.aria')}
@@ -339,6 +342,7 @@ export function RedeemCodesPage({
                         variant="icon"
                         fishName={entry.code}
                         owned={isOwned}
+                        prerender={isCollectionPrerender}
                         loading={isCollectionLoading}
                         authUnknown={isCollectionAuthUnknown}
                         onToggle={() => ownedStore.toggleOwned(entryKey)}

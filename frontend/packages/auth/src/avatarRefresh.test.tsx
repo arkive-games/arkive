@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { AuthProvider, useAuth } from './AuthProvider'
+import { ARKIVE_PRERENDER_GLOBAL, AuthProvider, useAuth } from './AuthProvider'
 
 afterEach(cleanup)
 
@@ -86,4 +86,34 @@ it('distinguishes confirmed anonymous (401/logout) from unknown sessionState (ne
   await act(async () => { await auth!.logout() })
   expect(auth!.status).toBe('anonymous')
   expect(auth!.sessionState).toBe('anonymous')
+})
+
+it('holds neutral prerender state without probing /users/me when __ARKIVE_PRERENDER__ is set, while real runtime still probes', async () => {
+  let requests = 0
+  let auth: ReturnType<typeof useAuth>
+  function Probe() { auth = useAuth(); return <span>{auth.status}:{auth.sessionState}</span> }
+  const failingAdapter = async () => {
+    requests += 1
+    throw new Error('CORS blocked from 127.0.0.1')
+  }
+
+  const globalRecord = globalThis as Record<string, unknown>
+  globalRecord[ARKIVE_PRERENDER_GLOBAL] = true
+  try {
+    render(<AuthProvider baseUrl="https://api.example.test" adapter={failingAdapter}><Probe /></AuthProvider>)
+    await act(async () => { await Promise.resolve() })
+    expect(auth!.status).toBe('loading')
+    expect(auth!.sessionState).toBe('prerender')
+    expect(auth!.user).toBeNull()
+    expect(requests).toBe(0)
+  } finally {
+    delete globalRecord[ARKIVE_PRERENDER_GLOBAL]
+    cleanup()
+  }
+
+  // Without the build-time flag, real runtime probes /users/me and reports unknown on network failure.
+  render(<AuthProvider baseUrl="https://api.example.test" adapter={failingAdapter}><Probe /></AuthProvider>)
+  await waitFor(() => expect(auth!.sessionState).toBe('unknown'))
+  expect(auth!.status).toBe('anonymous')
+  expect(requests).toBe(1)
 })

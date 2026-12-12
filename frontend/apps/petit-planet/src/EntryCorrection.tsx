@@ -73,6 +73,7 @@ export function EntryCorrection({
   const prefix = `${header}\n${link}\n${t('correction.type')}: ${t('correction.' + type)}\n`
   const maxDescriptionLength = Math.max(0, MAX_FEEDBACK_LENGTH - prefix.length)
 
+  const isPrerender = auth.sessionState === 'prerender'
   const isUnavailable = !auth.enabled
   const isLoadingSession = auth.enabled && auth.status === 'loading'
   const isAuthenticated = auth.enabled && auth.status === 'authenticated' && Boolean(auth.user)
@@ -142,6 +143,7 @@ export function EntryCorrection({
             <Button
               type="button"
               variant="outline"
+              disabled={isPrerender}
               data-testid="entry-correction"
               aria-label={ariaLabel}
             >
@@ -151,6 +153,7 @@ export function EntryCorrection({
           ) : (
             <button
               type="button"
+              disabled={isPrerender}
               className={variant === 'slot-corner' ? 'series-slot-report-btn' : 'handbook-art-report-btn'}
               data-testid={`entry-correction-${id}`}
               aria-label={ariaLabel}

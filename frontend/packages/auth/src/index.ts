@@ -11,6 +11,7 @@ export {
   type SolveOptions,
 } from "./altcha"
 export {
+  ARKIVE_PRERENDER_GLOBAL,
   AuthProvider,
   useAuth,
   useOptionalAuth,

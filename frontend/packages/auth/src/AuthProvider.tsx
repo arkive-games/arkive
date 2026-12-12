@@ -26,15 +26,29 @@ import { AuthError, type AuthTransport, type TokenStorage, type User } from "./t
 export type AuthStatus = "loading" | "anonymous" | "authenticated"
 
 /**
+ * Global flag injected by `frontend/scripts/prerender.mjs` into its build-time
+ * browser context so AuthProvider renders neutral, non-interactive identity
+ * controls without probing live cookies from a loopback snapshot server.
+ */
+export const ARKIVE_PRERENDER_GLOBAL = "__ARKIVE_PRERENDER__" as const
+
+function isPrerenderRuntime(): boolean {
+  return Boolean((globalThis as Record<string, unknown>)[ARKIVE_PRERENDER_GLOBAL])
+}
+
+/**
  * Authoritative session-identity state for persistence layers:
- * - pending       — `GET /users/me` probe is in flight; owner is not yet known.
+ * - prerender     — build-time static snapshot; no network probe runs, identity
+ *                   controls stay neutral and disabled, and no session error or
+ *                   loading toast is baked into public HTML.
+ * - pending       — runtime `GET /users/me` probe is in flight; owner is not yet known.
  * - authenticated — confirmed signed-in user (`user` is populated).
  * - anonymous     — confirmed guest (auth disabled, explicit 401, or explicit logout).
  * - unknown       — `GET /users/me` failed without confirming anonymity (network error
  *                   or 5xx); keep `status === "anonymous"` for header browsing chrome
  *                   while preventing persistence layers from writing to guest storage.
  */
-export type AuthSessionState = "pending" | "authenticated" | "anonymous" | "unknown"
+export type AuthSessionState = "prerender" | "pending" | "authenticated" | "anonymous" | "unknown"
 
 export interface AuthContextValue {
   status: AuthStatus
@@ -96,6 +110,13 @@ export interface AuthProviderProps {
   enabled?: boolean
   /** Answers requests instead of the network. Injectable for tests. */
   adapter?: AxiosAdapter
+  /**
+   * Build-time static snapshot mode. Defaults to the global flag injected by
+   * `prerender.mjs`. When true (and `enabled` is true), the provider skips the
+   * initial `/users/me` network probe and holds a neutral disabled state
+   * (`status: "loading"`, `sessionState: "prerender"`).
+   */
+  prerender?: boolean
   children: ReactNode
 }
 
@@ -105,8 +126,10 @@ export function AuthProvider({
   storage,
   enabled = true,
   adapter,
+  prerender,
   children,
 }: AuthProviderProps) {
+  const isPrerender = enabled && (prerender ?? isPrerenderRuntime())
   const client = useMemo(
     () =>
       new CoreClient({
@@ -119,7 +142,9 @@ export function AuthProvider({
   )
 
   const [status, setStatus] = useState<AuthStatus>(enabled ? "loading" : "anonymous")
-  const [sessionState, setSessionState] = useState<AuthSessionState>(enabled ? "pending" : "anonymous")
+  const [sessionState, setSessionState] = useState<AuthSessionState>(
+    !enabled ? "anonymous" : isPrerender ? "prerender" : "pending",
+  )
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState<AuthError | null>(null)
   const userRef = useRef<User | null>(null)
@@ -127,7 +152,7 @@ export function AuthProvider({
   // Read once, on the first render of the provider, so the credential leaves the
   // address bar immediately whatever the page goes on to render.
   const [pendingResetToken, setPendingResetToken] = useState<string | null>(() =>
-    enabled ? consumeResetToken() : null,
+    enabled && !isPrerender ? consumeResetToken() : null,
   )
 
   // Guards against a resolved probe writing state after unmount, and against
@@ -139,6 +164,13 @@ export function AuthProvider({
       userRef.current = null
       setStatus("anonymous")
       setSessionState("anonymous")
+      setUser(null)
+      return
+    }
+    if (isPrerender) {
+      userRef.current = null
+      setStatus("loading")
+      setSessionState("prerender")
       setUser(null)
       return
     }
@@ -169,7 +201,7 @@ export function AuthProvider({
       setStatus("anonymous")
       setSessionState("unknown")
     }
-  }, [client, enabled])
+  }, [client, enabled, isPrerender])
 
   useEffect(() => {
     void probe()

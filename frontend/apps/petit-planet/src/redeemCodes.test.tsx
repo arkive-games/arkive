@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from 'i18next'
-import { AuthProvider, useAuth, type AuthProviderProps } from '@gamemap/auth'
+import { ARKIVE_PRERENDER_GLOBAL, AuthProvider, useAuth, type AuthProviderProps } from '@gamemap/auth'
 import './i18n'
 import edgeoneConfigRaw from '../edgeone.json?raw'
 import { useCatalogCollection } from './collections'
@@ -1667,5 +1667,142 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
     expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('')
     expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('')
+  })
+
+  it('keeps build-time prerender snapshots neutral and non-interactive with zero /users/me probes, without suppressing real runtime 503 handling', async () => {
+    let meCalls = 0
+    let meMode: '503' | '200' = '503'
+    let progressCalls = 0
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        meCalls += 1
+        if (meMode === '503') {
+          return { config, headers: {}, status: 503, statusText: 'Service Unavailable', data: { code: 'Unavailable' } }
+        }
+        return {
+          config,
+          headers: {},
+          status: 200,
+          statusText: 'OK',
+          data: {
+            errorCode: 'Success',
+            errorMessage: '',
+            showType: 0,
+            data: {
+              id: 'user-a',
+              uid: 1001,
+              specialUid: null,
+              name: 'Alice',
+              email: 'alice@example.test',
+              avatarUrl: null,
+              isActive: true,
+              isVerified: true,
+              isSuperuser: false,
+              createdAt: '2026-01-01T00:00:00Z',
+              updatedAt: '2026-01-01T00:00:00Z',
+            },
+          },
+        }
+      }
+      if (url.includes('/map-progress/petit-planet/codes-v1')) {
+        progressCalls += 1
+        return {
+          config,
+          headers: {},
+          status: 200,
+          statusText: 'OK',
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: ['global:8BPTGJZNWM8Z'] } },
+        }
+      }
+      return { config, headers: {}, status: 200, statusText: 'OK', data: {} }
+    }
+
+    const collectionBox: { current: ReturnType<typeof useCatalogCollection> | null } = { current: null }
+    function CodesSnapshotHarness() {
+      const collection = useCatalogCollection('codes')
+      collectionBox.current = collection
+      return (
+        <>
+          {collection.isAuthLoading && <div data-testid="collection-auth-loading">checking</div>}
+          {collection.isAuthUnknown && (
+            <div data-testid="collection-auth-unknown">
+              <button type="button" data-testid="collection-auth-retry" onClick={collection.retryAuth}>retry</button>
+            </div>
+          )}
+          <RedeemCodesPage language="zh-CN" now={FIXED_NOW} collection={collection} />
+        </>
+      )
+    }
+
+    // 1. Build-time prerender snapshot via __ARKIVE_PRERENDER__: neutral disabled controls, zero session errors, zero network probes.
+    const globalRecord = globalThis as Record<string, unknown>
+    globalRecord[ARKIVE_PRERENDER_GLOBAL] = true
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+              <CodesSnapshotHarness />
+            </AuthProvider>
+          </I18nextProvider>,
+        )
+        await Promise.resolve()
+      })
+      expect(meCalls).toBe(0)
+      expect(progressCalls).toBe(0)
+      expect(collectionBox.current?.isAuthPrerender).toBe(true)
+      expect(collectionBox.current?.isAuthLoading).toBe(false)
+      expect(collectionBox.current?.isAuthUnknown).toBe(false)
+      expect(collectionBox.current?.syncStatus).toBe('prerender')
+      expect(host.querySelector('[data-testid="collection-auth-unknown"]')).toBeNull()
+      expect(host.querySelector('[data-testid="collection-auth-retry"]')).toBeNull()
+      expect(host.querySelector('[data-testid="collection-auth-loading"]')).toBeNull()
+      expect(host.querySelectorAll('[data-testid^="code-row-"]').length).toBeGreaterThan(0)
+
+      const prerenderStamp = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+      expect(prerenderStamp.disabled).toBe(true)
+      expect(prerenderStamp.getAttribute('aria-pressed')).toBe('false')
+      expect(prerenderStamp.getAttribute('data-auth-unknown')).toBeNull()
+      expect(prerenderStamp.getAttribute('data-loading')).toBeNull()
+      expect(host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')?.disabled).toBe(true)
+
+      await act(async () => { prerenderStamp.click() })
+      expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+    } finally {
+      delete globalRecord[ARKIVE_PRERENDER_GLOBAL]
+    }
+
+    // 2. Real runtime without __ARKIVE_PRERENDER__: 503 still triggers collection-auth-unknown + Retry, and Retry recovers User A.
+    await act(async () => {
+      root.unmount()
+      root = createRoot(host)
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesSnapshotHarness />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(meCalls).toBe(1)
+    expect(collectionBox.current?.isAuthPrerender).toBe(false)
+    expect(collectionBox.current?.isAuthUnknown).toBe(true)
+    expect(host.querySelector('[data-testid="collection-auth-unknown"]')).not.toBeNull()
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.disabled).toBe(true)
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')?.disabled).toBe(false)
+
+    meMode = '200'
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="collection-auth-retry"]')!.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(meCalls).toBe(2)
+    expect(collectionBox.current?.isAuthUnknown).toBe(false)
+    expect(host.querySelector('[data-testid="collection-auth-unknown"]')).toBeNull()
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
   })
 })

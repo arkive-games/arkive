@@ -549,7 +549,7 @@ function CatalogList({ section, creatureCategory, plantCategory, language, filte
           row,
           section,
           language,
-          section !== 'neighbors' ? { owned: collection.isOwned(row.id), loading: collection.isAuthLoading, authUnknown: collection.isAuthUnknown, onToggleOwned: () => collection.toggleOwned(row.id) } : undefined,
+          section !== 'neighbors' ? { owned: collection.isOwned(row.id), prerender: collection.isAuthPrerender, loading: collection.isAuthLoading, authUnknown: collection.isAuthUnknown, onToggleOwned: () => collection.toggleOwned(row.id) } : undefined,
         ))}
         {paging.page === paging.pageCount && (
           <li className="handbook-contribute-slot min-w-0"><Contribution section={section} categories={facetKeys[section]} current={effectiveKind} entries={allRows}/></li>
@@ -572,14 +572,14 @@ function renderCatalogCard(
   row: ReturnType<typeof catalogRows>[number],
   section: Section,
   language: Language,
-  ownership?: { owned: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void },
+  ownership?: { owned: boolean; prerender?: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void },
 ) {
   return <CatalogCardEntry key={section + ':' + row.id} row={row} section={section} language={language} ownership={ownership} />
 }
 
 function CatalogCardEntry({ row, section, language, ownership }: {
   row: ReturnType<typeof catalogRows>[number]; section: Section; language: Language
-  ownership?: { owned: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void }
+  ownership?: { owned: boolean; prerender?: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void }
 }) {
   const { t } = useTranslation()
   const props = { row, section, ownership }
@@ -746,7 +746,7 @@ function PlantRecipes({ids,language}: {ids: string[]; language: Language}) {
 
 function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, children }: {
   row: ReturnType<typeof catalogRows>[number]; section: Section; quality?: string; icon: LucideIcon
-  badge?: React.ReactNode; submeta?: React.ReactNode; ownership?: { owned: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void }; children: React.ReactNode
+  badge?: React.ReactNode; submeta?: React.ReactNode; ownership?: { owned: boolean; prerender?: boolean; loading?: boolean; authUnknown?: boolean; onToggleOwned: () => void }; children: React.ReactNode
 }) {
   return <li data-record={row.id} data-catalog={section} data-owned={ownership?.owned ? 'true' : undefined} className="handbook-card">
     <div className="handbook-plate">
@@ -768,6 +768,7 @@ function HandbookCard({ row, section, quality, icon, badge, submeta, ownership, 
                 variant="icon"
                 fishName={row.title}
                 owned={ownership.owned}
+                prerender={ownership.prerender}
                 loading={ownership.loading}
                 authUnknown={ownership.authUnknown}
                 onToggle={ownership.onToggleOwned}
@@ -1310,7 +1311,7 @@ export function App() {
       />
     )}
     {id && entry && <div className="mb-3 flex flex-wrap items-center justify-end gap-2" data-testid="entry-actions">
-      {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} loading={collection.isAuthLoading} authUnknown={collection.isAuthUnknown} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}
+      {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} prerender={collection.isAuthPrerender} loading={collection.isAuthLoading} authUnknown={collection.isAuthUnknown} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}
       <EntryCorrection key={route} section={section} id={id} name={entry.title} variant="detail" />
     </div>}
     {section === 'changelog' ? <ChangelogPage language={language} />

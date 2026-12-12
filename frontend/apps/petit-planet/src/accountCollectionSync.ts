@@ -3,7 +3,7 @@ import { useAuth, type AuthSessionState } from '@gamemap/auth'
 import { ApiError, clearMapProgress, getMapProgress, result, setMapMarkerProgress } from '@gamemap/api-core'
 import { isStringArray, memoryFor } from '@gamemap/state-memory'
 
-export type AccountSyncStatus = 'guest' | 'loading' | 'auth-unknown' | 'syncing' | 'synced' | 'local-only' | 'auth-required'
+export type AccountSyncStatus = 'guest' | 'prerender' | 'loading' | 'auth-unknown' | 'syncing' | 'synced' | 'local-only' | 'auth-required'
 
 export function resolveAuthSessionState(auth: {
   enabled: boolean
@@ -215,7 +215,7 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
   const [snapshot, setSnapshot] = useState<{
     scopeKey: string
     local: AccountScopeLocalState
-    status: Exclude<AccountSyncStatus, 'guest' | 'loading' | 'auth-unknown'>
+    status: Exclude<AccountSyncStatus, 'guest' | 'prerender' | 'loading' | 'auth-unknown'>
   } | null>(() => (bound ? { scopeKey, local: bound.read(), status: 'syncing' } : null))
 
   const controllerRef = useRef<ScopeController | null>(null)
@@ -235,7 +235,7 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
       throwOnError: true as const,
     }
 
-    let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'loading' | 'auth-unknown'> = 'syncing'
+    let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'prerender' | 'loading' | 'auth-unknown'> = 'syncing'
     let syncRunning = false
     let pendingPull = false
     let inFlight: InFlightScopeOperation = null
@@ -437,13 +437,15 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
 
   const status: AccountSyncStatus = guest
     ? 'guest'
-    : sessionState === 'unknown'
-      ? 'auth-unknown'
-      : !active
-        ? 'loading'
-        : snapshot?.scopeKey === scopeKey
-          ? snapshot.status
-          : 'syncing'
+    : sessionState === 'prerender'
+      ? 'prerender'
+      : sessionState === 'unknown'
+        ? 'auth-unknown'
+        : !active
+          ? 'loading'
+          : snapshot?.scopeKey === scopeKey
+            ? snapshot.status
+            : 'syncing'
 
   return {
     guest,

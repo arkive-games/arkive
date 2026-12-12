@@ -115,6 +115,7 @@ function filterValid(ids: ReadonlySet<string>, allowed: ReadonlySet<string>): Se
 
 function aggregateSyncStatus(isGuest: boolean, statuses: readonly AccountSyncStatus[]): AccountSyncStatus {
   if (isGuest) return 'guest'
+  if (statuses.includes('prerender')) return 'prerender'
   if (statuses.includes('auth-unknown')) return 'auth-unknown'
   if (statuses.includes('auth-required')) return 'auth-required'
   if (statuses.includes('local-only')) return 'local-only'
@@ -163,9 +164,10 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const auth = useAuth()
   const sessionState = resolveAuthSessionState(auth)
   const isGuest = sessionState === 'anonymous'
+  const isAuthPrerender = sessionState === 'prerender'
   const isAuthLoading = sessionState === 'pending'
   const isAuthUnknown = sessionState === 'unknown'
-  const isAuthReadOnly = isAuthLoading || isAuthUnknown
+  const isAuthReadOnly = isAuthPrerender || isAuthLoading || isAuthUnknown
 
   const water = useBucket('water')
   const land = useBucket('land')
@@ -264,17 +266,20 @@ export function useCatalogCollection(selection: CollectionSelection) {
           : new Set(ownedSet)
 
     const totalCount = scopedIds.size
-    const syncStatus = isAuthLoading
-      ? 'loading'
-      : isAuthUnknown
-        ? 'auth-unknown'
-        : aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
+    const syncStatus = isAuthPrerender
+      ? 'prerender'
+      : isAuthLoading
+        ? 'loading'
+        : isAuthUnknown
+          ? 'auth-unknown'
+          : aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
     const hasPendingChanges = !isGuest && !isAuthReadOnly && activeScopes.some(scope => remotes[scope].hasPending)
     const syncError = syncStatus === 'local-only' || syncStatus === 'auth-required'
 
     return {
       selection,
       isGuest,
+      isAuthPrerender,
       isAuthLoading,
       isAuthUnknown,
       syncStatus,
@@ -366,6 +371,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
     forageRemote,
     codesRemote,
     auth,
+    isAuthPrerender,
     isAuthLoading,
     isAuthUnknown,
     isAuthReadOnly,

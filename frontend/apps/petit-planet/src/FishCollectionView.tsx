@@ -121,6 +121,7 @@ export function FishOwnedButton({
   variant = 'card',
   testId,
   ariaLabel: customAriaLabel,
+  prerender = false,
   loading = false,
   authUnknown = false,
 }: {
@@ -130,11 +131,12 @@ export function FishOwnedButton({
   variant?: 'card' | 'detail' | 'slot' | 'icon'
   testId?: string
   ariaLabel?: string
+  prerender?: boolean
   loading?: boolean
   authUnknown?: boolean
 }) {
   const { t } = useTranslation()
-  const isDisabled = loading || authUnknown
+  const isDisabled = prerender || loading || authUnknown
   const label = loading
     ? t('fishCollection.checkingAccountShort')
     : authUnknown
@@ -284,7 +286,7 @@ export function FishCollectionActions({
         onClick={async () => setCopyState(await copyPlainText(getCopyText()) ? 'copied' : 'failed')}>
         <Copy aria-hidden className="size-4" /><span role="status">{t(copyState === 'idle' ? 'fishCollection.copyMissing' : copyState === 'copied' ? 'fishCollection.copiedMissing' : 'fishCollection.copyFailed')}</span>
       </button>
-      {clampedOwned > 0 && syncStatus !== 'loading' && syncStatus !== 'auth-unknown' && (confirmReset ? <div className="grid gap-1.5">
+      {clampedOwned > 0 && syncStatus !== 'prerender' && syncStatus !== 'loading' && syncStatus !== 'auth-unknown' && (confirmReset ? <div className="grid gap-1.5">
         {isAccount && <p className="text-xs text-muted-foreground" data-testid="fish-cloud-reset-notice">{t('fishCollection.cloudResetNotice')}</p>}
         <div className="flex items-center gap-1.5">
           <button className="fish-action-btn flex-1 whitespace-nowrap" type="button" data-testid="fish-reset-confirm"
@@ -381,6 +383,7 @@ export function FishUnownedControl({
         <button
           ref={triggerRef}
           type="button"
+          disabled={syncStatus === 'prerender'}
           className="fish-unowned-trigger"
           aria-pressed={active}
           aria-expanded={open}
