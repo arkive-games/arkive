@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "version": "0.13.0",
+      "date": "2026-12-12",
+      "commit": "d03c5d8a0c9bda2c618de76d0f0fefd0077c2b7f",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Added the Redeem Codes (/codes) section featuring 31 verified active CN and Global gift codes in compact single-row cards with server tags, one-click copy, live countdowns, automatic expiration filtering, dual top redemption entry (expandable CN in-game guide + official Global web portal), and full SEO/prerender support.",
+            "zh-CN": "新增「兑换码」（/codes）专栏，收录 31 个核实有效的国服与国际服礼包码，采用单排紧凑票据卡片（区服标签、兑换码、一键复制与实时倒计时），支持过期码自动剔除、顶部国服游戏内兑换展开指引与国际服网页直达双入口，并同步接入 SEO 与静态预渲染。",
+            "zh-TW": "新增「兌換碼」（/codes）專欄，收錄 31 個核實有效的國服與國際服禮包碼，採用單排緊湊票據卡片（區服標籤、兌換碼、一鍵複製與即時倒數計時），支援過期碼自動剔除、頂部國服遊戲內兌換展開指引與國際服網頁直達雙入口，並同步接入 SEO 與靜態預渲染。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Streamlined crop series cards by removing redundant per-oval cultivar text and bottom stamp rows (preserving accessible aria-label/title), placing the 24x24 scalloped collection stamp directly beside the selected crop title with subtle collected corner badges on ovals (while keeping flower cultivar names intact), stacking all 10 section toolbars into two full-width rows on mobile (<768px), and enforcing 1rem (17px) mobile/touch input sizing to prevent iOS Safari focus zoom.",
+            "zh-CN": "精简作物系列卡片：移除椭圆下方重复品种昵称与独立印章行（保留完整读屏与悬浮提示），将 24×24px 八瓣花边收集印章移至下方选中品种昵称紧右侧并在已收集椭圆右上角呈现克制翠绿勾角标（花卉卡保留花名）；全部 10 个栏目在手机端（<768px）改为筛选与搜索上下两行满宽排版，并将移动端输入框计算字号统一至 17px（>=16px）以根治 iOS Safari 聚焦自动放大偏移。",
+            "zh-TW": "精簡作物系列卡片：移除橢圓下方重複品種暱稱與獨立印章列（保留完整讀螢幕與懸浮提示），將 24×24px 八瓣花邊收集印章移至下方選中品種暱稱緊右側並在已收集橢圓右上角呈現克制翠綠勾角標（花卉卡保留花名）；全部 10 個欄目在手機端（<768px）改為篩選與搜尋上下兩列滿寬排版，並將行動端輸入框計算字號統一至 17px（>=16px）以根治 iOS Safari 聚焦自動放大偏移。"
+          }
+        },
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Added responsive catalog pagination across Petit Planet lists (desktop 60 / mobile 24, crops and flowers desktop 18 / mobile 6) with automatic page-1 reset on filter or search changes and smooth scroll-to-top, alongside a themed floating Back-to-Top button.",
+            "zh-CN": "为星布谷地百科列表与兑换码页新增响应式分页（常规列表与兑换码桌面 60 / 手机 24，作物与花卉桌面 18 / 手机 6），支持筛选搜索自动回第 1 页与翻页顺滑滚顶，并接入与晨露/星海主题融合的悬浮「返回顶部」按钮。",
+            "zh-TW": "為星布谷地百科列表與兌換碼頁新增響應式分頁（常規列表與兌換碼桌面 60／手機 24，作物與花卉桌面 18／手機 6），支援篩選搜尋自動回第 1 頁與翻頁順滑滾頂，並接入與晨露／星海主題融合的懸浮「返回頂部」按鈕。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.12.0",
       "date": "2026-12-12",
       "commit": "e40129c77b96019c80a780767193b0585850d4ff",
