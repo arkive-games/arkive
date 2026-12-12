@@ -1337,32 +1337,84 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
   })
 
-  it('unlocks collection stamps in guest mode after users/me returns 401 or fails with a network error', async () => {
-    let settleMe: ((mode: '401' | 'network') => void) | null = null
+  it('unlocks guest mode only on explicit 401, keeps stamps read-only on network/5xx probe failure, and recovers via retryAuth', async () => {
+    let settleMe: ((mode: '401' | 'network' | '500' | '200') => void) | null = null
     let progressCalls = 0
+    const putBodies: Array<{ marker: string; completed: boolean }> = []
+    const collectionBox: { current: ReturnType<typeof useCatalogCollection> | null } = { current: null }
 
     function CodesWithCollection() {
       const collection = useCatalogCollection('codes')
+      collectionBox.current = collection
       return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
     }
 
     const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
       const url = `${config.baseURL ?? ''}${config.url ?? ''}`
       if (url.endsWith('/users/me')) {
-        const mode = await new Promise<'401' | 'network'>(resolve => {
+        const mode = await new Promise<'401' | 'network' | '500' | '200'>(resolve => {
           settleMe = resolve
         })
         if (mode === 'network') throw new Error('Network Error')
+        if (mode === '500') {
+          return { status: 500, statusText: 'Internal Server Error', headers: {}, config, data: { code: 'InternalError' } }
+        }
+        if (mode === '200') {
+          return {
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            config,
+            data: {
+              errorCode: 'Success',
+              errorMessage: '',
+              showType: 0,
+              data: {
+                id: 'user-recovered-a',
+                uid: 3001,
+                name: 'RecoveredA',
+                email: 'a@example.test',
+                emailVerified: true,
+                isSuperuser: false,
+                roles: [],
+                avatarUrl: null,
+                createdAt: '2026-12-01T00:00:00Z',
+              },
+            },
+          }
+        }
         return { status: 401, statusText: 'Unauthorized', headers: {}, config, data: { code: 'UnauthorizedError' } }
       }
-      if (url.includes('/map-progress/')) {
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'get') {
         progressCalls += 1
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: ['global:8BPTGJZNWM8Z'] } },
+        }
+      }
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'put') {
+        progressCalls += 1
+        const parsed = typeof config.data === 'string'
+          ? JSON.parse(config.data) as { marker: string; completed: boolean }
+          : config.data as { marker: string; completed: boolean }
+        putBodies.push(parsed)
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
+        }
       }
       return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
     }
 
-    // 1. 401 anonymous resolution unlocks stamps cleanly for guest localStorage.
+    // 1. Network error on users/me -> stays read-only (isAuthUnknown=true), never writes guest storage, recovers to User A via retryAuth().
     await act(async () => {
+      await i18n.changeLanguage('en-US')
       root.render(
         <I18nextProvider i18n={i18n}>
           <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
@@ -1372,26 +1424,71 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       )
     })
 
-    const stampBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
-    expect(stampBtn.disabled).toBe(true)
-    await act(async () => { stampBtn.click() })
-    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
-    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+    const initialBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-XBGD1204"]')!
+    expect(initialBtn.disabled).toBe(true)
 
     await act(async () => {
-      settleMe!('401')
+      settleMe!('network')
       await Promise.resolve()
       await Promise.resolve()
     })
-    expect(stampBtn.disabled).toBe(false)
-    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(collectionBox.current?.isAuthUnknown).toBe(true)
+    expect(collectionBox.current?.isGuest).toBe(false)
+    expect(collectionBox.current?.syncStatus).toBe('auth-unknown')
+    expect(initialBtn.disabled).toBe(true)
+    expect(initialBtn.getAttribute('data-auth-unknown')).toBe('true')
+    expect(initialBtn.getAttribute('aria-label')).toBe('Could not verify account; collection toggle unavailable')
 
-    await act(async () => { stampBtn.click() })
-    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
-    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
+    // Forced click and direct toggleOwned while auth is unknown must be strict no-ops (0 guest writes, 0 progress calls).
+    await act(async () => {
+      initialBtn.click()
+      collectionBox.current!.toggleOwned('cn:XBGD1204')
+    })
+    expect(initialBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
     expect(progressCalls).toBe(0)
 
-    // 2. Network error on users/me falls back to guest mode and does NOT permanently lock stamps.
+    // Retry while backend returns 500 -> stays read-only auth-unknown.
+    settleMe = null
+    await act(async () => {
+      collectionBox.current!.retryAuth()
+      await Promise.resolve()
+    })
+    await act(async () => {
+      settleMe!('500')
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(collectionBox.current?.isAuthUnknown).toBe(true)
+    expect(initialBtn.disabled).toBe(true)
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    // Retry once network recovers with 200 User A -> unlocks for User A, loads cloud 8BPTGJZNWM8Z, writes XBGD1204 to codes-v1 only.
+    settleMe = null
+    await act(async () => {
+      collectionBox.current!.retryAuth()
+      await Promise.resolve()
+    })
+    await act(async () => {
+      settleMe!('200')
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(collectionBox.current?.isAuthUnknown).toBe(false)
+    expect(collectionBox.current?.isGuest).toBe(false)
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    const recoveredBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-XBGD1204"]')!
+    expect(recoveredBtn.disabled).toBe(false)
+    await act(async () => {
+      recoveredBtn.click()
+      await Promise.resolve()
+    })
+    expect(recoveredBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(putBodies).toEqual([{ marker: 'cn:XBGD1204', completed: true }])
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    // 2. Explicit 401 -> confirmed guest unlocks cleanly, writes only guest localStorage with 0 progress calls.
+    progressCalls = 0
     window.localStorage.clear()
     settleMe = null
     await act(async () => {
@@ -1405,17 +1502,18 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
         </I18nextProvider>,
       )
     })
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.disabled).toBe(true)
-
+    const guestBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(guestBtn.disabled).toBe(true)
     await act(async () => {
-      settleMe!('network')
+      settleMe!('401')
       await Promise.resolve()
       await Promise.resolve()
     })
-    const recoveredBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
-    expect(recoveredBtn.disabled).toBe(false)
-    await act(async () => { recoveredBtn.click() })
-    expect(recoveredBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(collectionBox.current?.isGuest).toBe(true)
+    expect(collectionBox.current?.isAuthUnknown).toBe(false)
+    expect(guestBtn.disabled).toBe(false)
+    await act(async () => { guestBtn.click() })
+    expect(guestBtn.getAttribute('aria-pressed')).toBe('true')
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
     expect(progressCalls).toBe(0)
   })

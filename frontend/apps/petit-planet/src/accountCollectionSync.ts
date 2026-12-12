@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAuth } from '@gamemap/auth'
+import { useAuth, type AuthSessionState } from '@gamemap/auth'
 import { ApiError, clearMapProgress, getMapProgress, result, setMapMarkerProgress } from '@gamemap/api-core'
 import { isStringArray, memoryFor } from '@gamemap/state-memory'
 
-export type AccountSyncStatus = 'guest' | 'loading' | 'syncing' | 'synced' | 'local-only' | 'auth-required'
+export type AccountSyncStatus = 'guest' | 'loading' | 'auth-unknown' | 'syncing' | 'synced' | 'local-only' | 'auth-required'
+
+export function resolveAuthSessionState(auth: {
+  enabled: boolean
+  status: string
+  user: { id: string } | null
+  sessionState?: AuthSessionState
+}): AuthSessionState {
+  if (!auth.enabled) return 'anonymous'
+  if (auth.sessionState) return auth.sessionState
+  if (auth.status === 'loading') return 'pending'
+  return auth.status === 'authenticated' && auth.user ? 'authenticated' : 'anonymous'
+}
 
 export interface AccountScopeLocalState {
   synced: string[]
@@ -188,9 +200,10 @@ export interface AccountProgressScopeResult {
 
 export function useAccountProgressScope(mapKey: string): AccountProgressScopeResult {
   const auth = useAuth()
+  const sessionState = resolveAuthSessionState(auth)
   const owner = auth.user?.id
-  const guest = !auth.enabled || auth.status === 'anonymous'
-  const active = Boolean(owner && mapKey && !guest)
+  const guest = sessionState === 'anonymous'
+  const active = Boolean(owner && mapKey && sessionState === 'authenticated')
   const scopeKey = active ? `${owner}:${mapKey}` : ''
   const client = auth.client.requestClient
 
@@ -202,7 +215,7 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
   const [snapshot, setSnapshot] = useState<{
     scopeKey: string
     local: AccountScopeLocalState
-    status: Exclude<AccountSyncStatus, 'guest' | 'loading'>
+    status: Exclude<AccountSyncStatus, 'guest' | 'loading' | 'auth-unknown'>
   } | null>(() => (bound ? { scopeKey, local: bound.read(), status: 'syncing' } : null))
 
   const controllerRef = useRef<ScopeController | null>(null)
@@ -222,7 +235,7 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
       throwOnError: true as const,
     }
 
-    let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'loading'> = 'syncing'
+    let currentStatus: Exclude<AccountSyncStatus, 'guest' | 'loading' | 'auth-unknown'> = 'syncing'
     let syncRunning = false
     let pendingPull = false
     let inFlight: InFlightScopeOperation = null
@@ -424,11 +437,13 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
 
   const status: AccountSyncStatus = guest
     ? 'guest'
-    : !active
-      ? 'loading'
-      : snapshot?.scopeKey === scopeKey
-        ? snapshot.status
-        : 'syncing'
+    : sessionState === 'unknown'
+      ? 'auth-unknown'
+      : !active
+        ? 'loading'
+        : snapshot?.scopeKey === scopeKey
+          ? snapshot.status
+          : 'syncing'
 
   return {
     guest,

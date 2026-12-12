@@ -30,3 +30,60 @@ it('preserves the signed-in account when post-save refresh fails, and allows ret
   await act(async () => { await auth!.refresh({ preserveOnError: true, expectedUserId: 'account-a' }) })
   expect(auth!.user?.avatarUrl).toBe('/new.webp')
 })
+
+it('distinguishes confirmed anonymous (401/logout) from unknown sessionState (network/5xx) while keeping status=anonymous for header chrome', async () => {
+  let mode: 'network' | '500' | '401' | '200' = 'network'
+  let auth: ReturnType<typeof useAuth>
+  function Probe() { auth = useAuth(); return <span>{auth.status}:{auth.sessionState}</span> }
+  render(<AuthProvider baseUrl="https://api.example.test" adapter={async (config) => {
+    const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+    if (url.endsWith('/auth/cookie/logout')) {
+      return { config, headers: {}, status: 204, statusText: 'No Content', data: '' }
+    }
+    if (mode === 'network') throw new Error('Network Error')
+    if (mode === '500') {
+      return { config, headers: {}, status: 500, statusText: 'Internal Server Error', data: { code: 'InternalError' } }
+    }
+    if (mode === '401') {
+      return { config, headers: {}, status: 401, statusText: 'Unauthorized', data: { code: 'UnauthorizedError' } }
+    }
+    return {
+      config,
+      headers: {},
+      status: 200,
+      statusText: 'OK',
+      data: {
+        id: 'account-a', uid: 10001, specialUid: null, name: 'Reader', email: 'reader@example.test', avatarUrl: null,
+        isActive: true, isVerified: true, isSuperuser: false,
+        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+      },
+    }
+  }}><Probe /></AuthProvider>)
+
+  // Network error -> status degrades to anonymous for browsing chrome, sessionState is unknown.
+  await waitFor(() => expect(auth!.sessionState).toBe('unknown'))
+  expect(auth!.status).toBe('anonymous')
+
+  // 500 error on retry -> still unknown.
+  mode = '500'
+  await act(async () => { await auth!.refresh() })
+  expect(auth!.status).toBe('anonymous')
+  expect(auth!.sessionState).toBe('unknown')
+
+  // Explicit 401 -> confirmed anonymous.
+  mode = '401'
+  await act(async () => { await auth!.refresh() })
+  expect(auth!.status).toBe('anonymous')
+  expect(auth!.sessionState).toBe('anonymous')
+
+  // 200 user -> authenticated.
+  mode = '200'
+  await act(async () => { await auth!.refresh() })
+  expect(auth!.status).toBe('authenticated')
+  expect(auth!.sessionState).toBe('authenticated')
+
+  // Explicit logout -> confirmed anonymous.
+  await act(async () => { await auth!.logout() })
+  expect(auth!.status).toBe('anonymous')
+  expect(auth!.sessionState).toBe('anonymous')
+})

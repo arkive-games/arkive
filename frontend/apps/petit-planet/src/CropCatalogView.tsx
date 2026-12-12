@@ -284,6 +284,7 @@ function CropFamilyCard({
               fishName={activeTitle}
               owned={activeOwned}
               loading={collection.isAuthLoading}
+              authUnknown={collection.isAuthUnknown}
               onToggle={() => collection.toggleOwned(activeMember.route)}
               testId={`fish-owned-toggle-${activeMember.route}`}
             />
@@ -527,6 +528,7 @@ function FlowerFamilyCard({
                   fishName={memberLabel}
                   owned={owned}
                   loading={collection.isAuthLoading}
+                  authUnknown={collection.isAuthUnknown}
                   onToggle={() => collection.toggleOwned(member.id)}
                   testId={`fish-owned-toggle-${member.id}`}
                 />

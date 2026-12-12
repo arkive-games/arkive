@@ -16,6 +16,7 @@ export {
   useOptionalAuth,
   type AuthContextValue,
   type AuthProviderProps,
+  type AuthSessionState,
   type AuthStatus,
 } from "./AuthProvider"
 export { CoreClient, asAuthError, normaliseCode, type CoreClientOptions } from "./client"

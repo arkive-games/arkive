@@ -25,8 +25,20 @@ import { AuthError, type AuthTransport, type TokenStorage, type User } from "./t
  */
 export type AuthStatus = "loading" | "anonymous" | "authenticated"
 
+/**
+ * Authoritative session-identity state for persistence layers:
+ * - pending       — `GET /users/me` probe is in flight; owner is not yet known.
+ * - authenticated — confirmed signed-in user (`user` is populated).
+ * - anonymous     — confirmed guest (auth disabled, explicit 401, or explicit logout).
+ * - unknown       — `GET /users/me` failed without confirming anonymity (network error
+ *                   or 5xx); keep `status === "anonymous"` for header browsing chrome
+ *                   while preventing persistence layers from writing to guest storage.
+ */
+export type AuthSessionState = "pending" | "authenticated" | "anonymous" | "unknown"
+
 export interface AuthContextValue {
   status: AuthStatus
+  sessionState: AuthSessionState
   user: User | null
   /** Last failure, for surfaces that render errors outside the dialog. */
   error: AuthError | null
@@ -107,8 +119,10 @@ export function AuthProvider({
   )
 
   const [status, setStatus] = useState<AuthStatus>(enabled ? "loading" : "anonymous")
+  const [sessionState, setSessionState] = useState<AuthSessionState>(enabled ? "pending" : "anonymous")
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState<AuthError | null>(null)
+  const userRef = useRef<User | null>(null)
 
   // Read once, on the first render of the provider, so the credential leaves the
   // address bar immediately whatever the page goes on to render.
@@ -122,11 +136,16 @@ export function AuthProvider({
 
   const probe = useCallback(async (options?: { preserveOnError: boolean; expectedUserId: string }) => {
     if (!enabled) {
+      userRef.current = null
       setStatus("anonymous")
+      setSessionState("anonymous")
       setUser(null)
       return
     }
     const mine = ++generation.current
+    if (!options?.preserveOnError && !userRef.current) {
+      setSessionState("pending")
+    }
     try {
       const found = await client.currentUserOrNull()
       if (mine !== generation.current) {
@@ -134,16 +153,21 @@ export function AuthProvider({
         return
       }
       if (options && found?.id !== options.expectedUserId) throw new Error('Account changed during save')
+      userRef.current = found
       setUser(found)
       setStatus(found ? "authenticated" : "anonymous")
+      setSessionState(found ? "authenticated" : "anonymous")
     } catch (caught) {
       if (options?.preserveOnError) throw caught
       if (mine !== generation.current) return
-      // A failed probe is not a failed login. The visitor is treated as
-      // anonymous and no error is surfaced, because an unreachable API should
-      // not put a red banner in front of someone who never tried to sign in.
+      // A failed probe is not a failed login. `status` degrades to anonymous so
+      // header chrome still shows a sign-in button without alarming visitors, while
+      // `sessionState` stays "unknown" so persistence layers never misattribute
+      // writes to guest storage or guess a prior account.
+      userRef.current = null
       setUser(null)
       setStatus("anonymous")
+      setSessionState("unknown")
     }
   }, [client, enabled])
 
@@ -161,8 +185,10 @@ export function AuthProvider({
       try {
         const signedIn = await client.login(email, password)
         generation.current++
+        userRef.current = signedIn
         setUser(signedIn)
         setStatus("authenticated")
+        setSessionState("authenticated")
         return signedIn
       } catch (caught) {
         const failure = asAuthError(caught)
@@ -183,8 +209,10 @@ export function AuthProvider({
         // which reads as a failure.
         await client.login(input.email, input.password)
         generation.current++
+        userRef.current = created
         setUser(created)
         setStatus("authenticated")
+        setSessionState("authenticated")
         return created
       } catch (caught) {
         const failure = asAuthError(caught)
@@ -200,8 +228,10 @@ export function AuthProvider({
     // Cleared before the request resolves: the user asked to sign out, and the
     // UI should reflect that immediately rather than after a round trip.
     generation.current++
+    userRef.current = null
     setUser(null)
     setStatus("anonymous")
+    setSessionState("anonymous")
     try {
       await client.logout()
     } catch {
@@ -221,6 +251,7 @@ export function AuthProvider({
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
+      sessionState,
       user,
       error,
       client,
@@ -235,6 +266,7 @@ export function AuthProvider({
     }),
     [
       status,
+      sessionState,
       user,
       error,
       client,

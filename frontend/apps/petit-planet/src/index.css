@@ -1477,11 +1477,19 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   cursor: wait;
   opacity: 0.52;
 }
+.fish-icon-owned-btn:disabled[data-auth-unknown="true"] {
+  cursor: not-allowed;
+}
 .fish-detail-owned-toggle:disabled,
 .fish-owned-toggle:disabled,
 .series-slot-owned-btn:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+.fish-detail-owned-toggle:disabled[data-auth-unknown="true"],
+.fish-owned-toggle:disabled[data-auth-unknown="true"],
+.series-slot-owned-btn:disabled[data-auth-unknown="true"] {
+  cursor: not-allowed;
 }
 @media (pointer: coarse) {
   .fish-icon-owned-btn::before {

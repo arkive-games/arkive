@@ -7,7 +7,7 @@ import { flowers } from './flowers'
 import { isPlantCategory, specimenByRoute } from './specimens'
 import { ownedFishMemory } from './fishCollection'
 import { redeemCodeKey, redeemCodes } from './redeemCodes'
-import { useAccountProgressScope, type AccountSyncStatus } from './accountCollectionSync'
+import { resolveAuthSessionState, useAccountProgressScope, type AccountSyncStatus } from './accountCollectionSync'
 
 export { accountCollectionMemory, type AccountSyncStatus } from './accountCollectionSync'
 
@@ -115,6 +115,7 @@ function filterValid(ids: ReadonlySet<string>, allowed: ReadonlySet<string>): Se
 
 function aggregateSyncStatus(isGuest: boolean, statuses: readonly AccountSyncStatus[]): AccountSyncStatus {
   if (isGuest) return 'guest'
+  if (statuses.includes('auth-unknown')) return 'auth-unknown'
   if (statuses.includes('auth-required')) return 'auth-required'
   if (statuses.includes('local-only')) return 'local-only'
   if (statuses.includes('syncing')) return 'syncing'
@@ -160,8 +161,11 @@ function useBucket(scope: StorageScope) {
 
 export function useCatalogCollection(selection: CollectionSelection) {
   const auth = useAuth()
-  const isGuest = !auth.enabled || auth.status === 'anonymous'
-  const isAuthLoading = auth.enabled && auth.status === 'loading'
+  const sessionState = resolveAuthSessionState(auth)
+  const isGuest = sessionState === 'anonymous'
+  const isAuthLoading = sessionState === 'pending'
+  const isAuthUnknown = sessionState === 'unknown'
+  const isAuthReadOnly = isAuthLoading || isAuthUnknown
 
   const water = useBucket('water')
   const land = useBucket('land')
@@ -262,19 +266,26 @@ export function useCatalogCollection(selection: CollectionSelection) {
     const totalCount = scopedIds.size
     const syncStatus = isAuthLoading
       ? 'loading'
-      : aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
-    const hasPendingChanges = !isGuest && activeScopes.some(scope => remotes[scope].hasPending)
+      : isAuthUnknown
+        ? 'auth-unknown'
+        : aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
+    const hasPendingChanges = !isGuest && !isAuthReadOnly && activeScopes.some(scope => remotes[scope].hasPending)
     const syncError = syncStatus === 'local-only' || syncStatus === 'auth-required'
 
     return {
       selection,
       isGuest,
       isAuthLoading,
+      isAuthUnknown,
       syncStatus,
       hasPendingChanges,
       syncError,
+      retryAuth: () => {
+        if (!auth.enabled) return
+        void auth.refresh()
+      },
       retrySync: () => {
-        if (isGuest || isAuthLoading) return
+        if (isGuest || isAuthReadOnly) return
         for (const scope of activeScopes) {
           remotes[scope].retry()
         }
@@ -286,7 +297,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
       missingCount: totalCount - ownedSet.size,
       isOwned: (id: string) => allOwned.has(id),
       toggleOwned: (id: string) => {
-        if (isAuthLoading) return
+        if (isAuthReadOnly) return
         if (!isGuest) {
           if (isPlantSelection) {
             const kind = plantKindForId(id)
@@ -314,7 +325,7 @@ export function useCatalogCollection(selection: CollectionSelection) {
         }
       },
       resetOwned: () => {
-        if (isAuthLoading) return
+        if (isAuthReadOnly) return
         if (!isGuest) {
           for (const scope of activeScopes) {
             remotes[scope].clear()
@@ -354,7 +365,10 @@ export function useCatalogCollection(selection: CollectionSelection) {
     sceneryRemote,
     forageRemote,
     codesRemote,
+    auth,
     isAuthLoading,
+    isAuthUnknown,
+    isAuthReadOnly,
     isGuest,
     isPlantSelection,
     isCreatureSelection,
