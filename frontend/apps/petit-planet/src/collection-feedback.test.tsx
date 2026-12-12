@@ -1279,6 +1279,7 @@ it('switches flower slots inline without navigating, keeps neighbor zone badges 
   const fakeCollection = {
     selection: 'flowers' as const,
     isGuest: true,
+    isAuthLoading: false,
     syncStatus: 'guest' as const,
     hasPendingChanges: false,
     syncError: false,

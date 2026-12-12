@@ -1152,13 +1152,16 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(indexCssRaw).toContain('--pp-owned-stripe: #5DC796;')
   })
 
-  it('preserves stamp clicks made while auth users/me is pending and commits to the resolved account without touching guest storage', async () => {
+  it('disables collection stamps with bilingual loading hints while auth users/me is pending, then unlocks for authenticated empty/existing cloud', async () => {
     let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+    let cloudInitial: string[] = []
     const putBodies: Array<{ url: string; marker: string; completed: boolean }> = []
+    const collectionBox: { current: ReturnType<typeof useCatalogCollection> | null } = { current: null }
 
-    function CodesWithCollection() {
+    function CodesWithCollection({ lang }: { lang: 'zh-CN' | 'en-US' }) {
       const collection = useCatalogCollection('codes')
-      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
+      collectionBox.current = collection
+      return <RedeemCodesPage language={lang} now={FIXED_NOW} collection={collection} />
     }
 
     const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
@@ -1175,7 +1178,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
           statusText: 'OK',
           headers: {},
           config,
-          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: [] } },
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: cloudInitial } },
         }
       }
       if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'put') {
@@ -1194,28 +1197,51 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
     }
 
+    // 1. Empty cloud: stamps disabled in zh-CN and en-US with clear accessible loading hints, clicks do nothing and write nothing.
     await act(async () => {
+      await i18n.changeLanguage('en-US')
       root.render(
         <I18nextProvider i18n={i18n}>
           <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
-            <CodesWithCollection />
+            <CodesWithCollection lang="en-US" />
           </AuthProvider>
         </I18nextProvider>,
       )
     })
 
     expect(resolveMe).not.toBeNull()
+    expect(collectionBox.current?.isAuthLoading).toBe(true)
     const stampBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(stampBtn.disabled).toBe(true)
+    expect(stampBtn.getAttribute('aria-busy')).toBe('true')
+    expect(stampBtn.getAttribute('data-loading')).toBe('true')
     expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(stampBtn.getAttribute('aria-label')).toBe('Checking sign-in status; collection toggle temporarily unavailable')
+    expect(CJK.test(stampBtn.getAttribute('aria-label') ?? '')).toBe(false)
 
-    // Click while users/me is still pending: optimistic pressed=true, guest storage untouched.
+    // Clicking disabled button or invoking toggleOwned directly while loading must be a strict no-op.
     await act(async () => {
       stampBtn.click()
+      collectionBox.current!.toggleOwned('global:8BPTGJZNWM8Z')
     })
-    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+    expect(putBodies).toHaveLength(0)
 
-    // Resolve users/me as authenticated user with empty cloud progress -> flushes PUT true to codes-v1, guest storage still untouched.
+    // Check zh-CN loading hint as well.
+    await act(async () => {
+      await i18n.changeLanguage('zh-CN')
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection lang="zh-CN" />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-label')).toBe('正在确认登录状态，暂不可标记已收集')
+
+    // Resolve users/me as authenticated user (empty cloud) -> stamps unlock; clicking writes PUT true only to codes-v1.
     await act(async () => {
       resolveMe!({
         status: 200,
@@ -1240,15 +1266,79 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       await Promise.resolve()
     })
 
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    const unlockedBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(unlockedBtn.disabled).toBe(false)
+    expect(unlockedBtn.getAttribute('aria-busy')).toBeNull()
+    expect(unlockedBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(putBodies).toHaveLength(0)
+
+    await act(async () => {
+      unlockedBtn.click()
+      await Promise.resolve()
+    })
+    expect(unlockedBtn.getAttribute('aria-pressed')).toBe('true')
     expect(putBodies).toEqual([
       expect.objectContaining({ marker: 'global:8BPTGJZNWM8Z', completed: true }),
     ])
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    // 2. Existing cloud record: disabled while pending -> resolves with aria-pressed=true -> user can uncollect (PUT false).
+    cloudInitial = ['global:8BPTGJZNWM8Z']
+    putBodies.length = 0
+    resolveMe = null
+    await act(async () => {
+      root.unmount()
+      root = createRoot(host)
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection lang="en-US" />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.disabled).toBe(true)
+
+    await act(async () => {
+      resolveMe!({
+        status: 200,
+        data: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: {
+            id: 'user-pending-2',
+            uid: 2002,
+            name: 'ExistingCloud',
+            email: 'cloud@example.test',
+            emailVerified: true,
+            isSuperuser: false,
+            roles: [],
+            avatarUrl: null,
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        },
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    const cloudBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(cloudBtn.disabled).toBe(false)
+    expect(cloudBtn.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => {
+      cloudBtn.click()
+      await Promise.resolve()
+    })
+    expect(cloudBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(putBodies).toEqual([
+      expect.objectContaining({ marker: 'global:8BPTGJZNWM8Z', completed: false }),
+    ])
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
   })
 
-  it('commits stamp clicks made while auth users/me is pending into guest storage when users/me resolves anonymous (401)', async () => {
-    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+  it('unlocks collection stamps in guest mode after users/me returns 401 or fails with a network error', async () => {
+    let settleMe: ((mode: '401' | 'network') => void) | null = null
     let progressCalls = 0
 
     function CodesWithCollection() {
@@ -1259,10 +1349,11 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
       const url = `${config.baseURL ?? ''}${config.url ?? ''}`
       if (url.endsWith('/users/me')) {
-        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
-          resolveMe = resolve
+        const mode = await new Promise<'401' | 'network'>(resolve => {
+          settleMe = resolve
         })
-        return { status: res.status, statusText: 'Unauthorized', headers: {}, config, data: res.data }
+        if (mode === 'network') throw new Error('Network Error')
+        return { status: 401, statusText: 'Unauthorized', headers: {}, config, data: { code: 'UnauthorizedError' } }
       }
       if (url.includes('/map-progress/')) {
         progressCalls += 1
@@ -1270,6 +1361,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
     }
 
+    // 1. 401 anonymous resolution unlocks stamps cleanly for guest localStorage.
     await act(async () => {
       root.render(
         <I18nextProvider i18n={i18n}>
@@ -1281,19 +1373,49 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     })
 
     const stampBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
-    await act(async () => {
-      stampBtn.click()
-    })
-    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(stampBtn.disabled).toBe(true)
+    await act(async () => { stampBtn.click() })
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
 
     await act(async () => {
-      resolveMe!({ status: 401, data: { code: 'UnauthorizedError' } })
+      settleMe!('401')
       await Promise.resolve()
       await Promise.resolve()
     })
+    expect(stampBtn.disabled).toBe(false)
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('false')
 
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { stampBtn.click() })
+    expect(stampBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
+    expect(progressCalls).toBe(0)
+
+    // 2. Network error on users/me falls back to guest mode and does NOT permanently lock stamps.
+    window.localStorage.clear()
+    settleMe = null
+    await act(async () => {
+      root.unmount()
+      root = createRoot(host)
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.disabled).toBe(true)
+
+    await act(async () => {
+      settleMe!('network')
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const recoveredBtn = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    expect(recoveredBtn.disabled).toBe(false)
+    await act(async () => { recoveredBtn.click() })
+    expect(recoveredBtn.getAttribute('aria-pressed')).toBe('true')
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
     expect(progressCalls).toBe(0)
   })
@@ -1447,215 +1569,5 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
     expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('')
     expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('')
-  })
-
-  it('preserves explicit false on double-click during pending users/me even when cloud already has the record', async () => {
-    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
-    const putBodies: Array<{ url: string; marker: string; completed: boolean }> = []
-
-    function CodesWithCollection() {
-      const collection = useCatalogCollection('codes')
-      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
-    }
-
-    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
-      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
-      if (url.endsWith('/users/me')) {
-        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
-          resolveMe = resolve
-        })
-        return { status: res.status, statusText: 'OK', headers: {}, config, data: res.data }
-      }
-      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'get') {
-        return {
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config,
-          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: ['global:8BPTGJZNWM8Z'] } },
-        }
-      }
-      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'put') {
-        const parsed = typeof config.data === 'string'
-          ? JSON.parse(config.data) as { marker: string; completed: boolean }
-          : config.data as { marker: string; completed: boolean }
-        putBodies.push({ url, ...parsed })
-        return {
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config,
-          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
-        }
-      }
-      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
-    }
-
-    await act(async () => {
-      root.render(
-        <I18nextProvider i18n={i18n}>
-          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
-            <CodesWithCollection />
-          </AuthProvider>
-        </I18nextProvider>,
-      )
-    })
-
-    const stamp = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
-    await act(async () => { stamp.click() })
-    expect(stamp.getAttribute('aria-pressed')).toBe('true')
-    await act(async () => { stamp.click() })
-    expect(stamp.getAttribute('aria-pressed')).toBe('false')
-    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
-
-    await act(async () => {
-      resolveMe!({
-        status: 200,
-        data: {
-          errorCode: 'Success',
-          errorMessage: '',
-          showType: 0,
-          data: {
-            id: 'user-cloud-cancel',
-            uid: 2002,
-            name: 'Canceller',
-            email: 'cancel@example.test',
-            emailVerified: true,
-            isSuperuser: false,
-            roles: [],
-            avatarUrl: null,
-            createdAt: '2026-12-01T00:00:00Z',
-          },
-        },
-      })
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('false')
-    expect(putBodies).toEqual([
-      expect.objectContaining({ marker: 'global:8BPTGJZNWM8Z', completed: false }),
-    ])
-    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
-  })
-
-  it('preserves original scope and flushes to codes-v1 (not recipes-v1) when switching sections before users/me resolves', async () => {
-    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
-    const putCalls: Array<{ url: string; marker: string; completed: boolean }> = []
-    const serverState: Record<string, Set<string>> = {
-      'codes-v1': new Set(),
-      'recipes-v1': new Set(),
-    }
-
-    function SectionSwitcher({ section }: { section: 'codes' | 'recipes' }) {
-      const collection = useCatalogCollection(section)
-      if (section === 'recipes') {
-        return <div data-testid="recipes-placeholder" data-owned-count={collection.ownedCount} />
-      }
-      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
-    }
-
-    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
-      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
-      if (url.endsWith('/users/me')) {
-        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
-          resolveMe = resolve
-        })
-        return { status: res.status, statusText: 'OK', headers: {}, config, data: res.data }
-      }
-      const match = url.match(/\/map-progress\/petit-planet\/([^/]+)$/)
-      if (match) {
-        const mapKey = match[1]
-        if (config.method?.toLowerCase() === 'get') {
-          return {
-            status: 200,
-            statusText: 'OK',
-            headers: {},
-            config,
-            data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: [...(serverState[mapKey] ?? [])] } },
-          }
-        }
-        if (config.method?.toLowerCase() === 'put') {
-          const parsed = typeof config.data === 'string'
-            ? JSON.parse(config.data) as { marker: string; completed: boolean }
-            : config.data as { marker: string; completed: boolean }
-          putCalls.push({ url, ...parsed })
-          const bucket = serverState[mapKey] ?? new Set()
-          if (parsed.completed) bucket.add(parsed.marker)
-          else bucket.delete(parsed.marker)
-          serverState[mapKey] = bucket
-          return {
-            status: 200,
-            statusText: 'OK',
-            headers: {},
-            config,
-            data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
-          }
-        }
-      }
-      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
-    }
-
-    const renderSection = async (section: 'codes' | 'recipes') => {
-      await act(async () => {
-        root.render(
-          <I18nextProvider i18n={i18n}>
-            <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
-              <SectionSwitcher section={section} />
-            </AuthProvider>
-          </I18nextProvider>,
-        )
-      })
-    }
-
-    await renderSection('codes')
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!.click()
-    })
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
-
-    // Switch to /recipes BEFORE users/me resolves -> recipes count must stay 0.
-    await renderSection('recipes')
-    expect(host.querySelector('[data-testid="recipes-placeholder"]')?.getAttribute('data-owned-count')).toBe('0')
-
-    // Release users/me while on /recipes -> flushes PUT to codes-v1 only.
-    await act(async () => {
-      resolveMe!({
-        status: 200,
-        data: {
-          errorCode: 'Success',
-          errorMessage: '',
-          showType: 0,
-          data: {
-            id: 'user-nav-1',
-            uid: 2003,
-            name: 'Navigator',
-            email: 'nav@example.test',
-            emailVerified: true,
-            isSuperuser: false,
-            roles: [],
-            avatarUrl: null,
-            createdAt: '2026-12-01T00:00:00Z',
-          },
-        },
-      })
-      await Promise.resolve()
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(putCalls).toEqual([
-      expect.objectContaining({
-        url: expect.stringContaining('/map-progress/petit-planet/codes-v1'),
-        marker: 'global:8BPTGJZNWM8Z',
-        completed: true,
-      }),
-    ])
-    expect(putCalls.some(call => call.url.includes('recipes-v1'))).toBe(false)
-
-    // Return to /codes -> stamp remains collected!
-    await renderSection('codes')
-    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
-    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
   })
 })

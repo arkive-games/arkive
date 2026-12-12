@@ -172,7 +172,6 @@ const emptySet = new Set<string>()
 interface ScopeController {
   scopeKey: string
   toggle: (id: string) => void
-  setOwned: (id: string, wantOwned: boolean) => void
   clear: () => void
   sync: (forcePull: boolean) => void
 }
@@ -183,7 +182,6 @@ export interface AccountProgressScopeResult {
   completed: ReadonlySet<string>
   hasPending: boolean
   toggle: (id: string) => void
-  setOwned: (id: string, wantOwned: boolean) => void
   clear: () => void
   retry: () => void
 }
@@ -365,16 +363,12 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
 
     const controller: ScopeController = {
       scopeKey,
-      setOwned(id: string, wantOwned: boolean) {
-        const prev = bound.read()
-        const next = reduceLocalToggle(prev, id, wantOwned, inFlight)
-        writeLocal(next, currentStatus === 'synced' ? 'syncing' : currentStatus)
-        scheduleSync(false)
-      },
       toggle(id: string) {
         const prev = bound.read()
         const wantOwned = !computeEffectiveAccountIds(prev).has(id)
-        controller.setOwned(id, wantOwned)
+        const next = reduceLocalToggle(prev, id, wantOwned, inFlight)
+        writeLocal(next, currentStatus === 'synced' ? 'syncing' : currentStatus)
+        scheduleSync(false)
       },
       clear() {
         const next = reduceLocalReset(bound.read())
@@ -410,10 +404,6 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
     if (controllerRef.current?.scopeKey === scopeKey) controllerRef.current.toggle(id)
   }, [scopeKey])
 
-  const setOwned = useCallback((id: string, wantOwned: boolean) => {
-    if (controllerRef.current?.scopeKey === scopeKey) controllerRef.current.setOwned(id, wantOwned)
-  }, [scopeKey])
-
   const clear = useCallback(() => {
     if (controllerRef.current?.scopeKey === scopeKey) controllerRef.current.clear()
   }, [scopeKey])
@@ -446,7 +436,6 @@ export function useAccountProgressScope(mapKey: string): AccountProgressScopeRes
     completed,
     hasPending: currentLocal ? hasPendingAccountChanges(currentLocal) : false,
     toggle,
-    setOwned,
     clear,
     retry,
   }

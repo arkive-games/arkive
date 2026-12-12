@@ -58,11 +58,12 @@ export function RedeemCodesPage({
   language: Language
   entries?: readonly RedeemCodeEntry[]
   now?: number
-  collection?: Pick<ReturnType<typeof useCatalogCollection>, 'isOwned' | 'toggleOwned'>
+  collection?: Pick<ReturnType<typeof useCatalogCollection>, 'isOwned' | 'toggleOwned'> & { isAuthLoading?: boolean }
 }) {
   const { t } = useTranslation()
   const localOwned = useLocalOwnedCodes(!collection)
   const ownedStore = collection ?? localOwned
+  const isCollectionLoading = Boolean(collection?.isAuthLoading)
   const [server, setServer] = useState<RedeemServer | ''>('')
   const [query, setQuery] = useState('')
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
@@ -334,6 +335,7 @@ export function RedeemCodesPage({
                         variant="icon"
                         fishName={entry.code}
                         owned={isOwned}
+                        loading={isCollectionLoading}
                         onToggle={() => ownedStore.toggleOwned(entryKey)}
                         testId={`code-owned-${entry.code}`}
                         ariaLabel={isOwned

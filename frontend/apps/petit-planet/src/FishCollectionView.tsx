@@ -121,6 +121,7 @@ export function FishOwnedButton({
   variant = 'card',
   testId,
   ariaLabel: customAriaLabel,
+  loading = false,
 }: {
   fishName: string
   owned: boolean
@@ -128,13 +129,18 @@ export function FishOwnedButton({
   variant?: 'card' | 'detail' | 'slot' | 'icon'
   testId?: string
   ariaLabel?: string
+  loading?: boolean
 }) {
   const { t } = useTranslation()
-  const label = owned
-    ? t('fishCollection.owned')
-    : t('fishCollection.markOwned')
-  const ariaLabel = customAriaLabel
-    ?? t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
+  const label = loading
+    ? t('fishCollection.checkingAccountShort')
+    : owned
+      ? t('fishCollection.owned')
+      : t('fishCollection.markOwned')
+  const ariaLabel = loading
+    ? t('fishCollection.checkingAccountAria')
+    : customAriaLabel
+      ?? t(owned ? 'fishCollection.unmarkOwnedAria' : 'fishCollection.markOwnedAria', { name: fishName })
   const className = variant === 'detail'
     ? 'fish-detail-owned-toggle'
     : variant === 'icon'
@@ -145,6 +151,9 @@ export function FishOwnedButton({
   return (
     <button
       type="button"
+      disabled={loading}
+      aria-busy={loading || undefined}
+      data-loading={loading ? 'true' : undefined}
       className={className}
       aria-pressed={owned}
       aria-label={ariaLabel}
@@ -154,6 +163,7 @@ export function FishOwnedButton({
       onPointerDown={event => event.stopPropagation()}
       onClick={event => {
         event.stopPropagation()
+        if (loading) return
         onToggle()
       }}
     >
@@ -161,7 +171,7 @@ export function FishOwnedButton({
         <CollectionStampIcon owned={owned} />
       ) : (
         <>
-          {owned && <Check aria-hidden className={variant === 'slot' ? 'size-2.5 shrink-0' : 'size-3.5 shrink-0'} />}
+          {!loading && owned && <Check aria-hidden className={variant === 'slot' ? 'size-2.5 shrink-0' : 'size-3.5 shrink-0'} />}
           <span>{label}</span>
         </>
       )}
@@ -170,6 +180,7 @@ export function FishOwnedButton({
 }
 
 function syncStatusTextKey(syncStatus: AccountSyncStatus, hasPendingChanges: boolean): string | null {
+  if (syncStatus === 'loading') return 'fishCollection.checkingAccountBanner'
   if (syncStatus === 'synced') return 'fishCollection.syncStateSynced'
   if (syncStatus === 'syncing') return 'fishCollection.syncStateSyncing'
   if (syncStatus === 'auth-required') return 'fishCollection.syncStateAuthRequired'
@@ -264,7 +275,7 @@ export function FishCollectionActions({
         onClick={async () => setCopyState(await copyPlainText(getCopyText()) ? 'copied' : 'failed')}>
         <Copy aria-hidden className="size-4" /><span role="status">{t(copyState === 'idle' ? 'fishCollection.copyMissing' : copyState === 'copied' ? 'fishCollection.copiedMissing' : 'fishCollection.copyFailed')}</span>
       </button>
-      {clampedOwned > 0 && (confirmReset ? <div className="grid gap-1.5">
+      {clampedOwned > 0 && syncStatus !== 'loading' && (confirmReset ? <div className="grid gap-1.5">
         {isAccount && <p className="text-xs text-muted-foreground" data-testid="fish-cloud-reset-notice">{t('fishCollection.cloudResetNotice')}</p>}
         <div className="flex items-center gap-1.5">
           <button className="fish-action-btn flex-1 whitespace-nowrap" type="button" data-testid="fish-reset-confirm"

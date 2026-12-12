@@ -1435,21 +1435,21 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   transform: scale(0.45);
   transition: opacity 200ms var(--arkive-motion-easing), transform 220ms var(--arkive-motion-easing);
 }
-.fish-icon-owned-btn:not([data-owned="true"]):hover {
+.fish-icon-owned-btn:not(:disabled):not([data-owned="true"]):hover {
   transform: scale(1.08);
 }
-.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-body {
+.fish-icon-owned-btn:not(:disabled):not([data-owned="true"]):hover .pp-stamp-body {
   fill: var(--pp-stamp-hover-bg);
   stroke: var(--pp-stamp-hover-rim);
 }
-.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-stitch {
+.fish-icon-owned-btn:not(:disabled):not([data-owned="true"]):hover .pp-stamp-stitch {
   stroke: var(--pp-stamp-hover-rim);
   opacity: 0.72;
 }
-.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-check {
+.fish-icon-owned-btn:not(:disabled):not([data-owned="true"]):hover .pp-stamp-check {
   stroke: var(--pp-stamp-hover-mark);
 }
-.fish-icon-owned-btn:not([data-owned="true"]):hover .pp-stamp-sparkle {
+.fish-icon-owned-btn:not(:disabled):not([data-owned="true"]):hover .pp-stamp-sparkle {
   opacity: 0.92;
   transform: scale(0.95);
 }
@@ -1463,15 +1463,25 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   opacity: 1;
   transform: scale(1);
 }
-.fish-icon-owned-btn[data-owned="true"]:hover {
+.fish-icon-owned-btn:not(:disabled)[data-owned="true"]:hover {
   transform: scale(1.07);
   filter: drop-shadow(0 3px 6px rgb(38 130 92 / 0.36)) brightness(1.05);
 }
-.dark .fish-icon-owned-btn[data-owned="true"]:hover {
+.dark .fish-icon-owned-btn:not(:disabled)[data-owned="true"]:hover {
   filter: drop-shadow(0 3px 7px rgb(74 202 146 / 0.42)) brightness(1.06);
 }
-.fish-icon-owned-btn:active {
+.fish-icon-owned-btn:not(:disabled):active {
   transform: scale(0.94);
+}
+.fish-icon-owned-btn:disabled {
+  cursor: wait;
+  opacity: 0.52;
+}
+.fish-detail-owned-toggle:disabled,
+.fish-owned-toggle:disabled,
+.series-slot-owned-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 @media (pointer: coarse) {
   .fish-icon-owned-btn::before {
