@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.14.0",
+      "date": "2026-12-13",
+      "commit": "c0784996428a9b333b0aed172f232b7f45afffb2",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Upgraded Redeem Codes (/codes) cards with a dedicated validity row aligned under rewards, ascending expiration sorting (soonest-expiring first, permanent codes last), warm-cream copy pills, and the site-wide scalloped collected stamp with local and Arkive account cloud sync.",
+            "zh-CN": "优化兑换码（/codes）卡片排版与交互：新增与奖励行对齐的有效期行、按有效期升序排列（临期置前、长期有效置后）、暖奶油质感复制胶囊，并移除默认橙条、接入右上角全站同款八瓣花边已收集印章（支持本地与藏舟账号云同步）。",
+            "zh-TW": "優化兌換碼（/codes）卡片排版與互動：新增與獎勵列對齊的有效期列、依有效期升冪排列（臨期置前、長期有效置後）、暖奶油質感複製膠囊，並移除預設橘條、接入右上角全站同款八瓣花邊已收集印章（支援本地與藏舟帳號雲端同步）。"
+          }
+        },
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Added a matching player submission card at the end of the Redeem Codes grid and a bilingual submission modal backed by Arkive feedback, featuring auto-uppercase code normalization, active duplicate detection, and draft preservation across sign-in.",
+            "zh-CN": "在兑换码网格末尾新增同尺寸同风格的玩家投稿入口卡片与双语提交弹窗（复用藏舟反馈通道），支持兑换码自动转大写、已收录重复拦截与登录跳转保留草稿。",
+            "zh-TW": "在兌換碼網格末尾新增同尺寸同風格的玩家投稿入口卡片與雙語提交彈窗（複用藏舟回饋通道），支援兌換碼自動轉大寫、已收錄重複攔截與登入跳轉保留草稿。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.13.1",
       "date": "2026-12-12",
       "commit": "22e401fcde0176f26bfd9d28c13461863869f904",
