@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from 'i18next'
 import './i18n'
+import edgeoneConfigRaw from '../edgeone.json?raw'
 import { catalogText, languages } from './data'
 import {
   copyCodeToClipboard,
@@ -67,6 +68,37 @@ describe('petit-planet redeem codes data, countdowns, and active filtering', () 
 
     const enCopy = JSON.stringify(catalogText['en-US'].redeemCodes)
     expect(CJK.test(enCopy)).toBe(false)
+
+    // Verify the longest 3-item English rewards keep complete official names and quantities.
+    const formattedEnByCode = new Map(
+      redeemCodes.map(entry => [
+        entry.code,
+        entry.rewards.map(reward => formatRedeemReward(reward, 'en-US')).join(', '),
+      ]),
+    )
+    expect(formattedEnByCode.get('XBGD1204CC')).toBe('Dough ×100, Quartz ×1, Stone ×10')
+    expect(formattedEnByCode.get('CUPTPL1204')).toBe('Dough ×100, Quartz ×1, Stone ×10')
+    expect(formattedEnByCode.get('PTPL1204LIFESIM')).toBe('Dough ×100, Broken Wood ×10, Stone ×8')
+    expect(formattedEnByCode.get('PTPL1204GA')).toBe('Dough ×100, Broken Wood ×10, Stone ×8')
+  })
+
+  it('routes /codes/ via 301 redirect and avoids catch-all /codes* rewrites that shadow prerendered /codes/index.html', () => {
+    const config = JSON.parse(edgeoneConfigRaw) as {
+      redirects?: Array<{ source: string; destination: string; statusCode?: number }>
+      rewrites?: Array<{ source: string; destination: string }>
+    }
+    expect(config.redirects).toContainEqual({
+      source: '/codes/',
+      destination: '/codes',
+      statusCode: 301,
+    })
+
+    const rewriteSources = (config.rewrites ?? []).map(rule => rule.source)
+    expect(rewriteSources).toContain('/codes')
+    expect(rewriteSources).toContain('/codes?*')
+    expect(rewriteSources).toContain('/codes/?*')
+    expect(rewriteSources).not.toContain('/codes*')
+    expect(rewriteSources).not.toContain('/codes/*')
   })
 
   it('builds official web redemption URLs with localized base', () => {

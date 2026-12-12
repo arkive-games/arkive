@@ -2247,6 +2247,20 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply min-w-0 flex-1 text-sm leading-snug text-foreground;
   overflow-wrap: break-word;
 }
+@media (max-width: 39.99rem) {
+  :lang(en) .code-card-reward {
+    @apply gap-1;
+  }
+  :lang(en) .code-reward-tag {
+    @apply px-1;
+  }
+  :lang(en) .code-reward-tag svg {
+    display: none;
+  }
+  :lang(en) .code-reward-text {
+    @apply text-xs leading-snug tracking-tight;
+  }
+}
 @media (max-width: 36rem) {
   .fish-owned-toggle { @apply gap-0.5 px-1; }
 }
