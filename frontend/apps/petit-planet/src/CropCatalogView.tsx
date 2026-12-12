@@ -396,12 +396,34 @@ function FlowerFamilyCard({
   const activeQuality = plantQuality(activeMember.id)
   const activePlans = timelines(activeMember.id)
   const activeOffspringCrosses = offspringOf(activeMember.id)
-  const crossKey = (c: Cross) => `${c.result}:${c.parents[0]}:${c.parents[1]}`
-  const shownCrossKeys = new Set([
-    ...activePlans.flat().map(crossKey),
-    ...activeOffspringCrosses.map(crossKey),
-  ])
-  const otherFamilyCrosses = group.crosses.filter(c => !shownCrossKeys.has(crossKey(c)))
+  const crossKey = (c: Cross) => {
+    const [a, b] = c.parents[0] <= c.parents[1] ? c.parents : [c.parents[1], c.parents[0]]
+    return `${a}+${b}->${c.result}`
+  }
+  const seenCardKeys = new Set<string>()
+  const uniqueRouteCrosses: Cross[] = []
+  for (const plan of activePlans) {
+    for (const step of plan) {
+      const key = crossKey(step)
+      if (!seenCardKeys.has(key)) {
+        seenCardKeys.add(key)
+        uniqueRouteCrosses.push(step)
+      }
+    }
+  }
+  const uniqueOffspringCrosses = activeOffspringCrosses.filter(c => {
+    const key = crossKey(c)
+    if (seenCardKeys.has(key)) return false
+    seenCardKeys.add(key)
+    return true
+  })
+  const otherFamilyCrosses = group.crosses.filter(c => {
+    const key = crossKey(c)
+    if (seenCardKeys.has(key)) return false
+    seenCardKeys.add(key)
+    return true
+  })
+  const showLinearStepNumbers = activePlans.length === 1 && uniqueRouteCrosses.length > 1
   const selectIfVisible = (id: string) => (visibleIdSet.has(id) ? () => setSelectedId(id) : undefined)
 
   return (
@@ -508,68 +530,67 @@ function FlowerFamilyCard({
         </div>
 
         <dl className="series-facts series-facts-inline">
-          {activePlans.length > 0 && (
+          {uniqueRouteCrosses.length > 0 && (
             <div className="series-fact" data-slot="route">
               <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
               <dd className="series-cross-list" data-testid={`flower-card-routes-${group.species}`}>
-                {activePlans.map((plan, planIdx) => (
-                  <div key={planIdx} className="series-cross-list">
-                    {activePlans.length > 1 && (
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {t('breeding.option', { n: planIdx + 1 })}
-                      </span>
-                    )}
-                    {plan.map(({ parents: [a, b], result }, stepIdx) => (
-                      <div key={`${planIdx}:${a}:${b}:${result}`} className="series-cross-row">
-                        {plan.length > 1 && (
-                          <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                            {t('breeding.step', { n: stepIdx + 1 })}
-                          </span>
-                        )}
-                        <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
-                        {a === b ? (
-                          <span className="font-medium tabular-nums text-muted-foreground">×2</span>
-                        ) : (
-                          <>
-                            <span className="text-muted-foreground">+</span>
-                            <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
-                          </>
-                        )}
-                        <span className="text-muted-foreground" aria-hidden>→</span>
-                        {result === activeMember.id
-                          ? <strong className="font-semibold text-foreground">{flowerName(result, language)}</strong>
-                          : <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />}
-                      </div>
-                    ))}
-                  </div>
-                ))}
+                {uniqueRouteCrosses.map((cross, stepIdx) => {
+                  const { parents: [a, b], result } = cross
+                  const key = crossKey(cross)
+                  return (
+                    <div key={`route:${key}`} className="series-cross-row" data-cross-key={key}>
+                      {showLinearStepNumbers && (
+                        <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                          {t('breeding.step', { n: stepIdx + 1 })}
+                        </span>
+                      )}
+                      <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
+                      {a === b ? (
+                        <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                      ) : (
+                        <>
+                          <span className="text-muted-foreground">+</span>
+                          <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
+                        </>
+                      )}
+                      <span className="text-muted-foreground" aria-hidden>→</span>
+                      {result === activeMember.id
+                        ? <strong className="font-semibold text-foreground">{flowerName(result, language)}</strong>
+                        : <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />}
+                    </div>
+                  )
+                })}
               </dd>
             </div>
           )}
 
-          {activeOffspringCrosses.length > 0 && (
+          {uniqueOffspringCrosses.length > 0 && (
             <div className="series-fact" data-slot="offspring">
               <dt><Leaf aria-hidden />{t('breeding.offspring')}</dt>
               <dd className="series-cross-list" data-testid={`flower-card-offspring-${group.species}`}>
-                {activeOffspringCrosses.map(({ parents: [a, b], result }) => (
-                  <div key={`off:${a}:${b}:${result}`} className="series-cross-row">
-                    {a === activeMember.id
-                      ? <strong className="font-semibold text-foreground">{flowerName(a, language)}</strong>
-                      : <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />}
-                    {a === b ? (
-                      <span className="font-medium tabular-nums text-muted-foreground">×2</span>
-                    ) : (
-                      <>
-                        <span className="text-muted-foreground">+</span>
-                        {b === activeMember.id
-                          ? <strong className="font-semibold text-foreground">{flowerName(b, language)}</strong>
-                          : <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />}
-                      </>
-                    )}
-                    <span className="text-muted-foreground" aria-hidden>→</span>
-                    <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
-                  </div>
-                ))}
+                {uniqueOffspringCrosses.map(cross => {
+                  const { parents: [a, b], result } = cross
+                  const key = crossKey(cross)
+                  return (
+                    <div key={`off:${key}`} className="series-cross-row" data-cross-key={key}>
+                      {a === activeMember.id
+                        ? <strong className="font-semibold text-foreground">{flowerName(a, language)}</strong>
+                        : <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />}
+                      {a === b ? (
+                        <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                      ) : (
+                        <>
+                          <span className="text-muted-foreground">+</span>
+                          {b === activeMember.id
+                            ? <strong className="font-semibold text-foreground">{flowerName(b, language)}</strong>
+                            : <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />}
+                        </>
+                      )}
+                      <span className="text-muted-foreground" aria-hidden>→</span>
+                      <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
+                    </div>
+                  )
+                })}
               </dd>
             </div>
           )}
@@ -578,26 +599,30 @@ function FlowerFamilyCard({
             <div className="series-fact" data-slot="family-crosses">
               <dt><Flower2 aria-hidden />{t('breeding.otherCrosses')}</dt>
               <dd className="series-cross-list" data-testid={`flower-card-family-crosses-${group.species}`}>
-                {otherFamilyCrosses.map(({ parents: [a, b], result }) => (
-                  <div key={`fam:${a}:${b}:${result}`} className="series-cross-row">
-                    <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
-                    {a === b ? (
-                      <span className="font-medium tabular-nums text-muted-foreground">×2</span>
-                    ) : (
-                      <>
-                        <span className="text-muted-foreground">+</span>
-                        <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
-                      </>
-                    )}
-                    <span className="text-muted-foreground" aria-hidden>→</span>
-                    <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
-                  </div>
-                ))}
+                {otherFamilyCrosses.map(cross => {
+                  const { parents: [a, b], result } = cross
+                  const key = crossKey(cross)
+                  return (
+                    <div key={`fam:${key}`} className="series-cross-row" data-cross-key={key}>
+                      <MiniFlowerChip id={a} language={language} onSelect={selectIfVisible(a)} />
+                      {a === b ? (
+                        <span className="font-medium tabular-nums text-muted-foreground">×2</span>
+                      ) : (
+                        <>
+                          <span className="text-muted-foreground">+</span>
+                          <MiniFlowerChip id={b} language={language} onSelect={selectIfVisible(b)} />
+                        </>
+                      )}
+                      <span className="text-muted-foreground" aria-hidden>→</span>
+                      <MiniFlowerChip id={result} language={language} onSelect={selectIfVisible(result)} />
+                    </div>
+                  )
+                })}
               </dd>
             </div>
           )}
 
-          {activePlans.length === 0 && activeOffspringCrosses.length === 0 && otherFamilyCrosses.length === 0 && (
+          {uniqueRouteCrosses.length === 0 && uniqueOffspringCrosses.length === 0 && otherFamilyCrosses.length === 0 && (
             <div className="series-fact" data-slot="route">
               <dt><Sprout aria-hidden />{t('breeding.cardRoute')}</dt>
               <dd className="text-muted-foreground" data-testid={`flower-card-unknown-${group.species}`}>

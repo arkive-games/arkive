@@ -1348,3 +1348,55 @@ it('renders full non-deduplicated offspring formulas and dual parent routes on f
     host.remove()
   }
 })
+
+it('renders zero duplicate crossbreeding rows across all 95 flower selections while preserving dual detail plans', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  session.status = 'anonymous'
+  session.user = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const prevPath = window.location.pathname + window.location.search + window.location.hash
+  try {
+    window.history.replaceState(null, '', '/plants/flowers')
+    await act(() => root.render(<App />))
+    const { flowerFamilies } = await import('./flowers')
+    let checkedFlowers = 0
+
+    for (const family of flowerFamilies) {
+      const card = host.querySelector(`[data-flower-species="${family.species}"]`)!
+      expect(card).not.toBeNull()
+      for (const member of family.members) {
+        const button = card.querySelector<HTMLButtonElement>(`[data-testid="flower-slot-select-${member.id}"]`)!
+        expect(button).not.toBeNull()
+        await act(async () => {
+          button.click()
+        })
+        const rows = [...card.querySelectorAll('.series-cross-row')]
+        const keys = rows.map((row) => row.getAttribute('data-cross-key'))
+        expect(new Set(keys).size, `duplicate cross row in ${family.species} when selecting ${member.id}: ${keys.join(', ')}`).toBe(keys.length)
+        expect(rows.length, `expected all ${family.crosses.length} unique crosses for ${family.species} when selecting ${member.id}`).toBe(family.crosses.length)
+        if (member.id === 'flower-56016') {
+          expect(rows).toHaveLength(5)
+          expect(card.querySelectorAll('[data-testid="flower-card-routes-风铃草"] .series-cross-row')).toHaveLength(5)
+        }
+        checkedFlowers += 1
+      }
+    }
+    expect(checkedFlowers).toBe(95)
+
+    // Detail page for Starlace Bellflower (flower-56016) keeps both complete independent plans (4 steps + 3 steps).
+    await act(async () => {
+      window.history.replaceState(null, '', '/plants/flower-56016')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await Promise.resolve()
+    })
+    const routeLists = [...host.querySelectorAll('[data-testid="flower-detail-routes"] ol')]
+    expect(routeLists).toHaveLength(2)
+    expect(routeLists.map((list) => list.querySelectorAll('[data-breeding-step]').length)).toEqual([4, 3])
+  } finally {
+    window.history.replaceState(null, '', prevPath)
+    await act(() => root.unmount())
+    host.remove()
+  }
+})

@@ -52,6 +52,7 @@ import { useSettingsConfig } from './lib/settings'
 import { AUTH_CONFIG } from './lib/auth'
 import { FooterNavigation, HomeFooter } from './HomeFooter'
 import { resolveMetaFooterKind } from './footerPolicy'
+import { applyMetaSeo, resolveMetaSeo } from './seo'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -206,12 +207,8 @@ export default function App() {
   const brandName = getArkiveBrandName(lng, t('brand.name'))
 
   useEffect(() => {
-    // Keep the canonical title in the static entry and when returning to Simplified Chinese.
-    if (lng === 'zh-CN') return
-    const initial = document.title
-    document.title = `${t('brand.name')} | ${t('brand.slogan')}`
-    return () => { document.title = initial }
-  }, [lng, t])
+    applyMetaSeo(resolveMetaSeo(lng))
+  }, [lng])
 
   useEffect(() => {
     const updateView = () => {

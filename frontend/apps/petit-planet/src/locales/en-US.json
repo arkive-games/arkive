@@ -1242,6 +1242,20 @@
   "seo": {
     "siteName": "Arkive",
     "homeLabel": "Petit Planet Guide",
+    "siteSchema": {
+      "orgName": "Arkive",
+      "orgAlternateNames": ["Arkive Games"],
+      "websiteName": "Petit Planet Guide - Arkive",
+      "websiteAlternateNames": [
+        "Arkive Petit Planet",
+        "Petit Planet Guide",
+        "Petit Planet Wiki",
+        "Petit Planet Handbook"
+      ],
+      "inLanguage": ["en-US"],
+      "gameName": "Petit Planet",
+      "gameAlternateNames": ["Petit Planet Guide"]
+    },
     "routes": {
       "neighbors": {
         "title": "Petit Planet Neighbors & Gift Guide - Arkive | Flower Breeding, Recipes & Creatures Wiki",

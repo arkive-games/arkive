@@ -1256,6 +1256,25 @@
   "seo": {
     "siteName": "藏舟攻略 Arkive",
     "homeLabel": "星布谷地攻略站",
+    "siteSchema": {
+      "orgName": "藏舟攻略",
+      "orgAlternateNames": ["藏舟", "藏舟游戏攻略网", "Arkive", "Arkive Games"],
+      "websiteName": "星布谷地攻略站 - 藏舟攻略",
+      "websiteAlternateNames": [
+        "星布谷地藏舟攻略",
+        "藏舟星布谷地",
+        "星布谷地攻略",
+        "星布谷地攻略站",
+        "星布谷地星球手册",
+        "藏舟攻略",
+        "Arkive Petit Planet",
+        "Petit Planet Guide",
+        "Petit Planet Wiki"
+      ],
+      "inLanguage": ["zh-CN", "en-US"],
+      "gameName": "星布谷地",
+      "gameAlternateNames": ["Petit Planet"]
+    },
     "routes": {
       "neighbors": {
         "title": "星布谷地友邻喜好与送礼攻略 - 藏舟攻略｜花朵杂交・食谱・生物图鉴 | Arkive",

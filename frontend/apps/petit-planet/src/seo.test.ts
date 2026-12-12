@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
+import indexHtml from '../index.html?raw'
 import { applyDocumentSeo, resolveRouteSeo, SITE_ORIGIN } from './seo'
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
@@ -131,6 +132,41 @@ describe('petit-planet route SEO metadata', () => {
     expect(document.querySelectorAll('meta[name="keywords"]')).toHaveLength(1)
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1)
     expect(document.querySelectorAll('script[type="application/ld+json"][data-seo-route]')).toHaveLength(1)
+    expect(document.querySelectorAll('script[type="application/ld+json"][data-seo-site]')).toHaveLength(1)
     expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('en_US')
+    expect(document.querySelector('meta[property="og:locale:alternate"]')?.getAttribute('content')).toBe('zh_CN')
+    expect(CJK.test(document.head.innerHTML)).toBe(false)
+  })
+
+  it('clears all CJK from static index.html head in en-US and restores Chinese brand metadata in zh-CN', () => {
+    const headMatch = indexHtml.match(/<head>([\s\S]*?)<\/head>/)
+    expect(headMatch).not.toBeNull()
+    document.head.innerHTML = headMatch![1]
+
+    const en = resolveRouteSeo({
+      route: 'plants/flowers',
+      section: 'plants',
+      plantCategory: 'flowers',
+      language: 'en-US',
+    })
+    applyDocumentSeo(en)
+    expect(CJK.test(document.head.innerHTML)).toBe(false)
+    expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('en_US')
+    expect(document.querySelector('meta[property="og:locale:alternate"]')?.getAttribute('content')).toBe('zh_CN')
+    const enSiteLd = JSON.parse(document.querySelector('script[type="application/ld+json"][data-seo-site]')!.textContent!)
+    expect(enSiteLd['@graph'].find((node: { '@type': string }) => node['@type'] === 'WebSite').name).toBe('Petit Planet Guide - Arkive')
+
+    const zh = resolveRouteSeo({
+      route: 'plants/flowers',
+      section: 'plants',
+      plantCategory: 'flowers',
+      language: 'zh-CN',
+    })
+    applyDocumentSeo(zh)
+    expect(document.title).toContain('星布谷地花朵杂交与花卉图鉴 - 藏舟攻略')
+    expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('zh_CN')
+    expect(document.querySelector('meta[property="og:locale:alternate"]')?.getAttribute('content')).toBe('en_US')
+    const zhSiteLd = JSON.parse(document.querySelector('script[type="application/ld+json"][data-seo-site]')!.textContent!)
+    expect(zhSiteLd['@graph'].find((node: { '@type': string }) => node['@type'] === 'WebSite').alternateName).toContain('星布谷地藏舟攻略')
   })
 })

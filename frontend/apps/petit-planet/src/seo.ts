@@ -27,7 +27,9 @@ export interface RouteSeoMetadata {
   keywords: string
   siteName: string
   ogLocale: string
+  ogLocaleAlternate: string
   canonicalUrl: string
+  siteJsonLd: string
   jsonLd: string
 }
 
@@ -49,6 +51,37 @@ function plantCategoryForEntry(id: string): PlantCategory | undefined {
 
 function toUrl(path: string): string {
   return new URL(path, SITE_ORIGIN).href
+}
+
+function buildSiteJsonLd(language: Language): string {
+  const schema = catalogText[language].seo.siteSchema
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://arkive.games/#organization',
+        name: schema.orgName,
+        alternateName: schema.orgAlternateNames,
+        url: 'https://arkive.games/',
+        logo: 'https://arkive.games/arkive-pwa-icon-512.png',
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_ORIGIN}/#website`,
+        name: schema.websiteName,
+        alternateName: schema.websiteAlternateNames,
+        url: `${SITE_ORIGIN}/`,
+        inLanguage: schema.inLanguage,
+        publisher: { '@id': 'https://arkive.games/#organization' },
+        about: {
+          '@type': 'VideoGame',
+          name: schema.gameName,
+          alternateName: schema.gameAlternateNames,
+        },
+      },
+    ],
+  })
 }
 
 function buildJsonLd(
@@ -108,6 +141,8 @@ export function resolveRouteSeo({
   const canonicalPath = routeHref(route)
   const canonicalUrl = toUrl(canonicalPath)
   const ogLocale = language === 'zh-CN' ? 'zh_CN' : 'en_US'
+  const ogLocaleAlternate = language === 'zh-CN' ? 'en_US' : 'zh_CN'
+  const siteJsonLd = buildSiteJsonLd(language)
   const homeCrumb: BreadcrumbItem = { name: seo.homeLabel, path: '/' }
 
   if (entryId && entryTitle && section !== 'changelog') {
@@ -123,7 +158,9 @@ export function resolveRouteSeo({
         keywords,
         siteName: seo.siteName,
         ogLocale,
+        ogLocaleAlternate,
         canonicalUrl,
+        siteJsonLd,
         jsonLd: buildJsonLd('ItemPage', title, description, canonicalUrl, language, [
           homeCrumb,
           { name: entryTitle, path: canonicalPath },
@@ -142,7 +179,9 @@ export function resolveRouteSeo({
         keywords,
         siteName: seo.siteName,
         ogLocale,
+        ogLocaleAlternate,
         canonicalUrl,
+        siteJsonLd,
         jsonLd: buildJsonLd('ItemPage', title, description, canonicalUrl, language, [
           homeCrumb,
           { name: copy.sections.recipes, path: '/recipes' },
@@ -171,7 +210,9 @@ export function resolveRouteSeo({
         keywords,
         siteName: seo.siteName,
         ogLocale,
+        ogLocaleAlternate,
         canonicalUrl,
+        siteJsonLd,
         jsonLd: buildJsonLd('ItemPage', title, description, canonicalUrl, language, breadcrumbs),
       }
     }
@@ -195,7 +236,9 @@ export function resolveRouteSeo({
       keywords,
       siteName: seo.siteName,
       ogLocale,
+      ogLocaleAlternate,
       canonicalUrl,
+      siteJsonLd,
       jsonLd: buildJsonLd('ItemPage', title, description, canonicalUrl, language, breadcrumbs),
     }
   }
@@ -235,7 +278,9 @@ export function resolveRouteSeo({
     keywords: entry.keywords,
     siteName: seo.siteName,
     ogLocale,
+    ogLocaleAlternate,
     canonicalUrl,
+    siteJsonLd,
     jsonLd: buildJsonLd(pageType, entry.title, entry.description, canonicalUrl, language, breadcrumbs),
   }
 }
@@ -260,6 +305,18 @@ function upsertCanonical(href: string): void {
   element.setAttribute('href', href)
 }
 
+function upsertSiteJsonLd(json: string): void {
+  let element = document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"][data-seo-site]')
+    ?? document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"]:not([data-seo-route])')
+  if (!element) {
+    element = document.createElement('script')
+    element.setAttribute('type', 'application/ld+json')
+    document.head.append(element)
+  }
+  element.setAttribute('data-seo-site', 'true')
+  element.textContent = json
+}
+
 function upsertRouteJsonLd(json: string): void {
   let element = document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"][data-seo-route]')
   if (!element) {
@@ -280,8 +337,10 @@ export function applyDocumentSeo(meta: RouteSeoMetadata): void {
   upsertMeta('property', 'og:description', meta.description)
   upsertMeta('property', 'og:url', meta.canonicalUrl)
   upsertMeta('property', 'og:locale', meta.ogLocale)
+  upsertMeta('property', 'og:locale:alternate', meta.ogLocaleAlternate)
   upsertMeta('name', 'twitter:title', meta.title)
   upsertMeta('name', 'twitter:description', meta.description)
   upsertCanonical(meta.canonicalUrl)
+  upsertSiteJsonLd(meta.siteJsonLd)
   upsertRouteJsonLd(meta.jsonLd)
 }

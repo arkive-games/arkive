@@ -1,0 +1,139 @@
+{
+  "zh-CN": {
+    "title": "藏舟攻略 Arkive | 万千攻略，藏于一舟",
+    "description": "藏舟攻略（Arkive）游戏攻略网：收录星布谷地攻略与图鉴、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零、沉星之序的互动地图、资料库与计算工具，一站查齐。",
+    "ogDescription": "Sail Games With Us. 藏舟游戏攻略网：星布谷地、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零的互动地图、图鉴资料库与计算工具。",
+    "twitterDescription": "藏舟攻略（Arkive）游戏攻略网：星布谷地、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零的互动地图、资料库与计算工具。",
+    "keywords": "藏舟,藏舟攻略,藏舟游戏攻略网,Arkive,星布谷地藏舟攻略,星布谷地攻略,星布谷地攻略站,藏舟星布谷地,星布谷地花朵杂交,星布谷地食谱图鉴,星布谷地生物图鉴,幻兽帕鲁互动地图,永恒之塔2互动地图,诡秘之主资料库,仙境传说3资料库,Petit Planet Guide",
+    "siteName": "藏舟攻略 Arkive",
+    "ogLocale": "zh_CN",
+    "ogLocaleAlternate": "en_US",
+    "orgName": "藏舟攻略",
+    "orgAlternateNames": ["藏舟", "藏舟游戏攻略网", "Arkive", "Arkive Games"],
+    "websiteName": "藏舟攻略",
+    "websiteAlternateNames": ["藏舟", "Arkive", "藏舟游戏攻略网", "Arkive Games"],
+    "inLanguage": ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"],
+    "parts": [
+      {
+        "name": "星布谷地攻略站 - 藏舟攻略",
+        "alternateName": ["星布谷地藏舟攻略", "藏舟星布谷地", "星布谷地星球手册", "Petit Planet Guide", "Petit Planet Wiki"],
+        "url": "https://petit-planet.arkive.games/"
+      },
+      { "name": "幻兽帕鲁互动地图与配种计算器 | 藏舟 Arkive", "url": "https://palworld.arkive.games/" },
+      { "name": "永恒之塔2互动地图与资料库 | 藏舟 Arkive", "url": "https://aion2.arkive.games/" },
+      { "name": "诡秘之主资料库 | 藏舟 Arkive", "url": "https://gmzz.arkive.games/" },
+      { "name": "仙境传说3资料库 | 藏舟 Arkive", "url": "https://ro3.arkive.games/" },
+      { "name": "V Rising 夜族崛起互动地图与资料库 | 藏舟 Arkive", "url": "https://vrising.arkive.games/" },
+      { "name": "影之刃零攻略站 | 藏舟 Arkive", "url": "https://pbz.arkive.games/" },
+      { "name": "沉星之序互动地图 | 藏舟 Arkive", "url": "https://oss.arkive.games/" }
+    ]
+  },
+  "zh-TW": {
+    "title": "藏舟攻略 Arkive | 萬千攻略，藏於一舟",
+    "description": "藏舟攻略（Arkive）遊戲攻略網：收錄星布谷地攻略與圖鑑、幻獸帕魯、永恆之塔2、詭秘之主、仙境傳說3、V Rising、影之刃零、沉星之序的互動地圖、資料庫與計算工具，一站查齊。",
+    "ogDescription": "Sail Games With Us. 藏舟遊戲攻略網：星布谷地、幻獸帕魯、永恆之塔2、詭秘之主、仙境傳說3、V Rising、影之刃零的互動地圖、圖鑑資料庫與計算工具。",
+    "twitterDescription": "藏舟攻略（Arkive）遊戲攻略網：星布谷地、幻獸帕魯、永恆之塔2、詭秘之主、仙境傳說3、V Rising、影之刃零的互動地圖、資料庫與計算工具。",
+    "keywords": "藏舟,藏舟攻略,藏舟遊戲攻略網,Arkive,星布谷地攻略,幻獸帕魯互動地圖,永恆之塔2互動地圖,詭秘之主資料庫,仙境傳說3資料庫,Petit Planet Guide",
+    "siteName": "藏舟攻略 Arkive",
+    "ogLocale": "zh_TW",
+    "ogLocaleAlternate": "en_US",
+    "orgName": "藏舟攻略",
+    "orgAlternateNames": ["藏舟", "藏舟遊戲攻略網", "Arkive", "Arkive Games"],
+    "websiteName": "藏舟攻略",
+    "websiteAlternateNames": ["藏舟", "Arkive", "藏舟遊戲攻略網", "Arkive Games"],
+    "inLanguage": ["zh-TW", "zh-CN", "en-US"],
+    "parts": [
+      {
+        "name": "星布谷地攻略站 - 藏舟攻略",
+        "alternateName": ["星布谷地藏舟攻略", "星布谷地星球手冊", "Petit Planet Guide", "Petit Planet Wiki"],
+        "url": "https://petit-planet.arkive.games/"
+      },
+      { "name": "幻獸帕魯互動地圖與配種計算器 | 藏舟 Arkive", "url": "https://palworld.arkive.games/" },
+      { "name": "永恆之塔2互動地圖與資料庫 | 藏舟 Arkive", "url": "https://aion2.arkive.games/" },
+      { "name": "詭秘之主資料庫 | 藏舟 Arkive", "url": "https://gmzz.arkive.games/" },
+      { "name": "仙境傳說3資料庫 | 藏舟 Arkive", "url": "https://ro3.arkive.games/" },
+      { "name": "V Rising 夜族崛起互動地圖與資料庫 | 藏舟 Arkive", "url": "https://vrising.arkive.games/" },
+      { "name": "影之刃零攻略站 | 藏舟 Arkive", "url": "https://pbz.arkive.games/" },
+      { "name": "沉星之序互動地圖 | 藏舟 Arkive", "url": "https://oss.arkive.games/" }
+    ]
+  },
+  "en-US": {
+    "title": "Arkive.games | Sail Games With Us.",
+    "description": "Arkive game guide portal: interactive maps, databases, wikis, and calculators for Petit Planet, Palworld, AION 2, Lord of Mysteries, Ragnarok Online 3, V Rising, Phantom Blade Zero, and Order of the Sinking Star.",
+    "ogDescription": "Sail Games With Us. Interactive maps, wikis, databases, and calculators for Petit Planet, Palworld, AION 2, Lord of Mysteries, Ragnarok Online 3, V Rising, and Phantom Blade Zero.",
+    "twitterDescription": "Arkive game guide portal: interactive maps, wikis, and calculators for Petit Planet, Palworld, AION 2, Lord of Mysteries, Ragnarok Online 3, V Rising, and Phantom Blade Zero.",
+    "keywords": "Arkive,Arkive Games,Petit Planet Guide,Petit Planet Wiki,Arkive Petit Planet,Palworld Interactive Map,AION 2 Interactive Map,Lord of Mysteries Database,Ragnarok Online 3 Wiki,V Rising Map,Phantom Blade Zero Guide",
+    "siteName": "Arkive",
+    "ogLocale": "en_US",
+    "ogLocaleAlternate": "zh_CN",
+    "orgName": "Arkive",
+    "orgAlternateNames": ["Arkive Games"],
+    "websiteName": "Arkive",
+    "websiteAlternateNames": ["Arkive Games", "Arkive.games"],
+    "inLanguage": ["en-US"],
+    "parts": [
+      {
+        "name": "Petit Planet Guide - Arkive",
+        "alternateName": ["Arkive Petit Planet", "Petit Planet Wiki", "Petit Planet Handbook"],
+        "url": "https://petit-planet.arkive.games/"
+      },
+      { "name": "Palworld Interactive Map & Breeding Calculator | Arkive", "url": "https://palworld.arkive.games/" },
+      { "name": "AION 2 Interactive Map & Database | Arkive", "url": "https://aion2.arkive.games/" },
+      { "name": "Lord of Mysteries Database | Arkive", "url": "https://gmzz.arkive.games/" },
+      { "name": "Ragnarok Online 3 Database | Arkive", "url": "https://ro3.arkive.games/" },
+      { "name": "V Rising Interactive Map & Database | Arkive", "url": "https://vrising.arkive.games/" },
+      { "name": "Phantom Blade Zero Guide | Arkive", "url": "https://pbz.arkive.games/" },
+      { "name": "Order of the Sinking Star Interactive Map | Arkive", "url": "https://oss.arkive.games/" }
+    ]
+  },
+  "ja-JP": {
+    "title": "蔵舟ゲーム攻略サイト Arkive | 万千の攻略を、一艘の舟に。",
+    "description": "Arkiveゲーム攻略ポータル：Petit Planet、Palworld、AION 2、Lord of Mysteries、ラグナロクオンライン3、V Rising、ファントムブレード ゼロのインタラクティブマップ、データベース、計算ツールをひとつに。",
+    "ogDescription": "Sail Games With Us. Petit Planet、Palworld、AION 2、Lord of Mysteries、ラグナロクオンライン3、V Risingのマップと攻略データベース。",
+    "twitterDescription": "Arkiveゲーム攻略ポータル：Petit Planet、Palworld、AION 2、Lord of Mysteries、ラグナロクオンライン3、V Risingのマップ・図鑑・ツール。",
+    "keywords": "Arkive,蔵舟,Petit Planet 攻略,Palworld マップ,AION 2 マップ,Lord of Mysteries データベース,ラグナロクオンライン3 攻略,V Rising マップ",
+    "siteName": "蔵舟 Arkive",
+    "ogLocale": "ja_JP",
+    "ogLocaleAlternate": "en_US",
+    "orgName": "蔵舟 Arkive",
+    "orgAlternateNames": ["Arkive", "Arkive Games"],
+    "websiteName": "蔵舟 Arkive",
+    "websiteAlternateNames": ["Arkive", "Arkive Games"],
+    "inLanguage": ["ja-JP", "en-US"],
+    "parts": [
+      { "name": "Petit Planet ハンドブック | Arkive", "url": "https://petit-planet.arkive.games/" },
+      { "name": "Palworld インタラクティブマップ | Arkive", "url": "https://palworld.arkive.games/" },
+      { "name": "AION 2 インタラクティブマップ | Arkive", "url": "https://aion2.arkive.games/" },
+      { "name": "Lord of Mysteries データベース | Arkive", "url": "https://gmzz.arkive.games/" },
+      { "name": "ラグナロクオンライン3 データベース | Arkive", "url": "https://ro3.arkive.games/" },
+      { "name": "V Rising インタラクティブマップ | Arkive", "url": "https://vrising.arkive.games/" },
+      { "name": "ファントムブレード ゼロ攻略 | Arkive", "url": "https://pbz.arkive.games/" },
+      { "name": "Order of the Sinking Star マップ | Arkive", "url": "https://oss.arkive.games/" }
+    ]
+  },
+  "ko-KR": {
+    "title": "Arkive 게임 공략 포털 | 수많은 공략을 한 척의 배에.",
+    "description": "Arkive 게임 공략 포털: Petit Planet, Palworld, AION 2, Lord of Mysteries, 라그나로크 온라인 3, V Rising, 팬텀 블레이드 제로의 인터랙티브 지도, 데이터베이스 및 계산 도구를 한곳에서 확인하세요.",
+    "ogDescription": "Sail Games With Us. Petit Planet, Palworld, AION 2, Lord of Mysteries, 라그나로크 온라인 3, V Rising 인터랙티브 지도 및 공략 데이터베이스.",
+    "twitterDescription": "Arkive 게임 공략 포털: Petit Planet, Palworld, AION 2, Lord of Mysteries, 라그나로크 온라인 3, V Rising 지도·도감·도구.",
+    "keywords": "Arkive,Petit Planet 공략,Palworld 지도,AION 2 지도,Lord of Mysteries 데이터베이스,라그나로크 온라인 3 공략,V Rising 지도",
+    "siteName": "Arkive",
+    "ogLocale": "ko_KR",
+    "ogLocaleAlternate": "en_US",
+    "orgName": "Arkive",
+    "orgAlternateNames": ["Arkive Games"],
+    "websiteName": "Arkive",
+    "websiteAlternateNames": ["Arkive Games"],
+    "inLanguage": ["ko-KR", "en-US"],
+    "parts": [
+      { "name": "Petit Planet 가이드 | Arkive", "url": "https://petit-planet.arkive.games/" },
+      { "name": "Palworld 인터랙티브 지도 | Arkive", "url": "https://palworld.arkive.games/" },
+      { "name": "AION 2 인터랙티브 지도 | Arkive", "url": "https://aion2.arkive.games/" },
+      { "name": "Lord of Mysteries 데이터베이스 | Arkive", "url": "https://gmzz.arkive.games/" },
+      { "name": "라그나로크 온라인 3 데이터베이스 | Arkive", "url": "https://ro3.arkive.games/" },
+      { "name": "V Rising 인터랙티브 지도 | Arkive", "url": "https://vrising.arkive.games/" },
+      { "name": "팬텀 블레이드 제로 공략 | Arkive", "url": "https://pbz.arkive.games/" },
+      { "name": "Order of the Sinking Star 지도 | Arkive", "url": "https://oss.arkive.games/" }
+    ]
+  }
+}
