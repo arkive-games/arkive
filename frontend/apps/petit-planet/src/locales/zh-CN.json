@@ -1259,7 +1259,7 @@
     "serverFilterLabel": "按区服筛选兑换码",
     "entrySectionLabel": "官方兑换入口与路径",
     "globalPortalTitle": "国际服网页兑换",
-    "globalPortalDesc": "登录 HoYoverse 通行证即可兑换，每张国际服卡片支持带码直达。",
+    "globalPortalDesc": "登录 HoYoverse 账号兑换，国际服卡片支持带码直达。",
     "globalPortalButton": "官方网页兑换入口",
     "cnGuideTitle": "国服游戏内兑换",
     "cnSteps": ["设置", "账号", "兑换码", "飞件箱领取"],

@@ -1887,6 +1887,25 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 .codes-page {
   @apply min-w-0;
 }
+.codes-toolbar-row {
+  @apply flex min-w-0 items-center gap-2;
+}
+.codes-toolbar-row .catalog-search {
+  @apply ml-auto min-w-0;
+  width: min(29%, 19rem);
+}
+@media (max-width: 39.99rem) {
+  .codes-toolbar-row {
+    @apply flex-col items-stretch gap-2.5;
+  }
+  .codes-toolbar-row .handbook-track {
+    @apply max-w-full self-start;
+  }
+  .codes-toolbar-row .catalog-search {
+    margin-left: 0;
+    width: 100%;
+  }
+}
 .codes-guide-strip {
   @apply grid min-w-0 items-center gap-3 border px-3.5 py-3;
   grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
@@ -1916,6 +1935,7 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
 }
 .codes-guide-desc {
   @apply text-xs leading-relaxed text-muted-foreground;
+  text-wrap: pretty;
 }
 .codes-guide-divider {
   @apply self-stretch;
@@ -1963,6 +1983,14 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
     height: 0;
     border-left: 0;
     border-top: 1.5px dotted var(--pp-dot-rule);
+  }
+}
+@media (max-width: 39.99rem) {
+  .codes-guide-channel[data-channel="global"] {
+    @apply flex-col items-stretch gap-2.5;
+  }
+  .codes-portal-cta {
+    @apply w-full;
   }
 }
 

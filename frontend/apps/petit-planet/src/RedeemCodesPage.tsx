@@ -77,7 +77,7 @@ export function RedeemCodesPage({
       <h1 className="mb-4 text-2xl font-bold lg:sr-only">{t('sections.codes')}</h1>
 
       <div
-        className="handbook-tools recipe-toolbar-row mb-4"
+        className="handbook-tools codes-toolbar-row mb-4"
         data-section="codes"
         data-testid="codes-filter-toolbar"
         role="group"
