@@ -14,8 +14,21 @@ describe('shared UI guard', () => {
     expect(inScope('apps/ro3/src/locales/zh-CN.json')).toBe(false)
     expect(inScope('apps/ro3/src/CardWiki.tsx')).toBe(false)
     expect(inScope('apps/ro3/src/components/TopNav.tsx')).toBe(true)
-    expect(inScope('apps/sts2/src/components/ContentPage.tsx')).toBe(false)
+    expect(inScope('apps/sts2/src/components/ContentPage.tsx')).toBe(true)
     expect(findings('packages/ui/src/control.tsx', 'className="h-dvh min-h-[100dvh] max-h-[80svh]"')).toEqual([])
+  })
+  it.each(['oss/src/SiteChrome.tsx', 'petit-planet/src/Shell.tsx', 'petit-planet/src/CatalogPagination.tsx',
+    'future/src/components/NewControl.tsx', 'oss/src/components/search.css'])('guards app chrome: %s', path => {
+    const file = 'apps/' + path
+    expect(inScope(file)).toBe(true)
+    expect(findings(file, 'font-size: 11px')).toHaveLength(1)
+    expect(findings(file, 'className="text-sm"')).toEqual([])
+    expect(inScope(file.replace('/src/', '/src/assets/'))).toBe(false)
+  })
+  it.each(['oss', 'petit-planet'])('checks type without rejecting game art in %s styles', app => {
+    const file = 'apps/' + app + '/src/index.css'
+    expect(inScope(file)).toBe(true)
+    expect(findings(file, '.art { color: #182b39; font-size: 11px }').map(x => x.rule)).toEqual(['pixel-type'])
   })
   it('does not grandfather duplicates, changed values or moved violations', () => {
     const [old] = findings('packages/ui/src/a.tsx', 'className="text-[11px]"')

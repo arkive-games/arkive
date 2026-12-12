@@ -11,7 +11,7 @@
  * which is the feature commit you just made.
  *
  * Flags:
- *   --app     palworld | aion2 | lostark | sts2 | vrising
+ *   --app     game directory name under apps/
  *                                                    (required without --platform)
  *   --platform write the shared platform history instead of a game history
  *   --targets comma-separated affected games         (required with --platform)
@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-const APPS = ['palworld', 'aion2', 'gmzz', 'lostark', 'oss', 'pbz', 'petit-planet', 'ro3', 'sts2', 'vrising']
+import { games as APPS } from './app-inventory.mjs'
 const PLATFORM_TARGETS = ['aion2', 'glimmith', 'gmzz', 'oss', 'palworld', 'pbz', 'petit-planet', 'ro3', 'sts2', 'vrising']
 const KINDS = ['feature', 'improvement', 'fix', 'data']
 const BUMPS = ['major', 'minor', 'patch']

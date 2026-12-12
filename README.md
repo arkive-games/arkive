@@ -2,8 +2,9 @@
 
 **Interactive maps and encyclopedias for many games** — one platform for exploring
 game worlds on tiled maps and looking up their creatures, items, quests, buildings,
-and more, all cross-linked and multi-language. Currently covers **AION2** and
-**Palworld**, built to add more.
+and more, all cross-linked and multi-language. See [the portal registry](frontend/apps/meta/src/sites.ts)
+for visible games and [the deployment matrix](.github/workflows/deploy.yml)
+for explicitly approved projects.
 
 Arkive is a **polyglot monorepo**: the web client, the backend service, and the
 data pipeline live here together. The large derived datasets and image sets are
@@ -13,62 +14,24 @@ kept in **separate artifact repos** and served over HTTP.
 
 | Path | What it is |
 |------|-----------|
-| `frontend/` | pnpm workspace — the web client. `apps/{aion2,palworld}` (React 19 · Vite · Tailwind · shadcn · Leaflet) built on shared `packages/{ui, map-engine, map-shell, data-contract}`. |
-| `backend/` | **Retired 2026-08-16 — read-only, not deployed.** The FastAPI service `backend-go` replaced. Kept only as the reference for the parts not yet ported: artifact voting, marker feedback and progress. See `backend/README.md`. |
-| `tools/` | Data pipeline. `apps/{aion2,palworld}` extractors on a shared `packages/` framework; turns the raw game export into the `data-*` / `resource-*` artifacts. Python (uv). |
+| `frontend/` | pnpm workspace: portal and game apps, shared React UI, map shell and three.js renderer (`map-engine-gl`). |
+| `backend-go/` | [Active API](backend-go/README.md); check registered routes and generated OpenAPI before relying on a capability. |
+| `backend/` | Retired FastAPI reference only. Never run or deploy it, or take down the shared database and Redis stack. |
+| `tools/` | Python extractors under `apps/` and shared `packages/`; large derived artifacts stay separate. |
 | `docs/` | Design specs and implementation plans. |
 
 Current product and UI rules start at
 [`docs/ARKIVE_SITE_SPEC.yaml`](docs/ARKIVE_SITE_SPEC.yaml). It routes readers to
 the color and interactive-map specifications without requiring historical plans.
 
-### Artifact repos (separate, served over HTTP — not in this monorepo)
+## Development
 
-| Repo | Contents |
-|------|----------|
-| `resource-aion2`, `resource-palworld` | Derived WebP image sets under a `UI/` root — map tiles and icons. |
-| `data-aion2`, `data-palworld` | Derived datasets — markers, regions, tables, and locales. |
-
-The pipeline in `tools/` generates these; the client reads them over HTTP (prod) or
-from local checkouts (dev).
-
-## Develop — web client
-
-```bash
-cd frontend
-pnpm install
-pnpm dev:aion2          # aion2 dev server        (pnpm dev:palworld for palworld)
-pnpm build:aion2        # production build         (pnpm build:palworld)
-pnpm test               # unit tests (vitest)
-```
-
-Commands are game-specific — there is no bare default. In dev the server serves
-images and data from your local checkouts of the artifact repos; point it at them
-with env vars (absolute paths are simplest):
-
-```bash
-RESOURCE_UI_DIR=/e/arkive-games/resource-aion2/UI \
-DATA_DIR=/e/arkive-games/data-aion2 \
-pnpm dev:aion2
-```
-
-For production the client fetches from CDN/API base URLs (`VITE_RESOURCE_BASE_URL`,
-`VITE_API_BASE_URL`).
-
-## Develop — backend & tools
-
-```bash
-# backend — Go service, replaces the Python one. See backend-go/README.md.
-cd backend-go && docker compose up -d postgres && go run ./cmd/arkive   # API on :19000
-
-# backend — RETIRED, do not run or deploy it. Its container was removed from the
-# server on 2026-08-16 and its port closed; backend-go serves everything now.
-# The source stays as a reference; see backend/README.md before touching it.
-
-# tools (data pipeline)
-cd tools && uv sync && uv run pytest
-uv run python -m apps.aion2.tools.maps.emit_frontend --map World_L_A   # example
-```
+Follow [Bootstrap](BOOTSTRAP.md) for workspace setup, local entry points and
+verification. Standalone sites may bundle content or read separate `data-*`
+and `resource-*` repositories over HTTP. Consult the owning Vite config for
+local paths and the deployment matrix for production bases. Check the
+[release handoff](docs/backend-capability-handoff.md) before enabling a client
+that requires new API behavior.
 
 ## Coordinate transform
 

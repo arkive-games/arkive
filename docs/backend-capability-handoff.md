@@ -19,6 +19,21 @@ site feedback to report forum content. Retired AION2 legacy features are out of 
 | Unified moderation cases & trust governance (`backend-go/internal/core/policy`, `frontend/apps/meta/src/moderation/apiGateway.ts`) | Implements scoped report and appeal case queues, revision-checked case decisions, appeal restoration and violation overturns, author private decision history with persisted 14-day appeal deadlines, and site-administrator-only revision-checked trust adjustments (`grant`, `restrict`, `restore`) with audit history. |
 | Moderation outcome notifications (`backend-go/internal/core/notify`, `backend-go/internal/core/policy`) | Delivers private moderation notifications linked to `moderationUnitId` and `moderationCaseId` without duplicating notices on appeal overturns. |
 
+## Release order for new dependencies
+
+Frontend deployment starts on eligible pushes; backend release waits for master
+CI. Never depend on the two workflows finishing in order. Ship additive schema
+and backwards-compatible API changes first, with the new entry still disabled
+or in a later PR. Record the migration result, running backend revision and a
+read-only capability probe before enabling the client. A published image or a
+green workflow is insufficient. Keep old clients working during rollback.
+
+In isolation, run the new frontend against the old backend: unavailable endpoints,
+invalid receipts and lost replies must not report success or discard drafts.
+Verify recovery and disabling the entry without a destructive rollback. Perform
+production writes below only with separate authorization and designated accounts;
+independent review reads the resulting evidence.
+
 ## Production release checklist
 
 1. Back up the database and apply the new core migrations with the Go release

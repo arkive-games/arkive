@@ -1,13 +1,14 @@
 {
   "description": "Reviewed legacy style occurrences. No automatic acceptance; review every baseline change.",
-  "scope": "Shared UI/shell and released-game chrome. Game records, assets, locales and tests are excluded.",
+  "scope": "Shared UI/shell and app component and shell chrome. Game records, assets, locales and tests are excluded.",
   "occurrences": {
     "4577d40027e958604096": 1,
     "477c10cc574884385fea": 1,
     "ac6d7acfcd3e2e14a345": 1,
     "4f3916559677ea7b3a01": 1,
     "4358afcc633b6deff764": 2,
-    "092dcff77b7b5c2de0f1": 1
+    "092dcff77b7b5c2de0f1": 1,
+    "244c5187521538de6ea7": 1
   },
   "exceptions": [
     {
@@ -51,6 +52,13 @@
       "rule": "literal-color",
       "sample": "active && color ? { backgroundColor: color, borderColor: color, color: \"#fff\" } : undefined",
       "reason": "Existing on-color foreground for game-provided solid chips. Game palette contrast remains a separate review."
+    },
+    {
+      "id": "244c5187521538de6ea7",
+      "file": "apps/meta/src/HomeFooter.tsx",
+      "rule": "literal-color",
+      "sample": "closeButtonProps={{ 'aria-label': t('footerDialogs.close'), className: '[&>span]:bg-white/55 [&>span]:text-[#40251c]' }}",
+      "reason": "Existing foreground over the portal footer dialog artwork. No additional occurrences allowed."
     }
   ]
 }

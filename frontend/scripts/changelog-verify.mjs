@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-const APPS = ['palworld', 'aion2', 'gmzz', 'lostark', 'oss', 'pbz', 'petit-planet', 'ro3', 'sts2', 'vrising']
+import { games as APPS } from './app-inventory.mjs'
 const root = path.resolve(import.meta.dirname, '..')
 const histories = [
   ...APPS.map((app) => ({

@@ -15,11 +15,15 @@ const rules = [
   ['viewport-unit', /(?:\b(?:min-h|max-h|h)-screen\b|\b100vh\b)/g],
 ]
 
+function isChrome(file) {
+  return /^packages\/(?:ui|map-shell)\/src\//.test(file)
+    || /^apps\/[^/]+\/src\/(?:components\/|(?:.*\/)?(?:SiteChrome|Shell|TopNav|TopNavbar|CatalogPagination|RouteLink|HomeFooter|StandardFooter)\.)/.test(file)
+}
+
 export function inScope(file) {
   if (/\.(?:test|spec)\.[^.]+$|\/assets\/|\/locales\//.test(file)) return false
   if (!/\.(?:tsx?|css)$/.test(file)) return false
-  return /^packages\/(?:ui|map-shell)\/src\//.test(file)
-    || /^apps\/(?:meta|aion2|palworld|gmzz|vrising|ro3|pbz)\/src\/components\//.test(file)
+  return isChrome(file) || /^apps\/[^/]+\/src\/.*\.css$/.test(file)
 }
 
 function withoutComments(source) {
@@ -33,6 +37,8 @@ export function findings(file, source) {
   const result = []
   for (const [rule, regex] of rules) {
     if (file === tokenOwner) continue
+    // App styles include game artwork and data layouts, but the type floor is universal.
+    if (!isChrome(file) && file.endsWith('.css') && rule !== 'pixel-type') continue
     for (const match of code.matchAll(regex)) {
       const line = source.slice(0, match.index).split('\n').length
       const sample = source.split('\n')[line - 1].trim()
@@ -90,7 +96,7 @@ function main() {
     const counts = {}
     for (const finding of current) counts[finding.id] = (counts[finding.id] ?? 0) + 1
     const exceptions = [...new Map(current.map(item => [item.id, { id: item.id, file: item.file, rule: item.rule, sample: item.sample, reason: 'Review required before accepting this occurrence.' }])).values()]
-    writeFileSync(baselinePath, JSON.stringify({ description: 'Reviewed legacy style occurrences. No automatic acceptance; review every baseline change.', scope: 'Shared UI/shell and released-game chrome. Game records, assets, locales and tests are excluded.', occurrences: counts, exceptions }, null, 2) + '\n')
+    writeFileSync(baselinePath, JSON.stringify({ description: 'Reviewed legacy style occurrences. No automatic acceptance; review every baseline change.', scope: 'Shared UI/shell and app component and shell chrome. Game records, assets, locales and tests are excluded.', occurrences: counts, exceptions }, null, 2) + '\n')
     console.log(`ui-guard: recorded ${current.length} existing occurrences in ${tracked.length} files; review the baseline diff.`)
     return
   }
@@ -99,7 +105,7 @@ function main() {
   const additions = newFindings(current, baseline.occurrences)
   for (const item of additions) errors.push(`${item.file}:${item.line} [${item.rule}] ${item.sample}`)
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log(`ui-guard: passed (${Object.keys(files).length} chrome files; ${current.length} existing exceptions; protected token ownership checked)`)
+  console.log(`ui-guard: passed (${Object.keys(files).length} UI files; ${current.length} existing exceptions; protected token ownership checked)`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

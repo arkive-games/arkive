@@ -52,3 +52,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["apps/aion2", "apps/gmzz", "apps/lostark", "apps/palworld", "apps/pbz", "apps/ro3", "apps/sts2", "apps/vrising", "packages/tools"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["apps", "packages"]

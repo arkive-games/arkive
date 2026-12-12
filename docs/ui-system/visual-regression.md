@@ -50,6 +50,27 @@ is deferred; retaining its existing no-overflow behavior does not approve a new
 mobile layout. Load actual records/images before capture; a mounted input is
 not proof that data or map tiles are ready.
 
+## Changed-page matrix
+
+Keep the gallery references above. For a new site or changed page, exercise
+the same real cards in zh-CN and en-US at both 1280 x 900 and 390 x 844.
+For breakpoint work add the [mobile cases](../ARKIVE_MOBILE_EXPERIENCE_SPEC.yaml),
+including 320, 430 and landscape. Shared changes also cover affected hosts and
+one unaffected control page. Record the build, locale, viewport and record IDs.
+
+- Wait for fonts and image decoding. Include shortest and longest fields,
+  missing values and missing or oversized artwork. Check actual localized
+  labels, headings, search and filter internals, overlays, empty and detail
+  states. Respect declared language limits and check the notice separately.
+- Measure document and inner scroll widths, text line rectangles and control
+  boundaries. Check every promised single-line field on every affected card
+  in both languages; no clipping, smaller type or ellipsis as a workaround.
+- Repeat after selection, copy and feedback, first and last pages, search
+  resetting pagination, filtering to one page, empty results and recovery.
+  Verify detail/back restoration and back-to-top in the real scroll container.
+  Exercise keyboard and touch; record actual measurements and exceptions.
+  A simulated viewport is not a device test.
+
 ## Acceptance rules
 
 No document overflow, duplicate boundary lines or overlapping controls. Keep
@@ -67,8 +88,10 @@ expanded directory where available, and any conditional option that adds
 width. Check that controls move as units and neither overlap neighboring
 controls nor cover the first result.
 
-The style guard covers shared UI/shell and released-game/portal component chrome,
-not every game-record renderer. Its six reviewed legacy exceptions retain seven
-existing occurrences; new copies or changed values fail. Baseline regeneration
+The style guard covers shared UI/shell, app component directories and named
+shell files including flat app layouts. App styles also receive the pixel-type
+check outside chrome. The guard does not certify all game record or
+artwork renderers. Reviewed exceptions are per file, rule, line content and
+count; new copies or changed values fail. Baseline regeneration
 requires review and is never automatic. See [Adoption](adoption.md) for current
 coverage and [dated evidence](evidence.md) for authenticated/fault-injection limits.

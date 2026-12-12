@@ -1,122 +1,44 @@
-# Bootstrapping the AION2 Map workspace on a new PC
+# Bootstrap Arkive
 
-This repo (`aion2-map`) is the **workspace root**. It tracks only shared meta
-(`CLAUDE.md`, `docs/`, `.claude/`, `.mcp.json`, this file). The five working
-repos live as sibling folders **inside** this directory and are each their own
-independent git repo (gitignored here — see `.gitignore`).
+Clone `arkive-games/arkive` once. This monorepo contains the frontend, Go API
+and extractors. Start work in a dedicated worktree from `origin/master`; see
+[AGENTS.md](AGENTS.md) for signing and branch requirements. Check the current
+root, branch and worktree list before installing dependencies.
 
-On a new machine you clone **only this repo**, then run the steps below (or hand
-this file to Claude and say "set up this workspace"). Everything else is derived.
+## Web workspace
 
-```
-aion2-map/            ← this repo (clone first)
-├── frontend/         ← React/Vite app
-├── backend/          ← FastAPI + Postgres + S3
-├── tools/            ← Python; raw game export → data/ + resource/
-├── resource/         ← derived WebP image set (UI/ root), served over HTTP
-└── data/             ← derived parsed dataset, served over HTTP
-```
+Use the Node release in [CI](.github/workflows/ci.yml) and the pnpm version
+pinned by [the workspace](frontend/package.json). Run from `frontend/`:
 
-## 0. Prerequisites
-
-Install and have on PATH:
-
-- **git** and **GitHub CLI** (`gh`), authenticated to the `aion2-interactive-map`
-  org: `gh auth login` then verify `gh auth status`. The org's repos are private,
-  so the token needs `repo` scope.
-- **Node** (for `frontend/`) + **pnpm** (or npm — check `frontend/package.json`).
-- **Python 3.11+** and **uv** (for `backend/` and `tools/`).
-- **The raw game export** (UE5 `Content/`) somewhere local — e.g.
-  `G:\NCSoft\Export\Exports\AION2\Content`. Path differs per machine; you set it
-  in `tools/.env` (step 2). Perforce-managed later.
-- Secret values for `.env` files (DB password, S3 keys, backend login) — bring
-  them from the previous machine / password manager. They are **not** in git.
-
-## 1. Clone the five sub-repos into this folder
-
-Run from the workspace root (the directory containing this file). All repos are
-under the `aion2-interactive-map` org.
-
-```bash
-gh repo clone aion2-interactive-map/aion2-interactive-map         frontend
-gh repo clone aion2-interactive-map/aion2-interactive-map-backend backend
-gh repo clone aion2-interactive-map/tools                         tools
-gh repo clone aion2-interactive-map/resource                     resource
-gh repo clone aion2-interactive-map/data                         data
+```sh
+pnpm install --frozen-lockfile
+node scripts/app-inventory.mjs
+pnpm test
+pnpm dev:meta
 ```
 
-Note:
-- The `frontend` and `backend` repos still use long slugs above; they are slated
-  to be renamed to `frontend` / `backend`. If a clone 404s, the rename happened —
-  use `gh repo clone aion2-interactive-map/frontend frontend` (and `…/backend backend`).
-- Active branches: **frontend → `phase2/map-rebuild`**, others → `master`. After
-  cloning, `cd frontend && git checkout phase2/map-rebuild`.
+Probe the fixed ports first. Use the portal at http://localhost:15172 and
+start the target with `pnpm dev:<app>` in another terminal. Verify the target
+in its `vite.config.ts` and the card in [sites.ts](frontend/apps/meta/src/sites.ts);
+check local environment overrides if they disagree. For data-backed games,
+obtain authorized artifact checkouts separately and set the paths supported
+by that Vite config (for example `DATA_DIR` and `RESOURCE_UI_DIR`). Do not
+commit credentials or private exports. A bundled guide may need neither repo.
 
-## 2. Create the `.env` files (copy from the committed `.env.example`)
+Use `pnpm lint:<app>` and `pnpm build:<app>` for focused checks. For directory
+changes build every app, then run the [launch checks](docs/ui-system/product-structure.md).
+CI discovery does not grant permission to deploy.
 
-Each repo has a credential-free `.env.example`. `.env` is gitignored everywhere.
+## Optional services and tools
 
-```bash
-cp frontend/.env.example frontend/.env   # works as-is for local dev
-cp backend/.env.example  backend/.env    # fill in real secrets
-cp tools/.env.example    tools/.env      # set RAW_DATA_PATH + backend login
-```
-
-Fill in:
-- **`backend/.env`** — `POSTGRES_PASSWORD`, `S3_BUCKET`, `S3_USERNAME`,
-  `S3_PASSWORD`, `S3_PUBLIC_URL` (real values from the previous machine).
-- **`tools/.env`** — `RAW_DATA_PATH` = this machine's path to the game export
-  `Content/` folder; `AION2_BACKEND_USERNAME` / `AION2_BACKEND_PASSWORD` =
-  backend login used by the upload/sync tools. `FRONTEND_ROOT` defaults to
-  `../frontend` and normally needs no change.
-- **`frontend/.env`** — no secrets; defaults point at local dev. Adjust
-  `VITE_API_BASE_URL` only if the backend runs elsewhere.
-
-## 3. Install dependencies
-
-```bash
-# frontend
-cd frontend && pnpm install   # or: npm install
-cd ..
-
-# backend
-cd backend && uv sync
-cd ..
-
-# tools  (pulls in the editable aion2-interactive-map-backend-client path dep)
-cd tools && uv sync
-cd ..
-```
-
-`resource/` and `data/` are static asset repos — no install step.
-
-## 4. How dev serving wires together (no extra config needed)
-
-In dev, `frontend/vite.config.ts` proxies sibling repos by **relative** path:
-- `/UI`   → `../resource/UI`   (override: `RESOURCE_UI_DIR`)
-- `/data` → `../data`          (override: `DATA_DIR`)
-
-So as long as the five repos sit side-by-side in this workspace, the frontend
-finds game tiles, marker icons, and the parsed dataset automatically. In prod the
-frontend reads `VITE_RESOURCE_BASE_URL` / `VITE_DATA_BASE_URL` instead.
-
-## 5. Run
-
-```bash
-# backend-go  (API on :19000). The Python backend/ was retired on 2026-08-16 and
-# must not be run; see backend/README.md.
-cd backend-go && docker compose up -d postgres && go run ./cmd/arkive
-
-# frontend  (per game: dev:aion2 / dev:palworld)
-cd frontend && pnpm dev:aion2
-```
-
-## Notes for whoever (or whatever) runs this
-
-- `tools/` on GitHub is **source-only** (the `aion2` Python package + the editable
-  backend client). The raw game export, parsed datasets, region overlays, and
-  scratch files are gitignored — they are local inputs or regenerable outputs, not
-  source. Generate datasets by running the tools against your local game export.
-- Never commit a real `.env`; they are gitignored in every repo. Only the
-  `.env.example` templates are tracked.
-- See `CLAUDE.md` for the data-flow contract and the world→map coordinate transform.
+- Follow [the Go setup](backend-go/README.md) and [release order](docs/backend-capability-handoff.md).
+  Never start or deploy the retired Python service. Do not shut down the
+  whole legacy compose project: Go shares its PostgreSQL and Redis.
+- For extraction use Python and uv per [tools/pyproject.toml](tools/pyproject.toml).
+  From `tools/`, run `uv sync --locked` and `uv run pytest tests/test_public_sample.py`.
+  CI collects both encyclopedia modules in importlib mode and runs export-free
+  samples. In authorized environments also verify real versions, stable IDs,
+  locale joins and referenced resources against the corresponding export.
+- Edit agent rules in `.apm/instructions/`, compile with the APM release pinned
+  in CI, and review both root and tools outputs. CI compares regenerated files
+  in a fresh checkout, ignoring only the generated build identifier.

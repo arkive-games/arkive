@@ -7,7 +7,7 @@ applyTo: "**"
 
 **This file is generated — do not edit it.** `CLAUDE.md` and `AGENTS.md` are both compiled by
 [APM](https://github.com/microsoft/apm) from `.apm/instructions/*.instructions.md`. Edit the
-source there and run `apm compile`; a hand edit to a generated file is silently discarded on the
+source there and run `apm compile` with the version pinned in `.github/workflows/ci.yml`; a hand edit to a generated file is silently discarded on the
 next compile. One source, two harnesses (Claude reads `CLAUDE.md`, Codex and friends read
 `AGENTS.md`), so a convention can no longer drift between them.
 
@@ -22,7 +22,7 @@ these sections.
 - `tools/**` — the world→map coordinate transforms (AION2, V Rising) and per-game extractor
   notes. Compiled into `tools/`.
 
-This is the **monorepo** for the platform: `frontend/`, `backend/` and `tools/` live here
+This is the **monorepo** for the platform: `frontend/`, `backend-go/`, `backend/` and `tools/` live here
 together (consolidated 2026-07-06 via history-preserving `git filter-repo` import; commit
 messages rescoped to `type(scope):`). The derived-artifact repos `data/` and `resource/` (and
 their per-game variants) remain **separate**, pulled over HTTP.
@@ -33,20 +33,14 @@ their per-game variants) remain **separate**, pulled over HTTP.
   map-shell, data-contract, auth, api-core, state-memory). React 19 / Vite / Tailwind /
   shadcn, with maps drawn by `map-engine-gl` (three.js) — the only renderer since Leaflet
   was retired.
-- `backend/`  — **RETIRED (2026-08-16). Read-only reference; do not deploy it.** The
-  FastAPI service that `backend-go` replaced. Its container was removed from the server
-  and its published port closed; the last genuine API request was 2026-08-09. The source
-  stays because it is the only implementation of the parts not yet ported — abyss-artifact
-  voting, comments, progress and feedback — so whoever ports them has something to read.
-  Its `aion2` database is **kept and still running**: it holds the legacy data, and the
-  same PostgreSQL and Redis containers are what `backend-go` runs on, so that compose
-  project must never be brought down as a whole.
-- `backend-go/` — the Go backend, and the only one deployed. huma + sqlc + goose, serving
-  every game rather than aion2 alone. Accounts, authentication, avatars on S3, and the
-  forum (posts, comments, reactions, follows, notifications, moderation, roles) are
-  implemented; comments on map markers, progress, feedback and the aion2 abyss-artifact
-  module are not yet. See its `README.md` and
-  `docs/superpowers/specs/2026-08-08-go-backend-architecture-design.md`.
+- `backend/`  — **RETIRED (2026-08-16). Read-only reference; do not deploy it.**
+  Keep the old FastAPI source as historical reference. Preserve its legacy database;
+  PostgreSQL and Redis are shared with Go. Never bring the whole compose project down.
+- `backend-go/` is the sole service to release. For capability and scope, start at
+  `backend-go/README.md`, then verify registered routes under `backend-go/internal/`,
+  generated OpenAPI contracts, and the consuming site's calls. An implemented
+  contract does not prove enablement or deployment. Follow the release order and
+  evidence gates in `docs/backend-capability-handoff.md` before enabling clients.
 - `tools/`    — Python (uv): `apps/` (aion2, gmzz, lostark, palworld, pbz, ro3, sts2, vrising pipelines) + `packages/` (shared
   framework `tools`, generated `backend-client`). Transforms the raw game export into the
   `data/` + `resource/` artifacts.

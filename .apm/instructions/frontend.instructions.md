@@ -26,16 +26,11 @@ The workspace-wide conventions apply here too.
   a notice pointing back at Vite 8. Don't reintroduce the alias.
 
 ## Dev servers
-- **Dev server ports (fixed per app):** meta → `http://localhost:15172`, aion2 →
-  `http://localhost:15173`, palworld → `http://localhost:15174`, sts2 →
-  `http://localhost:15175`, vrising → `http://localhost:15176`, lostark →
-  `http://localhost:15177`, ro3 → `http://localhost:15178`, gmzz →
-  `http://localhost:15179`, pbz → `http://localhost:15180`, oss → `http://localhost:15181`.
-  A dev server is often already running; before asking the user to
-  start one, probe the app's port first
-  (e.g. `curl -s -o /dev/null -w "%{http_code}" http://localhost:15174`). Only ask the user to
-  start/set up the server if nothing responds. (Note: `5173`/`5174` may be taken by unrelated
-  apps — don't assume those are ours.)
+Use each `frontend/apps/<app>/vite.config.ts` for its fixed port, and
+`frontend/apps/meta/src/sites.ts` for local and production card targets and
+environment overrides. Probe the fixed port and verify its checkout before
+starting another server. Verify the actual link from the local portal; opening
+an isolated game URL alone cannot establish that discovery works.
 
 ## Analytics (Baidu Tongji) — every site, no exceptions
 Traffic for **every** app is measured, and a new app is not finished until it is.
@@ -117,41 +112,26 @@ visitor would notice:
   re-point the newest entries at their rewritten SHAs.
 
 ## Routes and `edgeone.json` (update both in the same commit)
-Each app owns `frontend/apps/<app>/edgeone.json`, holding the rewrites EdgeOne needs to serve a
-client-side route that has no file behind it. **Add a route without adding its rule
-and nothing looks broken** — the page works in dev and via in-app navigation, then
-404s on reload, deep link, or anything shared. The workflow's post-deploy check
-requests a deep link precisely to catch this.
-- Rules are **enumerated, never a `/*` catch-all.** EdgeOne rewrites support no
-  negation and no filesystem fallback, so a catch-all shadows the static assets. The
-  catch-all was tried (`1181cdf7`) and reverted (`ebdc6e04`); see `c0b21212`.
-- Every path needs **both** `"/x"` and `"/x*"`, because matching is against path
-  **plus query** (`3a6d89c0`) — `/x?tab=1` misses a bare `/x` rule. Nested paths add
-  `"/x/*"`, which also covers deeper children (`/dungeons/*` serves
-  `/dungeons/:id/layouts/:variant`).
-- `meta` needs no **rewrite** — it has no router, only hash-toggled views — but it
-  does own an `edgeone.json`, for **headers**: `/fonts/*` needs
-  `Access-Control-Allow-Origin: *` (every game loads the self-hosted font
-  stylesheet cross-origin from here) plus a long `immutable` cache. So the file is
-  not always about routing, and an app having no routes is not a reason to skip it.
-- The file sits in the app directory, **not** `public/`. `.github/workflows/deploy.yml`
-  copies it into `dist/` at deploy time (EdgeOne reads it from the upload root), while
-  `public/` would also copy it into the Toy bundle — which `scripts/toy-build.mjs`
-  deliberately excludes it from as host config rather than content.
-- **The deploy prerenders every sitemap page** (`scripts/prerender.mjs`): it writes
-  `dist/<path>/index.html`, keeps the untouched entry as `dist/app-shell.html`, and
-  rewrites the copied `edgeone.json` — each prerendered path gets an exact rule to its
-  own file, placed first, and every `/index.html` destination becomes the shell. So
-  the committed file keeps pointing at `/index.html`; never hand-write the prerendered
-  rules. The sitemap is the list: a page missing from it is never prerendered, and
-  `scripts/seo.test.mjs` fails if the extra rules would pass EdgeOne's 100-rewrite cap.
+- Start from the owning router, the app's `edgeone.json`, sitemap and route
+  tests, then inspect `frontend/scripts/prerender-lib.mjs` and the deployment
+  workflow for the generated upload rules. The portal has direct-entry rules,
+  legacy redirects and font headers as well as hash views.
+- Declare whether the destination requires a snapshot, allows the SPA shell,
+  uses a hash, or redirects. Enumerate only needed rules; avoid catch-alls
+  and broad suffixes that shadow assets. For example, check the query-only
+  matches and slash redirect in `frontend/apps/petit-planet/edgeone.json` for `/codes`;
+  never generalize one route's wildcard to all pages. Check nested routes
+  separately and stay within the 100-rewrite limit after generation.
+- Keep host config at the app root, outside `public/` and Toy bundles. Verify
+  the first response without following redirects, final title, body, canonical,
+  entry assets, direct load, refresh, in-app visit and back. Exercise bare,
+  trailing-slash, index.html and query variants against their declared intent.
+  A dev fallback is not edge evidence. Inspect warnings and skipped snapshots.
 
 ## Production deploys (EdgeOne, built here)
-`.github/workflows/deploy.yml` is the authoritative deployment matrix: it builds each deployed app
-(`meta`, `aion2`, `palworld`, `vrising`, `ro3`, `gmzz`, `pbz`, and `oss`) on a push touching
-`frontend/**`, then uploads each `dist/` with `edgeone makers deploy -n <project>`.
-Unlaunched workspace apps (`sts2` and `lostark`) are still built and linted by CI (`.github/workflows/ci.yml`)
-but not deployed — they have no EdgeOne project yet.
+`.github/workflows/deploy.yml` is the explicitly approved project, domain and
+artifact-host matrix. Workspace discovery drives CI, never publication. See
+`docs/ui-system/product-structure.md` for hosting and staged launch order.
 EdgeOne itself runs **no build** for this repo — that is the point: its free tier caps builds at
 500/month, while this repo is public so standard-runner Actions minutes are unmetered. The
 `data`/`resource` repos still use EdgeOne's own Git integration; this is per-project.
