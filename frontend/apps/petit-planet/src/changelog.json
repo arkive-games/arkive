@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.14.1",
+      "date": "2026-12-13",
+      "commit": "7897feea8f2b2936aac0cebd987478b3b70ff02e",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Codes without an announced expiry are no longer labeled permanent. Expired codes leave the list at the deadline.",
+            "zh-CN": "未公布截止时间的兑换码不再标为长期有效，限时兑换码到期即从列表移除。",
+            "zh-TW": "未公布截止時間的兌換碼不再標為長期有效，限時兌換碼到期即從清單移除。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.14.0",
       "date": "2026-12-13",
       "commit": "610bb56a32dc96a1fe2aee6f76cfdb3cb4bbbc27",
