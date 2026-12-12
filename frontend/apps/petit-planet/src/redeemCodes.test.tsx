@@ -18,6 +18,7 @@ import {
   formatRedeemReward,
   isRedeemCodeActive,
   isValidFeedbackTicket,
+  isValidRfc3339DateTime,
   normalizeRedeemCodeInput,
   officialWebRedeemUrl,
   redeemCodes,
@@ -799,20 +800,55 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     }
   })
 
-  it('validates FeedbackTicket receipts strictly and preserves server + full draft on malformed 2xx and 429 across reopen', async () => {
+  it('validates FeedbackTicket receipts strictly (RFC 3339 date-time) and preserves server + full draft on malformed 2xx and 429 across reopen', async () => {
+    expect(isValidRfc3339DateTime('0')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13T04:15:00')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-02-30T04:15:00Z')).toBe(false)
+    expect(isValidRfc3339DateTime('2025-02-29T04:15:00Z')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-04-31T04:15:00+08:00')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-13-01T04:15:00Z')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13T24:00:00Z')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13T04:15:00+25:00')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13T04:15:00+08:60')).toBe(false)
+    expect(isValidRfc3339DateTime('2026-12-13T04:15:00Z')).toBe(true)
+    expect(isValidRfc3339DateTime('2026-12-13T04:15:00.527349+08:00')).toBe(true)
+    expect(isValidRfc3339DateTime('2024-02-29T23:59:59.5-05:30')).toBe(true)
+
     expect(isValidFeedbackTicket(null)).toBe(false)
     expect(isValidFeedbackTicket({})).toBe(false)
     expect(isValidFeedbackTicket({ id: {} })).toBe(false)
     expect(isValidFeedbackTicket({ id: '', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'open' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '0', message: 'ok', status: 'open' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-02-30T10:00:00Z', message: 'ok', status: 'open' })).toBe(false)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00', message: 'ok', status: 'open' })).toBe(false)
     expect(isValidFeedbackTicket({ id: 't1', createdAt: 'not-a-date', message: 'ok', status: 'open' })).toBe(false)
     expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'invalid' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'open' })).toBe(true)
+    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-13T04:15:00.527349+08:00', message: 'ok', status: 'open' })).toBe(true)
     expect(isValidFeedbackTicket({ id: 't2', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'resolved' })).toBe(true)
 
     const postedBodies: string[] = []
     const feedbackQueue: Array<{ status: number; body: unknown }> = [
       { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: {} } } },
       { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: 'missing-fields' } } },
+      {
+        status: 200,
+        body: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: { id: '550e8400-e29b-41d4-a716-446655440000', createdAt: '0', message: 'ok', status: 'open' },
+        },
+      },
+      {
+        status: 200,
+        body: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: { id: '550e8400-e29b-41d4-a716-446655440000', createdAt: '2026-12-13T04:15:00', message: 'ok', status: 'open' },
+        },
+      },
       { status: 429, body: { code: 'RateLimitExceededError', detail: 'too many' } },
       {
         status: 200,
@@ -820,7 +856,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
           errorCode: 'Success',
           errorMessage: '',
           showType: 0,
-          data: { id: 'ticket-valid', createdAt: '2026-12-13T03:00:00Z', message: 'ok', status: 'open' },
+          data: { id: 'ticket-valid', createdAt: '2026-12-13T04:15:00.527349+08:00', message: 'ok', status: 'open' },
         },
       },
     ]
@@ -902,6 +938,21 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
 
     // 2. Malformed 200 missing required ticket fields must also error and preserve draft.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+
+    // 2b. Malformed 200 createdAt="0" must error and preserve server + full draft.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+
+    // 2c. Malformed 200 createdAt without timezone must error and preserve draft.
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
     })
@@ -1245,5 +1296,366 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
     expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toContain('global:8BPTGJZNWM8Z')
     expect(progressCalls).toBe(0)
+  })
+
+  it('completes real AccountDialog login handoff, cancel, 401 re-login, and account switch without losing or leaking drafts', async () => {
+    let activeUser: { id: string; uid: number; name: string; email: string } | null = null
+    let nextLoginUser: { id: string; uid: number; name: string; email: string } = {
+      id: 'user-a',
+      uid: 1001,
+      name: 'Alice',
+      email: 'alice@example.test',
+    }
+    const feedbackStatuses: number[] = [401, 401]
+
+    const makeUserEnvelope = (u: { id: string; uid: number; name: string; email: string }) => ({
+      errorCode: 'Success',
+      errorMessage: '',
+      showType: 0,
+      data: {
+        ...u,
+        emailVerified: true,
+        isSuperuser: false,
+        roles: [],
+        avatarUrl: null,
+        createdAt: '2026-12-01T00:00:00Z',
+      },
+    })
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        if (!activeUser) {
+          return { status: 401, statusText: 'Unauthorized', headers: {}, config, data: { code: 'UnauthorizedError' } }
+        }
+        return { status: 200, statusText: 'OK', headers: {}, config, data: makeUserEnvelope(activeUser) }
+      }
+      if (url.endsWith('/auth/cookie/login') && config.method?.toLowerCase() === 'post') {
+        activeUser = { ...nextLoginUser }
+        return { status: 200, statusText: 'OK', headers: {}, config, data: makeUserEnvelope(activeUser) }
+      }
+      if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
+        const status = feedbackStatuses.shift() ?? 200
+        return {
+          status,
+          statusText: status === 200 ? 'OK' : 'Unauthorized',
+          headers: {},
+          config,
+          data: status === 401
+            ? { code: 'UnauthorizedError', detail: 'expired' }
+            : { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: 'tk-1', createdAt: '2026-12-13T04:15:00+08:00', message: 'ok', status: 'open' } },
+        }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    const setInputValue = async (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
+      await act(async () => {
+        setter.call(el, value)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <RedeemCodesPage language="en-US" now={FIXED_NOW} />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    // 1. Anonymous visitor fills Global + draft, clicks Sign in, then CANCELS AccountDialog -> does NOT auto-reopen.
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-server-global"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')!, 'SIMPLEGUEST')
+    await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!, 'reward')
+    await setInputValue(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!, 'private note')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-signin"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
+    const accountCloseBtn = document.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-label]')!
+    await act(async () => {
+      accountCloseBtn.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
+
+    // 2. Reopen as anonymous (still has own draft), sign in through real AccountDialog form -> auto-reopens with Global + all 3 fields!
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-signin"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="email"]')!, 'alice@example.test')
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="password"]')!, 'secret123456')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SIMPLEGUEST')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('reward')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('private note')
+
+    // 3. User A receives 401 -> clicks Sign in -> re-logs in as SAME User A -> auto-reopens with full draft and clears error banner.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-signin"]')!.click()
+    })
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="email"]')!, 'alice@example.test')
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="password"]')!, 'secret123456')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="code-submit-status"]')).toBeNull()
+    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SIMPLEGUEST')
+
+    // 4. User A receives 401 -> clicks Sign in -> logs in as DIFFERENT User B -> wipes A's draft, does NOT auto-reopen with A's draft.
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-signin"]')!.click()
+    })
+    nextLoginUser = { id: 'user-b', uid: 1002, name: 'Bob', email: 'bob@example.test' }
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="email"]')!, 'bob@example.test')
+    await setInputValue(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="password"]')!, 'secret123456')
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-dialog"]')).toBeNull()
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
+    })
+    expect(document.querySelector('[data-testid="code-submit-server-cn"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
+    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('')
+  })
+
+  it('preserves explicit false on double-click during pending users/me even when cloud already has the record', async () => {
+    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+    const putBodies: Array<{ url: string; marker: string; completed: boolean }> = []
+
+    function CodesWithCollection() {
+      const collection = useCatalogCollection('codes')
+      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
+    }
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          resolveMe = resolve
+        })
+        return { status: res.status, statusText: 'OK', headers: {}, config, data: res.data }
+      }
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'get') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: ['global:8BPTGJZNWM8Z'] } },
+        }
+      }
+      if (url.endsWith('/map-progress/petit-planet/codes-v1') && config.method?.toLowerCase() === 'put') {
+        const parsed = typeof config.data === 'string'
+          ? JSON.parse(config.data) as { marker: string; completed: boolean }
+          : config.data as { marker: string; completed: boolean }
+        putBodies.push({ url, ...parsed })
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
+        }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+            <CodesWithCollection />
+          </AuthProvider>
+        </I18nextProvider>,
+      )
+    })
+
+    const stamp = host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!
+    await act(async () => { stamp.click() })
+    expect(stamp.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { stamp.click() })
+    expect(stamp.getAttribute('aria-pressed')).toBe('false')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+
+    await act(async () => {
+      resolveMe!({
+        status: 200,
+        data: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: {
+            id: 'user-cloud-cancel',
+            uid: 2002,
+            name: 'Canceller',
+            email: 'cancel@example.test',
+            emailVerified: true,
+            isSuperuser: false,
+            roles: [],
+            avatarUrl: null,
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        },
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('false')
+    expect(putBodies).toEqual([
+      expect.objectContaining({ marker: 'global:8BPTGJZNWM8Z', completed: false }),
+    ])
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
+  })
+
+  it('preserves original scope and flushes to codes-v1 (not recipes-v1) when switching sections before users/me resolves', async () => {
+    let resolveMe: ((res: { status: number; data: unknown }) => void) | null = null
+    const putCalls: Array<{ url: string; marker: string; completed: boolean }> = []
+    const serverState: Record<string, Set<string>> = {
+      'codes-v1': new Set(),
+      'recipes-v1': new Set(),
+    }
+
+    function SectionSwitcher({ section }: { section: 'codes' | 'recipes' }) {
+      const collection = useCatalogCollection(section)
+      if (section === 'recipes') {
+        return <div data-testid="recipes-placeholder" data-owned-count={collection.ownedCount} />
+      }
+      return <RedeemCodesPage language="en-US" now={FIXED_NOW} collection={collection} />
+    }
+
+    const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
+      const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+      if (url.endsWith('/users/me')) {
+        const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          resolveMe = resolve
+        })
+        return { status: res.status, statusText: 'OK', headers: {}, config, data: res.data }
+      }
+      const match = url.match(/\/map-progress\/petit-planet\/([^/]+)$/)
+      if (match) {
+        const mapKey = match[1]
+        if (config.method?.toLowerCase() === 'get') {
+          return {
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            config,
+            data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { completed: [...(serverState[mapKey] ?? [])] } },
+          }
+        }
+        if (config.method?.toLowerCase() === 'put') {
+          const parsed = typeof config.data === 'string'
+            ? JSON.parse(config.data) as { marker: string; completed: boolean }
+            : config.data as { marker: string; completed: boolean }
+          putCalls.push({ url, ...parsed })
+          const bucket = serverState[mapKey] ?? new Set()
+          if (parsed.completed) bucket.add(parsed.marker)
+          else bucket.delete(parsed.marker)
+          serverState[mapKey] = bucket
+          return {
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            config,
+            data: { errorCode: 'Success', errorMessage: '', showType: 0, data: { ok: true } },
+          }
+        }
+      }
+      return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
+    }
+
+    const renderSection = async (section: 'codes' | 'recipes') => {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <AuthProvider baseUrl="https://api.example.test/api/v1/core" adapter={adapter} enabled>
+              <SectionSwitcher section={section} />
+            </AuthProvider>
+          </I18nextProvider>,
+        )
+      })
+    }
+
+    await renderSection('codes')
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')!.click()
+    })
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+
+    // Switch to /recipes BEFORE users/me resolves -> recipes count must stay 0.
+    await renderSection('recipes')
+    expect(host.querySelector('[data-testid="recipes-placeholder"]')?.getAttribute('data-owned-count')).toBe('0')
+
+    // Release users/me while on /recipes -> flushes PUT to codes-v1 only.
+    await act(async () => {
+      resolveMe!({
+        status: 200,
+        data: {
+          errorCode: 'Success',
+          errorMessage: '',
+          showType: 0,
+          data: {
+            id: 'user-nav-1',
+            uid: 2003,
+            name: 'Navigator',
+            email: 'nav@example.test',
+            emailVerified: true,
+            isSuperuser: false,
+            roles: [],
+            avatarUrl: null,
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        },
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(putCalls).toEqual([
+      expect.objectContaining({
+        url: expect.stringContaining('/map-progress/petit-planet/codes-v1'),
+        marker: 'global:8BPTGJZNWM8Z',
+        completed: true,
+      }),
+    ])
+    expect(putCalls.some(call => call.url.includes('recipes-v1'))).toBe(false)
+
+    // Return to /codes -> stamp remains collected!
+    await renderSection('codes')
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="code-owned-8BPTGJZNWM8Z"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('arkive.memory.petit-planet.codes.owned')).toBeNull()
   })
 })

@@ -69,7 +69,7 @@ export function RedeemCodeSubmitDialog({
   const lockRef = useRef(false)
   const returnAfterAuthRef = useRef(false)
   const handoffSourceOwnerRef = useRef<DraftOwner | null>(null)
-  const authSawUnauthenticatedRef = useRef(false)
+  const handoffBaselineUserRef = useRef<unknown>(null)
   const serverTouchedRef = useRef(false)
   const submissionEpochRef = useRef(0)
   const wasOpenRef = useRef(false)
@@ -108,48 +108,43 @@ export function RedeemCodeSubmitDialog({
     setNotice(null)
   }
 
+  const authUser = auth?.user ?? null
+
   useEffect(() => {
     currentOwnerRef.current = settledOwner
     if (settledOwner === null) return
 
     if (returnAfterAuthRef.current) {
-      if (settledOwner === 'anonymous') {
-        authSawUnauthenticatedRef.current = true
-        if (authDialogOpen) return
-        returnAfterAuthRef.current = false
-        const sourceOwner = handoffSourceOwnerRef.current
-        handoffSourceOwnerRef.current = null
-        if (sourceOwner && sourceOwner !== 'anonymous') {
-          draftOwnerRef.current = 'anonymous'
-          clearDraftAndState(defaultServer)
-        }
-        return
-      }
-      if (settledOwner.startsWith('user:')) {
+      const authSucceeded = settledOwner.startsWith('user:') && authUser !== null && authUser !== handoffBaselineUserRef.current
+      if (authSucceeded) {
         const sourceOwner = handoffSourceOwnerRef.current
         const switchedAccount = Boolean(sourceOwner && sourceOwner !== 'anonymous' && sourceOwner !== settledOwner)
-        if (!authSawUnauthenticatedRef.current && !switchedAccount) {
-          // Still awaiting user action in AccountDialog after a 401 sessionExpired prompt.
-          return
-        }
         handoffSourceOwnerRef.current = null
-        authSawUnauthenticatedRef.current = false
+        handoffBaselineUserRef.current = null
         draftOwnerRef.current = settledOwner
+        setAuthDialogOpen(false)
         if (switchedAccount) {
+          returnAfterAuthRef.current = false
           clearDraftAndState(defaultServer)
         } else {
           setNotice(null)
+          onOpenChange(true)
         }
-        setAuthDialogOpen(false)
-        onOpenChange(true)
         return
       }
       if (authDialogOpen) {
         return
       }
+      // AccountDialog closed without completing login/registration (user dismissed/cancelled).
       returnAfterAuthRef.current = false
+      const sourceOwner = handoffSourceOwnerRef.current
       handoffSourceOwnerRef.current = null
-      authSawUnauthenticatedRef.current = false
+      handoffBaselineUserRef.current = null
+      if (sourceOwner && sourceOwner !== settledOwner) {
+        draftOwnerRef.current = settledOwner
+        clearDraftAndState(defaultServer)
+      }
+      return
     }
 
     if (draftOwnerRef.current === null) {
@@ -161,7 +156,7 @@ export function RedeemCodeSubmitDialog({
       draftOwnerRef.current = settledOwner
       clearDraftAndState(defaultServer)
     }
-  }, [settledOwner, defaultServer, authDialogOpen, onOpenChange])
+  }, [settledOwner, authUser, defaultServer, authDialogOpen, onOpenChange])
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -193,7 +188,7 @@ export function RedeemCodeSubmitDialog({
   function handleOpenSignIn() {
     const sourceOwner = draftOwnerRef.current ?? settledOwner ?? 'anonymous'
     handoffSourceOwnerRef.current = sourceOwner
-    authSawUnauthenticatedRef.current = !settledOwner?.startsWith('user:')
+    handoffBaselineUserRef.current = auth?.user ?? null
     returnAfterAuthRef.current = true
     onOpenChange(false)
     setAuthDialogOpen(true)
@@ -466,19 +461,7 @@ export function RedeemCodeSubmitDialog({
       {authDialogOpen && (
         <AccountDialog
           open={authDialogOpen}
-          onOpenChange={nextOpen => {
-            setAuthDialogOpen(nextOpen)
-            if (!nextOpen) {
-              returnAfterAuthRef.current = false
-              authSawUnauthenticatedRef.current = false
-              const sourceOwner = handoffSourceOwnerRef.current
-              handoffSourceOwnerRef.current = null
-              if (!isAuthenticated && sourceOwner && sourceOwner !== 'anonymous' && currentOwnerRef.current !== sourceOwner) {
-                draftOwnerRef.current = currentOwnerRef.current ?? 'anonymous'
-                clearDraftAndState(defaultServer)
-              }
-            }
-          }}
+          onOpenChange={setAuthDialogOpen}
           strings={authStringsFor(i18n?.resolvedLanguage)}
         />
       )}

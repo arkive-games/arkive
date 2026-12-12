@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '@gamemap/auth'
 import { isStringArray, memoryFor, useMemory } from '@gamemap/state-memory'
 import { catalogRows, plantEntryOf, recipes, type Section } from './data'
 import { creatureById, creatures, isCreatureCategory } from './creatures'
@@ -167,7 +168,32 @@ function useBucket(scope: StorageScope) {
   }), [scope, raw, set, clear])
 }
 
+function resolveRemoteScope(selection: CollectionSelection, id: string): RemoteCollectionScope | null {
+  if (selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage') {
+    const kind = plantKindForId(id)
+    return kind && remoteScopeIds[kind].has(id) ? kind : null
+  }
+  if (selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast') {
+    if (storageIds.water.has(id)) return 'water'
+    if (storageIds.land.has(id)) return 'land'
+    if (storageIds.coast.has(id)) return 'coast'
+    return null
+  }
+  if (selection === 'recipes' && storageIds.recipes.has(id)) return 'recipes'
+  if (selection === 'codes' && storageIds.codes.has(id)) return 'codes'
+  return null
+}
+
+function guestBucketForRemoteScope(scope: RemoteCollectionScope): StorageScope {
+  if (scope === 'crop' || scope === 'scenery' || scope === 'forage') return 'plants'
+  return scope
+}
+
 export function useCatalogCollection(selection: CollectionSelection) {
+  const auth = useAuth()
+  const isGuest = !auth.enabled || auth.status === 'anonymous'
+  const isAuthLoading = auth.enabled && auth.status === 'loading'
+
   const water = useBucket('water')
   const land = useBucket('land')
   const coast = useBucket('coast')
@@ -176,43 +202,38 @@ export function useCatalogCollection(selection: CollectionSelection) {
   const flowersBucket = useBucket('flowers')
   const codesBucket = useBucket('codes')
 
+  // Keyed by original RemoteCollectionScope so navigating across sections while auth
+  // is still resolving preserves each item's original scope and explicit true/false intent.
+  const pendingAuthIntentsRef = useRef<Map<RemoteCollectionScope, Map<string, boolean>>>(new Map())
+  const [pendingAuthIntents, setPendingAuthIntents] = useState<ReadonlyMap<RemoteCollectionScope, ReadonlyMap<string, boolean>>>(() => new Map())
+  const [drainingScopes, setDrainingScopes] = useState<ReadonlySet<RemoteCollectionScope>>(() => new Set())
+
   const activeScopes = activeProgressScopes(selection)
-  const activeSet = useMemo(() => new Set(activeScopes), [activeScopes])
+  const mountedScopes = useMemo(() => {
+    const next = new Set<RemoteCollectionScope>(activeScopes)
+    for (const scope of pendingAuthIntents.keys()) next.add(scope)
+    for (const scope of drainingScopes) next.add(scope)
+    return next
+  }, [activeScopes, pendingAuthIntents, drainingScopes])
 
-  const waterRemote = useAccountProgressScope(activeSet.has('water') ? collectionProgressMapKeys.water : '')
-  const landRemote = useAccountProgressScope(activeSet.has('land') ? collectionProgressMapKeys.land : '')
-  const coastRemote = useAccountProgressScope(activeSet.has('coast') ? collectionProgressMapKeys.coast : '')
-  const recipesRemote = useAccountProgressScope(activeSet.has('recipes') ? collectionProgressMapKeys.recipes : '')
-  const cropRemote = useAccountProgressScope(activeSet.has('crop') ? collectionProgressMapKeys.crop : '')
-  const flowersRemote = useAccountProgressScope(activeSet.has('flowers') ? collectionProgressMapKeys.flowers : '')
-  const sceneryRemote = useAccountProgressScope(activeSet.has('scenery') ? collectionProgressMapKeys.scenery : '')
-  const forageRemote = useAccountProgressScope(activeSet.has('forage') ? collectionProgressMapKeys.forage : '')
-  const codesRemote = useAccountProgressScope(activeSet.has('codes') ? collectionProgressMapKeys.codes : '')
+  const waterRemote = useAccountProgressScope(mountedScopes.has('water') ? collectionProgressMapKeys.water : '')
+  const landRemote = useAccountProgressScope(mountedScopes.has('land') ? collectionProgressMapKeys.land : '')
+  const coastRemote = useAccountProgressScope(mountedScopes.has('coast') ? collectionProgressMapKeys.coast : '')
+  const recipesRemote = useAccountProgressScope(mountedScopes.has('recipes') ? collectionProgressMapKeys.recipes : '')
+  const cropRemote = useAccountProgressScope(mountedScopes.has('crop') ? collectionProgressMapKeys.crop : '')
+  const flowersRemote = useAccountProgressScope(mountedScopes.has('flowers') ? collectionProgressMapKeys.flowers : '')
+  const sceneryRemote = useAccountProgressScope(mountedScopes.has('scenery') ? collectionProgressMapKeys.scenery : '')
+  const forageRemote = useAccountProgressScope(mountedScopes.has('forage') ? collectionProgressMapKeys.forage : '')
+  const codesRemote = useAccountProgressScope(mountedScopes.has('codes') ? collectionProgressMapKeys.codes : '')
 
-  const pendingAuthIntentsRef = useRef<Map<string, boolean>>(new Map())
-  const [pendingAuthIntents, setPendingAuthIntents] = useState<ReadonlyMap<string, boolean>>(() => new Map())
-
-  const isGuest = waterRemote.guest
   const isPlantSelection = selection === 'allPlants' || selection === 'plants' || selection === 'crop' || selection === 'flowers' || selection === 'scenery' || selection === 'forage'
   const isCreatureSelection = selection === 'allCreatures' || selection === 'water' || selection === 'land' || selection === 'coast'
-  const activeStatuses = activeScopes.map(scope => {
-    switch (scope) {
-      case 'water': return waterRemote.status
-      case 'land': return landRemote.status
-      case 'coast': return coastRemote.status
-      case 'recipes': return recipesRemote.status
-      case 'crop': return cropRemote.status
-      case 'flowers': return flowersRemote.status
-      case 'scenery': return sceneryRemote.status
-      case 'forage': return forageRemote.status
-      case 'codes': return codesRemote.status
-    }
-  })
-  const isAuthLoading = !isGuest && activeStatuses.includes('loading')
 
   useEffect(() => {
     if (isAuthLoading || pendingAuthIntentsRef.current.size === 0) return
-    const queued = [...pendingAuthIntentsRef.current.entries()]
+    const queued = [...pendingAuthIntentsRef.current.entries()].map(
+      ([scope, items]) => [scope, [...items.entries()]] as const,
+    )
     pendingAuthIntentsRef.current = new Map()
     setPendingAuthIntents(new Map())
 
@@ -229,37 +250,33 @@ export function useCatalogCollection(selection: CollectionSelection) {
       codes: codesRemote,
     }
 
-    for (const [id, wantOwned] of queued) {
+    const scopesToDrain: RemoteCollectionScope[] = []
+    for (const [scope, entries] of queued) {
       if (!isGuest) {
-        if (isPlantSelection) {
-          const kind = plantKindForId(id)
-          if (kind && remoteScopeIds[kind].has(id)) remotes[kind].setOwned(id, wantOwned)
-        } else if (isCreatureSelection) {
-          if (storageIds.water.has(id)) remotes.water.setOwned(id, wantOwned)
-          else if (storageIds.land.has(id)) remotes.land.setOwned(id, wantOwned)
-          else if (storageIds.coast.has(id)) remotes.coast.setOwned(id, wantOwned)
-        } else if (selection === 'recipes' && storageIds.recipes.has(id)) {
-          remotes.recipes.setOwned(id, wantOwned)
-        } else if (selection === 'codes' && storageIds.codes.has(id)) {
-          remotes.codes.setOwned(id, wantOwned)
+        for (const [id, wantOwned] of entries) {
+          remotes[scope].setOwned(id, wantOwned)
         }
-      } else if (isPlantSelection) {
-        if (flowers.has(id)) flowersBucket.setOwned(id, wantOwned)
-        else plantsBucket.setOwned(id, wantOwned)
-      } else if (isCreatureSelection) {
-        water.setOwned(id, wantOwned)
-        land.setOwned(id, wantOwned)
-        coast.setOwned(id, wantOwned)
-      } else if (selection !== 'none') {
-        buckets[selection].setOwned(id, wantOwned)
+        if (!activeScopes.includes(scope)) {
+          scopesToDrain.push(scope)
+        }
+      } else {
+        const bucketKey = guestBucketForRemoteScope(scope)
+        for (const [id, wantOwned] of entries) {
+          buckets[bucketKey].setOwned(id, wantOwned)
+        }
       }
+    }
+    if (scopesToDrain.length > 0) {
+      setDrainingScopes(prev => {
+        const next = new Set(prev)
+        for (const scope of scopesToDrain) next.add(scope)
+        return next
+      })
     }
   }, [
     isAuthLoading,
     isGuest,
-    isPlantSelection,
-    isCreatureSelection,
-    selection,
+    activeScopes,
     water,
     land,
     coast,
@@ -267,6 +284,45 @@ export function useCatalogCollection(selection: CollectionSelection) {
     plantsBucket,
     flowersBucket,
     codesBucket,
+    waterRemote,
+    landRemote,
+    coastRemote,
+    recipesRemote,
+    cropRemote,
+    flowersRemote,
+    sceneryRemote,
+    forageRemote,
+    codesRemote,
+  ])
+
+  useEffect(() => {
+    if (drainingScopes.size === 0) return
+    const remotes = {
+      water: waterRemote,
+      land: landRemote,
+      coast: coastRemote,
+      recipes: recipesRemote,
+      crop: cropRemote,
+      flowers: flowersRemote,
+      scenery: sceneryRemote,
+      forage: forageRemote,
+      codes: codesRemote,
+    }
+    const remaining = new Set<RemoteCollectionScope>()
+    for (const scope of drainingScopes) {
+      if (isGuest) continue
+      const remote = remotes[scope]
+      const settled = remote.status === 'synced' || remote.status === 'local-only' || remote.status === 'auth-required'
+      if (!settled || remote.hasPending) {
+        remaining.add(scope)
+      }
+    }
+    if (remaining.size !== drainingScopes.size) {
+      setDrainingScopes(remaining)
+    }
+  }, [
+    drainingScopes,
+    isGuest,
     waterRemote,
     landRemote,
     coastRemote,
@@ -351,20 +407,25 @@ export function useCatalogCollection(selection: CollectionSelection) {
           : new Set(ownedSet)
 
     if (pendingAuthIntents.size > 0) {
-      for (const [id, wantOwned] of pendingAuthIntents) {
-        if (wantOwned) {
-          allOwned.add(id)
-          if (scopedIds.has(id)) ownedSet.add(id)
-        } else {
-          allOwned.delete(id)
-          ownedSet.delete(id)
+      for (const scope of activeScopes) {
+        const scopedPending = pendingAuthIntents.get(scope)
+        if (!scopedPending) continue
+        for (const [id, wantOwned] of scopedPending) {
+          if (wantOwned) {
+            allOwned.add(id)
+            if (scopedIds.has(id)) ownedSet.add(id)
+          } else {
+            allOwned.delete(id)
+            ownedSet.delete(id)
+          }
         }
       }
     }
 
     const totalCount = scopedIds.size
     const syncStatus = aggregateSyncStatus(isGuest, activeScopes.map(scope => remotes[scope].status))
-    const hasPendingChanges = !isGuest && (activeScopes.some(scope => remotes[scope].hasPending) || pendingAuthIntents.size > 0)
+    const hasPendingInActiveScopes = activeScopes.some(scope => (pendingAuthIntents.get(scope)?.size ?? 0) > 0)
+    const hasPendingChanges = !isGuest && (activeScopes.some(scope => remotes[scope].hasPending) || hasPendingInActiveScopes)
     const syncError = syncStatus === 'local-only' || syncStatus === 'auth-required'
 
     return {
@@ -387,17 +448,17 @@ export function useCatalogCollection(selection: CollectionSelection) {
       isOwned: (id: string) => allOwned.has(id),
       toggleOwned: (id: string) => {
         if (isAuthLoading) {
-          const valid = isPlantSelection
-            ? Boolean(plantKindForId(id))
-            : isCreatureSelection
-              ? storageIds.water.has(id) || storageIds.land.has(id) || storageIds.coast.has(id)
-              : selection !== 'none' && storageIds[selection].has(id)
-          if (!valid) return
-          const next = new Map(pendingAuthIntentsRef.current)
-          if (next.get(id)) next.delete(id)
-          else next.set(id, true)
-          pendingAuthIntentsRef.current = next
-          setPendingAuthIntents(next)
+          const scope = resolveRemoteScope(selection, id)
+          if (!scope) return
+          const nextOuter = new Map(pendingAuthIntentsRef.current)
+          const nextInner = new Map(nextOuter.get(scope) ?? [])
+          const currentIntent = nextInner.get(id) ?? false
+          // Preserve explicit false rather than deleting the key so an explicit
+          // select->cancel overrides any existing cloud/guest record on settlement.
+          nextInner.set(id, !currentIntent)
+          nextOuter.set(scope, nextInner)
+          pendingAuthIntentsRef.current = nextOuter
+          setPendingAuthIntents(nextOuter)
           return
         }
         if (!isGuest) {
