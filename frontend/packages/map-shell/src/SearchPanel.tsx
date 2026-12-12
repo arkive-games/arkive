@@ -354,12 +354,13 @@ export function SearchPanel({
         classNames?.root,
       )}
       data-testid="search-panel"
+      data-variant={variant}
     >
       {/* Search bar. min-h-12 is isolated_map_target (3rem): this floats over the map
           with nothing adjacent to share a target area with, so it takes the isolated
           size rather than the compact one. Previously it had no height at all and
           measured ~2.4rem from padding plus line box. */}
-      <div data-map-avoid="" className="pointer-events-auto flex min-h-12 items-center gap-1.5 rounded-lg border border-border bg-popover/95 px-3 py-2 text-popover-foreground shadow-sm backdrop-blur transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20">
+      <div data-map-avoid="" className="pointer-events-auto flex min-h-12 items-center gap-1.5 rounded-lg border border-border bg-popover/95 py-1 pl-3 pr-1.5 text-popover-foreground shadow-sm backdrop-blur transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20 max-md:gap-1 max-md:py-0 max-md:pl-2.5 max-md:pr-0.5">
         <IconSearch className="size-4 shrink-0 text-muted-foreground" stroke={1.8} aria-hidden />
         <input
           data-testid="marker-search"
@@ -372,7 +373,7 @@ export function SearchPanel({
           type="button"
           data-testid="search-submit"
           onClick={() => setDebounced(query)}
-          className="shrink-0 text-sm font-medium text-primary"
+          className="inline-flex min-h-9 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-md px-1.5 text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:min-w-11"
         >
           {labels.search}
         </button>

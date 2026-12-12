@@ -75,17 +75,30 @@ async function pageviews(page, expected) {
 }
 
 async function exercise(page, id, mobile) {
+  if (mobile) {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    assert.equal(overflow, false, id + ': unexpected mobile horizontal overflow')
+  }
   if (['aion2', 'palworld', 'pbz', 'vrising', 'oss', 'glimmith'].includes(id)) {
     if (mobile && !['oss', 'glimmith'].includes(id)) await page.getByTestId('map-fab-search').tap()
     const search = page.getByTestId('marker-search').filter({ visible: true })
     if (mobile) await search.tap()
     await search.fill('no-such-marker-9234')
-    if (!mobile) await page.getByTestId('search-submit').filter({ visible: true }).click()
+    const submit = page.getByTestId('search-submit').filter({ visible: true })
+    if (mobile) await submit.tap()
+    else await submit.click()
     const results = page.getByTestId('search-results')
     await results.waitFor({ state: 'attached' })
     assert.equal(await results.locator('li').count(), 0)
     await search.clear()
     await results.waitFor({ state: 'detached' })
+    if (mobile && id === 'oss') {
+      await page.getByTestId('tab-more').tap()
+      const drawer = page.getByTestId('more-sheet')
+      await drawer.waitFor({ state: 'visible' })
+      await page.keyboard.press('Escape')
+      await drawer.waitFor({ state: 'hidden' })
+    }
     return
   }
   const paths = { 'petit-planet': '/neighbors/neighbor-yunguo', gmzz: '/tools/league-points', ro3: '/cards' }

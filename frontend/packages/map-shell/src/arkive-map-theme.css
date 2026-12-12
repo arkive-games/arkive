@@ -953,6 +953,16 @@ a:focus-visible > .arkive-wordmark {
     padding-right: calc(var(--arkive-page-gutter) + var(--arkive-touch-target) + 0.5rem);
   }
 
+  /* Clear the fixed menu button when a floating map search bar shares the top edge. */
+  body:has(.arkive-menu-button) [data-testid="search-panel"][data-variant="floating"] {
+    top: calc(env(safe-area-inset-top) + 0.375rem);
+    left: 0.75rem;
+    right: calc(0.75rem + var(--arkive-touch-target) + 0.5rem);
+    width: auto;
+    min-width: 0;
+    transform: none;
+  }
+
   [data-testid="mobile-filter-sheet"],
   .arkive-mobile-map-sheet {
     border-radius: 0.5rem 0.5rem 0 0;

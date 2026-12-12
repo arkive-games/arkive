@@ -492,4 +492,34 @@ describe("SearchPanel", () => {
     expect(screen.getByText("Zone Marker")).toBeTruthy()
     expect(screen.getByText("Verteron")).toBeTruthy()
   })
+
+  it("exposes variant metadata and touch-target classes on the submit control", () => {
+    const { rerender, getByTestId } = render(
+      <SearchPanel
+        items={[]}
+        labels={labels}
+        onFlyTo={vi.fn()}
+        onSelect={vi.fn()}
+        searchFields={["name"]}
+      />,
+    )
+
+    expect(getByTestId("search-panel").getAttribute("data-variant")).toBe("floating")
+    const submit = getByTestId("search-submit")
+    expect(submit.className).toContain("max-md:min-h-11")
+    expect(submit.className).toContain("max-md:min-w-11")
+    expect(submit.className).toContain("focus-visible:ring-2")
+
+    rerender(
+      <SearchPanel
+        items={[]}
+        labels={labels}
+        onFlyTo={vi.fn()}
+        onSelect={vi.fn()}
+        searchFields={["name"]}
+        variant="inline"
+      />,
+    )
+    expect(getByTestId("search-panel").getAttribute("data-variant")).toBe("inline")
+  })
 })
