@@ -8,6 +8,11 @@ import "./index.css";
 import "./i18n";
 import { routeTree } from "./routeTree.gen";
 
+// The snapshot file is also a public URL, not a wiki type.
+if (!import.meta.env.VITE_TOY && location.pathname === "/wiki/index.html") {
+  history.replaceState(history.state, "", "/wiki" + location.search + location.hash);
+}
+
 // Toy builds (VITE_TOY, see scripts/toy-build.mjs) are served under
 // https://www.bilibili.com/toy/<slug>/ where only index.html exists as a real
 // file — deep links must live in the hash or refreshes 404.
@@ -25,6 +30,19 @@ initBaiduAnalytics({
   toy: Boolean(import.meta.env.VITE_TOY),
 });
 router.subscribe("onResolved", () => trackPageview());
+if (!import.meta.env.VITE_TOY) {
+  router.subscribe("onResolved", ({ toLocation }) => {
+    const wiki = "https://aion2.arkive.games/wiki";
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (toLocation.pathname.replace(/\/$/, "") === "/wiki") {
+      const canonical = link ?? document.head.appendChild(document.createElement("link"));
+      canonical.rel = "canonical";
+      canonical.href = wiki;
+    } else if (link?.href === wiki) {
+      link.remove();
+    }
+  });
+}
 
 // Always mount: a prerendered page arrives with #root already holding the
 // crawler snapshot, which the live app replaces.

@@ -1,10 +1,21 @@
 {
+  "redirects": [
+    { "source": "/wiki/", "destination": "/wiki", "statusCode": 301 }
+  ],
   "rewrites": [
     { "source": "/changelog", "destination": "/index.html" },
     { "source": "/changelog*", "destination": "/index.html" },
     { "source": "/wiki", "destination": "/index.html" },
-    { "source": "/wiki*", "destination": "/index.html" },
-    { "source": "/wiki/*", "destination": "/index.html" },
-    { "source": "/wiki/:type/:slug", "destination": "/index.html" }
+    { "source": "/wiki?*", "destination": "/index.html" },
+    { "source": "/wiki/?*", "destination": "/index.html" },
+    { "source": "/wiki/quest", "destination": "/index.html" },
+    { "source": "/wiki/quest?*", "destination": "/index.html" },
+    { "source": "/wiki/quest/*", "destination": "/index.html" },
+    { "source": "/wiki/npc", "destination": "/index.html" },
+    { "source": "/wiki/npc?*", "destination": "/index.html" },
+    { "source": "/wiki/npc/*", "destination": "/index.html" },
+    { "source": "/wiki/item", "destination": "/index.html" },
+    { "source": "/wiki/item?*", "destination": "/index.html" },
+    { "source": "/wiki/item/*", "destination": "/index.html" }
   ]
 }

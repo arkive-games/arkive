@@ -3,6 +3,8 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { prerenderedConfig, sitemapPaths } from "./prerender-lib.mjs"
+import { checkConfig, probes, required, requireSnapshots } from "./snapshot-routes.mjs"
+import { checkFirstHop, inspect } from "./snapshot-check.mjs"
 
 // Every deployed site must be findable: a crawlable index.html carrying the
 // brand, a robots.txt pointing at its sitemap, and a sitemap listing only pages
@@ -16,6 +18,42 @@ const SITES = [...DEPLOY.matchAll(/- app: (\S+)\s+project: \S+\s+domain: (\S+)/g
 
 const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf8")
 
+describe("deployment regressions", () => {
+  it.each([["aion2", "/wiki"], ["gmzz", "/reforge"], ["petit-planet", "/codes"]])(
+    "rejects a missing %s snapshot even if an SPA fallback exists",
+    (app, route) => {
+      const paths = sitemapPaths(read(app, "public/sitemap.xml")).filter(path => path !== route)
+      expect(() => requireSnapshots(app, paths)).toThrow(/Missing required snapshot/)
+      const config = JSON.parse(read(app, "edgeone.json"))
+      expect(() => checkConfig(app, prerenderedConfig(config, paths))).toThrow()
+      for (const suffix of ["*", "/*"]) {
+        const broken = prerenderedConfig(config, [...paths, route])
+        broken.rewrites.push({ source: route + suffix, destination: "/app-shell.html" })
+        expect(() => checkConfig(app, broken)).toThrow(/shadowed/)
+      }
+    },
+  )
+
+  it("rejects a shell, wrong first hop and redirected canonical URL", () => {
+    const url = "https://example.com/wiki/"
+    const moved = new Response(null, { status: 301, headers: { location: "/" } })
+    expect(() => checkFirstHop(new Response(""), url, "/wiki")).toThrow(/status/)
+    expect(() => checkFirstHop(moved, url, "/wiki")).toThrow(/redirect/)
+    expect(() => checkFirstHop(moved, url)).toThrow(/status/)
+  })
+
+  it("rejects the wrong canonical, generic title and a long placeholder without records", () => {
+    const url = "https://example.com/wiki"
+    const html = `<title>Wiki</title><link rel="canonical" href="${url}">
+      <script type="module" src="/assets/index-abc.js"></script>
+      <div id="root"><h1>Wiki</h1><a>Group name and item count</a></div>`
+    expect(inspect(html, "a", url).title).toBe("Wiki")
+    expect(() => inspect(html, "a", url + "/")).toThrow(/canonical/)
+    expect(() => inspect(html.replace("Wiki", "Home"), "a", url)).toThrow(/Title/)
+    expect(() => inspect(html, "article", url)).toThrow(/data-backed/)
+  })
+})
+
 // EdgeOne serves `/` from index.html and every other client route only through
 // an enumerated rewrite; `/x/*` covers anything nested under `/x/`.
 function servable(path, sources) {
@@ -26,6 +64,7 @@ function servable(path, sources) {
 
 describe("search engine discovery", () => {
   it("finds the deployed sites", () => {
+    expect(SITES.map(({ app }) => app).sort()).toEqual(Object.keys(required).sort())
     expect(SITES.map((site) => site.app)).toContain("meta")
     expect(SITES).toContainEqual({ app: "oss", domain: "oss.arkive.games" })
     expect(SITES.length).toBeGreaterThan(1)
@@ -59,9 +98,13 @@ describe("search engine discovery", () => {
 
       // The deploy prerenders every sitemap page and gives each its own rewrite;
       // EdgeOne rejects the whole config once that pushes it past its limit.
-      it("stays within EdgeOne's rewrite limit once prerendered", () => {
+      it("serves required snapshots, redirects and SPA routes within the rewrite limit", () => {
         const config = JSON.parse(read(app, "edgeone.json"))
-        expect(() => prerenderedConfig(config, sitemapPaths(read(app, "public/sitemap.xml")))).not.toThrow()
+        const paths = sitemapPaths(read(app, "public/sitemap.xml"))
+        requireSnapshots(app, paths)
+        checkConfig(app, prerenderedConfig(config, paths))
+        checkConfig(app, prerenderedConfig(config, required[app]))
+        expect(probes(app).every(({ path }) => !path.includes("#"))).toBe(true)
       })
 
       // A prerendered page arrives with #root already filled, so an app that

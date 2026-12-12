@@ -88,6 +88,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/secretpartners', component: SecretPartnersPage }),
 ])
 
+// Resolve the public snapshot file before the router matches the first URL.
+if (!import.meta.env.VITE_TOY && location.pathname === '/reforge/index.html') {
+  history.replaceState(history.state, '', '/reforge' + location.search + location.hash)
+}
 const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL })
 declare module '@tanstack/react-router' {
   interface Register { router: typeof router }
@@ -100,6 +104,19 @@ initBaiduAnalytics({
   toy: Boolean(import.meta.env.VITE_TOY),
 })
 router.subscribe('onResolved', () => trackPageview())
+if (!import.meta.env.VITE_TOY) {
+  router.subscribe('onResolved', ({ toLocation }) => {
+    const reforge = 'https://gmzz.arkive.games/reforge'
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (toLocation.pathname.replace(/\/$/, '') === '/reforge') {
+      const canonical = link ?? document.head.appendChild(document.createElement('link'))
+      canonical.rel = 'canonical'
+      canonical.href = reforge
+    } else if (link?.href === reforge) {
+      link.remove()
+    }
+  })
+}
 
 // Resolve the data-artifact version before first render so every data fetch
 // carries its ?v= cache-buster (initDataVersion never rejects and times out

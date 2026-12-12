@@ -8,8 +8,8 @@
 // writes dist/<path>/index.html plus a rewritten dist/edgeone.json.
 //
 // The snapshot only fills the empty #root; the app still boots exactly as
-// before and replaces it, so visitors always see live data. A page that throws
-// or renders nothing keeps the plain shell and is reported, never shipped.
+// before and replaces it, so visitors always see live data. Only optional
+// routes may keep the plain shell if rendering fails.
 // Nothing is written until every page has rendered, so a crash leaves dist as
 // the build produced it.
 //
@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { parseArgs } from './toy-lib.mjs'
 import { SHELL_FILE, fillShell, outputFile, prerenderedConfig, sitemapPaths } from './prerender-lib.mjs'
+import { checkConfig, records, requireSnapshots } from './snapshot-routes.mjs'
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const MIME = {
@@ -72,6 +73,7 @@ const shell = fs.readFileSync(shellPath, 'utf8')
 if (fs.existsSync(path.join(dist, SHELL_FILE))) fail(`${SHELL_FILE} already exists — prerender runs once per build`)
 const sitemap = fs.readFileSync(sitemapPath, 'utf8')
 const routes = sitemapPaths(sitemap)
+requireSnapshots(app, routes)
 const locs = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => [new URL(loc.trim()).pathname, loc.trim()]))
 
 // Serves the build like EdgeOne does before this step: real files as they are,
@@ -115,7 +117,14 @@ async function render(route) {
   page.on('pageerror', (error) => errors.push(error.message))
   try {
     await page.goto(origin + route, { waitUntil: 'load', timeout: 60_000 })
-    await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT_MS }).catch(() => {})
+    const record = records[app]?.[route]
+    if (record) {
+      // Network idle can time out with only the directory label in #root.
+      // Require data-backed content, even if unrelated requests stay busy.
+      await page.locator(record).first().waitFor({ state: 'visible', timeout: 60_000 })
+    } else {
+      await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT_MS }).catch(() => {})
+    }
     const result = await page.evaluate((chrome) => {
       const root = document.getElementById('root')
       const body = root?.cloneNode(true)
@@ -155,7 +164,7 @@ try {
 
 const rendered = results.filter((result) => !result.skipped)
 for (const { route, skipped } of results.filter((result) => result.skipped)) warn(`${app}${route} kept the plain shell (${skipped})`)
-if (!rendered.length) fail(`no page of ${app} rendered`)
+requireSnapshots(app, rendered.map(({ route }) => route))
 
 // Everything that can refuse runs before the first write, so a refusal leaves
 // dist as built; past this point only I/O can fail.
@@ -167,6 +176,7 @@ const configPath = path.join(dist, 'edgeone.json')
 const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {}
 let next
 try { next = prerenderedConfig(config, rendered.map((result) => result.route)) } catch (e) { fail(e.message) }
+checkConfig(app, next)
 fs.writeFileSync(path.join(dist, SHELL_FILE), shell)
 for (const result of rendered) {
   const target = path.join(dist, outputFile(result.route))

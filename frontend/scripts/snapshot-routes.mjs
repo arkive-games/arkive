@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import { SHELL_FILE } from './prerender-lib.mjs'
+
+// These landing pages need both the canonical path and the physical file.
+// Match real records, never the loading skeleton, toolbar or error message.
+export const records = {
+  aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
+  gmzz: { '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
+  'petit-planet': { '/codes': '[data-testid="codes-grid"] article[data-code] code' },
+}
+
+// The existing deployment probes are also required snapshots. Other sitemap
+// entries may fall back to the SPA, with a per-route warning in the build log.
+export const required = {
+  meta: ['/'],
+  aion2: ['/wiki'],
+  palworld: ['/breeding'],
+  vrising: ['/changelog'],
+  ro3: ['/changelog'],
+  gmzz: ['/changelog', '/reforge'],
+  pbz: ['/changelog'],
+  oss: ['/changelog'],
+  'petit-planet': ['/changelog', '/codes'],
+}
+
+export function requireSnapshots(app, paths) {
+  assert(Object.hasOwn(required, app), `Missing snapshot policy for ${app}`)
+  for (const path of required[app]) assert(paths.includes(path), `Missing required snapshot: ${app}${path}`)
+}
+
+// Fragments (e.g. /#forum) are client-only; they never travel over HTTP.
+// Query variants deliberately boot the SPA and preserve the visitor's language.
+export function probes(app) {
+  const checks = []
+  const snapshot = (path, route = path) => checks.push({ path, route })
+  const shell = (path) => checks.push({ path, shell: true })
+  const redirect = (path, location) => checks.push({ path, location })
+  for (const route of required[app]) {
+    snapshot(route)
+    if (route === '/') {
+      snapshot('/index.html', '/')
+      snapshot('/?lng=en-US', '/')
+      continue
+    }
+    if (records[app]?.[route]) {
+      redirect(route + '/', route)
+      snapshot(route + '/index.html', route)
+    } else {
+      // Legacy deep links: the registered wildcard still serves the SPA.
+      shell(route + '/')
+      shell(route + '/index.html')
+    }
+    shell(route + '?lng=en-US')
+    shell(route + '/?lng=en-US')
+  }
+  if (app === 'aion2') {
+    for (const type of ['quest', 'npc', 'item']) {
+      shell('/wiki/' + type)
+      shell('/wiki/' + type + '?lng=en-US')
+      shell('/wiki/' + type + '/1')
+    }
+  }
+  if (app === 'meta') {
+    shell('/user?deploy-check')
+    redirect('/petit-planet', 'https://petit-planet.arkive.games/')
+    redirect('/petit-planet/', 'https://petit-planet.arkive.games/')
+  }
+  return checks
+}
+
+// Model only the literal and trailing-star forms used by the probes. EdgeOne
+// matches path plus query, with redirects before rewrites, first match wins.
+export function checkConfig(app, config) {
+  const rewrites = config.rewrites ?? []
+  for (const { path, route, location } of probes(app)) {
+    const matches = ({ source }) => source.endsWith('*') ? path.startsWith(source.slice(0, -1)) : path === source
+    const redirect = config.redirects?.find(matches)
+    if (location) {
+      assert.equal(redirect?.statusCode, 301, `${path}: expected 301`)
+      assert.equal(redirect.destination, location, `${path}: wrong redirect`)
+      continue
+    }
+    assert(!redirect, `${path}: unexpected redirect`)
+    const rewrite = rewrites.find(matches)
+    if (route && (route === '/' || path.endsWith('/index.html'))) {
+      assert(!rewrite, `${path}: static file shadowed by ${rewrite?.source}`)
+    } else {
+      const expected = route ? route + '/index.html' : '/' + SHELL_FILE
+      assert.equal(rewrite?.destination, expected, `${path}: expected ${expected}`)
+    }
+  }
+}
