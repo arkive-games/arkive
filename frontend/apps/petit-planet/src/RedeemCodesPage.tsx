@@ -2,7 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, Copy, ExternalLink, Gift, Globe, Smartphone } from 'lucide-react'
 import { CatalogFacetOption, CatalogFacetTrack, CatalogSearchInput } from '@gamemap/ui'
+import { CatalogPagination } from './CatalogPagination'
 import type { Language } from './data'
+import { useCatalogPagination } from './pagination'
 import {
   copyCodeToClipboard,
   filterRedeemCodes,
@@ -59,6 +61,11 @@ export function RedeemCodesPage({
     () => filterRedeemCodes(entries, { server, query, language, nowMs }),
     [entries, server, query, language, nowMs],
   )
+  const paging = useCatalogPagination(filtered, {
+    pageSize: 24,
+    desktopPageSize: 60,
+    resetKey: `${server}:${query.trim()}`,
+  })
 
   const counts = useMemo(() => {
     const all = filterRedeemCodes(entries, { query, language, nowMs }).length
@@ -194,81 +201,92 @@ export function RedeemCodesPage({
           )}
         </div>
       ) : (
-        <ul className="codes-grid" data-testid="codes-grid">
-          {filtered.map(entry => {
-            const isCopied = copiedCode === entry.code
-            const countdown = formatRedeemCountdown(entry, language, nowMs)
-            return (
-              <li key={`${entry.server}-${entry.code}`} className="min-w-0">
-                <article
-                  className="code-card"
-                  data-code={entry.code}
-                  data-server={entry.server}
-                  data-featured={entry.featured ? 'true' : undefined}
-                >
-                  <div className="code-card-row" data-testid={`code-row-${entry.code}`}>
-                    <span
-                      className="code-server-badge"
-                      data-server={entry.server}
-                      data-testid={`code-server-${entry.code}`}
-                    >
-                      {t('redeemCodes.servers.' + entry.server)}
-                    </span>
+        <>
+          <ul className="codes-grid" data-testid="codes-grid" data-pagination-anchor>
+            {paging.visibleItems.map(entry => {
+              const isCopied = copiedCode === entry.code
+              const countdown = formatRedeemCountdown(entry, language, nowMs)
+              return (
+                <li key={`${entry.server}-${entry.code}`} className="min-w-0">
+                  <article
+                    className="code-card"
+                    data-code={entry.code}
+                    data-server={entry.server}
+                    data-featured={entry.featured ? 'true' : undefined}
+                  >
+                    <div className="code-card-row" data-testid={`code-row-${entry.code}`}>
+                      <span
+                        className="code-server-badge"
+                        data-server={entry.server}
+                        data-testid={`code-server-${entry.code}`}
+                      >
+                        {t('redeemCodes.servers.' + entry.server)}
+                      </span>
 
-                    <code className="code-value" data-testid={`code-value-${entry.code}`}>
-                      {entry.code}
-                    </code>
+                      <code className="code-value" data-testid={`code-value-${entry.code}`}>
+                        {entry.code}
+                      </code>
 
-                    <button
-                      type="button"
-                      className="code-copy-icon-btn"
-                      data-copied={isCopied ? 'true' : undefined}
-                      data-testid={`code-copy-${entry.code}`}
-                      title={isCopied ? t('redeemCodes.copied') : t('redeemCodes.copy')}
-                      aria-label={isCopied
-                        ? t('redeemCodes.copiedAria', { code: entry.code })
-                        : t('redeemCodes.copyAria', { code: entry.code })}
-                      onClick={() => { void handleCopy(entry.code) }}
-                    >
-                      {isCopied
-                        ? <Check className="size-3.5 shrink-0" aria-hidden />
-                        : <Copy className="size-3.5 shrink-0" aria-hidden />}
-                      {isCopied && (
-                        <span className="code-copied-tip" role="status" aria-live="polite">
-                          {t('redeemCodes.copied')}
-                        </span>
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        className="code-copy-icon-btn"
+                        data-copied={isCopied ? 'true' : undefined}
+                        data-testid={`code-copy-${entry.code}`}
+                        title={isCopied ? t('redeemCodes.copied') : t('redeemCodes.copy')}
+                        aria-label={isCopied
+                          ? t('redeemCodes.copiedAria', { code: entry.code })
+                          : t('redeemCodes.copyAria', { code: entry.code })}
+                        onClick={() => { void handleCopy(entry.code) }}
+                      >
+                        {isCopied
+                          ? <Check className="size-3.5 shrink-0" aria-hidden />
+                          : <Copy className="size-3.5 shrink-0" aria-hidden />}
+                        {isCopied && (
+                          <span className="code-copied-tip" role="status" aria-live="polite">
+                            {t('redeemCodes.copied')}
+                          </span>
+                        )}
+                      </button>
 
-                    <span
-                      className="code-countdown-badge"
-                      data-urgency={countdown.urgency}
-                      data-testid={`code-countdown-${entry.code}`}
-                      title={countdown.title}
-                    >
-                      {countdown.label}
-                    </span>
-                  </div>
+                      <span
+                        className="code-countdown-badge"
+                        data-urgency={countdown.urgency}
+                        data-testid={`code-countdown-${entry.code}`}
+                        title={countdown.title}
+                      >
+                        {countdown.label}
+                      </span>
+                    </div>
 
-                  <div className="code-card-reward">
-                    <span className="code-reward-tag">
-                      <Gift className="size-3 shrink-0" aria-hidden />
-                      <span>{t('redeemCodes.rewardLabel')}</span>
-                    </span>
-                    <p className="code-reward-text">
-                      {entry.rewards.map((reward, index) => (
-                        <span key={reward.item} className="handbook-item">
-                          {formatRedeemReward(reward, language)}
-                          {index < entry.rewards.length - 1 && <span className="handbook-sep">{sep}</span>}
-                        </span>
-                      ))}
-                    </p>
-                  </div>
-                </article>
-              </li>
-            )
-          })}
-        </ul>
+                    <div className="code-card-reward">
+                      <span className="code-reward-tag">
+                        <Gift className="size-3 shrink-0" aria-hidden />
+                        <span>{t('redeemCodes.rewardLabel')}</span>
+                      </span>
+                      <p className="code-reward-text">
+                        {entry.rewards.map((reward, index) => (
+                          <span key={reward.item} className="handbook-item">
+                            {formatRedeemReward(reward, language)}
+                            {index < entry.rewards.length - 1 && <span className="handbook-sep">{sep}</span>}
+                          </span>
+                        ))}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+              )
+            })}
+          </ul>
+          <CatalogPagination
+            page={paging.page}
+            pageCount={paging.pageCount}
+            rangeStart={paging.rangeStart}
+            rangeEnd={paging.rangeEnd}
+            totalCount={paging.totalCount}
+            isMobile={paging.isMobile}
+            onPageChange={paging.goToPage}
+          />
+        </>
       )}
     </div>
   )

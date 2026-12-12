@@ -343,4 +343,43 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       expect(CJK.test(el.getAttribute('title') ?? '')).toBe(false)
     }
   })
+
+  it('paginates redeem codes at 24 per page on compact mobile viewports while hiding pagination on desktop (60/page)', async () => {
+    const origMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(max-width: 767px)',
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <RedeemCodesPage language="zh-CN" now={FIXED_NOW} />
+          </I18nextProvider>,
+        )
+      })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(24)
+      expect(host.querySelector('[data-testid="catalog-pagination"]')).not.toBeNull()
+
+      await act(async () => {
+        host.querySelector<HTMLButtonElement>('[data-testid="pagination-page-2"]')!.click()
+      })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(7)
+
+      // Switching server filter resets to page 1 and hides pagination when <= 24.
+      await act(async () => {
+        host.querySelector<HTMLButtonElement>('[data-testid="codes-filter-cn"]')!.click()
+      })
+      expect(host.querySelectorAll('.code-card')).toHaveLength(15)
+      expect(host.querySelector('[data-testid="catalog-pagination"]')).toBeNull()
+    } finally {
+      window.matchMedia = origMatchMedia
+    }
+  })
 })

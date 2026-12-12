@@ -1980,12 +1980,13 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   @apply ml-auto min-w-0;
   width: min(29%, 19rem);
 }
-@media (max-width: 39.99rem) {
+@media (max-width: 47.99rem) {
   .codes-toolbar-row {
-    @apply flex-col items-stretch gap-2.5;
+    @apply flex-col items-stretch gap-2;
   }
   .codes-toolbar-row .handbook-track {
-    @apply max-w-full self-start;
+    @apply w-full max-w-full flex-wrap overflow-x-visible;
+    border-radius: var(--arkive-radius-card);
   }
   .codes-toolbar-row .catalog-search {
     margin-left: 0;
