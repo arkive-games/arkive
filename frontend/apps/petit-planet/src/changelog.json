@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.14.2",
+      "date": "2026-12-13",
+      "commit": "11d5775189570614de31c37be45b0504b1a920c4",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Shared code links now show the code list and page title in previews while keeping your language choice.",
+            "zh-CN": "带分享参数的兑换码链接现在会显示码表和页面标题，并保留你的语言选择。",
+            "zh-TW": "帶分享參數的兌換碼連結現在會顯示碼表和頁面標題，並保留你的語言選擇。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.14.1",
       "date": "2026-12-13",
       "commit": "7897feea8f2b2936aac0cebd987478b3b70ff02e",
