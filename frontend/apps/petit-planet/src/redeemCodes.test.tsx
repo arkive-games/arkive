@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from 'i18next'
 import { ARKIVE_PRERENDER_GLOBAL, AuthProvider, useAuth, type AuthProviderProps } from '@gamemap/auth'
+import { confirmsNewFeedback, isValidRfc3339DateTime } from '@gamemap/api-core'
 import './i18n'
 import edgeoneConfigRaw from '../edgeone.json?raw'
 import { useCatalogCollection } from './collections'
@@ -17,14 +18,19 @@ import {
   formatRedeemCountdown,
   formatRedeemReward,
   isRedeemCodeActive,
-  isValidFeedbackTicket,
-  isValidRfc3339DateTime,
   normalizeRedeemCodeInput,
   officialWebRedeemUrl,
   redeemCodes,
   type RedeemCodeEntry,
 } from './redeemCodes'
 import { RedeemCodesPage } from './RedeemCodesPage'
+
+const receipt = (message: string) => ({
+  id: 'c647af1b-9513-4d84-82de-3620b39817bd', createdAt: '2024-02-29T12:00:00.123456789+08:00', message, status: 'open',
+})
+function requestMessage(data: unknown): string {
+  return (typeof data === 'string' ? JSON.parse(data) : data).message
+}
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
 const FIXED_NOW = Date.parse('2026-12-12T10:00:00+08:00')
@@ -711,7 +717,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
             errorCode: 'Success',
             errorMessage: '',
             showType: 0,
-            data: { id: 'ticket-001', message: 'ok', status: 'open', createdAt: '2026-12-12T10:00:00Z' },
+            data: receipt(requestMessage(config.data)),
           },
         }
         return {
@@ -825,15 +831,6 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(notesInput.value).toBe('官方直播预告')
 
     // Second attempt succeeds -> verifies exact payload sent to /feedback, shows thank-you banner, clears inputs.
-    feedbackQueue.push({
-      status: 200,
-      body: {
-        errorCode: 'Success',
-        errorMessage: '',
-        showType: 0,
-        data: { id: 'ticket-999', message: 'ok', status: 'open', createdAt: '2026-12-12T10:00:00Z' },
-      },
-    })
     await act(async () => {
       authedSubmitBtn.click()
     })
@@ -885,52 +882,15 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     expect(isValidRfc3339DateTime('2026-12-13T04:15:00.527349+08:00')).toBe(true)
     expect(isValidRfc3339DateTime('2024-02-29T23:59:59.5-05:30')).toBe(true)
 
-    expect(isValidFeedbackTicket(null)).toBe(false)
-    expect(isValidFeedbackTicket({})).toBe(false)
-    expect(isValidFeedbackTicket({ id: {} })).toBe(false)
-    expect(isValidFeedbackTicket({ id: '', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'open' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '0', message: 'ok', status: 'open' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-02-30T10:00:00Z', message: 'ok', status: 'open' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00', message: 'ok', status: 'open' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: 'not-a-date', message: 'ok', status: 'open' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'invalid' })).toBe(false)
-    expect(isValidFeedbackTicket({ id: 't1', createdAt: '2026-12-13T04:15:00.527349+08:00', message: 'ok', status: 'open' })).toBe(true)
-    expect(isValidFeedbackTicket({ id: 't2', createdAt: '2026-12-12T10:00:00Z', message: 'ok', status: 'resolved' })).toBe(true)
-
-    const postedBodies: string[] = []
-    const feedbackQueue: Array<{ status: number; body: unknown }> = [
-      { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: {} } } },
-      { status: 200, body: { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: 'missing-fields' } } },
-      {
-        status: 200,
-        body: {
-          errorCode: 'Success',
-          errorMessage: '',
-          showType: 0,
-          data: { id: '550e8400-e29b-41d4-a716-446655440000', createdAt: '0', message: 'ok', status: 'open' },
-        },
-      },
-      {
-        status: 200,
-        body: {
-          errorCode: 'Success',
-          errorMessage: '',
-          showType: 0,
-          data: { id: '550e8400-e29b-41d4-a716-446655440000', createdAt: '2026-12-13T04:15:00', message: 'ok', status: 'open' },
-        },
-      },
-      { status: 429, body: { code: 'RateLimitExceededError', detail: 'too many' } },
-      {
-        status: 200,
-        body: {
-          errorCode: 'Success',
-          errorMessage: '',
-          showType: 0,
-          data: { id: 'ticket-valid', createdAt: '2026-12-13T04:15:00.527349+08:00', message: 'ok', status: 'open' },
-        },
-      },
+    const invalid = [
+      { id: 'not-a-uuid' }, { id: {} }, { id: '' }, { status: 'resolved' }, { status: 'invalid' },
+      { message: 'unrelated' }, { createdAt: '0' }, { createdAt: '2026-02-30T10:00:00Z' },
+      { createdAt: '2026-12-12T10:00:00' },
     ]
-
+    expect(confirmsNewFeedback(null, 'ok')).toBe(false)
+    expect(confirmsNewFeedback({}, 'ok')).toBe(false)
+    expect(confirmsNewFeedback(receipt('ok'), 'ok')).toBe(true)
+    const postedBodies: string[] = []
     const adapter: NonNullable<AuthProviderProps['adapter']> = async config => {
       const url = `${config.baseURL ?? ''}${config.url ?? ''}`
       if (url.endsWith('/users/me')) {
@@ -960,8 +920,10 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
         const parsed = typeof config.data === 'string' ? JSON.parse(config.data) as { message: string } : config.data as { message: string }
         postedBodies.push(parsed.message)
-        const next = feedbackQueue.shift()!
-        return { status: next.status, statusText: next.status === 200 ? 'OK' : 'Error', headers: {}, config, data: next.body }
+        const index = postedBodies.length - 1
+        if (index === invalid.length) return { status: 429, statusText: 'Error', headers: {}, config, data: { code: 'RateLimitExceededError' } }
+        const data = { ...receipt(parsed.message), ...invalid[index] }
+        return { status: 200, statusText: 'OK', headers: {}, config, data: { errorCode: 'Success', data } }
       }
       return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }
     }
@@ -997,59 +959,26 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
     await setInputValue(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')!, 'Dough x100')
     await setInputValue(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')!, 'Livestream')
 
-    // 1. Malformed 200 data: { id: {} } must error and keep server + all 3 fields.
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
+    const click = (id: string) => act(async () => {
+      document.querySelector<HTMLButtonElement>(`[data-testid="code-submit-${id}"]`)!.click()
     })
-    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
-    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Dough x100')
-    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
-
-    // 2. Malformed 200 missing required ticket fields must also error and preserve draft.
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
-    })
-    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
-
-    // 2b. Malformed 200 createdAt="0" must error and preserve server + full draft.
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
-    })
-    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
-    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
-
-    // 2c. Malformed 200 createdAt without timezone must error and preserve draft.
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
-    })
-    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
-
-    // 3. 429 rate-limit, close modal, reopen modal -> Global server + all 3 fields must still be intact.
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
-    })
-    expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('error')
-
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-close"]')!.click()
-    })
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="code-submit-card"]')!.click()
-    })
-    expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
-    expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Dough x100')
-    expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
-
-    // 4. Retry succeeds with valid FeedbackTicket -> payload carries (global), fields clear, and reopen resets server to default ('cn').
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="code-submit-btn"]')!.click()
-    })
+    for (let index = 0; index <= invalid.length; index++) {
+      await click('btn')
+      const status = document.querySelector('[data-testid="code-submit-status"]')!
+      expect(status.getAttribute('data-kind')).toBe('error')
+      if (index < invalid.length) expect(status.textContent).toContain(i18n.t('redeemCodes.submitModal.failed'))
+      await click('close')
+      await click('card')
+      expect(postedBodies).toHaveLength(index + 1)
+      expect(document.querySelector('[data-testid="code-submit-server-global"]')?.getAttribute('aria-checked')).toBe('true')
+      expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('SERVERTEST')
+      expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-rewards"]')?.value).toBe('Dough x100')
+      expect(document.querySelector<HTMLTextAreaElement>('[data-testid="code-submit-input-notes"]')?.value).toBe('Livestream')
+    }
+    await click('btn')
+    expect(postedBodies).toHaveLength(invalid.length + 2)
+    expect(new Set(postedBodies).size).toBe(1)
+    for (const part of ['SERVERTEST', 'Dough x100', 'Livestream', '(global)']) expect(postedBodies[0]).toContain(part)
     expect(document.querySelector('[data-testid="code-submit-status"]')?.getAttribute('data-kind')).toBe('success')
     expect(postedBodies[postedBodies.length - 1]).toContain('(global)')
     expect(document.querySelector<HTMLInputElement>('[data-testid="code-submit-input-code"]')?.value).toBe('')
@@ -1058,6 +987,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
 
   it('isolates submit drafts, notices, and late receipts on logout and account switch while preserving intentional anonymous sign-in handoff', async () => {
     let activeUser: { id: string; uid: number; name: string } | null = { id: 'user-a', uid: 1001, name: 'Alice' }
+    let pendingMessage = ''
     let resolvePendingFeedback: ((res: { status: number; data: unknown }) => void) | null = null
     let authControls: ReturnType<typeof useAuth> | null = null
 
@@ -1100,6 +1030,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
       }
       if (url.endsWith('/feedback') && config.method?.toLowerCase() === 'post') {
         const res = await new Promise<{ status: number; data: unknown }>(resolve => {
+          pendingMessage = requestMessage(config.data)
           resolvePendingFeedback = resolve
         })
         return { status: res.status, statusText: res.status === 200 ? 'OK' : 'Error', headers: {}, config, data: res.data }
@@ -1196,7 +1127,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
           errorCode: 'Success',
           errorMessage: '',
           showType: 0,
-          data: { id: 'late-ticket-a', createdAt: '2026-12-13T03:00:00Z', message: 'ok', status: 'open' },
+          data: receipt(pendingMessage),
         },
       })
       await Promise.resolve()
@@ -1633,7 +1564,7 @@ describe('RedeemCodesPage single-row cards, top dual buttons, and bilingual outp
           config,
           data: status === 401
             ? { code: 'UnauthorizedError', detail: 'expired' }
-            : { errorCode: 'Success', errorMessage: '', showType: 0, data: { id: 'tk-1', createdAt: '2026-12-13T04:15:00+08:00', message: 'ok', status: 'open' } },
+            : { errorCode: 'Success', errorMessage: '', showType: 0, data: receipt(requestMessage(config.data)) },
         }
       }
       return { status: 404, statusText: 'Not Found', headers: {}, config, data: {} }

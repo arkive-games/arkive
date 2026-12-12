@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, CheckCircle2, Info, Loader2, LogIn, Send } from 'lucide-react'
 import { AccountDialog, authStringsFor, useOptionalAuth } from '@gamemap/auth'
-import { ApiError, createSiteFeedback, result } from '@gamemap/api-core'
+import { ApiError, confirmsNewFeedback, createSiteFeedback, result } from '@gamemap/api-core'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@gamemap/ui'
 import { routeHref } from './router'
 import {
@@ -12,7 +12,6 @@ import {
   REDEEM_REWARDS_MAX_LENGTH,
   findDuplicateActiveCode,
   formatRedeemCodeSubmissionMessage,
-  isValidFeedbackTicket,
   normalizeRedeemCodeInput,
   type RedeemCodeEntry,
   type RedeemServer,
@@ -243,7 +242,7 @@ export function RedeemCodeSubmitDialog({
       if (submissionEpochRef.current !== requestEpoch || currentOwnerRef.current !== requestOwner) {
         return
       }
-      if (!isValidFeedbackTicket(ticket)) {
+      if (!confirmsNewFeedback(ticket, message)) {
         throw new Error('Invalid feedback receipt')
       }
       serverTouchedRef.current = false

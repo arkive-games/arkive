@@ -496,58 +496,6 @@ export const REDEEM_REWARDS_MAX_LENGTH = 200
 export const REDEEM_NOTES_MAX_LENGTH = 400
 export const MAX_FEEDBACK_MESSAGE_LENGTH = 2000
 
-export interface ValidFeedbackTicket {
-  id: string
-  createdAt: string
-  message: string
-  status: 'open' | 'resolved'
-}
-
-const RFC3339_DATETIME_RE =
-  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/
-
-function daysInCalendarMonth(year: number, month: number): number {
-  if (month === 2) {
-    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-    return isLeap ? 29 : 28
-  }
-  return [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month] ?? 0
-}
-
-export function isValidRfc3339DateTime(value: string): boolean {
-  const match = RFC3339_DATETIME_RE.exec(value)
-  if (!match) return false
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  const hour = Number(match[4])
-  const minute = Number(match[5])
-  const second = Number(match[6])
-  if (month < 1 || month > 12) return false
-  if (day < 1 || day > daysInCalendarMonth(year, month)) return false
-  if (hour < 0 || hour > 23) return false
-  if (minute < 0 || minute > 59) return false
-  if (second < 0 || second > 59) return false
-  if (match[8]) {
-    const offsetHour = Number(match[9])
-    const offsetMinute = Number(match[10])
-    if (offsetHour < 0 || offsetHour > 23 || offsetMinute < 0 || offsetMinute > 59) return false
-  }
-  return Number.isFinite(Date.parse(value))
-}
-
-export function isValidFeedbackTicket(value: unknown): value is ValidFeedbackTicket {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const candidate = value as Record<string, unknown>
-  if (typeof candidate.id !== 'string' || candidate.id.trim().length === 0) return false
-  if (typeof candidate.createdAt !== 'string' || !isValidRfc3339DateTime(candidate.createdAt)) {
-    return false
-  }
-  if (typeof candidate.message !== 'string' || candidate.message.trim().length === 0) return false
-  if (candidate.status !== 'open' && candidate.status !== 'resolved') return false
-  return true
-}
-
 export function normalizeRedeemCodeInput(raw: string): string {
   return raw.replace(/\s+/g, '').toUpperCase()
 }

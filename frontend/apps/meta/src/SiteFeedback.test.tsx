@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
   createSiteFeedback: vi.fn(), listMySiteFeedback: vi.fn(), listSiteFeedbackQueue: vi.fn(), resolveSiteFeedback: vi.fn(),
   result: (p: Promise<unknown>) => p,
 }))
-vi.mock('@gamemap/api-core', () => api)
+vi.mock('@gamemap/api-core', async importOriginal => ({ ...await importOriginal<typeof import('@gamemap/api-core')>(), ...api }))
 const session = vi.hoisted(() => ({ enabled: true, status: 'authenticated', user: { id: 'a', isSuperuser: true }, client: { requestClient: {} } }))
 vi.mock('@gamemap/auth', () => ({ useAuth: () => session }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))

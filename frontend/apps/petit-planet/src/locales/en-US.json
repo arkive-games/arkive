@@ -1317,7 +1317,7 @@
       "sessionExpired": "Your session expired. Sign in again to submit; your details are still here.",
       "rateLimited": "Too many submissions (limit: 5 per hour). Please try again later; your details are still here.",
       "invalid": "Your submission could not be validated. Please check your input and try again.",
-      "failed": "Submission failed. Please try again; your details are still here."
+      "failed": "Delivery is uncertain. Your details are saved here. Check My feedback before retrying."
     },
     "servers": {
       "cn": "CN",

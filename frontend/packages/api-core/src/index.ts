@@ -46,3 +46,5 @@ export {
 // built-in, and an auto-import that reaches for it is almost certainly wrong;
 // `ApiError` above is the class callers catch.
 export * from "./generated"
+
+export { confirmsNewFeedback, isFeedbackTicket, isValidRfc3339DateTime } from "./feedback"

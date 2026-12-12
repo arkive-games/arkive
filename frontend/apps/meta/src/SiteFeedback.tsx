@@ -2,25 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@gamemap/auth'
 import { Button } from '@gamemap/ui'
-import { createSiteFeedback, listMySiteFeedback, listSiteFeedbackQueue, resolveSiteFeedback, result, type ApiClient, type FeedbackTicket, type FeedbackPage } from '@gamemap/api-core'
+import { confirmsNewFeedback, isFeedbackTicket, createSiteFeedback, listMySiteFeedback, listSiteFeedbackQueue, resolveSiteFeedback, result, type ApiClient, type FeedbackTicket, type FeedbackPage } from '@gamemap/api-core'
 
 // Keep private drafts in this page only, across dialog and account changes.
 const drafts = new Map<string, { message: string; uncertain: boolean }>()
-
-const ticketId = /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
-const timestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i
-
-function isTicket(value: unknown): value is FeedbackTicket {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const { id, message, status, createdAt } = value as Partial<FeedbackTicket>
-  if (typeof createdAt !== 'string') return false
-  const date = timestamp.exec(createdAt)?.[1]
-  // Date.parse alone accepts numbers and rolls invalid dates into the next month.
-  return typeof id === 'string' && ticketId.test(id)
-    && typeof message === 'string' && !!message.trim() && Array.from(message).length <= 2000
-    && (status === 'open' || status === 'resolved')
-    && !!date && Number.isFinite(Date.parse(createdAt)) && new Date(date).toISOString().startsWith(date)
-}
 
 export function SiteFeedback() {
   const auth = useAuth()
@@ -48,7 +33,7 @@ function FeedbackWorkspace({ owner, client, admin }: { owner: string; client: Ap
       : listSiteFeedbackQueue({ client, throwOnError: true, query: { page, status: view } })
     void result(query).then(value => {
       if (!active) return
-      if (typeof value?.hasMore !== 'boolean' || (value.items !== null && (!Array.isArray(value.items) || !value.items.every(isTicket)))) {
+      if (typeof value?.hasMore !== 'boolean' || (value.items !== null && (!Array.isArray(value.items) || !value.items.every(isFeedbackTicket)))) {
         setLoadError(true)
       } else setData(value)
     }, () => { if (active) setLoadError(true) })
@@ -78,9 +63,9 @@ function FeedbackWorkspace({ owner, client, admin }: { owner: string; client: Ap
         ? await result(resolveSiteFeedback({ ...options, path: { id: item.id } }))
         : await result(createSiteFeedback({ ...options, body: { message: text } }))
       if (request.signal.aborted) return
-      if (!isTicket(receipt) || (item
-        ? receipt.status !== 'resolved' || receipt.id !== item.id || receipt.message !== item.message
-        : receipt.status !== 'open' || receipt.message !== text)) {
+      if (item
+        ? !isFeedbackTicket(receipt) || receipt.status !== 'resolved' || receipt.id !== item.id || receipt.message !== item.message
+        : !confirmsNewFeedback(receipt, text)) {
         setNotice(item ? 'failed' : 'uncertain')
         return
       }
