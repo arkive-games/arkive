@@ -2,6 +2,34 @@
   "entries": [
     {
       "date": "2026-12-13",
+      "commit": "11cb41b294f96767da3156ca37ad580a7de8ed74",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Portal feedback keeps your draft when delivery is uncertain and prompts you to check My feedback before retrying.",
+            "zh-CN": "主站反馈在无法确认是否送达时保留草稿，并提醒你重试前先核对「我的反馈」。",
+            "zh-TW": "主站回饋在無法確認是否送達時保留草稿，並提醒你重試前先核對「我的回饋」。",
+            "ja-JP": "ポータルでご意見の送信を確認できない場合、下書きを残し、再送前に履歴の確認をご案内します。",
+            "ko-KR": "포털에서 의견 접수를 확인할 수 없으면 초안을 유지하고 다시 보내기 전에 기록을 확인하도록 안내합니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
       "commit": "ee9cd1a66b5375567c018ab892f4baef0140f1e2",
       "targets": [
         "aion2",
