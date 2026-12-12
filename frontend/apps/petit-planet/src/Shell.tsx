@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { History, Menu } from 'lucide-react'
+import { History, Menu, Ticket } from 'lucide-react'
 import { ArkiveAccountControl } from '@gamemap/auth'
 import {
   ArkiveContentPage, ArkiveEncyclopediaWorkspace, ArkiveMapTopBar, ArkiveMobileHeader,
@@ -48,7 +48,7 @@ const creatureSubsections = [
 ] as const
 
 export function Shell({ section, route, activeNav, children }: {
-  section: Section | 'changelog'; route: string; activeNav: string; children: ReactNode
+  section: Section | 'codes' | 'changelog'; route: string; activeNav: string; children: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage!
@@ -100,7 +100,14 @@ export function Shell({ section, route, activeNav, children }: {
       key, label: t('kinds.' + kind), icon: navArt(categoryArt[key]), active: key === activeNav,
     })),
   }
-  const topBarItems = [...primaryNavEntries, plantsGroupNavEntry, creaturesGroupNavEntry]
+  const codesNavEntry = {
+    key: 'codes',
+    label: t('sections.codes'),
+    icon: <Ticket className="size-5 shrink-0" aria-hidden />,
+    active: activeNav === 'codes',
+  }
+  const directNavEntries = [...primaryNavEntries, codesNavEntry]
+  const topBarItems = [...primaryNavEntries, plantsGroupNavEntry, creaturesGroupNavEntry, codesNavEntry]
   const name = t('site')
   const shared = { homeUrl, homeLabel: t('home'), loginLabel: t('login'), brandName: getArkiveBrandName(locale, t('brand')) }
   return <ArkiveContentPage width="wide" resultsKey={route} scrollRestoration={scrollRestoration}
@@ -110,7 +117,7 @@ export function Shell({ section, route, activeNav, children }: {
         onDropdownTriggerClick: item => { navigate(item.key) },
         renderItem: (entry, className, labelClassName) => labelClassName
           ? <RouteLink to={entry.key} aria-current={entry.active ? 'page' : undefined} className={className} title={String(entry.label)}>
-              <span className="hidden md:max-lg:inline-flex" aria-hidden>{primaryNavEntries.find(item => item.key === entry.key)?.icon}</span>
+              <span className="hidden md:max-lg:inline-flex" aria-hidden>{directNavEntries.find(item => item.key === entry.key)?.icon}</span>
               <span data-slot="nav-item-label" className={labelClassName}><span className="md:max-lg:sr-only">{entry.label}</span></span>
             </RouteLink>
           : <RouteLink to={entry.key} aria-current={entry.active ? 'page' : undefined} className={className}>{entry.label}</RouteLink>,
@@ -135,6 +142,7 @@ export function Shell({ section, route, activeNav, children }: {
         { key: 'wiki', label: t('encyclopedia'), entries: primaryRailEntries },
         { key: 'plants', label: t('sections.plants'), icon: railArt(categoryArt.plants), collapsible: true, entries: plantRailEntries },
         { key: 'creatures', label: t('sections.creatures'), icon: railArt(categoryArt.creatures), collapsible: true, entries: creatureRailEntries },
+        { key: 'codes', label: '', entries: [{ key: 'codes', label: t('sections.codes'), icon: <Ticket className="size-5" aria-hidden /> }] },
         { key: 'meta', label: '', entries: [{ key: 'changelog', label: t('history.title'), icon: <History className="size-5" aria-hidden /> }] },
       ]}
       label={t('encyclopedia')}

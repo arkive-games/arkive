@@ -19,6 +19,7 @@ type StaticSeoRoute =
   | 'creatures/water'
   | 'creatures/land'
   | 'creatures/coast'
+  | 'codes'
   | 'changelog'
 
 export interface RouteSeoMetadata {
@@ -129,7 +130,7 @@ export function resolveRouteSeo({
   entryTitle,
 }: {
   route: string
-  section: Section | 'changelog'
+  section: Section | 'codes' | 'changelog'
   language: Language
   plantCategory?: PlantCategory
   creatureCategory?: CreatureCategory
@@ -145,7 +146,7 @@ export function resolveRouteSeo({
   const siteJsonLd = buildSiteJsonLd(language)
   const homeCrumb: BreadcrumbItem = { name: seo.homeLabel, path: '/' }
 
-  if (entryId && entryTitle && section !== 'changelog') {
+  if (entryId && entryTitle && section !== 'changelog' && section !== 'codes') {
     if (section === 'neighbors') {
       const isCrew = localById.has(entryId)
       const values = { name: entryTitle }
@@ -245,16 +246,20 @@ export function resolveRouteSeo({
 
   const staticKey: StaticSeoRoute = section === 'changelog'
     ? 'changelog'
-    : section === 'plants' && plantCategory && isPlantCategory(plantCategory)
-      ? (`plants/${plantCategory}` as StaticSeoRoute)
-      : section === 'creatures' && creatureCategory && isCreatureCategory(creatureCategory)
-        ? (`creatures/${creatureCategory}` as StaticSeoRoute)
-        : section
+    : section === 'codes'
+      ? 'codes'
+      : section === 'plants' && plantCategory && isPlantCategory(plantCategory)
+        ? (`plants/${plantCategory}` as StaticSeoRoute)
+        : section === 'creatures' && creatureCategory && isCreatureCategory(creatureCategory)
+          ? (`creatures/${creatureCategory}` as StaticSeoRoute)
+          : section
 
   const entry = seo.routes[staticKey]
   const breadcrumbs: BreadcrumbItem[] = [homeCrumb]
   if (staticKey === 'changelog') {
     breadcrumbs.push({ name: copy.history.title, path: '/changelog' })
+  } else if (staticKey === 'codes') {
+    breadcrumbs.push({ name: copy.sections.codes, path: '/codes' })
   } else if (staticKey === 'recipes') {
     breadcrumbs.push({ name: copy.sections.recipes, path: '/recipes' })
   } else if (staticKey === 'plants') {

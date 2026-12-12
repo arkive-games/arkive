@@ -116,7 +116,8 @@
     "recipes": "食谱图鉴",
     "ingredients": "食材图鉴",
     "plants": "植物图鉴",
-    "creatures": "生物图鉴"
+    "creatures": "生物图鉴",
+    "codes": "兑换码"
   },
   "login": "登录",
   "language": "语言",
@@ -142,7 +143,8 @@
     "crop": "搜索作物或家族",
     "flowers": "搜索花朵或杂交品种",
     "scenery": "搜索环境植物",
-    "forage": "搜索采摘材料"
+    "forage": "搜索采摘材料",
+    "codes": "搜索兑换码、奖励或区服"
   },
   "all": "全部",
   "kinds": {
@@ -1253,6 +1255,58 @@
     "tree": "树木",
     "shrub": "灌木"
   },
+  "redeemCodes": {
+    "serverFilterLabel": "按区服筛选兑换码",
+    "entrySectionLabel": "官方兑换入口与路径",
+    "globalPortalTitle": "国际服网页兑换",
+    "globalPortalDesc": "登录 HoYoverse 通行证即可兑换，每张国际服卡片支持带码直达。",
+    "globalPortalButton": "官方网页兑换入口",
+    "cnGuideTitle": "国服游戏内兑换",
+    "cnSteps": ["设置", "账号", "兑换码", "飞件箱领取"],
+    "rewardLabel": "奖励",
+    "expiryLabel": "有效期",
+    "noExpiry": "长期 / 未公布截止",
+    "copy": "一键复制",
+    "copied": "已复制",
+    "copyAria": "复制兑换码 {{code}}",
+    "copiedAria": "已复制兑换码 {{code}}",
+    "webRedeem": "带码网页兑换",
+    "webRedeemAria": "前往国际服官方网页兑换 {{code}}",
+    "servers": {
+      "cn": "国服",
+      "global": "国际服"
+    },
+    "serverSearchTags": {
+      "cn": "中国大陆服 国服 官服 米哈游 CN",
+      "global": "国际服 全球服 港台澳 亚服 欧服 美服 HoYoverse Global"
+    },
+    "statuses": {
+      "active": "生效中",
+      "expired": "已过期"
+    },
+    "items": {
+      "curioSeaWhistle": "奇物海哨",
+      "seaWhistle": "小海哨",
+      "lucasprout": "露芽",
+      "dough": "碎钱",
+      "footprints": "足迹",
+      "quartz": "石英",
+      "stone": "碎石",
+      "brokenWood": "碎木",
+      "rawTimber": "原木",
+      "flamewood": "热木",
+      "ironOre": "铁矿石",
+      "brokenSeashell": "碎贝壳",
+      "avatarMiyoushe": "米游社专属头像",
+      "avatarBilibili": "B站专属头像",
+      "avatarTapTap": "TapTap 专属头像",
+      "avatarHykb": "好游快爆专属头像",
+      "avatar4399": "4399 游戏盒专属头像",
+      "avatarWeibo": "微博专属头像",
+      "avatarDouyin": "抖音专属头像",
+      "avatarXiaohongshu": "小红书专属头像"
+    }
+  },
   "seo": {
     "siteName": "藏舟攻略 Arkive",
     "homeLabel": "星布谷地攻略站",
@@ -1330,6 +1384,11 @@
         "title": "星布谷地海岸生物与赶海图鉴（含沐雪季）- 藏舟攻略 | Arkive",
         "description": "藏舟攻略（Arkive）星布谷地海岸生物与赶海图鉴：覆盖潮汐带全部虾蟹贝类与海岸生物（含沐雪季），标明地区、季节、出没时间、天气、品质与赶海要点。",
         "keywords": "星布谷地海岸生物,星布谷地赶海图鉴,星布谷地沐雪季,星布谷地生物图鉴,星布谷地藏舟攻略,藏舟攻略,星布谷地攻略,Arkive,Petit Planet coastal creatures"
+      },
+      "codes": {
+        "title": "星布谷地兑换码大全与官方网页兑换入口 - 藏舟攻略 | Arkive",
+        "description": "藏舟攻略（Arkive）星布谷地兑换码大全：汇总国服与国际服全部有效兑换码、奇物海哨与限定头像奖励及有效期，支持一键复制与国际服官方网页带码直达兑换。",
+        "keywords": "星布谷地兑换码,星布谷地兑换码大全,星布谷地礼包码,星布谷地官网兑换入口,星布谷地网页兑换,XBGDGOGO,PTPLCOZYGIFT,星布谷地奇物海哨,星布谷地藏舟攻略,藏舟攻略,Arkive,Petit Planet codes,Petit Planet redeem codes"
       },
       "changelog": {
         "title": "星布谷地攻略站更新日志 - 藏舟攻略 | Arkive",

@@ -102,6 +102,7 @@ describe("search engine discovery", () => {
       "/creatures/water",
       "/creatures/land",
       "/creatures/coast",
+      "/codes",
       "/changelog",
     ]))
 

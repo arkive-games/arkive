@@ -20,6 +20,8 @@ describe('petit-planet path history router', () => {
     expect(routeHref('recipes/pork-egg-custard')).toBe('/recipes/pork-egg-custard')
     expect(routeHref('plants/flowers')).toBe('/plants/flowers')
     expect(routeHref('creatures/water')).toBe('/creatures/water')
+    expect(routeHref('codes')).toBe('/codes')
+    expect(routeHref('/codes/')).toBe('/codes')
     expect(routeHref('changelog')).toBe('/changelog')
     expect(routeHref('ingredients/shoot')).toBe('/plants/shoot')
     expect(routeHref('guides')).toBe('/')
@@ -37,6 +39,18 @@ describe('petit-planet path history router', () => {
       route: 'recipes/pork-egg-custard',
       canonicalPath: '/recipes/pork-egg-custard',
       needsReplace: false,
+    })
+    expect(parseLocationSnapshot('/codes\0')).toEqual({
+      raw: 'codes',
+      route: 'codes',
+      canonicalPath: '/codes',
+      needsReplace: false,
+    })
+    expect(parseLocationSnapshot('/\0#codes')).toEqual({
+      raw: 'codes',
+      route: 'codes',
+      canonicalPath: '/codes',
+      needsReplace: true,
     })
     expect(parseLocationSnapshot('/\0#recipes/pork-egg-custard')).toEqual({
       raw: 'recipes/pork-egg-custard',

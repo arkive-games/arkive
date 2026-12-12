@@ -23,6 +23,7 @@ describe('petit-planet route SEO metadata', () => {
     { route: 'creatures/water', section: 'creatures', creatureCategory: 'water', expectedPath: '/creatures/water', zhTitlePart: '星布谷地水生生物与钓鱼图鉴（含沐雪季）- 藏舟攻略', enTitlePart: 'Petit Planet Aquatic Creatures & Fishing Guide - Arkive' },
     { route: 'creatures/land', section: 'creatures', creatureCategory: 'land', expectedPath: '/creatures/land', zhTitlePart: '星布谷地陆地生物与捕虫图鉴（含沐雪季）- 藏舟攻略', enTitlePart: 'Petit Planet Land Creatures & Bugs Guide - Arkive' },
     { route: 'creatures/coast', section: 'creatures', creatureCategory: 'coast', expectedPath: '/creatures/coast', zhTitlePart: '星布谷地海岸生物与赶海图鉴（含沐雪季）- 藏舟攻略', enTitlePart: 'Petit Planet Coastal Creatures & Tidal Guide - Arkive' },
+    { route: 'codes', section: 'codes', expectedPath: '/codes', zhTitlePart: '星布谷地兑换码大全与官方网页兑换入口 - 藏舟攻略', enTitlePart: 'Petit Planet Redeem Codes & Official Web Redemption - Arkive' },
     { route: 'changelog', section: 'changelog', expectedPath: '/changelog', zhTitlePart: '星布谷地攻略站更新日志 - 藏舟攻略', enTitlePart: 'Petit Planet Guide Changelog - Arkive' },
   ] as const
 

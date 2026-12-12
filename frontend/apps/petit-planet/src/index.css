@@ -163,6 +163,10 @@ html[data-pp-section="neighbors"] {
   --pp-aura-top: rgb(206 226 168 / 0.30);
   --pp-aura-mid: rgb(232 239 204 / 0.14);
 }
+html[data-pp-section="codes"] {
+  --pp-aura-top: rgb(245 214 136 / 0.30);
+  --pp-aura-mid: rgb(232 238 202 / 0.14);
+}
 
 .dark,
 .abyss {
@@ -309,6 +313,10 @@ html[data-pp-section="neighbors"] {
   --pp-progress-pill-bg: #302819;
   --pp-progress-pill-border: #6F5929;
   --pp-progress-pill-ink: #F6DC8C;
+}
+.dark[data-pp-section="codes"],
+.abyss[data-pp-section="codes"] {
+  --pp-aura-top: rgb(198 158 76 / 0.18);
 }
 
 /* Whisper-light botanical morning-dew canvas (light) and starlit twilight (dark). */
@@ -1874,6 +1882,263 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
   background: var(--accent);
 }
+
+/* Redeem Codes workspace — harmonized Morning-Dew botanical ticket cards & official portal strip. */
+.codes-page {
+  @apply min-w-0;
+}
+.codes-guide-strip {
+  @apply grid min-w-0 items-center gap-3 border px-3.5 py-3;
+  grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
+  border-radius: var(--arkive-radius-media);
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow:
+    inset 0 3px 0 0 var(--pp-butter),
+    0 2px 6px -2px rgb(47 43 38 / 0.055);
+}
+.dark .codes-guide-strip {
+  box-shadow:
+    inset 0 3px 0 0 var(--pp-butter),
+    0 2px 10px -2px rgb(6 9 18 / 0.45);
+}
+.codes-guide-channel {
+  @apply flex min-w-0 flex-wrap items-center justify-between gap-2.5;
+}
+.codes-guide-copy {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+.codes-guide-title {
+  @apply inline-flex items-center gap-1.5 text-sm font-bold leading-snug text-foreground;
+}
+.codes-guide-title svg {
+  color: var(--arkive-nav-active);
+}
+.codes-guide-desc {
+  @apply text-xs leading-relaxed text-muted-foreground;
+}
+.codes-guide-divider {
+  @apply self-stretch;
+  width: 0;
+  border-left: 1.5px dotted var(--pp-dot-rule);
+}
+.codes-portal-cta {
+  @apply inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold leading-none transition-[transform,box-shadow,filter] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm;
+  background: var(--arkive-warm-action);
+  color: var(--arkive-warm-action-foreground);
+  box-shadow: 0 4px 12px -4px rgb(184 134 26 / 0.34);
+}
+.codes-portal-cta:hover {
+  filter: brightness(1.03);
+  box-shadow: 0 6px 14px -4px rgb(184 134 26 / 0.44);
+}
+.codes-portal-cta:active {
+  transform: scale(0.98);
+}
+.dark .codes-portal-cta {
+  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.45);
+}
+.codes-step-trail {
+  @apply flex flex-wrap items-center gap-1.5;
+}
+.codes-step-item {
+  @apply inline-flex items-center gap-1.5;
+}
+.codes-step-pill {
+  @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold leading-snug text-foreground;
+  border-color: var(--pp-strip-border);
+  background: var(--pp-strip-bg);
+}
+.codes-step-arrow {
+  @apply text-xs font-semibold text-muted-foreground;
+}
+
+@media (max-width: 63.99rem) {
+  .codes-guide-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .codes-guide-divider {
+    width: auto;
+    height: 0;
+    border-left: 0;
+    border-top: 1.5px dotted var(--pp-dot-rule);
+  }
+}
+
+.codes-grid {
+  @apply grid items-stretch gap-2.5;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+}
+@media (max-width: 47.99rem) {
+  .codes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.code-card {
+  @apply flex h-full min-w-0 flex-col overflow-hidden border text-foreground;
+  border-radius: var(--arkive-radius-media);
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: 0 2px 6px -2px rgb(47 43 38 / 0.055), 0 1px 2px rgb(47 43 38 / 0.035);
+  transition: border-color 180ms ease, box-shadow 200ms ease, background-color 180ms ease;
+}
+.dark .code-card {
+  box-shadow: 0 2px 8px -2px rgb(6 9 18 / 0.42);
+}
+.code-card[data-featured="true"] {
+  border-color: color-mix(in srgb, var(--pp-butter-deep) 58%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--pp-butter-deep),
+    0 2px 6px -2px rgb(47 43 38 / 0.055);
+}
+.dark .code-card[data-featured="true"] {
+  border-color: color-mix(in srgb, var(--pp-butter) 52%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--pp-butter),
+    0 2px 8px -2px rgb(6 9 18 / 0.42);
+}
+.code-card[data-status="expired"] {
+  opacity: 0.74;
+}
+.code-card:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .code-card:hover {
+    border-color: color-mix(in srgb, var(--pp-cocoa) 30%, var(--border));
+    box-shadow:
+      0 8px 20px -10px rgb(47 43 38 / 0.16),
+      0 2px 6px -2px rgb(47 43 38 / 0.08);
+  }
+  .code-card[data-featured="true"]:hover {
+    border-color: var(--pp-butter-deep);
+    box-shadow:
+      inset 3px 0 0 var(--pp-butter-deep),
+      0 8px 20px -10px rgb(47 43 38 / 0.16),
+      0 2px 6px -2px rgb(47 43 38 / 0.08);
+  }
+  .dark .code-card:hover {
+    border-color: color-mix(in srgb, var(--pp-butter) 42%, var(--border));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 10px 24px -10px rgb(5 8 16 / 0.65);
+  }
+  .dark .code-card[data-featured="true"]:hover {
+    border-color: var(--pp-butter);
+    box-shadow:
+      inset 3px 0 0 var(--pp-butter),
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 10px 24px -10px rgb(5 8 16 / 0.65);
+  }
+}
+
+.code-card-head {
+  @apply flex flex-col gap-1.5 px-3 py-2.5;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pp-strip-bg) 62%, var(--card)) 0%, var(--card) 100%);
+}
+.code-card-badges {
+  @apply flex flex-wrap items-center justify-between gap-1.5;
+}
+.code-server-badge,
+.code-status-badge {
+  @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold leading-none;
+}
+.code-server-badge[data-server="cn"] {
+  border-color: var(--pp-sem-meadow-border);
+  background: var(--pp-sem-meadow-bg);
+  color: var(--pp-sem-meadow-ink);
+}
+.code-server-badge[data-server="global"] {
+  border-color: var(--pp-sem-sky-border);
+  background: var(--pp-sem-sky-bg);
+  color: var(--pp-sem-sky-ink);
+}
+.code-status-badge[data-status="active"] {
+  border-color: var(--pp-mint-border);
+  background: var(--pp-mint-bg);
+  color: var(--pp-mint-ink);
+}
+.code-status-badge[data-status="expired"] {
+  border-color: var(--pp-sem-slate-border);
+  background: var(--pp-sem-slate-bg);
+  color: var(--pp-sem-slate-ink);
+}
+.code-status-dot {
+  @apply inline-block size-1.5 rounded-full;
+  background: currentColor;
+}
+.code-value-row {
+  @apply flex min-w-0 items-center justify-between gap-2;
+}
+.code-value {
+  @apply block min-w-0 select-all break-all font-mono text-base font-bold leading-snug tracking-wider text-foreground;
+}
+
+.code-card-body {
+  @apply flex-1 min-w-0 px-3 py-2;
+  border-top: 1.5px dotted var(--pp-dot-rule);
+  --label-col: 4.15rem;
+}
+.code-card-body:lang(en) {
+  --label-col: 5.5rem;
+}
+
+.code-card-actions {
+  @apply mt-auto flex items-center gap-2 px-3 py-2.5;
+  border-top: 1px dotted color-mix(in srgb, var(--pp-dot-rule) 82%, transparent);
+  background: color-mix(in srgb, var(--pp-strip-bg) 45%, var(--card));
+}
+.code-copy-btn,
+.code-redeem-link {
+  @apply inline-flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold leading-none transition-[background-color,border-color,color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+}
+.code-copy-btn {
+  border-color: color-mix(in srgb, var(--foreground) 20%, var(--border));
+  background: var(--card);
+  color: var(--foreground);
+}
+.code-copy-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--foreground) 34%, var(--border));
+  background: var(--accent);
+}
+.code-copy-btn:active:not(:disabled),
+.code-redeem-link:active {
+  transform: scale(0.98);
+}
+.code-copy-btn:disabled {
+  @apply cursor-not-allowed opacity-55;
+}
+.code-copy-btn[data-copied="true"],
+.code-copy-btn[data-copied="true"]:hover {
+  border-color: var(--pp-mint-border);
+  background: var(--pp-mint-bg);
+  color: var(--pp-mint-ink);
+}
+.code-redeem-link {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-butter) 42%, transparent);
+}
+.code-redeem-link:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--muted));
+}
+.code-redeem-link[data-disabled="true"] {
+  @apply opacity-60;
+}
+
+@media (max-width: 23.99rem) {
+  .code-card-body .handbook-field {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+  .code-card-actions {
+    @apply flex-wrap;
+  }
+}
 @media (max-width: 36rem) {
   .handbook-tools .handbook-track .fish-unowned-trigger { @apply px-2.5; }
   .fish-owned-toggle { @apply gap-0.5 px-1; }
@@ -1897,7 +2162,11 @@ button[aria-pressed="true"] .handbook-facet-label[data-zero="true"] .handbook-fa
   .crop-variant-pill,
   .fish-owned-toggle,
   .fish-detail-owned-toggle,
-  .fish-progress-fill {
+  .fish-progress-fill,
+  .code-card,
+  .code-copy-btn,
+  .code-redeem-link,
+  .codes-portal-cta {
     transition: none;
     transform: none;
   }

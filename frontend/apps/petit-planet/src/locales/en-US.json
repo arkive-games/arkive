@@ -107,7 +107,8 @@
     "recipes": "Recipes",
     "ingredients": "Ingredients",
     "plants": "Plants",
-    "creatures": "Creatures"
+    "creatures": "Creatures",
+    "codes": "Redeem Codes"
   },
   "login": "Log in",
   "language": "Language",
@@ -133,7 +134,8 @@
     "crop": "Search crops or families",
     "flowers": "Search flowers or cultivars",
     "scenery": "Search environmental plants",
-    "forage": "Search foraged materials"
+    "forage": "Search foraged materials",
+    "codes": "Search codes or rewards"
   },
   "all": "All",
   "kinds": {
@@ -1239,6 +1241,58 @@
     "tree": "Tree",
     "shrub": "Shrub"
   },
+  "redeemCodes": {
+    "serverFilterLabel": "Filter redeem codes by server",
+    "entrySectionLabel": "Official redemption portals and instructions",
+    "globalPortalTitle": "Global Web Redemption",
+    "globalPortalDesc": "Sign in with your HoYoverse account. Each Global card opens with its code pre-filled.",
+    "globalPortalButton": "Official Web Redeem",
+    "cnGuideTitle": "CN In-Game Redemption",
+    "cnSteps": ["Settings", "Account", "Redeem Code", "PuffPost Box"],
+    "rewardLabel": "Rewards",
+    "expiryLabel": "Valid until",
+    "noExpiry": "Ongoing / No announced end",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "copyAria": "Copy redeem code {{code}}",
+    "copiedAria": "Copied redeem code {{code}}",
+    "webRedeem": "Web Redeem",
+    "webRedeemAria": "Redeem {{code}} on the official HoYoverse web portal",
+    "servers": {
+      "cn": "CN",
+      "global": "Global"
+    },
+    "serverSearchTags": {
+      "cn": "CN Mainland China miHoYo",
+      "global": "Global HoYoverse Asia Europe America TW HK MO"
+    },
+    "statuses": {
+      "active": "Active",
+      "expired": "Expired"
+    },
+    "items": {
+      "curioSeaWhistle": "Curio Sea Whistle",
+      "seaWhistle": "Sea Whistle",
+      "lucasprout": "Lucasprout",
+      "dough": "Dough",
+      "footprints": "Footprints",
+      "quartz": "Quartz",
+      "stone": "Stone",
+      "brokenWood": "Broken Wood",
+      "rawTimber": "Raw Timber",
+      "flamewood": "Flamewood",
+      "ironOre": "Iron Ore",
+      "brokenSeashell": "Broken Seashell",
+      "avatarMiyoushe": "Miyoushe Exclusive Avatar",
+      "avatarBilibili": "Bilibili Exclusive Avatar",
+      "avatarTapTap": "TapTap Exclusive Avatar",
+      "avatarHykb": "Haoyou Kuaibao Exclusive Avatar",
+      "avatar4399": "4399 Game Box Exclusive Avatar",
+      "avatarWeibo": "Weibo Exclusive Avatar",
+      "avatarDouyin": "Douyin Exclusive Avatar",
+      "avatarXiaohongshu": "Xiaohongshu Exclusive Avatar"
+    }
+  },
   "seo": {
     "siteName": "Arkive",
     "homeLabel": "Petit Planet Guide",
@@ -1311,6 +1365,11 @@
         "title": "Petit Planet Coastal Creatures & Tidal Guide - Arkive",
         "description": "Arkive Petit Planet coastal creatures guide (including Snowfall): look up intertidal shellfish, crustaceans, and marine critters by region, season, active time, weather, and quality.",
         "keywords": "Petit Planet coastal creatures,Petit Planet intertidal guide,Petit Planet shellfish,Petit Planet Snowfall,Arkive Petit Planet,Petit Planet Wiki"
+      },
+      "codes": {
+        "title": "Petit Planet Redeem Codes & Official Web Redemption - Arkive",
+        "description": "Arkive Petit Planet redeem codes: verified active Global and CN gift codes with Curio Sea Whistle rewards, expiration dates, one-click copy, and direct HoYoverse web redemption links.",
+        "keywords": "Petit Planet redeem codes,Petit Planet codes,Petit Planet gift codes,PTPLCOZYGIFT,PTPL1204,Petit Planet web redeem,Arkive Petit Planet,Petit Planet Guide"
       },
       "changelog": {
         "title": "Petit Planet Guide Changelog - Arkive",

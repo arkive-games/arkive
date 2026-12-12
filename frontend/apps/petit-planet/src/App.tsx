@@ -10,6 +10,7 @@ import { cropGrades, cropOrigins, isPlantCategory, plantQuality, specimenByRoute
 import { useMemory } from '@gamemap/state-memory'
 import { crewPortraits, neighborPortraits, recipeIcons } from './artwork'
 import { ChangelogPage } from './ChangelogPage'
+import { RedeemCodesPage } from './RedeemCodesPage'
 import { Contribution } from './Contribution'
 import { RouteLink } from './RouteLink'
 import { Shell } from './Shell'
@@ -1134,7 +1135,7 @@ export function App() {
   const snapshot = useSyncExternalStore(subscribeRoute, readLocationSnapshot)
   const { route, needsReplace } = parseLocationSnapshot(snapshot)
   const [raw, subroute] = route.split('/')
-  const section = raw as Section | 'changelog'
+  const section = raw as Section | 'codes' | 'changelog'
   const plantCategory = section === 'plants' && isPlantCategory(subroute) ? subroute : undefined
   const creatureCategory = section === 'creatures' && isCreatureCategory(subroute) ? subroute : undefined
   const id = plantCategory || creatureCategory ? undefined : subroute
@@ -1159,7 +1160,7 @@ export function App() {
     : section === 'plants'
       ? (plantCategory ? `plants/${plantCategory}` : id ? `plants/${plantCategoryOfId(id) ?? ''}`.replace(/\/$/, '') : 'plants')
       : section
-  const entry = section !== 'changelog' && id && catalogRows(section,language,'','').find(e=>e.id===id)
+  const entry = section !== 'changelog' && section !== 'codes' && id && catalogRows(section,language,'','').find(e=>e.id===id)
   const routeSeo = useMemo(() => resolveRouteSeo({
     route,
     section,
@@ -1236,7 +1237,9 @@ export function App() {
       {section !== 'neighbors' && <FishOwnedButton variant="detail" fishName={entry.title} owned={collection.isOwned(id)} onToggle={() => collection.toggleOwned(id)} testId="fish-detail-owned-toggle" />}
       <EntryCorrection key={route} section={section} id={id} name={entry.title} variant="detail" />
     </div>}
-    {section === 'changelog' ? <ChangelogPage language={language} /> : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language} />)
+    {section === 'changelog' ? <ChangelogPage language={language} />
+      : section === 'codes' ? <RedeemCodesPage language={language} />
+      : id ? (section === 'neighbors' ? <NeighborPage id={id} language={language} /> : section==='recipes' ? <RecipePage id={id} language={language} /> : section === 'plants' ? <PlantPage id={id} language={language}/> : <CreaturePage id={id} language={language} />)
       : section === 'creatures' ? <CreatureCatalog missingOnly={stored.missingOnly} setMissingOnly={value => setFilters(prev => ({ ...prev, [filterKey]: { ...prev[filterKey] ?? initialFilter, missingOnly: value } }))} key={creatureCategory ?? 'all'} category={creatureCategory} language={language} collection={collection} />
       : <CatalogList section={section} plantCategory={plantCategory} language={language} filter={filter} onChange={updateFilter} collection={collection} />}
   </Shell>

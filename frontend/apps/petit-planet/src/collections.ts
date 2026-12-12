@@ -115,7 +115,7 @@ function aggregateSyncStatus(isGuest: boolean, statuses: readonly AccountSyncSta
   return 'synced'
 }
 
-export function selectCollection(section: Section | 'changelog', id?: string, kind?: string): CollectionSelection {
+export function selectCollection(section: Section | 'codes' | 'changelog', id?: string, kind?: string): CollectionSelection {
   if (section === 'recipes') return 'recipes'
   if (section === 'plants') {
     if (id) return plantKindForId(id) ?? 'plants'

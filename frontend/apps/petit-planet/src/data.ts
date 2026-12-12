@@ -299,6 +299,7 @@ export function resolvePublicRoute(rawRoute: string): string {
   if (!clean) return 'neighbors'
   if (clean === 'changelog') return clean
   const [head, id] = clean.split('/')
+  if (head === 'codes') return 'codes'
   if (head === 'guides') return 'neighbors'
   if (head === 'ingredients') {
     if (id && plantEntryOf(id)) return `plants/${id}`
