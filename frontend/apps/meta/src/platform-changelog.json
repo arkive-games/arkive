@@ -1,6 +1,30 @@
 {
   "entries": [
     {
+      "date": "2026-12-13",
+      "commit": "ee9cd1a66b5375567c018ab892f4baef0140f1e2",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "oss",
+        "palworld",
+        "pbz",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Keep the floating mobile map search bar clear of the top-right menu button and enlarge the map search submit button's touch area and keyboard focus ring.",
+            "zh-CN": "修复手机端地图浮层搜索栏与右上角菜单按钮重叠的问题，并增大地图搜索提交按钮的触控区与键盘焦点提示。",
+            "zh-TW": "修復手機端地圖浮層搜尋列與右上角選單按鈕重疊的問題，並增大地圖搜尋提交按鈕的觸控區與鍵盤焦點提示。",
+            "ja-JP": "モバイル版マップのフローティング検索バーが右上のメニューボタンと重ならないようにし、検索ボタンのタッチ領域とキーボードフォーカス表示を見やすくしました。",
+            "ko-KR": "모바일 지도의 플로팅 검색창이 오른쪽 상단 메뉴 버튼과 겹치지 않도록 조정하고, 검색 제출 버튼의 터치 영역과 키보드 포커스 표시를 개선했습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-12",
       "commit": "e40129c77b96019c80a780767193b0585850d4ff",
       "targets": [
