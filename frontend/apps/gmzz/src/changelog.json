@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.38.3",
+      "date": "2026-12-13",
+      "commit": "49ea52425f58607fe5f5d91b5329190847a88467",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Direct links to Reforge now show grace cards while the interactive page loads.",
+            "zh-CN": "直接打开重塑恩赐时，页面加载期间就能查看恩赐卡片。",
+            "zh-TW": "直接開啟重塑恩賜時，頁面載入期間就能查看恩賜卡片。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.38.2",
       "date": "2026-11-26",
       "commit": "2fe256efc301c5999ebbba6249921407e52d454c",

@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "1.17.3",
+      "date": "2026-12-13",
+      "commit": "49ea52425f58607fe5f5d91b5329190847a88467",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Opening the encyclopedia directly now shows its categories even before the interactive page finishes loading.",
+            "zh-CN": "直接打开百科时，页面加载完成前也能看到分类和条目数量。",
+            "zh-TW": "直接開啟百科時，頁面載入完成前也能看到分類和條目數量。"
+          }
+        }
+      ]
+    },
+    {
       "version": "1.17.2",
       "date": "2026-11-25",
       "commit": "c0c4acf285e0d62d2e00598bb4b3dcccd0632db6",
