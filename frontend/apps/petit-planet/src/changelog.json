@@ -3,7 +3,7 @@
     {
       "version": "0.14.0",
       "date": "2026-12-13",
-      "commit": "d897b10dbac25f230bbaccae899da21f1bcb2b49",
+      "commit": "ad363f0c1878c56f6760afd468cf35e9fb85c89b",
       "changes": [
         {
           "kind": "improvement",
