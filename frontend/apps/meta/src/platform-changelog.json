@@ -2,6 +2,34 @@
   "entries": [
     {
       "date": "2026-12-12",
+      "commit": "ad5b9743f10a97a44e8d498182ec4066341d5dba",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Enhanced the static prerender pipeline to persist per-route descriptions, keywords, social tags, and route JSON-LD into prerendered HTML, and upgraded the Arkive portal metadata and catalog links to strengthen search discovery for sibling game guides including Petit Planet.",
+            "zh-CN": "升级静态预渲染管线以持久化写入每条路由的独立描述、关键词、社交标签与路由级 JSON-LD，并完善藏舟主站元信息、结构化站点关联与星布谷地站内目录索引，提升全站搜索收录与导流表现。",
+            "zh-TW": "升級靜態預渲染管線以持久化寫入每條路由的獨立描述、關鍵字、社群標籤與路由級 JSON-LD，並完善藏舟主站中繼資訊、結構化站點關聯與星布谷地站內目錄索引，提升全站搜尋收錄與導流表現。",
+            "ja-JP": "静的プリレンダリングパイプラインを強化し、ルートごとの説明文・キーワード・SNSタグ・ルートJSON-LDを静的HTMLへ反映できるようにしました。あわせてArkiveポータルのメタ情報とサイト関連付け、Petit Planetのディレクトリ導線を拡充しました。",
+            "ko-KR": "정적 프리렌더 파이프라인을 개선해 경로별 설명, 키워드, 소셜 태그 및 경로 JSON-LD를 정적 HTML에 반영하도록 확장했으며, Arkive 포털 메타데이터와 사이트 구조화 연결 및 Petit Planet 카탈로그 색인을 강화했습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
       "commit": "ac6659eb98b3055d49091fe9feaa2736a6e5d4dc",
       "targets": [
         "aion2",

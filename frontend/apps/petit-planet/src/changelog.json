@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "version": "0.12.0",
+      "date": "2026-12-12",
+      "commit": "ad5b9743f10a97a44e8d498182ec4066341d5dba",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Aligned all 317 creatures (placing Season of Snowfall groups first and sorting each group by official numeric ID) and all 157 recipes across 10 categories (adding Warm Winter Snowfall) with the in-game Omnidex and Omnipedia order.",
+            "zh-CN": "同步全部 317 种生物的实机图鉴分组顺序（沐雪季分组置顶，组内按官方数字 ID 升序）与全部 157 道料理食谱的 10 大实机分类排序（新增第 10 组「暖冬沐雪」及组内升序）。",
+            "zh-TW": "同步全部 317 種生物的實機圖鑑分組順序（沐雪季分組置頂，組內按官方數字 ID 升序）與全部 157 道料理食譜的 10 大實機分類排序（新增第 10 組「暖冬沐雪」及組內升序）。"
+          }
+        },
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Expanded flower crossbreeding from 48 to 52 formulas (adding Bluebell dual paths and 3 Petunia crosses), added complete non-deduplicated parent formulas on flower detail pages, surfaced full family crossbreeding routes on flower cards, and added cycle-safe lineage resolution.",
+            "zh-CN": "花朵杂交公式由 48 条补齐至 52 条（补全风铃草双路径与矮牵牛 3 条杂交配方），花卉详情页展示完整非去重亲本路线，花系卡片新增全路线一览并加入环路防呆机制。",
+            "zh-TW": "花朵雜交公式由 48 條補齊至 52 條（補全風鈴草雙路徑與矮牽牛 3 條雜交配方），花卉詳情頁展示完整非去重親本路線，花系卡片新增全路線一覽並加入環路防呆機制。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Upgraded bilingual route titles, descriptions, keywords, OpenGraph/Twitter metadata, canonical URLs, and structured JSON-LD (WebSite, CollectionPage, ItemPage, and BreadcrumbList) across all Petit Planet sections and detail views.",
+            "zh-CN": "全面升级星布谷地全部 12 条分栏与详情页的中英双语标题、描述、关键词、社交卡片、规范链接与 JSON-LD 结构化数据，提升搜索引擎收录与直达体验。",
+            "zh-TW": "全面升級星布谷地全部 12 條分欄與詳情頁的中英雙語標題、描述、關鍵字、社群卡片、規範連結與 JSON-LD 結構化資料，提升搜尋引擎收錄與直達體驗。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.11.0",
       "date": "2026-12-12",
       "commit": "49a610e2616577ebc066cab1473343b1477d9788",
