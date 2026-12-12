@@ -1,0 +1,74 @@
+{
+  "https://arkive.games/": {
+    "app": "meta",
+    "title": "藏舟攻略 Arkive | 万千攻略，藏于一舟",
+    "heading": "游戏攻略与工具，一站查齐",
+    "description": "藏舟攻略（Arkive）游戏攻略网：收录星布谷地攻略与图鉴、幻兽帕鲁、永恒之塔2、诡秘之主、仙境传说3、V Rising、影之刃零、沉星之序的互动地图、资料库与计算工具，一站查齐。"
+  },
+  "https://aion2.arkive.games/wiki": {
+    "app": "aion2",
+    "title": "AION2 百科",
+    "heading": "AION2 百科",
+    "description": "藏舟（Arkive）永恒之塔2互动地图与资料库：传送、材料、采集点、怪物、生物、传送门标记与玩法攻略。支持在线/离线，持续更新。"
+  },
+  "https://palworld.arkive.games/breeding": {
+    "app": "palworld",
+    "title": "幻兽帕鲁互动地图与配种计算器 | 藏舟 Arkive",
+    "heading": null,
+    "description": "藏舟（Arkive）幻兽帕鲁攻略：互动地图、配种计算器、帕鲁图鉴、被动与技能、物品、建筑、地下城与任务资料，数据取自游戏本体。"
+  },
+  "https://vrising.arkive.games/changelog": {
+    "app": "vrising",
+    "title": "V Rising 夜族崛起互动地图与资料库 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）V Rising 夜族崛起攻略：互动地图、V 血首领、物品数据库与游戏系统资料。"
+  },
+  "https://ro3.arkive.games/changelog": {
+    "app": "ro3",
+    "title": "仙境传说3更新日志 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）仙境传说3攻略资料库：职业技能、流派、天赋、卡片、宠物、怪物、装备与魂灵数据。"
+  },
+  "https://gmzz.arkive.games/changelog": {
+    "app": "gmzz",
+    "title": "诡秘之主资料库 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）诡秘之主手游资料库：愚者棋局、人脉、秘偶、铁路大亨、乌托邦剧场、重塑恩赐与非凡评分计算器。"
+  },
+  "https://gmzz.arkive.games/reforge": {
+    "app": "gmzz",
+    "title": "重塑恩赐 - 诡秘之主资料库",
+    "heading": "重塑恩赐",
+    "description": "藏舟（Arkive）诡秘之主手游资料库：愚者棋局、人脉、秘偶、铁路大亨、乌托邦剧场、重塑恩赐与非凡评分计算器。"
+  },
+  "https://pbz.arkive.games/changelog": {
+    "app": "pbz",
+    "title": "影之刃零攻略站 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）影之刃零攻略资料站：直接从游戏文件提取的攻略与数据。"
+  },
+  "https://pbz.arkive.games/items": {
+    "app": "pbz",
+    "title": "道具 - 影之刃零攻略站",
+    "heading": "道具",
+    "description": "藏舟（Arkive）影之刃零攻略资料站：直接从游戏文件提取的攻略与数据。"
+  },
+  "https://oss.arkive.games/changelog": {
+    "app": "oss",
+    "title": "沉星之序互动地图 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）沉星之序互动地图：地面、高处、地下三层示意地图，标出全部小关入口、区域与游戏道具初始位置，可按关卡合集筛选和搜索。"
+  },
+  "https://petit-planet.arkive.games/changelog": {
+    "app": "petit-planet",
+    "title": "星布谷地攻略站更新日志 - 藏舟攻略 | Arkive",
+    "heading": "更新日志",
+    "description": "藏舟攻略（Arkive）星布谷地攻略站版本历史与图鉴数据更新记录，同步查看藏舟平台动态与反馈渠道。"
+  },
+  "https://petit-planet.arkive.games/codes": {
+    "app": "petit-planet",
+    "title": "星布谷地兑换码大全与官方网页兑换入口 - 藏舟攻略 | Arkive",
+    "heading": "兑换码",
+    "description": "藏舟攻略（Arkive）星布谷地兑换码大全：汇总国服与国际服兑换码、奇物海哨与限定头像奖励及有效期，支持一键复制与国际服官方网页带码直达兑换。"
+  }
+}

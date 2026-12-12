@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict'
 import { SHELL_FILE } from './prerender-lib.mjs'
 
-// These landing pages need both the canonical path and the physical file.
 // Match real records, never the loading skeleton, toolbar or error message.
+const history = { '/changelog': '[data-testid="changelog-entry"][data-version] ul > li' }
 export const records = {
+  meta: { '/': 'main a.home-slide[href]' },
+  palworld: { '/breeding': 'main a[href^="/pals/"]' },
+  vrising: history,
+  ro3: history,
+  oss: history,
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
-  gmzz: { '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
-  pbz: { '/items': 'a[data-testid="wiki-tile"][href^="/items/"]:not([href="/items/"]) > span:first-of-type' },
-  'petit-planet': { '/codes': '[data-testid="codes-grid"] article[data-code] code' },
+  gmzz: { ...history, '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
+  pbz: { ...history, '/items': 'a[data-testid="wiki-tile"][href^="/items/"]:not([href="/items/"]) > span:first-of-type' },
+  'petit-planet': { ...history, '/codes': '[data-testid="codes-grid"] article[data-code] code' },
 }
 
 // The existing deployment probes are also required snapshots. Other sitemap
@@ -44,7 +49,7 @@ export function probes(app) {
       snapshot('/?lng=en-US', '/')
       continue
     }
-    if (records[app]?.[route]) {
+    if (route !== '/changelog' && route !== '/breeding') {
       redirect(route + '/', route)
       // PBZ has a dynamic /items/$id route. Reserve the file name before
       // the detail wildcard so it can never be interpreted as an item ID.

@@ -18,6 +18,14 @@ const SITES = [...DEPLOY.matchAll(/- app: (\S+)\s+project: \S+\s+domain: (\S+)/g
 
 const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf8")
 
+const reviewed = JSON.parse(readFileSync(join(FRONTEND, "scripts", "snapshot-zh-CN.json"), "utf8"))
+function snapshot(url, body) {
+  const { title, description, heading } = reviewed[url]
+  return `<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}">
+    <script type="module" src="/assets/index-abc.js"></script>
+    <div id="root">${heading ? `<h1>${heading}</h1>` : ""}<main>${body}</main></div>`
+}
+
 describe("deployment regressions", () => {
   it("rejects a shell or redirect on shared code links without changing other deep links", () => {
     const app = "petit-planet"
@@ -34,14 +42,12 @@ describe("deployment regressions", () => {
 
   it("requires a named PBZ item, not the loading page, toolbar or unrelated wiki links", () => {
     const url = "https://pbz.arkive.games/items"
-    const inspectList = body => inspect(`<title>Items - Wiki</title><link rel="canonical" href="${url}">
-      <script type="module" src="/assets/index-abc.js"></script>
-      <div id="root"><h1>Items</h1><div>Search by name and filter by category</div>${body}</div>`,
+    const inspectList = body => inspect(snapshot(url, `<div>Search by name and filter by category</div>${body}`),
       records.pbz["/items"], url)
     expect(() => inspectList("Loading...")).toThrow(/data-backed/)
     expect(() => inspectList('<a data-testid="wiki-tile" href="/enemies/1"><span>Enemy</span></a>')).toThrow(/data-backed/)
     expect(() => inspectList('<a data-testid="wiki-tile" href="/items/1"><span></span><span>Category</span></a>')).toThrow(/data-backed/)
-    expect(inspectList('<a data-testid="wiki-tile" href="/items/1"><span>Stone</span></a>').title).toBe("Items - Wiki")
+    expect(inspectList('<a data-testid="wiki-tile" href="/items/1"><span>Stone</span></a>').title).toBe(reviewed[url].title)
   })
 
   it("blocks a missing PBZ list while retaining dynamic detail links and reserving index.html", () => {
@@ -75,15 +81,39 @@ describe("deployment regressions", () => {
     expect(() => checkFirstHop(moved, url)).toThrow(/status/)
   })
 
-  it("rejects the wrong canonical, generic title and a long placeholder without records", () => {
-    const url = "https://example.com/wiki"
-    const html = `<title>Wiki</title><link rel="canonical" href="${url}">
-      <script type="module" src="/assets/index-abc.js"></script>
-      <div id="root"><h1>Wiki</h1><a>Group name and item count</a></div>`
-    expect(inspect(html, "a", url).title).toBe("Wiki")
-    expect(() => inspect(html, "a", url + "/")).toThrow(/canonical/)
-    expect(() => inspect(html.replace("Wiki", "Home"), "a", url)).toThrow(/Title/)
-    expect(() => inspect(html, "article", url)).toThrow(/data-backed/)
+  it.each(Object.entries(reviewed))("rejects error text in place of records at %s", (url, page) => {
+    const route = new URL(url).pathname
+    expect(required[page.app]).toContain(route)
+    expect(records[page.app][route]).toBeTruthy()
+    const html = snapshot(url, "Unable to load the version history. Please try again later.")
+    expect(() => inspect(html, undefined, url)).toThrow(/data-backed|submission/)
+  })
+
+  it("rejects stale history even when the page contains a release-shaped record", () => {
+    const url = "https://petit-planet.arkive.games/changelog"
+    const html = snapshot(url, '<li data-testid="changelog-entry" data-version="0.0.0"><ul><li>Old release notes</li></ul></li>')
+    expect(() => inspect(html, undefined, url)).toThrow(/release version/)
+  })
+
+  it("checks metadata against the route and rejects account state independently of a build", () => {
+    const url = "https://petit-planet.arkive.games/codes"
+    const html = snapshot(url, `<div data-testid="codes-grid"><article data-code="SAMPLE"><code>SAMPLE</code>
+      <button disabled aria-pressed="false" data-testid="code-owned-SAMPLE">Collected</button></article>
+      <button disabled data-testid="code-submit-card">Submit a code</button></div>`)
+    const validate = source => inspect(source, records["petit-planet"]["/codes"], url)
+    expect(validate(html).title).toBe(reviewed[url].title)
+    expect(() => validate(html.replace(url, url + "/"))).toThrow(/canonical/)
+    expect(() => validate(html.replace(/<title>.*?<\/title>/, "<title>Recipes</title>")
+      .replace(/<h1>.*?<\/h1>/, "<h1>Recipes</h1>"))).toThrow(/Title/)
+    expect(() => validate(html.replace(/<h1>.*?<\/h1>/, "<h1>Recipes</h1>"))).toThrow(/heading/)
+    expect(() => validate(html.replace(reviewed[url].description, "Wrong page"))).toThrow(/description/)
+    for (const id of ["account-menu", "collection-auth-retry", "collection-auth-unknown", "collection-sync-error"]) {
+      expect(() => validate(html.replace("<main>", `<main><button data-testid="${id}">Retry</button>`))).toThrow(/account state/)
+    }
+    expect(() => validate(html.replace('aria-pressed="false"', 'aria-pressed="true"'))).toThrow(/collection stamp/)
+    expect(() => validate(html.replace("disabled ", ""))).toThrow(/collection stamp/)
+    expect(() => validate(html.replace("disabled data-testid", "data-testid"))).toThrow(/submission/)
+    expect(inspect('<script type="module" src="/assets/entry.js"></script><div id="root"></div>')).toEqual({ entry: "/assets/entry.js" })
   })
 })
 
@@ -97,6 +127,8 @@ function servable(path, sources) {
 
 describe("search engine discovery", () => {
   it("finds the deployed sites", () => {
+    const urls = SITES.flatMap(({ app, domain }) => required[app].map(route => `https://${domain}${route}`))
+    expect(Object.keys(reviewed).sort()).toEqual(urls.sort())
     expect(SITES.map(({ app }) => app).sort()).toEqual(Object.keys(required).sort())
     expect(SITES.map((site) => site.app)).toContain("meta")
     expect(SITES).toContainEqual({ app: "oss", domain: "oss.arkive.games" })
