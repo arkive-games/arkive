@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "1.33.20",
+      "date": "2026-12-14",
+      "commit": "1303a41f1cfafe50fa6717082216244f5f6fb812",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Updated to Palworld v1.1. The level 20 base checklist now shows both eligible oil extractors.",
+            "zh-CN": "数据更新至《幻兽帕鲁》v1.1。20 级据点升级清单现已列出两种可选的原油提炼机。",
+            "zh-TW": "資料更新至《幻獸帕魯》v1.1。20 級據點升級清單現已列出兩種可選的原油提煉機。"
+          }
+        }
+      ]
+    },
+    {
       "version": "1.33.19",
       "date": "2026-11-25",
       "commit": "f1864a4429fa3d95f6057d03da526dec86ffcd5e",
