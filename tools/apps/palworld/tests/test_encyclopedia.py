@@ -187,8 +187,8 @@ def test_encyclopedia_integration(tmp_path):
     assert by_id["MimicDog"]["partnerSkill"]["action"]["triggerType"] == "OpenTreasure"
     assert by_id["BluePlatypus"]["partnerSkill"]["power"] == 100
 
-    # Global passive list: the 115 displayable, each with a rank and effects list.
-    assert len(passives) == 115
+    # Version 1.1 adds 17 displayable passives.
+    assert len(passives) == 132
     assert all(
         "rank" in p and isinstance(p["effects"], list) and isinstance(p["sources"], list)
         for p in passives

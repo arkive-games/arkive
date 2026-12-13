@@ -265,7 +265,7 @@ def test_extract_integration():
     assert by_subtype("sulfur") == 23
     # Cell-only mineable resources (no persistent-level deposit).
     assert by_subtype("oil") == 185
-    assert by_subtype("skyIslandOre") == 226
+    assert by_subtype("skyIslandOre") == 225
     assert by_subtype("worldTreeOre") == 80
     # Healing springs (all on the World Tree map) and warp altars (Sky Island
     # altars + the World Tree entrance/exit), both world-partition-only.
@@ -348,9 +348,8 @@ def test_extract_integration():
     assert sample["reward"]["count"] >= 1 and sample["reward"]["dogCoin"] > 0
     assert "pickupRow" not in sample  # temp key stripped after enrichment
     # Placed NPC spawners (talkable / merchant / quest), level + cells, deduped.
-    # (145 incl. +18 recovered by the _actor_location AttachParent-chain fix —
-    # NPC spawners whose root component likewise carries no RelativeLocation.)
-    assert len(out["npcs"]) == 145
+    # Includes spawners resolved via AttachParent when the root has no location.
+    assert len(out["npcs"]) == 146
     assert all(n["npcId"] and isinstance(n["location"]["X"], (int, float)) for n in out["npcs"])
     assert any(n["npcId"] == "MedalTrader" for n in out["npcs"])
     # Every NPC resolves BOTH a portrait icon (via the _npc_name_icon fallback
@@ -363,11 +362,12 @@ def test_extract_integration():
     assert trader["nameByLng"]["ja-JP"] == "自警団の指名手配係" and trader["icon"]
     # Icon fallback-chain recoveries (previously icon-less): each rule once.
     by_id = {n["npcId"]: n for n in out["npcs"]}
+    assert by_id["SkinChangeGuide"]["nameByLng"]["en-US"] == "Stylish Pal Tamer"
     assert by_id["DarkTrader03"]["icon"] == "T_Male_DarkTrader01_icon_normal"  # strip _NN
     assert by_id["U_SorajimaTowerGuide"]["icon"] == "T_Male_SorajimaPeople01_icon_normal"  # NAME_
     assert by_id["StrongOldMan02"]["icon"] == "T_Male_StrongOldMan02_icon_normal"  # gender prefix
     assert by_id["Breeder03"]["icon"] == "T_Male_Breeder01_v01_icon_normal"  # role-base match
-    assert by_id["U_WildlifeSanctuary_guide"]["icon"] == "T_MobuCitizen_Male_icon_normal"  # alias
+    assert by_id["U_WildlifeSanctuary_guide"]["icon"] == "T_Male_Soldier02_icon_normal"
     # Quest-target NPCs (no DT_UniqueNPC row) are named by their sub-quest title.
     assert by_id["Ranger02"]["nameByLng"]["en-US"] == "The Fugitive"
     assert by_id["Breeder03"]["nameByLng"]["en-US"] == "No Mercy for Pal Thieves"

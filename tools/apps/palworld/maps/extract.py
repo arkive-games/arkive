@@ -806,7 +806,10 @@ def _npc_name_icon(raw: Path):
         return _stem(icon_rows.get(NPC_ICON_ALIASES.get(npc_id)))
 
     def resolve(npc_id: str) -> tuple[dict | None, str | None]:
+        # Some spawners omit the unique-table prefix (e.g. SkinChangeGuide).
         row = uniq.get(npc_id) or {}
+        if not row and npc_id not in quest_names:
+            row = uniq.get(f"U_{npc_id}") or {}
         nt, cid = row.get("NameTextID"), row.get("CharacterID")
         name_by_lng = {}
         if nt and nt != "None":
