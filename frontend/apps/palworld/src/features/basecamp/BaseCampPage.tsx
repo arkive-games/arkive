@@ -21,7 +21,7 @@ function TaskList({
   buildings: BuildingsBundle
   mobile?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   if (!tasks?.length) {
     return <span className="text-xs text-muted-foreground">-</span>
@@ -31,12 +31,17 @@ function TaskList({
     <div className="flex flex-wrap items-center gap-1.5">
       {tasks.map((task, index) =>
         task.object ? (
-          <span key={`${task.object}-${index}`} className="inline-flex min-w-0 items-center gap-1">
-            <BuildingLink
-              id={task.object}
-              name={buildings.text[task.object]?.name ?? task.object}
-              icon={buildings.byId.get(task.object)?.icon}
-            />
+          <span key={`${task.object}-${index}`} className="inline-flex min-w-0 flex-wrap items-center gap-1">
+            {new Intl.ListFormat(i18n.resolvedLanguage, { type: 'disjunction' })
+              .formatToParts([task.object, ...(task.alternatives ?? [])])
+              .map(({ type, value }) => type === 'literal' ? value : (
+                <BuildingLink
+                  key={value}
+                  id={value}
+                  name={buildings.text[value]?.name ?? value}
+                  icon={buildings.byId.get(value)?.icon}
+                />
+              ))}
             {task.count && task.count > 1 ? (
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 x{task.count}

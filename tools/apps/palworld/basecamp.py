@@ -11,7 +11,7 @@ Two small tables drive base-camp levelling:
 
 Emits ``data-palworld/basecamp.json``:
 
-  {levels: [{level, workers, bases, tasks: [{workers} | {object, count}]}]}
+  {levels: [{level, workers, bases, tasks: [{workers} | {object, alternatives?, count}]}]}
 
 ``tasks`` are the requirements to ADVANCE FROM this level (the game shows them
 while you are at ``level``). Building ids match ``buildings.json`` ids.
@@ -41,10 +41,17 @@ def run_basecamp(raw: Path, data_out: Path) -> dict:
         if (n := r.get("workerNum", 0) or 0) > 0:
             tasks.append({"workers": n})
         for i in (1, 2, 3):
-            obj = r.get(f"BuildObject{i}")
+            # Since 1.1 each slot accepts a list of interchangeable buildings.
+            # Keep the first ID in "object" for clients reading the old format.
+            value = r.get(f"BuildObject{i}")
+            options = value if isinstance(value, list) else [value]
+            objects = [obj for obj in options if obj not in _NONE]
             cnt = r.get(f"BuildObjectNum{i}", 0) or 0
-            if obj not in _NONE and cnt > 0:
-                tasks.append({"object": obj, "count": cnt})
+            if objects and cnt > 0:
+                task = {"object": objects[0], "count": cnt}
+                if len(objects) > 1:
+                    task["alternatives"] = objects[1:]
+                tasks.append(task)
         if tasks:
             tasks_by_level[lvl] = tasks
 
