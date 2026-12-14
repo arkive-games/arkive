@@ -1,6 +1,31 @@
 {
   "entries": [
     {
+      "date": "2026-12-14",
+      "commit": "68d5304a98b2502b321cb00d944d1f6d7db02802",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "oss",
+        "palworld",
+        "pbz",
+        "silverpalace",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Turning on more marker types no longer makes previously visible map markers disappear.",
+            "zh-CN": "修复开启更多标点类型后，已显示的部分标点消失的问题。",
+            "zh-TW": "修正開啟更多標記類型後，部分已顯示的標記消失的問題。",
+            "ja-JP": "表示するマーカーの種類を増やすと、一部のマーカーが消える問題を修正しました。",
+            "ko-KR": "표시할 마커 종류를 추가하면 기존 마커 일부가 사라지던 문제를 수정했습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-13",
       "commit": "11cb41b294f96767da3156ca37ad580a7de8ed74",
       "targets": [

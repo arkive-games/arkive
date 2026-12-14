@@ -33,7 +33,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { games as APPS } from './app-inventory.mjs'
-const PLATFORM_TARGETS = ['aion2', 'glimmith', 'gmzz', 'oss', 'palworld', 'pbz', 'petit-planet', 'ro3', 'sts2', 'vrising']
+const PLATFORM_TARGETS = ['aion2', 'glimmith', 'gmzz', 'oss', 'palworld', 'pbz', 'petit-planet', 'ro3', 'silverpalace', 'sts2', 'vrising']
 const KINDS = ['feature', 'improvement', 'fix', 'data']
 const BUMPS = ['major', 'minor', 'patch']
 
