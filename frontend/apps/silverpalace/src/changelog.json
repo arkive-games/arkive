@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.2.0",
+      "date": "2026-12-14",
+      "commit": "b42a9aa90597ca75ccd768e4a34985433ae5bd3e",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Search landmarks, districts and named events. Filter city challenges and find Cognito Pins, collectibles and story locations.",
+            "zh-CN": "按游戏内名称和街区查找地标、思维图钉与收集物，分类筛选城市事件和剧情参考点。",
+            "zh-TW": "依遊戲名稱與街區搜尋地標、思維圖釘與收集物，分類篩選城市事件和劇情參考點。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.1.1",
       "date": "2026-12-14",
       "commit": "7edd2ca971240a630d8f7f4823a7609de19290ec",
