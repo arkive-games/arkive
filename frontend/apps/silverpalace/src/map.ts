@@ -40,6 +40,7 @@ interface Point {
   title?: number
   note?: number
   goal?: number
+  rewards?: [number, number][]
   unlock?: Unlock
 }
 export interface City {
@@ -57,15 +58,24 @@ export const assets: MapAssets = {
 
 export const iconFor = (kind: string) => `/pins/${kind === 'reference' ? 'quest' : kind}.svg`
 
-export function makeMarkers({ points, names }: City): EngineMarker[] {
+export function makeMarkers({ points, names }: City, showLabels: boolean): EngineMarker[] {
   const strings = locale === 'zh-CN' ? names?.zh : names?.en
   const lookup = (id?: number) => id ? strings?.[id] || names?.zh[id] : undefined
+  // Compare actual localized titles across the city, never generated numbers.
+  const titles = new Map<Kind, Set<string>>()
+  for (const { kind, title } of points) {
+    const label = lookup(title)?.trim()
+    if (!label) continue
+    if (!titles.has(kind)) titles.set(kind, new Set())
+    titles.get(kind)!.add(label)
+  }
   const counts = new Map<string, number>()
-  return points.map(({ id, kind, x, y, z, unlock, title, place, surface, approximate, note, goal }) => {
+  return points.map(({ id, kind, x, y, z, unlock, title, place, surface, approximate, note, goal, rewards }) => {
     const index = (counts.get(kind) ?? 0) + 1
     counts.set(kind, index)
     const name = text.types[kind]
-    const label = lookup(title)
+    const label = lookup(title)?.trim()
+    const showName = kind === 'landmark' || (showLabels && !!label && (titles.get(kind)?.size ?? 0) > 1)
     const description = [...new Set([
       place?.map(lookup).filter(Boolean).join(' '),
       surface && `${text.surface}: ${surface.map(lookup).join(' ')}`,
@@ -73,6 +83,7 @@ export function makeMarkers({ points, names }: City): EngineMarker[] {
       goal !== title && lookup(goal),
       note !== title && lookup(note),
       condition(unlock),
+      rewards?.map(([key, count]) => lookup(key) && `${lookup(key)} × ${count.toLocaleString(locale)}`).filter(Boolean).join(' / '),
       (kind === 'story' || (kind === 'reference' && !label)) && text.questHint,
     ].filter(Boolean))].join(' · ')
     return {
@@ -80,7 +91,7 @@ export function makeMarkers({ points, names }: City): EngineMarker[] {
       indexInSubtype: index, images: [], contributors: [],
       localizedName: label || `${name} #${index}`,
       localizedDescription: description,
-      subtypeMeta: { id: kind, name, pinVariant: 'image', iconScale: 0.67, canComplete: true },
+      subtypeMeta: { id: kind, name, pinVariant: 'image', iconScale: 0.67, canComplete: true, hideTooltip: !showName },
     }
   })
 }

@@ -28,7 +28,7 @@ export function App() {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json?v=2`, { signal: controller.signal })
+    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json?v=3`, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error(response.statusText)
         const data: City = await response.json()
@@ -61,10 +61,12 @@ function CityMap({ city }: { city: City }) {
   const visible = useMemo(() => new Set((filters ?? defaults).flatMap(kind =>
     kind === 'quest' || kind === 'flag' ? groups.events.filter(id => id !== 'story') : [kind])), [filters])
   const forced = useMemo(() => new Set(mobile && !searchOpen ? [] : results), [mobile, searchOpen, results])
-  const points = useMemo(() => makeMarkers(city), [city])
+  const points = useMemo(() => makeMarkers(city, showLabels), [city, showLabels])
   const markers = useMemo(() => {
     const checked = new Set(completed.map(resolveId))
+    // The overlay caps labels in marker order. Reserve the first slots for landmarks.
     return points.map(point => ({ ...point, completed: checked.has(point.id) }))
+      .sort((a, b) => Number(b.subtype === 'landmark') - Number(a.subtype === 'landmark'))
   }, [completed, points, resolveId])
   const selected = markers.find(m => m.id === selection)
   const items = useMemo(() => points.map(m => ({
@@ -163,7 +165,7 @@ function CityMap({ city }: { city: City }) {
     <h1 className="sr-only">{text.game} {text.map}</h1>
     <GameMapView map={city.map} markers={markers} regions={[]} mapRef={mapRef}
       visibleSubtypes={visible} forceShowIds={forced}
-      showLabels={showLabels} showBorders={false} lodEnabled={false}
+      showLabels showBorders={false} lodEnabled={false}
       selectedMarkerId={selected?.id ?? null} selectedPosition={null}
       initialView={initialView ?? { x: 110000, y: 70000, zoom: -0.65 }}
       onViewChange={saveView} suppressInitialFlyForId={initialMarkerId}

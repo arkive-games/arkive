@@ -266,10 +266,18 @@ def collection_names(client):
     drops = {
         r["ID"]: r.get("FixedDrop", []) for r in rows(client, "p_droptable_system")
     }
+    contents = {}
     for template in rows(client, "p_collectiontable"):
         rewards = [
             item for drop in template.get("DropID", []) for item in drops.get(drop, [])
         ]
+        # These containers expose a shared interaction, not a unique title.
+        # Keep their fixed contents searchable without naming a box after loot.
+        if 2020011 <= template["ID"] <= 2020020 or template["ID"] == 2010101:
+            contents[template["ID"]] = [
+                (items[int(item)], int(amount))
+                for item, amount in (entry.split("=") for entry in rewards)
+            ]
         if len(rewards) > 1:
             rewards = [
                 reward for reward in rewards if int(reward.split("=")[0]) in books
@@ -279,13 +287,13 @@ def collection_names(client):
         item = int(rewards[0].split("=")[0])
         if item != 1 and items.get(item):
             names.setdefault(template["ID"], items[item])
-    return names
+    return names, contents
 
 
 def markers(client):
     resolve_unlock = unlock_resolver(client)
     locate = locations(client)
-    names = collection_names(client)
+    names, contents = collection_names(client)
 
     def table(name):
         return rows(client, name)
@@ -331,6 +339,7 @@ def markers(client):
             r["ClientBlockID"],
             area=r["BlockID"],
             title=names.get(r["TemplateID"]),
+            **({"rewards": contents[r["TemplateID"]]} if r["TemplateID"] in contents else {}),
             **resolve_unlock(r),
         )
 
@@ -478,6 +487,7 @@ def translations(client, points):
         for key in (*p["place"], *p.get("surface", []), p.get("title"), p.get("note"), p.get("goal"))
         if key
     }
+    ids.update(key for p in points for key, _ in p.get("rewards", []))
     return {
         lang: {
             r["ID"]: re.sub(r"</?Highlight[^>]*>|</>", "", r["TransInfo"])
