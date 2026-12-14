@@ -633,6 +633,26 @@ describe("MarkerLayer plumbing", () => {
 // ========================================================= instance buffers ===
 
 describe("MarkerLayer instance buffers", () => {
+  it("keeps earlier markers drawable when a new filter exceeds the first draw's capacity", () => {
+    const chests = Array.from({ length: 256 }, (_, i) => marker({ id: `c${i}`, x: i }));
+    const { layer } = makeLayer([marker({ id: "boss", subtype: "boss" }), ...chests], {
+      visibleSubtypes: new Set(["chest"]),
+    });
+    const mesh = batches(layer)[0];
+    // WebGLRenderer caches the first bound attribute count until geometry disposal.
+    let boundCapacity: number | undefined;
+    mesh.geometry.addEventListener("dispose", () => { boundCapacity = undefined; });
+    function drawn() {
+      boundCapacity ??= mesh.geometry.getAttribute("aCenter").count;
+      return Math.min(boundCapacity, instanceCountOf(mesh));
+    }
+    expect(drawn()).toBe(256);
+    layer.setVisibility({ visibleSubtypes: new Set(["chest", "boss"]) });
+    expect(drawn()).toBe(257);
+    expect(centreOf(mesh, 256)).toEqual({ x: 255, y: 3000 });
+    layer.dispose();
+  });
+
   it("fills far past the initial capacity without corrupting instance data", () => {
     // 300 > INITIAL_BATCH_CAPACITY (256): the presize path must kick in.
     const markers = Array.from({ length: 300 }, (_, i) =>
