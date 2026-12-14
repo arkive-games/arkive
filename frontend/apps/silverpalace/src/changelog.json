@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.1.1",
+      "date": "2026-12-14",
+      "commit": "7edd2ca971240a630d8f7f4823a7609de19290ec",
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "See how to unlock 100 locations, including which battles to win, how to power puzzle chests, and the lock difficulty for safes and doors.",
+            "zh-CN": "100 处点位现已标明解锁条件，包括战斗目标、电池与投球解谜、保险箱和门锁难度。",
+            "zh-TW": "100 處點位現已標明解鎖條件，包括戰鬥目標、電池與投球解謎、保險箱和門鎖難度。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "date": "2026-12-14",
       "commit": "21f5847d0e5d3d19547f60ac70f7ed8c10e15594",
