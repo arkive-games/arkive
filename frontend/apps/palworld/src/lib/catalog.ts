@@ -379,6 +379,8 @@ export function loadQuests(lng: string): Promise<QuestsBundle> {
 export interface BasecampTask {
   workers?: number
   object?: string
+  /** Other buildings that satisfy the same requirement. */
+  alternatives?: string[]
   count?: number
 }
 export interface BasecampLevel {
