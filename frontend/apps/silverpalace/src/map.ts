@@ -1,10 +1,11 @@
 import type { GameMapMeta } from '@gamemap/data-contract'
 import type { EngineMarker, MapAssets } from '@gamemap/map-engine-gl'
-import { text } from './SiteChrome'
+import { locale, text } from './SiteChrome'
 
 export const groups = {
   treasure: ['small', 'medium', 'large', 'sky', 'safe', 'mail'],
-  explore: ['warp', 'door', 'save', 'landmark', 'duct', 'quest', 'flag', 'gather', 'seat'],
+  explore: ['warp', 'landmark', 'door', 'save', 'duct', 'gather', 'seat'],
+  events: ['enigma', 'sweep', 'commission', 'danger', 'crisis', 'nightmare', 'story', 'reference'],
   relics: ['painting', 'record', 'document', 'ornament', 'crate', 'supply', 'other'],
   materials: ['battery', 'silver', 'snail', 'sand', 'flower', 'mistletoe'],
   pantry: ['apple', 'bread', 'milk', 'cake', 'coffee', 'bbq', 'drink', 'beer', 'pizza', 'food'],
@@ -33,11 +34,19 @@ interface Point {
   y: number
   z: number
   layer: number
+  place?: number[]
+  surface?: number[]
+  approximate?: boolean
+  title?: number
+  note?: number
+  goal?: number
   unlock?: Unlock
 }
 export interface City {
   map: GameMapMeta
   points: Point[]
+  names?: Record<'zh' | 'en', Record<number, string>>
+  aliases?: Record<string, string>
 }
 
 const resource = import.meta.env.VITE_RESOURCE_BASE_URL ?? '/resource'
@@ -46,24 +55,30 @@ export const assets: MapAssets = {
   markerIconUrl: icon => icon ?? '',
 }
 
-export const iconFor = (kind: string) => `/pins/${kind}.svg`
+export const iconFor = (kind: string) => `/pins/${kind === 'reference' ? 'quest' : kind}.svg`
 
-export function makeMarkers(points: Point[]): EngineMarker[] {
+export function makeMarkers({ points, names }: City): EngineMarker[] {
+  const strings = locale === 'zh-CN' ? names?.zh : names?.en
+  const lookup = (id?: number) => id ? strings?.[id] || names?.zh[id] : undefined
   const counts = new Map<string, number>()
-  return points.map(({ id, kind, x, y, z, layer, unlock }) => {
+  return points.map(({ id, kind, x, y, z, unlock, title, place, surface, approximate, note, goal }) => {
     const index = (counts.get(kind) ?? 0) + 1
     counts.set(kind, index)
     const name = text.types[kind]
-    const description = [
-      layer !== 100 && `${text.layer} ${layer}`,
+    const label = lookup(title)
+    const description = [...new Set([
+      place?.map(lookup).filter(Boolean).join(' '),
+      surface && `${text.surface}: ${surface.map(lookup).join(' ')}`,
+      approximate && text.objectiveHint,
+      goal !== title && lookup(goal),
+      note !== title && lookup(note),
       condition(unlock),
-      kind === 'quest' && text.questHint,
-      z !== 0 && `Z: ${Math.round(z)}`,
-    ].filter(Boolean).join(' · ')
+      (kind === 'story' || (kind === 'reference' && !label)) && text.questHint,
+    ].filter(Boolean))].join(' · ')
     return {
       id, x, y, z, subtype: kind, icon: iconFor(kind), subtypeLabel: name,
       indexInSubtype: index, images: [], contributors: [],
-      localizedName: `${name} #${index}`,
+      localizedName: label || `${name} #${index}`,
       localizedDescription: description,
       subtypeMeta: { id: kind, name, pinVariant: 'image', iconScale: 0.67, canComplete: true },
     }

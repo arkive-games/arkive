@@ -20,7 +20,7 @@ const progress = defineMemoryRecord({
   schemaVersion: '1.0.0', defaultValue: () => [] as string[], validate: isStringArray,
 })
 const labels = markerDetailLabelsFor(locale)
-const defaults = ['small', 'medium', 'large', 'sky']
+const defaults = ['small', 'medium', 'large', 'sky', 'landmark', 'warp']
 const groupIds = Object.keys(groups) as (keyof typeof groups)[]
 
 export function App() {
@@ -28,7 +28,7 @@ export function App() {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json`, { signal: controller.signal })
+    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json?v=2`, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error(response.statusText)
         const data: City = await response.json()
@@ -49,7 +49,8 @@ function CityMap({ city }: { city: City }) {
   const mapRef = useRef<GlMapRef | null>(null)
   const session = useMapSession(sessionRecords, city.map.id)
   const { initialView, initialMarkerId, saveView, saveMarker } = useMapViewMemory(views, city.map.id)
-  const [selection, setSelection] = useState(initialMarkerId)
+  const resolveId = useMemo(() => (id: string) => city.aliases?.[id] ?? id, [city])
+  const [selection, setSelection] = useState(initialMarkerId ? resolveId(initialMarkerId) : null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [results, setResults] = useState<string[]>([])
@@ -57,17 +58,19 @@ function CityMap({ city }: { city: City }) {
   const scope = { partition: city.map.id }
   const [filters, setFilters] = useMemoryState(sessionRecords.visibility, scope)
   const [completed, setCompleted] = useMemoryState(progress, scope)
-  const visible = useMemo(() => new Set(filters ?? defaults), [filters])
+  const visible = useMemo(() => new Set((filters ?? defaults).flatMap(kind =>
+    kind === 'quest' || kind === 'flag' ? groups.events.filter(id => id !== 'story') : [kind])), [filters])
   const forced = useMemo(() => new Set(mobile && !searchOpen ? [] : results), [mobile, searchOpen, results])
-  const points = useMemo(() => makeMarkers(city.points), [city])
+  const points = useMemo(() => makeMarkers(city), [city])
   const markers = useMemo(() => {
-    const checked = new Set(completed)
+    const checked = new Set(completed.map(resolveId))
     return points.map(point => ({ ...point, completed: checked.has(point.id) }))
-  }, [completed, points])
+  }, [completed, points, resolveId])
   const selected = markers.find(m => m.id === selection)
   const items = useMemo(() => points.map(m => ({
     id: m.id, name: m.localizedName, description: m.localizedDescription,
-    subtypeLabel: m.subtypeLabel, iconUrl: m.icon, x: m.x, y: m.y, z: m.z || undefined,
+    subtypeLabel: m.subtypeLabel === m.localizedName ? undefined : m.subtypeLabel,
+    idLabel: m.subtypeLabel, iconUrl: m.icon, x: m.x, y: m.y, z: m.z || undefined,
   })), [points])
 
   function select(id: string | null) {
@@ -131,7 +134,7 @@ function CityMap({ city }: { city: City }) {
       subtypeButtonActive: 'bg-[color:var(--arkive-filter-active)] text-foreground font-semibold border-primary/20 shadow-[inset_0.18rem_0_0_var(--arkive-orange)]',
     }}
   />
-  const search = <SearchPanel items={items} searchFields={['name', 'description']} queryMemory={session.searchMemory}
+  const search = <SearchPanel items={items} searchFields={['name', 'description', 'idLabel']} queryMemory={session.searchMemory}
     variant={mobile ? 'inline' : 'floating'} floatingPlacement="center"
     onResultsChange={setResults}
     onSelect={id => { select(id); setSearchOpen(false); setResults([]) }}
@@ -140,13 +143,13 @@ function CityMap({ city }: { city: City }) {
       unnamed: text.map, noDescription: text.city }} />
 
   function detail(m: EngineMarker) {
-    const position = `(${Math.round(m.x)}, ${Math.round(m.y)})`
+    const position = `(${[m.x, m.y, ...(m.z ? [m.z] : [])].map(Math.round).join(', ')})`
     const peers = markers.filter(other => other.id !== m.id && other.x === m.x && other.y === m.y)
     return <MarkerDetailDrawer key={m.id} compact anchored={!mobile} className="[&_section]:bg-transparent"
       icon={<img src={m.icon} alt="" className="size-7" />} name={m.localizedName}
       positionValue={position} positionCopyValue={position} description={m.localizedDescription}
       completeAction={{ completed: !!m.completed, label: text.complete, completedLabel: text.done,
-        onToggle: () => setCompleted(prev => prev.includes(m.id) ? prev.filter(id => id !== m.id) : [...prev, m.id]) }}
+        onToggle: () => setCompleted(prev => m.completed ? prev.filter(id => resolveId(id) !== m.id) : [...prev, m.id]) }}
       labels={labels} onClose={() => select(null)}>
       {peers.length > 0 && <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
         {text.alsoHere}

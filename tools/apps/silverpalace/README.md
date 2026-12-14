@@ -23,7 +23,18 @@ and raw exports outside the repository. No process dump is needed to rebuild.
    (not the quest ID) to identify the puzzle or dynamic encounter. Puzzle
    positions are activity anchors, not individual movable object locations.
 
+   Export c_zh, c_en, c_task_zh, c_task_en, c_startup_zh, c_startup_en,
+   c_zonedata, c_regiondata, c_subregiondata, c_functionalnpcinfo,
+   c_ductinfotable, c_collectionbookcontenttable, c_itemuitable,
+   p_droptable_system, c_tasktaskuitable_poi, p_taskslist_poiquest,
+   c_tasktaskuitable, c_taskpersistenttable_questmain, p_tasksteps_questmain,
+   and p_taskactions_questmain from the same client directory.
+
 2. Mount the installation including the base global container. Export
+   SilverPalace/Content/LogicRes/DevelopGame/WorldSubRegion/DT_WorldSubRegionDataTable
+   as JSON. Region rectangles are offsets from OriginData in meters; world
+   positions are centimeters. A collection's BlockID may be its surface address
+   while ClientBlockID identifies a sewer location. Export
    SilverPalace/Content/UI/Common/Atlas/Sprites/CommonSubModule/MapUI/CBT2_Map
    as PNG. From the repository root run:
 
@@ -48,8 +59,8 @@ Check the river, station and eastern peninsula after updating the export.
 Use the actor class to distinguish chest sizes, safes and mailboxes.
 Scene 100 includes some collectibles with a separate client scene (103–106).
 They share the city transform; display their layer and Z. Exclude unrelated
-instance maps. Quest pins use the earliest positioned step for each quest,
-not necessarily its activation point. Progress is device-local and keyed by
-source and instance ID. Co-located records can represent separate actions.
-The reference export yields 4,489 records, 4,298 distinct XYZ positions and
-382 chests (193 small, 125 medium, 34 large and 30 sky).
+instance maps. Prefer the UI POI_Point, then a same-world objective. Keep
+unnamed persistent anchors and story stages as reference points only. The
+aliases preserve saved progress for retired flags and duplicate pins.
+The reference export yields 4,748 points, including all 19 landmarks,
+85 distinct Cognito Pins, 333 named event positions and 382 chests.

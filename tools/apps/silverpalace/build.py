@@ -186,8 +186,106 @@ def unlock_resolver(client):
     return resolve
 
 
+EVENT_KINDS = {
+    1820300013: "enigma",
+    1820300012: "sweep",
+    1820300014: "commission",
+    1820100004: "danger",
+    1820100037: "crisis",
+    1820100038: "nightmare",
+}
+
+
+def locations(client):
+    def names(table):
+        return {r["ID"]: r["NameID"] for r in rows(client, table)}
+
+    zones, streets, districts = map(
+        names, ("c_zonedata", "c_regiondata", "c_subregiondata")
+    )
+    path = (
+        client.parents[2]
+        / "LogicRes/DevelopGame/WorldSubRegion/DT_WorldSubRegionDataTable.json"
+    )
+    regions = json.loads(path.read_bytes())[0]["Rows"]
+    boxes = []
+    for key, region in regions.items():
+        block = int(key)
+        if block not in districts or not city(block):
+            continue
+        origin = region["OriginData"]
+        for rect in region["BoxList"]:
+            x0, y0, x1, y1 = (
+                (origin[axis] + rect[corner][axis]) * 100
+                for corner in ("Min", "Max")
+                for axis in ("X", "Y")
+            )
+            boxes.append((block, x0, y0, x1, y1))
+
+    def locate(block, layer, x, y):
+        if block not in districts:
+            # Map-wide anchors have no block ID. Prefer the containing brush on
+            # their own floor, then the matching surface footprint.
+            for world in (layer, 100):
+                block = next(
+                    (
+                        bid
+                        for bid, x0, y0, x1, y1 in boxes
+                        if bid // 10**9 == world and x0 <= x < x1 and y0 <= y < y1
+                    ),
+                    None,
+                )
+                if block:
+                    break
+        if not block:
+            return [zones[layer * 1000 + 1]]
+        return [zones[block // 10**6], streets[block // 1000], districts[block]]
+
+    return locate
+
+
+def collection_names(client):
+    # Regional exploration identifies the chest tier. A safe shares the fine
+    # chest counter but has its own interaction label.
+    names = {
+        200: 1810100103,
+        201: 1810100104,
+        203: 1810100104,
+        202: 1810100105,
+        301: 1810100106,
+        302: 1810100107,
+        6204: 1831300007,
+        304: 1831300007,
+    }
+    books = {
+        r["ItemID"]
+        for r in rows(client, "c_collectionbookcontenttable")
+        if r.get("ItemID")
+    }
+    items = {r["ID"]: r.get("Name") for r in rows(client, "c_itemuitable")}
+    drops = {
+        r["ID"]: r.get("FixedDrop", []) for r in rows(client, "p_droptable_system")
+    }
+    for template in rows(client, "p_collectiontable"):
+        rewards = [
+            item for drop in template.get("DropID", []) for item in drops.get(drop, [])
+        ]
+        if len(rewards) > 1:
+            rewards = [
+                reward for reward in rewards if int(reward.split("=")[0]) in books
+            ]
+        if len(rewards) != 1:
+            continue
+        item = int(rewards[0].split("=")[0])
+        if item != 1 and items.get(item):
+            names.setdefault(template["ID"], items[item])
+    return names
+
+
 def markers(client):
     resolve_unlock = unlock_resolver(client)
+    locate = locations(client)
+    names = collection_names(client)
 
     def table(name):
         return rows(client, name)
@@ -199,15 +297,25 @@ def markers(client):
     entries = index("c_interactingobjectentrytable", "InteractingActorTypeID")
     actors = index("c_interactingactortypetable", "TargetActorPath")
 
-    def point(source, row, kind, xyz, block, **extra):
+    def point(source, row, kind, xyz, block, *, area=None, title=None, **extra):
         x, y, *z = map(float, xyz)
+        layer = int(str(block)[:3])
+        if title:
+            extra["title"] = title
+        place = locate(area or block, layer, x, y)
+        if layer != 100 and place[1:2] != [1010500178]:
+            # Surface ownership and the client scene are independent. Every
+            # underground world in this build has one named sewer district.
+            extra["surface"] = place
+            place = locate(layer * 10**9 + 1001001, layer, x, y)
         return dict(
             id=f"{source}-{row['ID']}",
             kind=kind,
             x=x,
             y=y,
             z=z[0] if z else 0,
-            layer=int(str(block)[:3]),
+            layer=layer,
+            place=place,
             **extra,
         )
 
@@ -221,6 +329,8 @@ def markers(client):
             collection_kind(actor),
             [r["PosX"], r["PosY"], r["PosZ"]],
             r["ClientBlockID"],
+            area=r["BlockID"],
+            title=names.get(r["TemplateID"]),
             **resolve_unlock(r),
         )
 
@@ -235,11 +345,19 @@ def markers(client):
             kind = "warp"
         else:
             continue
-        yield point("npc", r, kind, r["Position"][1:], r["MapID"])
+        yield point(
+            "npc",
+            r,
+            kind,
+            r["Position"][1:],
+            r["MapID"],
+            title=1010500211 if kind == "warp" else None,
+        )
 
+    info = {r["ID"]: r.get("NameID") for r in table("c_functionalnpcinfo")}
+    duct_names = {r["ID"]: info[r["InfoID"]] for r in table("c_ductinfotable")}
     for source, kind, coord, block in [
         ("c_maplandmark", "landmark", "Position", "MapID"),
-        ("c_poiflag", "flag", "Position", "MapID"),
         ("p_ductinstanceobject", "duct", "Location", "SubRegionID"),
         ("c_claim", "seat", "Position", "MapID"),
         ("c_collectionenrichmentarea", "gather", "Location", None),
@@ -251,17 +369,153 @@ def markers(client):
                     entries.get(r["InteractingEntityID"]), ""
                 ).endswith("Chair_C"):
                     continue
-                yield point(source, r, kind, r[coord][1:], scope)
+                title = (
+                    r.get("TextID")
+                    or r.get("TitleNameID")
+                    or duct_names.get(r.get("DuctType"))
+                )
+                yield point(source, r, kind, r[coord][1:], scope, title=title)
 
-    # Use one anchor per quest, not a pin for every intermediate step.
+    # A POI flag, its UI entry and its persistent actors can describe the
+    # same event. Keep the quest ID stable across coordinate corrections.
+    flags = {r["ID"] for r in table("c_poiflag") if city(r["MapID"])}
+    steps = index("p_tasksteps_poiquest", "actions")
+    actions = {r["ID"]: r for r in table("p_taskactions_poiquest")}
+    tasks = index("p_taskslist_poiquest", "steps")
+    mapped = set()
+    for r in table("c_tasktaskuitable_poi"):
+        key = r["ID"]
+        world = r.get("WorldID", 0)
+        if not city(world) or not r.get("task_name"):
+            continue
+        pos = r.get("POI_Point")
+        if not pos:
+            pos = next(
+                (
+                    a["client_param1"]
+                    for step in tasks[key]
+                    for action in steps[step]
+                    if (a := actions[action]).get("target_type") == 1
+                    and a["MapID"] == world
+                ),
+                None,
+            )
+        if not pos:
+            raise ValueError(f"Missing event position: {key}")
+        kind = EVENT_KINDS.get(r.get("task_typeid"), "reference")
+        mapped.add(key)
+        yield point(
+            "quest",
+            r,
+            kind,
+            pos.split(","),
+            world,
+            area=r.get("SubregionID"),
+            title=r["task_name"],
+            note=r.get("task_desc"),
+            # The duplicated grid repair 1002 has a stray combat objective.
+            goal=None if key == 1002 else r.get("tasktarget_desc"),
+            approximate=not r.get("POI_Point"),
+        )
+    if flags - mapped:
+        raise ValueError(f"Unresolved flags: {flags - mapped}")
+
     quests = {}
     for r in table("c_taskpersistenttable_poiquest"):
-        if city(r["MapID"]) and any(map(float, r["Position"][1:])):
+        if (
+            r["TaskID"] not in mapped
+            and city(r["MapID"])
+            and any(map(float, r["Position"][1:]))
+        ):
             key = r["TaskID"]
             if key not in quests or r["StepID_Start"] < quests[key]["StepID_Start"]:
                 quests[key] = r
     for key, r in quests.items():
-        yield point("quest", {"ID": key}, "quest", r["Position"][1:], r["MapID"])
+        yield point("quest", {"ID": key}, "reference", r["Position"][1:], r["MapID"])
+
+    # Use a positioned objective or actor only for named city quests.
+    # Unpublished QA scenarios and an unresolved string from the test build.
+    excluded = {1590001001, 1500100541, 1551002001, 1500100016, 1500100974, 1591002001}
+    stories = {
+        r["ID"]: r
+        for r in table("c_tasktaskuitable")
+        if r.get("task_name") and r["task_name"] not in excluded
+    }
+    starts = {}
+    for r in table("c_taskpersistenttable_questmain"):
+        key = r["TaskID"]
+        if key in stories and city(r["MapID"]) and any(map(float, r["Position"][1:])):
+            starts.setdefault(key, []).append(
+                (r["StepID_Start"], 1, r["MapID"], r["Position"][1:])
+            )
+    origins = index("p_tasksteps_questmain", "origin_task_id")
+    for r in table("p_taskactions_questmain"):
+        key = origins.get(r["origin_step"])
+        if key in stories and r.get("target_type") == 1 and city(r["MapID"]):
+            pos = r.get("client_param1", "").split(",")
+            if len(pos) == 3 and any(map(float, pos)):
+                starts.setdefault(key, []).append(
+                    (r["origin_step"], 0, r["MapID"], pos)
+                )
+    emitted = set()
+    for key, anchors in starts.items():
+        r = stories[key]
+        for _, _, world, pos in sorted(anchors):
+            p = point("story", r, "story", pos, world, title=r["task_name"])
+            if len(p["place"]) != 3:
+                continue
+            identity = (world, p["x"], p["y"], p["z"], p["title"])
+            if identity not in emitted:
+                emitted.add(identity)
+                yield p
+            break
+
+
+def translations(client, points):
+    ids = {
+        key
+        for p in points
+        for key in (*p["place"], *p.get("surface", []), p.get("title"), p.get("note"), p.get("goal"))
+        if key
+    }
+    return {
+        lang: {
+            r["ID"]: re.sub(r"</?Highlight[^>]*>|</>", "", r["TransInfo"])
+            for prefix in ("c_", "c_task_", "c_startup_")
+            for r in rows(client, prefix + lang)
+            if r["ID"] in ids and r.get("TransInfo")
+        }
+        for lang in ("zh", "en")
+    }
+
+
+def city_data(client):
+    # Match the previous release's saved IDs even when two templates point
+    # to the same named target. Keep separate layers and heights independent.
+    aliases = {f"c_poiflag-{r['ID']}": f"quest-{r['ID']}" for r in rows(client, "c_poiflag") if city(r["MapID"])}
+    unique = {}
+    points = []
+    for p in markers(client):
+        if p.get("title") and p["id"].startswith(("quest-", "npc-")):
+            key = tuple(p[k] for k in ("kind", "title", "layer", "x", "y", "z"))
+            if key in unique:
+                aliases[p["id"]] = unique[key]
+                continue
+            unique[key] = p["id"]
+        points.append(p)
+    names = translations(client, points)
+    ids = {p["id"] for p in points}
+    if not points or len(ids) != len(points):
+        raise ValueError("Empty or duplicate marker IDs")
+    for key, target in aliases.items():
+        aliases[key] = aliases.get(target, target)
+        if aliases[key] not in ids:
+            raise ValueError(f"Lost marker alias {key}")
+    for p in points:
+        required = [*p["place"], *([p["title"]] if "title" in p else [])]
+        if len(p["place"]) != 3 or not all(names["zh"].get(i) for i in required):
+            raise ValueError(f"Missing location or name: {p['id']}")
+    return {"points": points, "names": names, "aliases": aliases}
 
 
 def build(content, data, resource):
@@ -294,9 +548,8 @@ def build(content, data, resource):
         worldBounds=dict(min=dict(x=x0, y=y0), max=dict(x=x1, y=y1)),
         orientation=dict(pxAxis="X", flipX=False, flipY=False),
     )
-    points = list(markers(client))
-    if not points or len({p["id"] for p in points}) != len(points):
-        raise ValueError("Empty or duplicate marker IDs")
+    dataset = city_data(client)
+    points = dataset["points"]
     for p in points:
         if not (x0 <= p["x"] < x1 and y0 <= p["y"] < y1):
             raise ValueError(p)
@@ -311,7 +564,11 @@ def build(content, data, resource):
                 im.convert("RGB").save(resource / f"{x}_{y}.webp", quality=89)
     data.mkdir(exist_ok=True, parents=True)
     (data / "city.json").write_text(
-        json.dumps(dict(map=meta, points=points), separators=(",", ":")),
+        json.dumps(
+            {"map": meta, **dataset},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
         encoding="utf8",
     )
     print(len(points), Counter(p["kind"] for p in points))
