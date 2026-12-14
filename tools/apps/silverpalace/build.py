@@ -104,6 +104,8 @@ KINDS = {
 
 
 def collection_kind(actor):
+    if actor.endswith("CollectableDoor"):
+        return "door"
     if "Phonograph" in actor:
         return "record"
     if any(piece in actor for piece in ("Book", "Scroll", "Paper")):
@@ -116,7 +118,77 @@ def city(block):
     return int(str(block)[:3]) in (100, 103, 104, 105, 106)
 
 
+def unlock_resolver(client):
+    def index(name):
+        return {r["ID"]: r for r in rows(client, name)}
+
+    groups = index("p_patrolmonsterclustertable")
+    locks = index("p_lockinstancetable")
+    steps = index("p_tasksteps_poiquest")
+    actions = index("p_taskactions_poiquest")
+    spawns = {
+        r["TemplateID"]: r["Position"][1:]
+        for r in rows(client, "c_taskpersistenttable_poiquest")
+        if r["SystemType"] == 11
+    }
+    puzzles = client.parents[2] / "LogicRes/DevelopGame/Puzzles"
+
+    def resolve(row):
+        kind = row.get("CollectUnlockType")
+        if not kind:
+            return {}
+        (target,) = row["UnlockParam"]
+        if kind == 1 and target in groups:
+            return {"unlock": {"type": "battle"}}
+        if kind == 3:
+            lock = locks[target]
+            return {
+                "unlock": {
+                    "type": "pick",
+                    "level": lock["Difficulty"],
+                    "pin": bool(lock["IsConsumeLockPin"]),
+                }
+            }
+        if kind == 2:
+            (action,) = [
+                actions[i]
+                for i in steps[target]["actions"]
+                if actions[i]["target_type"] in (33, 1013)
+            ]
+            ref = int(action["client_param1"])
+            if action["target_type"] == 1013:
+                return {
+                    "unlock": {
+                        "type": "encounter",
+                        "position": [round(float(x)) for x in spawns[ref]],
+                    }
+                }
+            props = json.loads((puzzles / f"DA_Puzzle_{ref}.json").read_bytes())[0][
+                "Properties"
+            ]
+            objects = Counter(o["InteractingObjectID"] for o in props["PuzzleObjects"])
+            position = [round(props["Location"][k]) for k in "XYZ"]
+            # Battery, pedestal and wire; or throwable jellyfish and matching targets.
+            if objects[4801] and objects[4809] and objects[4805]:
+                return {"unlock": {"type": "battery", "position": position}}
+            if objects[1209001] in (2, 3) and objects[1209001] == sum(
+                objects[i] for i in (1209003, 1209005, 1209006)
+            ):
+                return {
+                    "unlock": {
+                        "type": "throw",
+                        "count": objects[1209001],
+                        "position": position,
+                    }
+                }
+        raise ValueError(f"Unknown unlock condition on {row['ID']}")
+
+    return resolve
+
+
 def markers(client):
+    resolve_unlock = unlock_resolver(client)
+
     def table(name):
         return rows(client, name)
 
@@ -149,7 +221,7 @@ def markers(client):
             collection_kind(actor),
             [r["PosX"], r["PosY"], r["PosZ"]],
             r["ClientBlockID"],
-            locked=bool(r.get("CollectUnlockType")),
+            **resolve_unlock(r),
         )
 
     saves = {i["ID"] for i in table("p_savepointtemplatetable")}

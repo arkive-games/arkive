@@ -14,6 +14,14 @@ and raw exports outside the repository. No process dump is needed to rebuild.
    - p_collectiontable, p_worldcollectobjtable, c_collectionenrichmentarea
    - c_interactingobjectentrytable, c_interactingactortypetable
    - p_functionalnpctable_main, p_ductinstanceobject, c_taskpersistenttable_poiquest
+   - p_patrolmonsterclustertable, p_lockinstancetable, p_tasksteps_poiquest,
+     p_taskactions_poiquest
+
+   Also export SilverPalace/Content/LogicRes/DevelopGame/Puzzles as JSON.
+   Resolve the collection unlock parameter against the patrol group, task
+   step or lock instance. For task steps, use the required action reference
+   (not the quest ID) to identify the puzzle or dynamic encounter. Puzzle
+   positions are activity anchors, not individual movable object locations.
 
 2. Mount the installation including the base global container. Export
    SilverPalace/Content/UI/Common/Atlas/Sprites/CommonSubModule/MapUI/CBT2_Map
@@ -23,6 +31,10 @@ and raw exports outside the repository. No process dump is needed to rebuild.
    uv run --project tools python tools/apps/silverpalace/build.py <export>/SilverPalace/Content frontend/apps/silverpalace/public/data frontend/apps/silverpalace/public/resource
    pnpm -C frontend dev:silverpalace
    ```
+
+The resource-silverpalace direct-upload project takes the data and resource
+directories together with this tool's edgeone.json at the upload root. Its
+two public subpaths are the bases in the production workflow.
 
 The two output directories are ignored and included by Vite for standalone
 local builds. For separate artifact hosts set VITE_DATA_BASE_URL and

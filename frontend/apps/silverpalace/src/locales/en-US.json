@@ -32,7 +32,6 @@
   "zoomIn": "Zoom in",
   "zoomOut": "Zoom out",
   "copyPosition": "Copy coordinates",
-  "locked": "Unlock condition required",
   "layer": "Separate layer",
   "questHint": "Quest reference point. Availability depends on quest progress.",
   "changelog": "Changelog",
@@ -97,6 +96,14 @@
     "drink": "Drink",
     "beer": "Beer",
     "pizza": "Pizza",
-    "food": "Other food"
-  }
+    "food": "Other food",
+    "door": "Locked door"
+  },
+  "battle": "Defeat the patrol guarding this chest.",
+  "pick": "Pick the level {level} lock.",
+  "pin": " Uses a lockpick.",
+  "battery": "Place the battery in its pedestal to power the chest.",
+  "throw": "Throw the jellyfish at the matching targets to activate all {count}.",
+  "encounter": "Defeat the designated enemies in the quest area.",
+  "target": "Target"
 }
