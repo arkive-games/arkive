@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-14",
+      "commit": "2f4c1fbe59955346ecb80c68d8bc955bdf3d5140",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Find 317 monster groups by name, check patrol conditions and see which enemies guard each chest.",
+            "zh-CN": "新增 317 个怪群标点，可按怪物名搜索，查看巡逻出没条件和宝箱守卫阵容。",
+            "zh-TW": "新增 317 個怪群標記，可依怪物名稱搜尋，查看巡邏出沒條件與寶箱守衛陣容。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.2.1",
       "date": "2026-12-14",
       "commit": "fee1f8571a6f01d58b73e0d5933bc2f2145af02c",
