@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.2.1",
+      "date": "2026-12-14",
+      "commit": "fee1f8571a6f01d58b73e0d5933bc2f2145af02c",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Landmark names stay visible. Other labels skip repetitive names. Search containers by fixed rewards.",
+            "zh-CN": "地标名称常显，其他标点隐藏同类重复名称。可按固定掉落物查找箱子。",
+            "zh-TW": "地標名稱常駐，其他標記隱藏同類重複名稱。可依固定掉落物查找箱子。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "date": "2026-12-14",
       "commit": "b42a9aa90597ca75ccd768e4a34985433ae5bd3e",
