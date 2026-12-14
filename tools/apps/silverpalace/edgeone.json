@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/", "destination": "https://silverpalace.arkive.games/", "statusCode": 301 },
+    { "source": "/changelog", "destination": "https://silverpalace.arkive.games/changelog", "statusCode": 301 }
+  ],
   "headers": [
     {
       "source": "/*",
