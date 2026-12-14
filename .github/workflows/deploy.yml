@@ -38,7 +38,7 @@ jobs:
       # broken build must not hold back the others.
       fail-fast: false
       matrix:
-        app: [meta, aion2, palworld, vrising, ro3, gmzz, pbz, oss, petit-planet]
+        app: [meta, aion2, palworld, vrising, ro3, gmzz, pbz, oss, petit-planet, silverpalace]
         include:
           # `project` is the EdgeOne project name. It is spelled out here rather
           # than derived from `app` because `deploy -n` CREATES a project when the
@@ -104,6 +104,11 @@ jobs:
           - app: petit-planet
             project: arkive-petit-planet
             domain: petit-planet.arkive.games
+          - app: silverpalace
+            project: arkive-silverpalace
+            domain: silverpalace.arkive.games
+            data_base_url: https://resource-silverpalace.arkive.games/data
+            resource_base_url: https://resource-silverpalace.arkive.games/resource
 
     # Two pushes in quick succession must not race the same project. Queue rather
     # than cancel: an interrupted upload is a half-published site.

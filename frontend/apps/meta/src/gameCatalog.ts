@@ -21,6 +21,7 @@ const GAME_CATEGORY_MAP: Record<string, readonly SpecificGameCategory[]> = {
   sts2: ['singlePlayer', 'cardStrategy'],
   ro3: ['mmorpg'],
   pbz: ['singlePlayer'],
+  silverpalace: ['survivalAdventure'],
   oss: ['singlePlayer'],
   glimmith: ['singlePlayer'],
 }

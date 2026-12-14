@@ -34,6 +34,7 @@ try {
 const map = { id: 'sample', name: 'Sample', type: 'world', isVisible: true,
   tileWidth: 256, tileHeight: 256, tilesCountX: 1, tilesCountY: 1 }
 function fixture(url, app) {
+  if (url.endsWith('/city.json')) return { map, points: [{ id: 'sample', kind: 'small', x: 128, y: 128, z: 0, layer: 100 }] }
   if (url.endsWith('/cards.json')) return { cards: [], flashCardPools: [], attributes: [] }
   if (url.includes('/locales/')) return {}
   if (url.endsWith('/maps.json')) return { maps: [{ ...map, id: ({ oss: 'ground', vrising: 'Vardoran' })[app] ?? map.id }] }
@@ -79,7 +80,7 @@ async function exercise(page, id, mobile) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     assert.equal(overflow, false, id + ': unexpected mobile horizontal overflow')
   }
-  if (['aion2', 'palworld', 'pbz', 'vrising', 'oss', 'glimmith'].includes(id)) {
+  if (['aion2', 'palworld', 'pbz', 'vrising', 'silverpalace', 'oss', 'glimmith'].includes(id)) {
     if (mobile && !['oss', 'glimmith'].includes(id)) await page.getByTestId('map-fab-search').tap()
     const search = page.getByTestId('marker-search').filter({ visible: true })
     if (mobile) await search.tap()

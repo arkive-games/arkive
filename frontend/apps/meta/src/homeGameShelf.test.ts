@@ -31,6 +31,13 @@ describe('homepage game shortcut policy', () => {
     }
   })
 
+  it('opens Silver Palace in the former PBZ slot and keeps PBZ in All Games', () => {
+    const games = homeGameShortcuts(VISIBLE_SITES)
+    expect(games.map(game => game.id)).toContain('silverpalace')
+    expect(games.map(game => game.id)).not.toContain('pbz')
+    expect(VISIBLE_SITES.find(game => game.id === 'pbz')?.url).toBeTruthy()
+  })
+
   it('never renders a twelfth game, even with an oversized roster', () => {
     const games = Array.from({ length: 12 }, (_, i) => ({ ...SITES[0], id: String(i) }) as SiteCard)
     const ids = games.map(game => game.id)

@@ -8,6 +8,7 @@ export const records = {
   palworld: { '/breeding': 'main a[href^="/pals/"]' },
   vrising: history,
   ro3: history,
+  silverpalace: history,
   oss: history,
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
   gmzz: { ...history, '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
@@ -25,6 +26,7 @@ export const required = {
   ro3: ['/changelog'],
   gmzz: ['/changelog', '/reforge'],
   pbz: ['/changelog', '/items'],
+  silverpalace: ['/changelog'],
   oss: ['/changelog'],
   'petit-planet': ['/changelog', '/codes'],
 }

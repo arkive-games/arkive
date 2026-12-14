@@ -25,7 +25,8 @@
       { "name": "仙境传说3资料库 | 藏舟 Arkive", "url": "https://ro3.arkive.games/" },
       { "name": "V Rising 夜族崛起互动地图与资料库 | 藏舟 Arkive", "url": "https://vrising.arkive.games/" },
       { "name": "影之刃零攻略站 | 藏舟 Arkive", "url": "https://pbz.arkive.games/" },
-      { "name": "沉星之序互动地图 | 藏舟 Arkive", "url": "https://oss.arkive.games/" }
+      { "name": "沉星之序互动地图 | 藏舟 Arkive", "url": "https://oss.arkive.games/" },
+      { "name": "白银之城互动地图 | 藏舟 Arkive", "url": "https://silverpalace.arkive.games/" }
     ]
   },
   "zh-TW": {
@@ -54,7 +55,8 @@
       { "name": "仙境傳說3資料庫 | 藏舟 Arkive", "url": "https://ro3.arkive.games/" },
       { "name": "V Rising 夜族崛起互動地圖與資料庫 | 藏舟 Arkive", "url": "https://vrising.arkive.games/" },
       { "name": "影之刃零攻略站 | 藏舟 Arkive", "url": "https://pbz.arkive.games/" },
-      { "name": "沉星之序互動地圖 | 藏舟 Arkive", "url": "https://oss.arkive.games/" }
+      { "name": "沉星之序互動地圖 | 藏舟 Arkive", "url": "https://oss.arkive.games/" },
+      { "name": "白銀之城互動地圖 | 藏舟 Arkive", "url": "https://silverpalace.arkive.games/" }
     ]
   },
   "en-US": {
@@ -83,7 +85,8 @@
       { "name": "Ragnarok Online 3 Database | Arkive", "url": "https://ro3.arkive.games/" },
       { "name": "V Rising Interactive Map & Database | Arkive", "url": "https://vrising.arkive.games/" },
       { "name": "Phantom Blade Zero Guide | Arkive", "url": "https://pbz.arkive.games/" },
-      { "name": "Order of the Sinking Star Interactive Map | Arkive", "url": "https://oss.arkive.games/" }
+      { "name": "Order of the Sinking Star Interactive Map | Arkive", "url": "https://oss.arkive.games/" },
+      { "name": "Silver Palace Interactive Map | Arkive", "url": "https://silverpalace.arkive.games/" }
     ]
   },
   "ja-JP": {
@@ -108,7 +111,8 @@
       { "name": "ラグナロクオンライン3 データベース | Arkive", "url": "https://ro3.arkive.games/" },
       { "name": "V Rising インタラクティブマップ | Arkive", "url": "https://vrising.arkive.games/" },
       { "name": "ファントムブレード ゼロ攻略 | Arkive", "url": "https://pbz.arkive.games/" },
-      { "name": "Order of the Sinking Star マップ | Arkive", "url": "https://oss.arkive.games/" }
+      { "name": "Order of the Sinking Star マップ | Arkive", "url": "https://oss.arkive.games/" },
+      { "name": "Silver Palace マップ | Arkive", "url": "https://silverpalace.arkive.games/" }
     ]
   },
   "ko-KR": {
@@ -133,7 +137,8 @@
       { "name": "라그나로크 온라인 3 데이터베이스 | Arkive", "url": "https://ro3.arkive.games/" },
       { "name": "V Rising 인터랙티브 지도 | Arkive", "url": "https://vrising.arkive.games/" },
       { "name": "팬텀 블레이드 제로 공략 | Arkive", "url": "https://pbz.arkive.games/" },
-      { "name": "Order of the Sinking Star 지도 | Arkive", "url": "https://oss.arkive.games/" }
+      { "name": "Order of the Sinking Star 지도 | Arkive", "url": "https://oss.arkive.games/" },
+      { "name": "Silver Palace 지도 | Arkive", "url": "https://silverpalace.arkive.games/" }
     ]
   }
 }

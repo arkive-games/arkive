@@ -62,6 +62,8 @@ REDIRECTS: dict[str, str] = {
 # resource hosts keep serving from the data projects, so builds and Toy bundles
 # made before the move keep loading.
 HOSTS: dict[str, str] = {
+    "silverpalace.arkive.games": "arkive-silverpalace",
+    "resource-silverpalace.arkive.games": "resource-silverpalace",
     "oss.arkive.games": "arkive-oss",
     # Self-contained handbook app: bundles its own data and artwork, so it has no data-/resource- hosts.
     "petit-planet.arkive.games": "arkive-petit-planet",

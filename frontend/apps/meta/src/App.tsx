@@ -471,7 +471,8 @@ export default function App() {
         <ToolsPage sites={VISIBLE_SITES} onOpenFeature={rememberFeature} onAuthRequired={() => setAccountOpen(true)} />
       ) : activeRoute.view === 'forum' ? (
         <ForumPage
-          sites={VISIBLE_SITES}
+          // The directory launches independently of the server game-key migration.
+          sites={VISIBLE_SITES.filter(site => site.id !== 'silverpalace')}
           composerOpen={activeRoute.composer}
           onComingSoon={showComingSoon}
           onAuthRequired={() => setAccountOpen(true)}

@@ -53,6 +53,12 @@
     "heading": "道具",
     "description": "藏舟（Arkive）影之刃零攻略资料站：直接从游戏文件提取的攻略与数据。"
   },
+  "https://silverpalace.arkive.games/changelog": {
+    "app": "silverpalace",
+    "title": "白银之城 Silver Palace 互动地图 | 藏舟 Arkive",
+    "heading": "更新日志",
+    "description": "藏舟（Arkive）白银之城互动地图：查找宝箱、传送点、任务和采集物，记录探索进度。"
+  },
   "https://oss.arkive.games/changelog": {
     "app": "oss",
     "title": "沉星之序互动地图 | 藏舟 Arkive",

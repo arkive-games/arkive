@@ -186,7 +186,7 @@ export type CreateMarkerCommentBody = {
     /**
      * The game the marker belongs to
      */
-    game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+    game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
     /**
      * The map the marker is on
      */
@@ -226,7 +226,7 @@ export type CreatePostBody = {
     /**
      * Games this post is about
      */
-    gameIds?: Array<'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet'> | null;
+    gameIds?: Array<'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace'> | null;
     /**
      * Free-form tags
      */
@@ -1910,7 +1910,7 @@ export type UpdatePostBody = {
     /**
      * Replaces the whole list
      */
-    gameIds?: Array<'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet'>;
+    gameIds?: Array<'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace'>;
     /**
      * Replaces the whole list
      */
@@ -3906,7 +3906,7 @@ export type CreateMarkerCommentWithImagesData = {
         /**
          * A game or map preview that supports marker contributions
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         map: string;
         marker: string;
     };
@@ -4328,7 +4328,7 @@ export type UploadMarkerImageData = {
         /**
          * A game or map preview that supports marker contributions
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         map: string;
         marker: string;
     };
@@ -4514,7 +4514,7 @@ export type ClearMapProgressData = {
         /**
          * A game the platform serves
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         map: string;
     };
     query?: never;
@@ -4545,7 +4545,7 @@ export type GetMapProgressData = {
         /**
          * A game the platform serves
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         map: string;
     };
     query?: never;
@@ -4576,7 +4576,7 @@ export type SetMapMarkerProgressData = {
         /**
          * A game the platform serves
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         map: string;
     };
     query?: never;
@@ -5259,7 +5259,7 @@ export type ListGameRolesData = {
         /**
          * The game whose staff to list
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
     };
     query?: never;
     url: '/roles/games/{game}';
@@ -5297,7 +5297,7 @@ export type RevokeGameRoleData = {
         /**
          * The game the role applies to
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         /**
          * Public number of the account to remove
          */
@@ -5352,7 +5352,7 @@ export type GrantGameRoleData = {
         /**
          * The game the role applies to
          */
-        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet';
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
         /**
          * Public number of the account to appoint
          */

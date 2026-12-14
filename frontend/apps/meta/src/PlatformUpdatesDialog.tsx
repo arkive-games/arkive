@@ -14,6 +14,7 @@ import raw from './platform-changelog.json'
 const TARGET_KEYS: Record<PlatformTarget, string> = {
   aion2: 'site.aion2.name',
   gmzz: 'site.gmzz.name',
+  silverpalace: 'site.silverpalace.name',
   oss: 'site.oss.name',
   glimmith: 'site.glimmith.name',
   palworld: 'site.palworld.name',

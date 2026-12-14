@@ -1,0 +1,7 @@
+{
+  "en-US": { "name": "Silver Palace", "desc": "Find chests, solve puzzles and track exploration", "feature": "Interactive map" },
+  "zh-CN": { "name": "白银之城", "desc": "查找宝箱、解谜机关和探索点，记录收集进度", "feature": "互动地图" },
+  "zh-TW": { "name": "白銀之城", "desc": "查找寶箱、解謎機關與探索點，記錄收集進度", "feature": "互動地圖" },
+  "ja-JP": { "name": "Silver Palace", "desc": "宝箱や謎解きの場所を探して探索状況を記録", "feature": "インタラクティブマップ" },
+  "ko-KR": { "name": "Silver Palace", "desc": "보물상자와 퍼즐을 찾고 탐험 진행 상황을 기록하세요", "feature": "인터랙티브 지도" }
+}

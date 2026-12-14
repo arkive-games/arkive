@@ -24,6 +24,8 @@ import vrisingIcon from './assets/vrising-icon.webp'
 import ro3Icon from './assets/ro3-icon.webp'
 import glimmithCover from './assets/glimmith-steam-header.jpg'
 import glimmithIcon from './assets/glimmith-launcher.png'
+import silverpalaceIcon from '../../silverpalace/src/game.png'
+import silverpalaceCover from './assets/silverpalace-catalog.webp'
 import ossIcon from './assets/oss-launcher.png'
 import petitPlanetIcon from '../../petit-planet/public/assets/store-icon/game-icon.jpg'
 import petitPlanetCover from './assets/petit-planet-catalog.jpg'
@@ -137,6 +139,18 @@ export const SITES: SiteCard[] = [
     nameKey: 'site.glimmith.name',
     descKey: 'site.glimmith.desc',
     featureKey: 'site.glimmith.feature',
+  },
+  {
+    id: 'silverpalace',
+    kind: 'online',
+    url: resolveSiteUrl(import.meta.env.VITE_SILVERPALACE_URL, 'http://localhost:15183', 'https://silverpalace.arkive.games'),
+    bg: silverpalaceCover,
+    catalogHover: { light: '#eee3d9', dark: '#352932' },
+    catalogCover: { src: silverpalaceCover, position: '50% 50%' },
+    icon: silverpalaceIcon,
+    nameKey: 'site.silverpalace.name',
+    descKey: 'site.silverpalace.desc',
+    featureKey: 'site.silverpalace.feature',
   },
   {
     id: 'oss',
@@ -312,6 +326,7 @@ export const GAME_LOGOS: Record<string, string> = {
   sts2: sts2Logo,
   ro3: ro3Bg,
   pbz: PBZ_ARTWORK.icon,
+  silverpalace: silverpalaceIcon,
   oss: ossIcon,
   glimmith: glimmithIcon,
 }

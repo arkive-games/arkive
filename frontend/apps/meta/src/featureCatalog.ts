@@ -85,6 +85,7 @@ export const FEATURES: readonly GameFeature[] = [
     keywords: ['钓鱼图鉴', '星布谷地钓鱼', '沐雪季', 'fishing', 'aquatic'],
   },
   { id: 'glimmith-map', gameId: 'glimmith', kind: 'map', path: GLIMMITH_MAP_PATH, name: text('Interactive Map', '\u4e92\u52a8\u5730\u56fe', '\u4e92\u52d5\u5730\u5716', 'インタラクティブマップ', '인터랙티브 지도') },
+  { id: 'silverpalace-map', gameId: 'silverpalace', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖', 'インタラクティブマップ', '인터랙티브 지도') },
   { id: 'oss-map', gameId: 'oss', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖', 'インタラクティブマップ', '인터랙티브 지도') },
   // Palworld
   { id: 'palworld-map', gameId: 'palworld', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖', 'インタラクティブマップ', '인터랙티브 지도') },
