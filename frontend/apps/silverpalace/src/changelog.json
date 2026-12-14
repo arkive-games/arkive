@@ -1,1 +1,19 @@
-{"entries":[]}
+{
+  "entries": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-14",
+      "commit": "21f5847d0e5d3d19547f60ac70f7ed8c10e15594",
+      "changes": [
+        {
+          "text": {
+            "zh-CN": "在银之城互动地图查找 382 个宝箱和各类探索点，搜索地点并在本机保存进度。",
+            "zh-TW": "在銀之城互動地圖尋找 382 個寶箱與各類探索點，搜尋地點並在本機儲存進度。",
+            "en-US": "Explore Silvernia with 382 chests, searchable points of interest and progress saved on this device."
+          },
+          "kind": "feature"
+        }
+      ]
+    }
+  ]
+}

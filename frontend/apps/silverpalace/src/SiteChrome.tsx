@@ -27,7 +27,7 @@ export const settings = { locale, site: { name: text.game } }
 export function SiteInfo() {
   return <ArkiveSiteInfo
     strings={text.siteInfo} arkiveName={text.brand} arkiveHomeUrl={homeUrl}
-    gameName={text.game} developerName="Silver Studio" version={(history.entries as { version: string }[])[0]?.version ?? '0.1.0'}
+    gameName={text.game} developerName="Silver Studio" version={history.entries[0].version}
     gameUpdatesUrl="/changelog" icpRecord={ARKIVE_ICP_RECORD}
     feedbackGroup={{ label: text.siteInfo.feedbackGroupLabel, number: ARKIVE_FEEDBACK_QQ_GROUP, copyLabel: text.siteInfo.copy, copiedLabel: text.siteInfo.copied }}
   />
