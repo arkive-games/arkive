@@ -6,6 +6,7 @@ export const groups = {
   treasure: ['small', 'medium', 'large', 'sky', 'safe', 'mail'],
   explore: ['warp', 'landmark', 'door', 'save', 'duct', 'gather', 'seat'],
   events: ['enigma', 'sweep', 'commission', 'danger', 'crisis', 'nightmare', 'story', 'reference'],
+  monsters: ['patrol', 'elite', 'boss', 'eventMob', 'storyMob'],
   relics: ['painting', 'record', 'document', 'ornament', 'crate', 'supply', 'other'],
   materials: ['battery', 'silver', 'snail', 'sand', 'flower', 'mistletoe'],
   pantry: ['apple', 'bread', 'milk', 'cake', 'coffee', 'bbq', 'drink', 'beer', 'pizza', 'food'],
@@ -41,6 +42,10 @@ interface Point {
   note?: number
   goal?: number
   rewards?: [number, number][]
+  members?: [number, number][]
+  periods?: number[]
+  weather?: 'rain' | 'dry'
+  task?: number | null
   unlock?: Unlock
 }
 export interface City {
@@ -70,7 +75,8 @@ export function makeMarkers({ points, names }: City, showLabels: boolean): Engin
     titles.get(kind)!.add(label)
   }
   const counts = new Map<string, number>()
-  return points.map(({ id, kind, x, y, z, unlock, title, place, surface, approximate, note, goal, rewards }) => {
+  return points.map(({ id, kind, x, y, z, unlock, title, place, surface, approximate, note, goal, rewards,
+    members, periods, weather, task }) => {
     const index = (counts.get(kind) ?? 0) + 1
     counts.set(kind, index)
     const name = text.types[kind]
@@ -83,6 +89,12 @@ export function makeMarkers({ points, names }: City, showLabels: boolean): Engin
       goal !== title && lookup(goal),
       note !== title && lookup(note),
       condition(unlock),
+      members && `${text.monsters}: ${members.map(([key, n]) => `${lookup(key)} × ${n}`).join(' / ')}`,
+      periods && `${text.period}: ${periods.map(lookup).join(' / ')}`,
+      weather && text[weather],
+      (kind === 'patrol' || kind === 'elite') && text.patrolHint,
+      task && `${text.task}: ${lookup(task)}`,
+      (kind === 'eventMob' || kind === 'storyMob' || kind === 'boss') && text.spawnHint,
       rewards?.map(([key, count]) => lookup(key) && `${lookup(key)} × ${count.toLocaleString(locale)}`).filter(Boolean).join(' / '),
       (kind === 'story' || (kind === 'reference' && !label)) && text.questHint,
     ].filter(Boolean))].join(' · ')

@@ -118,11 +118,74 @@ def city(block):
     return int(str(block)[:3]) in (100, 103, 104, 105, 106)
 
 
-def unlock_resolver(client):
+def monster_data(client):
+    """Resolve visible patrol members, not reinforcements or battle waves."""
+    root = client.parents[2] / "LogicRes"
+
+    def data(path, field=None):
+        table = json.loads((root / (path + ".json")).read_bytes())[0]["Rows"]
+        return {r[field] if field else int(k): r for k, r in table.items()}
+
+    npc = "DevelopGame/NPCMonster/DataTable/PatrolMonster"
+    types = data(npc + "TypeTable", "TypeID")
+    instances = data("Configs/Data/DT_BattleMonsterInstance")
+    monsters = data("Configs/Data/DT_BattleMonster")
+    names = {r["ID"]: r["Name"] for r in rows(client, "c_monsterinfotable")}
+
+    def roster(group):
+        members = Counter()
+        ranks = {}
+        for member in group["Monsters"]:
+            kind = member["TypeID"]["ID"]
+            battle = types[kind]["BattleMonsterID"]
+            # Some patrols point to a variant instance. For the missing
+            # security variant 3100301 the patrol type itself is the archetype.
+            key = battle
+            if battle not in monsters:
+                key = kind if battle == 3100301 else instances[battle]["ArcheTypeID"]
+            tier = monsters[key]["MonsterType"].split("::")[-1]
+            rank = {"Elite": 1, "SBoss": 2, "Boss": 2}.get(tier, 0)
+            ranks[names[key]] = max(rank, ranks.get(names[key], 0))
+            members[names[key]] += 1
+        roster = sorted(members.most_common(), key=lambda item: -ranks[item[0]])
+        return {"members": roster, "rank": ranks[roster[0][0]]}
+
+    patrols = data(npc + "ClusterTable", "ClusterID")
+    templates = data(npc + "ClusterTemplateTable", "ClusterID")
+    areas = data("Configs/Data/DT_BattleArea_NoReparam", "BattleAreaID")
+    periods = list(rows(client, "p_gametimetable"))
+    static = {}
+    for r in rows(client, "p_patrolmonsterclustertable"):
+        group = patrols.get(r["ID"])
+        if not city(r["BlockID"]) or not group or not group["BattleAreaID"]:
+            continue
+        area = areas[group["BattleAreaID"]]
+        if area["LocatedMapID"] != r["BlockID"] // 10**9:
+            raise ValueError(f"Patrol on wrong layer: {r['ID']}")
+        # BornPosition is local to a moving group. Use the associated
+        # battle area's world center as a stable search anchor.
+        pos = area["BattleAreaTransform"]["Translation"]
+        details = roster(group)
+        if r["Time"] not in (0, 31):
+            details["periods"] = [
+                t["Name"] for t in periods if r["Time"] & (1 << t["TagBitMaskID"])
+            ]
+        if r["Weather"] not in (0, 15):
+            details["weather"] = {2: "rain", 13: "dry"}[r["Weather"]]
+        static[r["ID"]] = (r, [pos[k] for k in "XYZ"], details)
+    encounters = {
+        r["TemplateID"]: roster(templates[r["TemplateID"]])
+        for suffix in ("poiquest", "questmain")
+        for r in rows(client, "c_taskpersistenttable_" + suffix)
+        if r["SystemType"] == 11 and city(r["MapID"])
+    }
+    return static, encounters
+
+
+def unlock_resolver(client, patrols, encounters):
     def index(name):
         return {r["ID"]: r for r in rows(client, name)}
 
-    groups = index("p_patrolmonsterclustertable")
     locks = index("p_lockinstancetable")
     steps = index("p_tasksteps_poiquest")
     actions = index("p_taskactions_poiquest")
@@ -138,8 +201,8 @@ def unlock_resolver(client):
         if not kind:
             return {}
         (target,) = row["UnlockParam"]
-        if kind == 1 and target in groups:
-            return {"unlock": {"type": "battle"}}
+        if kind == 1:
+            return {"unlock": {"type": "battle"}, **patrols[target][2]}
         if kind == 3:
             lock = locks[target]
             return {
@@ -158,6 +221,7 @@ def unlock_resolver(client):
             ref = int(action["client_param1"])
             if action["target_type"] == 1013:
                 return {
+                    **encounters[ref],
                     "unlock": {
                         "type": "encounter",
                         "position": [round(float(x)) for x in spawns[ref]],
@@ -291,7 +355,8 @@ def collection_names(client):
 
 
 def markers(client):
-    resolve_unlock = unlock_resolver(client)
+    patrols, encounters = monster_data(client)
+    resolve_unlock = unlock_resolver(client, patrols, encounters)
     locate = locations(client)
     names, contents = collection_names(client)
 
@@ -326,6 +391,10 @@ def markers(client):
             place=place,
             **extra,
         )
+
+    for r, pos, details in patrols.values():
+        kind = "elite" if details["rank"] else "patrol"
+        yield point("patrol", r, kind, pos, r["BlockID"], title=details["members"][0][0], **details)
 
     for r in table("p_worldcollectobjtable"):
         if r["BlockID"] // 10**9 != 100:
@@ -391,7 +460,7 @@ def markers(client):
     steps = index("p_tasksteps_poiquest", "actions")
     actions = {r["ID"]: r for r in table("p_taskactions_poiquest")}
     tasks = index("p_taskslist_poiquest", "steps")
-    mapped = set()
+    mapped = {}
     for r in table("c_tasktaskuitable_poi"):
         key = r["ID"]
         world = r.get("WorldID", 0)
@@ -412,7 +481,7 @@ def markers(client):
         if not pos:
             raise ValueError(f"Missing event position: {key}")
         kind = EVENT_KINDS.get(r.get("task_typeid"), "reference")
-        mapped.add(key)
+        mapped[key] = r["task_name"]
         yield point(
             "quest",
             r,
@@ -426,8 +495,8 @@ def markers(client):
             goal=None if key == 1002 else r.get("tasktarget_desc"),
             approximate=not r.get("POI_Point"),
         )
-    if flags - mapped:
-        raise ValueError(f"Unresolved flags: {flags - mapped}")
+    if flags - mapped.keys():
+        raise ValueError(f"Unresolved flags: {flags - mapped.keys()}")
 
     quests = {}
     for r in table("c_taskpersistenttable_poiquest"):
@@ -479,6 +548,23 @@ def markers(client):
                 yield p
             break
 
+    for suffix, kind in [("poiquest", "eventMob"), ("questmain", "storyMob")]:
+        for r in table("c_taskpersistenttable_" + suffix):
+            if r["SystemType"] != 11 or not city(r["MapID"]):
+                continue
+            if not any(map(float, r["Position"][1:])):
+                continue
+            task = r["TaskID"]
+            if suffix == "questmain" and task not in stories:
+                continue
+            details = encounters[r["TemplateID"]]
+            yield point(
+                kind, r, "boss" if details["rank"] == 2 else kind,
+                r["Position"][1:], r["MapID"], title=details["members"][0][0],
+                task=stories[task]["task_name"] if suffix == "questmain" else mapped.get(task),
+                **details,
+            )
+
 
 def translations(client, points):
     ids = {
@@ -488,6 +574,9 @@ def translations(client, points):
         if key
     }
     ids.update(key for p in points for key, _ in p.get("rewards", []))
+    ids.update(key for p in points for key, _ in p.get("members", []))
+    ids.update(key for p in points for key in p.get("periods", []))
+    ids.update(p["task"] for p in points if p.get("task"))
     return {
         lang: {
             r["ID"]: re.sub(r"</?Highlight[^>]*>|</>", "", r["TransInfo"])
@@ -523,6 +612,10 @@ def city_data(client):
             raise ValueError(f"Lost marker alias {key}")
     for p in points:
         required = [*p["place"], *([p["title"]] if "title" in p else [])]
+        required.extend(key for key, _ in p.get("members", []))
+        required.extend(p.get("periods", []))
+        if p.get("task"):
+            required.append(p["task"])
         if len(p["place"]) != 3 or not all(names["zh"].get(i) for i in required):
             raise ValueError(f"Missing location or name: {p['id']}")
     return {"points": points, "names": names, "aliases": aliases}

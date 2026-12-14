@@ -14,7 +14,8 @@ and raw exports outside the repository. No process dump is needed to rebuild.
    - p_collectiontable, p_worldcollectobjtable, c_collectionenrichmentarea
    - c_interactingobjectentrytable, c_interactingactortypetable
    - p_functionalnpctable_main, p_ductinstanceobject, c_taskpersistenttable_poiquest
-   - p_patrolmonsterclustertable, p_lockinstancetable, p_tasksteps_poiquest,
+   - p_patrolmonsterclustertable, c_monsterinfotable, p_gametimetable
+   - p_lockinstancetable, p_tasksteps_poiquest,
      p_taskactions_poiquest
 
    Also export SilverPalace/Content/LogicRes/DevelopGame/Puzzles as JSON.
@@ -22,6 +23,18 @@ and raw exports outside the repository. No process dump is needed to rebuild.
    step or lock instance. For task steps, use the required action reference
    (not the quest ID) to identify the puzzle or dynamic encounter. Puzzle
    positions are activity anchors, not individual movable object locations.
+
+   Export these JSON tables under SilverPalace/Content/LogicRes:
+
+   - DevelopGame/NPCMonster/DataTable: PatrolMonsterTypeTable,
+     PatrolMonsterClusterTable and PatrolMonsterClusterTemplateTable
+   - Configs/Data: DT_BattleArea_NoReparam, DT_BattleMonster and
+     DT_BattleMonsterInstance
+
+   Match patrols by ClusterID and use the linked BattleAreaID for the
+   world-space center. Skip missing groups and areas. Task encounters
+   use SystemType 11 placement records and their template rosters.
+   Count configured patrol members only, excluding later battle waves.
 
    Export c_zh, c_en, c_task_zh, c_task_en, c_startup_zh, c_startup_en,
    c_zonedata, c_regiondata, c_subregiondata, c_functionalnpcinfo,
@@ -62,5 +75,6 @@ They share the city transform; display their layer and Z. Exclude unrelated
 instance maps. Prefer the UI POI_Point, then a same-world objective. Keep
 unnamed persistent anchors and story stages as reference points only. The
 aliases preserve saved progress for retired flags and duplicate pins.
-The reference export yields 4,748 points, including all 19 landmarks,
-85 distinct Cognito Pins, 333 named event positions and 382 chests.
+The reference export yields 5,065 points, including all 19 landmarks,
+85 distinct Cognito Pins, 333 named event positions, 382 chests and
+317 monster groups (244 patrols, 21 event groups and 52 story groups).

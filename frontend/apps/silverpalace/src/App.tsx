@@ -28,7 +28,7 @@ export function App() {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json?v=3`, { signal: controller.signal })
+    fetch(`${import.meta.env.VITE_DATA_BASE_URL ?? '/data'}/city.json?v=4`, { signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error(response.statusText)
         const data: City = await response.json()
