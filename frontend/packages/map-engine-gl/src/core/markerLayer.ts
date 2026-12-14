@@ -304,18 +304,15 @@ function bindBatchAttributes(batch: Batch): void {
  * Size a batch for `needed` instances BEFORE it is filled, so a rebuild never
  * reallocates part-way through.
  *
- * Called once per batch per rebuild with the total visible count, and the
- * capacity is that count exactly (not a doubling), so a stable marker set
- * allocates exactly once for the layer's whole life. That matters beyond the
- * memcpys it saves: three's `WebGLAttributes` only deletes buffers on the
- * geometry's dispose event, which iterates the geometry's CURRENT attributes — a
- * replaced `InstancedBufferAttribute` therefore never gets its GPU buffer
- * deleted. Nothing is copied because the caller has just reset `count` to 0 and
- * is about to overwrite everything.
+ * Three caches the maximum instance count on first draw. Dispose while the old
+ * attributes are still attached to clear that limit and release their GPU buffers.
+ * The next draw binds the larger attributes. Grow geometrically so enabling
+ * subtypes one by one does not force a rebind on every click.
  */
 function ensureCapacity(batch: Batch, needed: number): void {
   if (needed <= batch.capacity) return;
-  const capacity = Math.max(INITIAL_BATCH_CAPACITY, needed);
+  const capacity = Math.max(batch.capacity * 2, needed);
+  batch.geometry.dispose();
   batch.aCenter = instancedAttribute(2, capacity);
   batch.aSize = instancedAttribute(1, capacity);
   batch.aUvRect = instancedAttribute(4, capacity);
