@@ -105,6 +105,15 @@ arkive.memory.petit-planet.recipes.owned	-	apps/petit-planet/src/collections.ts
 arkive.memory.ro3.builds.favorites	-	apps/ro3/src/lib/buildState.ts
 arkive.memory.ro3.encyclopedia.rail-collapsed	-	apps/ro3/src/components/SectionNav.tsx
 arkive.memory.ro3.wiki.scroll	-	apps/ro3/src/wikiMemory.ts
+arkive.memory.silverpalace.map-context.collapsed-categories	partition	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map-context.query	partition	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map-context.selected-marker	-	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map-context.sidebar-collapsed	partition	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map-context.sidebar-scroll	partition	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map-context.visible-subtypes	partition	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map.completed-markers	-	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map.last-map	-	apps/silverpalace/src/App.tsx
+arkive.memory.silverpalace.map.view	-	apps/silverpalace/src/App.tsx
 arkive.memory.site.account-editor.profile	account	apps/meta/src/UserSystemPages.tsx
 arkive.memory.site.games-catalog.category	-	apps/meta/src/AllGamesPage.tsx
 arkive.memory.site.games-catalog.page	-	apps/meta/src/AllGamesPage.tsx
