@@ -159,6 +159,21 @@ jobs:
           [ -n "$DATA_BASE_URL" ] || { echo "::error::data_base_url is empty for ${{ matrix.app }}"; exit 1; }
           [ -n "$RESOURCE_BASE_URL" ] || { echo "::error::resource_base_url is empty for ${{ matrix.app }}"; exit 1; }
 
+      # The initial map and its assets share the resource host until EdgeOne
+      # assigns the site CNAME. Keep that release intact during DNS setup.
+      - name: Check Silver Palace domain activation
+        if: matrix.app == 'meta' || matrix.app == 'silverpalace'
+        id: silverpalace
+        run: |
+          if ! curl -fsS --retry 2 --max-time 20 https://silverpalace.arkive.games/ | grep -F 'Silver Palace' >/dev/null; then
+            fallback=https://resource-silverpalace.arkive.games
+            curl -fsS --retry 2 --max-time 20 "$fallback/" | grep -F 'Silver Palace' >/dev/null
+            curl -fsS --retry 2 --max-time 20 "$fallback/data/city.json" -o /dev/null
+            echo "VITE_SILVERPALACE_URL=$fallback" >> "$GITHUB_ENV"
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Silver Palace domain pending; retaining the live map at $fallback"
+          fi
+
       - name: Build
         working-directory: frontend
         env:
@@ -221,6 +236,7 @@ jobs:
       # Still pinned: an unpinned CLI is a floating dependency sitting in the
       # deploy path of every production site.
       - name: Deploy to EdgeOne Pages
+        if: matrix.app != 'silverpalace' || steps.silverpalace.outputs.pending != 'true'
         working-directory: frontend
         env:
           # The only secret this workflow needs.
@@ -232,6 +248,7 @@ jobs:
           -e production
 
       - name: Verify live snapshots, first hops, SPA routes and entry bundle
+        if: matrix.app != 'silverpalace' || steps.silverpalace.outputs.pending != 'true'
         working-directory: frontend
         run: node scripts/verify-snapshots.mjs --app ${{ matrix.app }} --domain ${{ matrix.domain }} --live
 
