@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "1.33.21",
+      "date": "2026-12-16",
+      "commit": "8e5e5ee96fb9b14a2f68b3b9a4ca41f9e1c25b25",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Updated dungeon floor plans use the matching map images without replacing older ones.",
+            "zh-CN": "更新后的地下城平面图使用配套底图，旧版底图保持不变。",
+            "zh-TW": "更新後的地下城平面圖使用配套底圖，舊版底圖保持不變。"
+          }
+        }
+      ]
+    },
+    {
       "version": "1.33.20",
       "date": "2026-12-14",
       "commit": "341f7ab178720fccc07141d0242fde1ca61166e0",
