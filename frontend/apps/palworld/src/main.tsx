@@ -64,6 +64,7 @@ const rootRoute = createRootRoute({
   ),
 })
 export interface MapSearch {
+  marker?: string
   /** Prefill the marker search box (e.g. a pal name from the encyclopedia). */
   q?: string
   /** Open a specific map instead of the default MainWorld. */
@@ -75,6 +76,7 @@ const mapRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: (s: Record<string, unknown>): MapSearch => ({
+    marker: typeof s.marker === 'string' ? s.marker : undefined,
     q: typeof s.q === 'string' ? s.q : undefined,
     map: typeof s.map === 'string' ? s.map : undefined,
     x: (typeof s.x === 'string' || typeof s.x === 'number') && Number.isFinite(Number(s.x)) ? Number(s.x) : undefined,

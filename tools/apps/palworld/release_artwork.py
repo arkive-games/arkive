@@ -18,6 +18,7 @@ def read_revision(repo, revision, path):
 
 
 def write(repo, path, obj):
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
     (repo / path).write_bytes(json.dumps(obj, indent=1, ensure_ascii=False).encode("utf-8"))
 
 
@@ -25,14 +26,14 @@ def stamp(data):
     # This artifact repository contains only LF-normalized JSON. Hash the
     # published bytes, not a Windows checkout's automatic CRLF conversion.
     digest = hashlib.sha256()
-    paths = check_output(["git", "ls-files", "-z"], cwd=data).decode().split("\0")
+    paths = check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=data).decode().split("\0")
     for name in sorted(filter(None, paths)):
         if name == "version.json":
             continue
         if not name.endswith(".json"):
             raise ValueError(f"Unrecognized artifact content: {name}")
         digest.update(name.encode() + b"\0" + (data / name).read_bytes().replace(b"\r\n", b"\n"))
-    write(data, "version.json", {"version": digest.hexdigest()[:12], "gameVersion": RELEASE})
+    write(data, "version.json", {"version": digest.hexdigest()[:12], "gameVersion": RELEASE, "markerRelease": RELEASE})
 
 
 def prepare(data: Path, resources: Path):
@@ -51,7 +52,8 @@ def prepare(data: Path, resources: Path):
         if not (immutable / "tiles" / row["id"]).is_dir():
             raise ValueError(f"Missing immutable tiles for {row['id']}")
         row["artworkRelease"] = RELEASE
-    write(data, "maps.json", maps)
+    write(data, f"atlas/{RELEASE}/maps.json", maps)
+    (data / "maps.json").write_bytes(check_output(["git", "show", BASE + ":maps.json"], cwd=data))
     merchants = read_revision(data, SOURCE, "merchants.json")
     icons = {p.stem for p in (resources / "icons").glob("*.webp")}
     for merchant in merchants["merchants"]:

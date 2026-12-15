@@ -7,6 +7,7 @@ export const RES_BASE = import.meta.env.VITE_RESOURCE_BASE_URL ?? '/palres'
 // before first render (main.tsx); when absent (unstamped artifact, fetch
 // failure) data URLs stay bare and caching falls back to revalidation.
 let dataVersion: string | undefined
+let markerRelease: string | undefined
 
 // Game client version the data artifact was exported from (version.json
 // `gameVersion`, stamped by tools from the export's DefaultGame.ini). Shown in
@@ -25,7 +26,9 @@ export async function initDataVersion(timeoutMs = 2500): Promise<void> {
       timeout,
     ])
     if (r.ok) {
-      const body = (await r.json()) as { version?: unknown; gameVersion?: unknown }
+      const body = (await r.json()) as { version?: unknown; gameVersion?: unknown; markerRelease?: unknown }
+      markerRelease = typeof body.markerRelease === 'string' && /^\d+\.\d+\.\d+\.\d+$/.test(body.markerRelease)
+        ? body.markerRelease : undefined
       if (typeof body.version === 'string' && body.version) dataVersion = body.version
       if (typeof body.gameVersion === 'string' && body.gameVersion) gameVersion = body.gameVersion
     }
@@ -41,6 +44,8 @@ export function getGameVersion(): string | undefined {
 
 /** URL of a data-artifact file (path relative to the artifact root). */
 export function dataUrl(path: string): string {
-  const url = `${DATA_BASE}/${path}`
+  const atlas = markerRelease && (path === 'maps.json' || /^(?:locales\/[^/]+\/)?markers\//.test(path))
+    ? `atlas/${markerRelease}/` : ''
+  const url = `${DATA_BASE}/${atlas}${path}`
   return dataVersion ? `${url}?v=${dataVersion}` : url
 }

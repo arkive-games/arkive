@@ -177,7 +177,7 @@ export default function App() {
   const [clearCompletedOpen, setClearCompletedOpen] = useState(false)
   // Deep-link params (?map=… & ?q=…): open a given map with the search box
   // prefilled — used by the Paldeck "view on full map" link.
-  const { q: initialQuery, map: mapParam, x: positionX, y: positionY } = useSearch({ from: '/' })
+  const { q: initialQuery, map: mapParam, marker: requestedMarker, x: positionX, y: positionY } = useSearch({ from: '/' })
 
   const [staticData, setStaticData] = useState<{
     maps: MapMeta[]; types: Taxonomy; mapsL10n: MapsLocale; typesL10n: TypesLocale
@@ -224,7 +224,7 @@ export default function App() {
   // `mapId` records which map the loaded markers belong to — the selection
   // persistence below must not write while markers and mapId disagree (the
   // one-commit window right after a map switch).
-  const [markerData, setMarkerData] = useState<{ mapId: string; markers: MarkerRow[]; l10n: MarkerLocale } | null>(null)
+  const [markerData, setMarkerData] = useState<{ mapId: string; markers: MarkerRow[]; archived?: MarkerRow[]; l10n: MarkerLocale } | null>(null)
   const [storedVisible, setStoredVisible] = useMemoryState(palMapSession.visibility, { partition: mapId })
   const defaultVisible = useMemo(() => staticData?.types.subtypes.filter(subtype => subtype.defaultActive).map(subtype => subtype.id) ?? [], [staticData])
   const visible = useMemo(() => new Set(storedVisible ?? defaultVisible), [storedVisible, defaultVisible])
@@ -317,7 +317,11 @@ export default function App() {
         setMarkerData({ mapId, ...d })
         const positionLink = pendingPositionLink.current
         const pending = pendingSelectRef.current
-        if (positionLink?.mapId === mapId) {
+        const explicit = requestedMarker && [...d.markers, ...(d.archived ?? [])].find(row => row.id === requestedMarker)
+        if (explicit) {
+          setSelectedMarkerId(explicit.id)
+          setSelectedPosition({ x: explicit.x, y: explicit.y })
+        } else if (positionLink?.mapId === mapId) {
           pendingPositionLink.current = null
           setSelectedPosition({ x: positionLink.x, y: positionLink.y })
         } else if (pending) {
@@ -329,7 +333,7 @@ export default function App() {
           }
         } else {
           const stored = readMapView(mapViewStore, mapId).marker
-          if (stored && d.markers.some((m) => m.id === stored)) {
+          if (stored && [...d.markers, ...(d.archived ?? [])].some((m) => m.id === stored)) {
             setRestoredMarkerId(stored)
             setSelectedMarkerId(stored)
           }
@@ -341,7 +345,7 @@ export default function App() {
         setLoadError(t('loadError'))
       })
     return () => { cancelled = true }
-  }, [mapId, lng, t, mapParam, positionX, positionY])
+  }, [mapId, lng, t, mapParam, requestedMarker, positionX, positionY])
 
   // Named regions for the current map (best-effort — the map renders without
   // them). Feeds the region overlay, the marker-popup region line, and the
@@ -385,6 +389,7 @@ export default function App() {
   const markerRowById = useMemo(() => {
     const map = new Map<string, MarkerRow>()
     for (const m of markerData?.markers ?? []) map.set(m.id, m)
+    for (const m of markerData?.archived ?? []) map.set(m.id, m)
     return map
   }, [markerData])
 
@@ -404,7 +409,9 @@ export default function App() {
 
   const engineMarkers: EngineMarker[] = useMemo(() => {
     if (!staticData || !markerData) return []
-    return markerData.markers.map((m) => {
+    const restored = markerData.archived?.find(m => m.id === selectedMarkerId)
+    const rows = restored ? [...markerData.markers, restored] : markerData.markers
+    return rows.map((m) => {
       const loc = markerData.l10n[m.id]
       const subtypeL10n = staticData.typesL10n.subtypes[m.subtype]
       const subLabel = subtypeL10n?.name ?? m.subtype
@@ -449,7 +456,7 @@ export default function App() {
         lootArea: m.lootArea,
       }
     })
-  }, [staticData, markerData, subtypeMetaMap, completed, countBySubtype, defaultActiveSubtypes])
+  }, [staticData, markerData, subtypeMetaMap, completed, countBySubtype, defaultActiveSubtypes, selectedMarkerId])
 
   const forceShowIds = useMemo(() => new Set(searchResultIds), [searchResultIds])
   const selectedMarker = useMemo(

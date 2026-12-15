@@ -83,10 +83,10 @@ export async function loadStatic(lng: string) {
 
 export async function loadMarkers(mapId: string, lng: string) {
   const [markersFile, l10n] = await Promise.all([
-    j<{ markers: MarkerRow[] }>(dataUrl(`markers/${mapId}.json`)),
+    j<{ markers: MarkerRow[]; archived?: MarkerRow[] }>(dataUrl(`markers/${mapId}.json`)),
     j<MarkerLocale>(dataUrl(`locales/${lng}/markers/${mapId}.json`)),
   ])
-  return { markers: markersFile.markers, l10n }
+  return { markers: markersFile.markers, archived: markersFile.archived ?? [], l10n }
 }
 
 /** Named regions for one map + their localized names. Best-effort: a map with
