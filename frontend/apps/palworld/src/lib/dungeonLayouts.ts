@@ -1,4 +1,5 @@
-import { dataUrl, RES_BASE } from './urls'
+import { dataUrl } from './urls'
+import { artworkBase } from './assets'
 
 // --- data shapes (mirror dungeon-layouts.json, emitted by
 // tools/palworld/dungeon_layouts.py) -------------------------------------
@@ -28,6 +29,7 @@ export interface DungeonLayout {
   /** True when a floor-plan underlay exists at
    *  `<RES_BASE>/layouts/<dungeon>_<variant>.webp` (same frame as bounds). */
   footprint?: boolean
+  artworkRelease?: string
   points: LayoutPoint[]
 }
 
@@ -42,7 +44,9 @@ export function loadDungeonLayouts(): Promise<DungeonLayoutsFile> {
   if (!cached) {
     cached = fetch(dataUrl('dungeon-layouts.json')).then((r) => {
       if (!r.ok) throw new Error(`dungeon-layouts.json: ${r.status}`)
-      return r.json() as Promise<DungeonLayoutsFile>
+      return r.json() as Promise<{ layouts: (DungeonLayout & { updatedLayout?: DungeonLayout })[] }>
+    }).then(({ layouts }) => {
+      return { layouts: layouts.map((row) => row.updatedLayout ?? row) }
     })
   }
   return cached
@@ -50,7 +54,7 @@ export function loadDungeonLayouts(): Promise<DungeonLayoutsFile> {
 
 /** Floor-plan underlay image URL (only meaningful when `footprint` is set). */
 export function layoutFootprintUrl(lay: DungeonLayout): string {
-  return `${RES_BASE}/layouts/${lay.dungeon}_${lay.variant}.webp`
+  return `${artworkBase(lay)}/layouts/${lay.dungeon}_${lay.variant}.webp`
 }
 
 /** Layouts grouped per dungeon, variants in emitted (sorted) order. */
