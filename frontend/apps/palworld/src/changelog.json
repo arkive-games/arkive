@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "1.33.22",
+      "date": "2026-12-16",
+      "commit": "9af4998accd67997aad96719cd6ad30c63c52e4c",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Saved map points keep their original identities when locations change between game versions.",
+            "zh-CN": "游戏更新调整点位后，已保存的地图点仍可按原记录找回。",
+            "zh-TW": "遊戲更新調整點位後，已儲存的地圖點仍可按原紀錄找回。"
+          }
+        }
+      ]
+    },
+    {
       "version": "1.33.21",
       "date": "2026-12-16",
       "commit": "8e5e5ee96fb9b14a2f68b3b9a4ca41f9e1c25b25",
