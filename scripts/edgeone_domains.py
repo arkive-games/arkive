@@ -65,6 +65,8 @@ HOSTS: dict[str, str] = {
     "silverpalace.arkive.games": "arkive-silverpalace",
     "resource-silverpalace.arkive.games": "resource-silverpalace",
     "oss.arkive.games": "arkive-oss",
+    "data-oss.arkive.games": "data-oss",
+    "resource-oss.arkive.games": "resource-oss",
     # Self-contained handbook app: bundles its own data and artwork, so it has no data-/resource- hosts.
     "petit-planet.arkive.games": "arkive-petit-planet",
     "arkive.games": "arkive-meta",
