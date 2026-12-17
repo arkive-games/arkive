@@ -215,6 +215,20 @@ export function gearMainTotal(
   return gearStatTotal(gear, itemLevel, group, 'main')
 }
 
+/**
+ * Sum one typed stat across the five accessories.
+ *
+ * These are the numbers the player copies off the game's tooltips, so they are
+ * added raw. Before this existed the calculator scored a character as if it wore
+ * no accessories at all — five of them carry roughly 20% of a build's main stat.
+ */
+export function accessoryStatTotal(
+  accessories: Loadout['accessories'],
+  key: 'mainStat' | 'con',
+): number {
+  return accessories.reduce((sum, accessory) => sum + (accessory[key] || 0), 0)
+}
+
 /** Sum vitality across the five armour slots of one group. */
 export function gearVitalityTotal(
   gear: GearByLevel,
@@ -329,8 +343,12 @@ export function buildAmps(
   })
 
   // Affix lines each multiply independently, like gems.
-  const lineProduct = loadout.accessoryLines.reduce(
-    (acc, id) => acc * (1 + (id ? (coeffs.accessory_line_values[id] ?? 0) : 0)),
+  const lineProduct = loadout.accessories.reduce(
+    (acc, accessory) =>
+      accessory.lines.reduce(
+        (inner, id) => inner * (1 + (id ? (coeffs.accessory_line_values[id] ?? 0) : 0)),
+        acc,
+      ),
     1,
   )
   rows.push({ name: '首饰词条', value: lineProduct - 1 })
@@ -374,8 +392,12 @@ export function evaluate(
   engravingsByName: Map<string, EngravingAmpSource> = new Map(),
   avatarOptions: AvatarAmpSource[] = [],
 ): Result {
+  // Accessories sit inside the avatar multiplier because an avatar's bonus is a
+  // percentage of the character's whole main stat, not of its armour alone.
   const mainStat =
-    (gearMainTotal(gear, loadout.itemLevel, loadout.armourGroup) + MAIN_STAT_FLAT) *
+    (gearMainTotal(gear, loadout.itemLevel, loadout.armourGroup) +
+      accessoryStatTotal(loadout.accessories, 'mainStat') +
+      MAIN_STAT_FLAT) *
     (1 + totalAvatarAmp(loadout.avatars, avatarOptions))
   const weaponAttack = weaponAttackOf(gear, loadout.itemLevel, loadout.weaponId)
   const baseAttack = round(Math.sqrt((weaponAttack * mainStat) / 6), 2)
@@ -406,7 +428,9 @@ export function evaluate(
   // support-score amps -- the orb contributes a heal amp here rather than the
   // damage amp it contributes above.
   const vitality =
-    gearVitalityTotal(gear, loadout.itemLevel, loadout.armourGroup) + VITALITY_FLAT
+    gearVitalityTotal(gear, loadout.itemLevel, loadout.armourGroup) +
+    accessoryStatTotal(loadout.accessories, 'con') +
+    VITALITY_FLAT
   const factor = PALADIN_CLASS_IDS.has(loadout.classId)
     ? PALADIN_VITALITY_FACTOR
     : DEFAULT_VITALITY_FACTOR

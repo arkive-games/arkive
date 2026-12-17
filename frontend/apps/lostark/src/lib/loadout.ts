@@ -5,8 +5,10 @@ export const STORAGE_KEY = 'lostark.loadout.v1'
 export const SCHEMA_VERSION = 1
 /** The game caps a build at 11 gems. */
 export const GEM_SLOTS = 11
-/** Five accessories, three affix lines each. */
-export const ACCESSORY_LINES = 15
+/** Five accessories: necklace, 2 earrings, 2 rings. */
+export const ACCESSORY_SLOTS = 5
+/** Affix lines per accessory. */
+export const ACCESSORY_LINES_PER_SLOT = 3
 /** Five engraving slots. */
 export const ENGRAVING_SLOTS = 5
 /** Three bracelet lines. */
@@ -33,7 +35,12 @@ export function defaultLoadout(): Loadout {
     karmaLeapLevel: 0,
     cores: Array.from({ length: 6 }, () => ({ id: '', optionIndex: 0 })),
     gems: Array.from({ length: GEM_SLOTS }, () => ({ tier: '', level: 1 })),
-    accessoryLines: Array.from({ length: ACCESSORY_LINES }, () => ''),
+    accessories: Array.from({ length: ACCESSORY_SLOTS }, () => ({
+      itemId: '',
+      mainStat: 0,
+      con: 0,
+      lines: Array.from({ length: ACCESSORY_LINES_PER_SLOT }, () => ''),
+    })),
     braceletLines: Array.from({ length: BRACELET_LINES }, () => ''),
     engravings: Array.from({ length: ENGRAVING_SLOTS }, () => ({
       name: '', grade: 0, book: 0, stone: 0,
@@ -245,14 +252,58 @@ export function parseLoadout(input: unknown): { loadout: Loadout; rejected: stri
     }
   }
 
+  /**
+   * `accessories` replaced a flat `accessoryLines: string[15]`.
+   *
+   * A v1 file is migrated rather than rejected: its 15 entries chunk into 5 x 3 in
+   * the same order, so the affixes and the score survive. The accessory itself,
+   * its main stat and its vitality simply were not recorded then, so they start
+   * empty — which reads as "not filled in" rather than as a zero-stat accessory.
+   */
   if (raw.accessoryLines !== undefined) {
     const lines = raw.accessoryLines
     if (!Array.isArray(lines)) {
       rejected.push('accessoryLines: not an array')
     } else {
-      base.accessoryLines = base.accessoryLines.map((slot, i) =>
-        typeof lines[i] === 'string' ? (lines[i] as string) : slot,
-      )
+      base.accessories = base.accessories.map((slot, i) => ({
+        ...slot,
+        lines: slot.lines.map((line, n) => {
+          const v = lines[i * ACCESSORY_LINES_PER_SLOT + n]
+          return typeof v === 'string' ? v : line
+        }),
+      }))
+    }
+  }
+
+  if (raw.accessories !== undefined) {
+    const list = raw.accessories
+    if (!Array.isArray(list)) {
+      rejected.push('accessories: not an array')
+    } else {
+      base.accessories = base.accessories.map((slot, i) => {
+        const a = list[i] as Record<string, unknown> | undefined
+        if (!a || typeof a !== 'object') return slot
+        const stat = (v: unknown, key: string) => {
+          if (v === undefined) return 0
+          if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 999999) {
+            rejected.push(`accessories[${i}].${key}: ${String(v)}`)
+            return 0
+          }
+          return v
+        }
+        const raws = Array.isArray(a.lines) ? (a.lines as unknown[]) : []
+        if (a.lines !== undefined && !Array.isArray(a.lines)) {
+          rejected.push(`accessories[${i}].lines: not an array`)
+        }
+        return {
+          itemId: typeof a.itemId === 'string' ? a.itemId : '',
+          mainStat: stat(a.mainStat, 'mainStat'),
+          con: stat(a.con, 'con'),
+          lines: slot.lines.map((line, n) =>
+            typeof raws[n] === 'string' ? (raws[n] as string) : line,
+          ),
+        }
+      })
     }
   }
 

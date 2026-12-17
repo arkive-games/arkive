@@ -83,10 +83,14 @@ export interface Loadout {
   karmaLeapLevel: number
   cores: CoreSelection[]
   /**
-   * Accessory affix lines: five accessories (necklace, 2 earrings, 2 rings)
-   * with three lines each. Values are effect ids into accessory_line_values.
+   * The five accessories: necklace, 2 earrings, 2 rings, in that order.
+   *
+   * Replaced a flat `accessoryLines: string[15]`, which carried the affixes and
+   * nothing else. The accessory itself matters because its main stat and vitality
+   * feed the attack formula — a 1680 necklace alone is 17,857 main stat — and
+   * because the two together invert to the quality the game shows.
    */
-  accessoryLines: string[]
+  accessories: AccessorySlot[]
   /** Equipped gems: tier and level per slot. Up to 11 in game. */
   gems: GemSlot[]
   /** Bracelet line ids, from the client's ItemGradeOptionRandom; '' for empty. */
@@ -129,6 +133,34 @@ export interface Loadout {
   petRanchId: string
   /** Paradise orb id, or '' for none. */
   orbId: string
+}
+
+/** Which of the three accessory kinds a loadout slot holds. */
+export type AccessoryKind = 'necklace' | 'earring' | 'ring'
+
+/** The five loadout slots, in the game's own order. */
+export const ACCESSORY_KINDS: AccessoryKind[] = [
+  'necklace',
+  'earring',
+  'earring',
+  'ring',
+  'ring',
+]
+
+export interface AccessorySlot {
+  /** Offer id from `accessories/options.json`; '' for an empty slot. */
+  itemId: string
+  /**
+   * Main stat as the game's own tooltip shows it; 0 when unset.
+   *
+   * Typed rather than derived: the value depends on the roll, and quality is read
+   * back OUT of it. See `lib/quality.ts`.
+   */
+  mainStat: number
+  /** Vitality (体力) as the tooltip shows it; 0 when unset. */
+  con: number
+  /** Three affix effect ids into `accessory_line_values`; '' for an empty line. */
+  lines: string[]
 }
 
 export interface EngravingSlot {

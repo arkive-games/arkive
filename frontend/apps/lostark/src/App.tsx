@@ -36,6 +36,7 @@ import { ArkPassiveGrid } from '@/components/ArkPassiveGrid'
 import { AvatarSlots } from '@/components/AvatarSlots'
 import { CombatStatFields } from '@/components/CombatStatFields'
 import { EstherWeaponField } from '@/components/EstherWeaponField'
+import { AccessoryCards } from '@/components/AccessoryCards'
 
 export default function App() {
   const [data, setData] = useState<Dataset | null>(null)
@@ -517,6 +518,22 @@ export default function App() {
             />
           </Section>
 
+          {/* Directly under 装备: an accessory is gear, and its main stat feeds
+              the same attack formula the armour above does. */}
+          <Section title="首饰">
+            <AccessoryCards
+              meta={data.accessories}
+              names={data.names}
+              lineValues={coeffs.accessory_line_values}
+              slots={loadout.accessories}
+              onChange={(i, next) => {
+                const list = [...loadout.accessories]
+                list[i] = next
+                set('accessories', list)
+              }}
+            />
+          </Section>
+
           {/* The section title is the client's own: sys.arkpassive.ui_title. */}
           <Section title={data.names[data.arkPassive.uiKeys.title] ?? '方舟被动'}>
             <ArkPassiveGrid
@@ -595,38 +612,6 @@ export default function App() {
               values={loadout.combatStats}
               onChange={(next) => set('combatStats', next)}
             />
-          </Section>
-
-          <Section title="首饰词条">
-            <p className="text-sm text-muted-foreground">项链、耳环×2、戒指×2，每件 3 条；各条独立相乘。</p>
-            {['项链', '耳环 1', '耳环 2', '戒指 1', '戒指 2'].map((piece, p) => (
-              <div key={piece} className="space-y-1">
-                <div className="text-sm text-muted-foreground">{piece}</div>
-                {[0, 1, 2].map((n) => {
-                  const idx = p * 3 + n
-                  return (
-                    <select
-                      key={n}
-                      aria-label={`${piece} 词条 ${n + 1}`}
-                      value={loadout.accessoryLines[idx] ?? ''}
-                      onChange={(e) => {
-                        const lines = [...loadout.accessoryLines]
-                        lines[idx] = e.target.value
-                        set('accessoryLines', lines)
-                      }}
-                      className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
-                    >
-                      <option value="">无</option>
-                      {Object.entries(coeffs.accessory_line_values).map(([id, amp]) => (
-                        <option key={id} value={id}>
-                          +{(amp * 100).toFixed(2)}%
-                        </option>
-                      ))}
-                    </select>
-                  )
-                })}
-              </div>
-            ))}
           </Section>
 
           <Section title="宝石">

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import (
+    accessories,
     arkgrid,
     arkpassive,
     avatars,
@@ -51,10 +52,14 @@ def build(tables: Tables) -> dict[str, object]:
     avatar_options = avatars.options(tables)
     avatar_combined = avatars.combined_slot(tables)
     esther_generations = esther.generations(tables)
+    accessory_offers = accessories.extract(tables)
 
     keys = set(arkgrid.localization_keys(cores))
     keys.update(classes.localization_keys(class_rows))
+    # Names that must not come out blank: the control would fall back to a raw id,
+    # which is the very thing these exist to replace.
     gear_keys = items.localization_keys(gear_items)
+    gear_keys.extend(accessories.localization_keys(accessory_offers))
     keys.update(gear_keys)
     keys.update(arkgrid.GRADE_NAME_KEYS.values())
     keys.update(arkpassive.localization_keys())
@@ -81,7 +86,7 @@ def build(tables: Tables) -> dict[str, object]:
         blank = [key for key in gear_keys if not (table.get(key) or "").strip()]
         if blank:
             raise KeyError(
-                f"{locale}: {len(blank)} gear name key(s) missing or blank, "
+                f"{locale}: {len(blank)} gear/accessory name key(s) missing or blank, "
                 f"e.g. {blank[:5]}"
             )
     # Support sub-classes are flagged by name, so the pass needs resolved text.
@@ -152,6 +157,7 @@ def build(tables: Tables) -> dict[str, object]:
             # Options the client defines but no equipped weapon can reach.
             "unscoredOptionIds": esther.unscored_option_ids(tables),
         },
+        "accessories/options.json": accessory_offers,
         "classes.json": class_rows,
         VERSION_FILE: {
             "source": "lostark-explorer",
@@ -162,6 +168,7 @@ def build(tables: Tables) -> dict[str, object]:
                 "gearWeapons": len(gear_items["weapons"]),
                 "gearSets": len(gear_items["sets"]),
                 "arkCores": len(cores),
+                "accessories": len(accessory_offers["items"]),
                 "braceletLines": len(bracelet_lines),
                 "engravings": len(engraving_rows),
                 "avatarOptions": len(avatar_options),

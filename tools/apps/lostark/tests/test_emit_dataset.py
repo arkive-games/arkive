@@ -31,6 +31,7 @@ def test_dataset_has_the_expected_files(dataset):
         "arkpassive/trees.json",
         "bracelets/options.json",
         "engravings/list.json",
+        "accessories/options.json",
         "avatars/options.json",
         "combat/stats.json",
         "esther/weapons.json",

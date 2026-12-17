@@ -331,6 +331,48 @@ export interface EngravingMeta {
 }
 
 
+/**
+ * One accessory the selector can offer, from `accessories/options.json`.
+ *
+ * `mainStat`/`con` are `Value ± Deviation` ranges, not the stat itself: the roll
+ * is the player's, and the range is what turns their typed number into a quality.
+ * `arkPassive` is emitted because it comes free with the same rows; nothing reads
+ * it yet.
+ *
+ * The 169 equippable rows collapse to 36 offers — an item level ships a dozen per
+ * slot but only two series — so this list is short enough to render whole.
+ */
+export interface AccessoryOffer {
+  id: string
+  slot: 'necklace' | 'earring' | 'ring'
+  itemLevel: number
+  grade: number
+  name_key: string
+  icon: string
+  icon_index: number
+  /** File name under `public/accessories/`; a series shares one sprite. */
+  icon_slug: string
+  mainStat: { value: number; deviation: number }
+  con: { value: number; deviation: number }
+  arkPassive: { value: number; deviation: number } | null
+}
+
+export interface AccessoryMeta {
+  slots: string[]
+  items: AccessoryOffer[]
+  /**
+   * Affix effect id -> its display text and grade.
+   *
+   * Covers the twelve ids a damage dealer scores (`Type=4` rows of the necklace's
+   * upgrade option, which is where BattlePoint Type 17's ids come from). The
+   * support role's twelve are a separate id space with no row in any table and no
+   * text anywhere, so those still render as bare percentages.
+   */
+  lines: Record<string, { name_key: string; grade: number }>
+  /** Equippable rows the upgrade tables do not reach. Empty today. */
+  unstatted: string[]
+}
+
 export interface Dataset {
   version: DataVersion
   dps: RoleCoefficients
@@ -342,6 +384,7 @@ export interface Dataset {
   arkPassive: ArkPassiveMeta
   bracelets: BraceletMeta
   engravings: EngravingMeta
+  accessories: AccessoryMeta
   avatars: AvatarMeta
   combatStats: CombatStatMeta
   esther: EstherMeta
@@ -370,6 +413,7 @@ export async function loadDataset(locale = 'zh-CN'): Promise<Dataset> {
     arkPassive,
     bracelets,
     engravings,
+    accessoryOffers,
     classes,
     names,
     panels,
@@ -384,6 +428,7 @@ export async function loadDataset(locale = 'zh-CN'): Promise<Dataset> {
       json<ArkPassiveMeta>('arkpassive/trees.json'),
       json<BraceletMeta>('bracelets/options.json'),
       json<EngravingMeta>('engravings/list.json'),
+      json<AccessoryMeta>('accessories/options.json'),
       json<PlayerClass[]>('classes.json'),
       json<Record<string, string>>(`locales/${locale}.json`),
       // Uses dataUrl, so the version.json pre-fetch above already cache-busts it.
@@ -401,6 +446,7 @@ export async function loadDataset(locale = 'zh-CN'): Promise<Dataset> {
     arkPassive,
     bracelets,
     engravings,
+    accessories: accessoryOffers,
     avatars: panels.avatars,
     combatStats: panels.combatStats,
     esther: panels.esther,
