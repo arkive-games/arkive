@@ -134,7 +134,7 @@ def locate_icons(raw: Path, names: list[str], existing: Path | None = None) -> d
         for png in (Path(raw) / root).rglob("*.png"):
             found.setdefault(png.stem, []).append(png)
     missing = [name for name in names if name not in found and not (existing and (existing / f"{name}.webp").is_file())]
-    if missing:
+    if missing and existing is None:
         raise FileNotFoundError(
             f"{len(missing)} talent icon(s) absent from the export, e.g. {missing[:5]} — "
             f"run: uex export --profile gmzz --only <root> for each of {list(ICON_ROOTS)} (see this module's docstring)"
@@ -224,6 +224,7 @@ def build_trees(trees, nodes, defaults, names: dict[str, dict]) -> list[dict]:
         if node_type == SPECIAL_NODE and _rows(row.get("PointPropReward") or []):
             raise ValueError(f"{NODE_TABLE} node {row['Key']} is activate-only but grants stats")
         by_tree.setdefault(int(row["TreeID"]), []).append({
+            "season": row.get("UnlockSeason", 101),
             "key": int(row["Key"]),
             "name": row["Name"],
             "mark": mark,
@@ -242,13 +243,13 @@ def build_trees(trees, nodes, defaults, names: dict[str, dict]) -> list[dict]:
         members = by_tree.pop(key, None)
         if not members:
             continue
-        members.sort(key=lambda n: n["position"])
+        members.sort(key=lambda n: (n["season"], n["position"]))
         keys = {n["key"] for n in members}
         for node in members:
             if node["parentKey"] is not None and node["parentKey"] not in keys:
                 raise ValueError(f"{NODE_TABLE} node {node['key']} names parent {node['parentKey']} outside tree {key}")
         caps = [int(v) for v in (row.get("SequenceTalentPointMax") or [])]
-        normal_levels = sum(n["maxLevel"] for n in members if n["type"] == "normal")
+        normal_levels = sum(n["maxLevel"] for n in members if n["type"] == "normal" and n["season"] == 101)
         if caps and caps[-1] != normal_levels:
             raise ValueError(
                 f"{TREE_TABLE} tree {key} caps at {caps[-1]} points but its normal nodes hold {normal_levels} levels"
@@ -264,7 +265,7 @@ def build_trees(trees, nodes, defaults, names: dict[str, dict]) -> list[dict]:
             "icon": _object_name(row.get("TabIcon")),
             "pointCapsBySequenceStage": caps,
             "maxScore": sum(n["mark"] * n["maxLevel"] for n in members if n["type"] == "normal")
-            + sum(n["mark"] for n in members if n["type"] == "special"),
+            + sum({n["parentKey"]: n["mark"] for n in members if n["type"] == "special"}.values()),
             "nodes": members,
         })
     if by_tree:

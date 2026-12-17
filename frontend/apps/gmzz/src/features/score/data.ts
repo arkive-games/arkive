@@ -25,6 +25,7 @@ export type Genus = {
 }
 
 export type Species = {
+  pvp?: Pick<Species, 'expected' | 'max' | 'expectedFormulaId' | 'maxFormulaId' | 'expectedScoreColumn' | 'maxScoreColumn'>
   id: number
   name: string
   genusId: number

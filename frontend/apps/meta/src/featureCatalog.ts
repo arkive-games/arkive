@@ -147,6 +147,7 @@ export const FEATURES: readonly GameFeature[] = [
   { id: 'gmzz-fellows', gameId: 'gmzz', kind: 'wiki', path: '/fellows', name: text('Connections', '人脉', '人脈', '人脈', '인맥'), keywords: ['fellows', 'relations', '人脉关系', '人脈關係'] },
   { id: 'gmzz-secretpartners', gameId: 'gmzz', kind: 'wiki', path: '/secretpartners', name: text('Puppets', '秘偶', '秘偶', '操り人形', '꼭두각시'), keywords: ['puppets', 'secretpartner', '技能', '秘偶'] },
   { id: 'gmzz-utopia', gameId: 'gmzz', kind: 'wiki', path: '/utopia', name: text('Utopian Theater', '乌托邦剧场', '烏托邦劇場', 'ユートピア劇場', '유토피아 극장') },
+  { id: 'gmzz-fusion', gameId: 'gmzz', kind: 'wiki', path: '/fusion', name: text('Material Fusion', '物质合成', '物質合成', '物質合成', '물질 합성') },
   { id: 'gmzz-reforge', gameId: 'gmzz', kind: 'wiki', path: '/reforge', name: text('Reforge Graces', '重塑恩赐', '重塑恩賜', '再鋳造の恩恵', '재련의 은총') },
 
   // Ragnarok Online 3 uses canonical paths; legacy query links remain aliases.

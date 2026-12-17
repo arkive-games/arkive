@@ -101,7 +101,7 @@ def compile_formula(runtime, source: str):
     return runtime.eval(f"function(arg1, arg2) {_PARAM.sub(lambda m: f'arg{m.group(1)}', source)} end".encode())
 
 
-def curve(fn) -> dict:
+def curve(fn, cap=MAX_DIVINITY) -> dict:
     """A benchmark formula as ``{byLevel, byDivinity}``.
 
     Separability is asserted, because it is the property that makes this compact
@@ -124,7 +124,7 @@ def curve(fn) -> dict:
         # Every divinity level, not a sample of them. Sampling cannot *prove*
         # separability — a formula could match at the sampled points and differ
         # between them — and the whole grid is only ~2k evaluations per curve.
-        seen = {_whole(fn(level, d)) for d in range(0, MAX_DIVINITY + 1)}
+        seen = {_whole(fn(level, d)) for d in range(0, cap + 1)}
         if len(seen) != 1:
             raise RuntimeError(
                 f"divinity level changes the benchmark at role level {level} ({sorted(seen)}) — "
@@ -134,7 +134,7 @@ def curve(fn) -> dict:
 
     return {
         "byLevel": by_level,
-        "byDivinity": [_whole(fn(MAX_ROLE_LEVEL, d)) for d in range(0, MAX_DIVINITY + 1)],
+        "byDivinity": [_whole(fn(MAX_ROLE_LEVEL, d)) for d in range(0, cap + 1)],
     }
 
 
@@ -214,27 +214,46 @@ def build(excel: Path, data_out: Path) -> dict[str, int]:
         for row in sorted(_rows(resolve_text(load_table(excel, GENUS_TABLE), strings)), key=lambda r: r["Priority"])
     ]
 
+    rows = sorted(_rows(resolve_text(load_table(excel, SPECIES_TABLE), strings)), key=lambda r: r["ID"])
+    split = bool(rows and "PVE_ExpectedScoreFormula" in rows[0])
+    count = 15 if split else 14
+    if len(rows) != count:
+        raise RuntimeError(f"{SPECIES_TABLE} has {len(rows)} rows, expected the panel's {count}")
+    cap = MAX_DIVINITY
+    if split:
+        from .luac import decrypt_file
+        from .tables import _lua_runtime
+
+        rules = load_table(excel, "SeasonLevelRuleData")
+        cap = max(r["Level"] for group in rules for r in group if r["SeasonID"] == 102)
+        runtime = _lua_runtime()
+        runtime.execute(decrypt_file(excel.parents[1] / "Gameplay/Formula/ClientFormulaFuncData.luac"))
+
+    def benchmarks(row, prefix):
+        result = {}
+        for side in ("expected", "max"):
+            column = prefix + side.title() + "Score"
+            formula_id = row[column + "Formula"]
+            result[side + "ScoreColumn"] = row[column]
+            result[side + "FormulaId"] = formula_id
+            if split:
+                name = formulas[str(formula_id)]["Name"]
+                result[side] = curve(runtime.globals()[name.encode()], cap)
+            else:
+                result[side] = _curve_for_formula(runtime, formulas, formula_id, previous, row["ID"], side)
+        return result
+
     species = []
-    for row in sorted(_rows(resolve_text(load_table(excel, SPECIES_TABLE), strings)), key=lambda r: r["ID"]):
-        expected_id, max_id = row["ExpectedScoreFormula"], row["MaxScoreFormula"]
-        species.append({
-            "id": row["ID"],
-            "name": row["Name"],
-            "genusId": row["BelongGroupID"],
-            "module": row["ModuleEnum"],
-            "priority": row["Priority"],
-            # The client's own columns, kept because they are its fields — but
-            # see the module docstring: they correspond to no level.
-            "expectedScoreColumn": row["ExpectedScore"],
-            "maxScoreColumn": row["MaxScore"],
-            "expectedFormulaId": expected_id,
-            "maxFormulaId": max_id,
-            "expected": _curve_for_formula(runtime, formulas, expected_id, previous, row["ID"], "expected"),
-            "max": _curve_for_formula(runtime, formulas, max_id, previous, row["ID"], "max"),
+    for row in rows:
+        item = {
+            "id": row["ID"], "name": row["Name"], "genusId": row["BelongGroupID"],
+            "module": row["ModuleEnum"], "priority": row["Priority"],
             "materialItemIds": [int(i) for i in row.get("ItemIDs") or []],
-        })
-    if len(species) != 14:
-        raise RuntimeError(f"{SPECIES_TABLE} has {len(species)} rows, expected the panel's 14")
+            **benchmarks(row, "PVE_" if split else ""),
+        }
+        if split:
+            item["pvp"] = benchmarks(row, "PVP_")
+        species.append(item)
     # The calculator scores 等级 as its expected benchmark and tells the player
     # that benchmark is also the cap. Both hold only while the two curves agree,
     # so a patch that splits them must stop the build, not quietly grade it below 100%.
@@ -282,7 +301,7 @@ def build(excel: Path, data_out: Path) -> dict[str, int]:
         "bands": bands,
         "materials": materials,
         "maxRoleLevel": MAX_ROLE_LEVEL,
-        "maxDivinityLevel": MAX_DIVINITY,
+        "maxDivinityLevel": cap,
         # Emitted so the page's arithmetic can be checked against its source
         # rather than taken on trust.
         "percentFormula": (

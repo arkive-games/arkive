@@ -181,13 +181,13 @@ def portrait_path(raw: Path, reference: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def build(raw: Path, data_out: Path, res_out: Path, reuse_assets: bool = False) -> dict:
+def build(raw: Path, data_out: Path, res_out: Path, reuse_assets: bool = False, *, allow_missing: bool = False) -> dict:
     check_export_current(raw)
     excel = raw / EXCEL_DIR
     strings = load_strings(excel)
     def table(name):
         return resolve_text(load_table(excel, name), strings)
-    config = table('SecretPartnerConfigData')
+    config = {k: r for k, r in table('SecretPartnerConfigData').items() if not r.get('TrialConnect')}
     wanted = {int(row['SkillID']) for row in config.values()}
     skills = {}
     for index in range(1, 9):
@@ -215,6 +215,8 @@ def build(raw: Path, data_out: Path, res_out: Path, reuse_assets: bool = False) 
                 # Some new/event puppets have a config row before their portrait
                 # enters the exported icon set. Keep the record usable and let
                 # the frontend render its name and skill without a broken image.
+                if not allow_missing:
+                    raise FileNotFoundError(f"Missing existing puppet portrait for {name}")
                 missing.append(record['id'])
                 record['portrait'] = ''
                 continue
@@ -241,7 +243,7 @@ def main():
     parser.add_argument('--res-out', type=Path, required=True)
     parser.add_argument('--reuse-assets', action='store_true', help='Use existing WebP portraits instead of converting raw images')
     args = parser.parse_args()
-    print(build(args.raw, args.data_out, args.res_out, args.reuse_assets))
+    print(build(args.raw, args.data_out, args.res_out, args.reuse_assets, allow_missing=True))
     # The explicit input must also own the build provenance in the version stamp.
     os.environ['GMZZ_RAW'] = str(args.raw.resolve())
     stamp_version(args.data_out)

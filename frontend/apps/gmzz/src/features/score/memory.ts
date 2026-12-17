@@ -6,6 +6,7 @@ import { gmzzMemory, isFiniteNumber, isNullableNumber, isRecord } from '../../li
 export type CharacterDraft = {
   roleLevel: number
   divinityLevel: number
+  imprintScore?: number
   /** `null` until a pathway is picked; the page then seeds the first playable one. */
   professionId: number | null
 }
@@ -15,6 +16,7 @@ export function isCharacterDraft(value: unknown): value is CharacterDraft {
     isRecord(value) &&
     isFiniteNumber(value.roleLevel) &&
     isFiniteNumber(value.divinityLevel) &&
+    (value.imprintScore === undefined || isFiniteNumber(value.imprintScore)) &&
     isNullableNumber(value.professionId)
   )
 }

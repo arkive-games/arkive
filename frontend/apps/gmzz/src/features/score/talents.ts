@@ -37,6 +37,7 @@ export type TalentNode = {
   maxLevel: number
   type: TalentNodeKind
   parentKey: number | null
+  season?: number
   position: number
   description: string
   /**
@@ -144,6 +145,9 @@ export function clampLevel(node: TalentNode, level: number): number {
 export function pointCap(tree: TalentTree): number {
   const caps = tree.pointCapsBySequenceStage
   const fromCaps = caps[caps.length - 1]
+  if (tree.nodes.some(node => node.season === 102)) {
+    return normalNodes(tree).reduce((sum, node) => sum + node.maxLevel, 0)
+  }
   return typeof fromCaps === 'number' && fromCaps > 0
     ? fromCaps
     : tree.nodes.reduce((total, node) => total + (node.type === 'normal' ? node.maxLevel : 0), 0)
@@ -174,6 +178,22 @@ export function talentLimits(tree: TalentTree, maxBenchmark: number): TalentLimi
   const normalMark = normal[0]?.mark ?? 0
   const coreMark = specialNodes(tree)[0]?.mark ?? 0
   if (normalMark <= 0 || maxBenchmark <= 0) return null
+  const base = normal.filter(node => node.season !== 102)
+  if (base.length < normal.length) {
+    const baseTree = { ...tree, nodes: tree.nodes.filter(node => node.season !== 102) }
+    const baseScore = base.reduce((sum, node) => sum + node.mark * node.maxLevel, 0)
+      + specialNodes(baseTree).reduce((sum, node) => sum + node.mark, 0)
+    if (maxBenchmark <= baseScore) return talentLimits(baseTree, maxBenchmark)
+    // S2 pairs of cores share a parent; only one of each pair counts.
+    const extra = normal.slice(base.length)
+    const mark = extra[0].mark
+    for (let cores = 0; cores < extra.length; cores++) {
+      const rest = maxBenchmark - baseScore - cores * coreMark
+      if (rest < 0 || rest % mark !== 0 || rest / mark > (cores + 1) * extra[0].maxLevel) continue
+      return { points: pointCap(baseTree) + rest / mark, nodes: base.length + cores + 1, levelCap: extra[0].maxLevel }
+    }
+    return null
+  }
   for (let cores = 0; cores < normal.length; cores++) {
     const rest = maxBenchmark - cores * coreMark
     if (rest < 0 || rest % normalMark !== 0) continue
@@ -186,7 +206,7 @@ export function talentLimits(tree: TalentTree, maxBenchmark: number): TalentLimi
 
 /** The levelled nodes in tree order. */
 export function normalNodes(tree: TalentTree): TalentNode[] {
-  return tree.nodes.filter((node) => node.type === 'normal').sort((a, b) => a.position - b.position)
+  return tree.nodes.filter((node) => node.type === 'normal').sort((a, b) => (a.season ?? 101) - (b.season ?? 101) || a.position - b.position || a.key - b.key)
 }
 
 /** The core (activate-only) nodes, in the order of the node each hangs under. */
@@ -249,9 +269,11 @@ export function evaluateTalents(tree: TalentTree | null, levels: Record<string, 
     byKey.set(node.key, { node, level, score: node.mark * level, locked, cap: locked ? 0 : nodeCapNow })
   })
   let activated = 0
+  const counted = new Set<number>()
   for (const node of specialNodes(tree)) {
     const parent = node.parentKey == null ? undefined : byKey.get(node.parentKey)
-    const on = parent !== undefined && parent.level > 0
+    const on = parent !== undefined && parent.level > 0 && !counted.has(parent.node.key)
+    if (on) counted.add(parent.node.key)
     if (on) activated += 1
     byKey.set(node.key, { node, level: on ? 1 : 0, score: on ? node.mark : 0, locked: !on, cap: 1 })
   }
@@ -274,7 +296,7 @@ export function autoAllocate(tree: TalentTree, limits: TalentLimits | null): Rec
     out[String(node.key)] = 1
     left -= 1
   }
-  for (const node of [...open].reverse()) {
+  for (const node of [...open].reverse().sort((a, b) => b.mark - a.mark)) {
     const room = (limits ? Math.min(node.maxLevel, limits.levelCap) : node.maxLevel) - out[String(node.key)]
     const add = Math.min(room, left)
     out[String(node.key)] += add

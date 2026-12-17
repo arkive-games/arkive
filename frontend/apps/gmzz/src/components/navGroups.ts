@@ -25,6 +25,7 @@ export type NavKey =
   | '/managedtrade'
   | '/tools/traintrade-station'
   | '/utopia'
+  | '/fusion'
   | '/reforge'
   | '/score'
   | '/tools/league-points'
@@ -102,6 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: '/fellows', labelKey: 'nav.fellows', descKey: 'home.desc.fellows', art: 'fellows/7_Klein', icon: Contact },
       { key: '/secretpartners', labelKey: 'secretpartners.title', descKey: 'home.desc.secretpartners', art: 'secretpartners/100', icon: Users },
       { key: '/utopia', labelKey: 'nav.utopia', descKey: 'home.desc.utopia', art: 'utopia/Rogue_Common_05', icon: Users },
+      { key: '/fusion', labelKey: 'fusion.title', descKey: 'fusion.desc', art: 'icons/2085102', icon: Sparkles },
       { key: '/reforge', labelKey: 'nav.reforge', descKey: 'home.desc.reforge', art: 'icons/3210613', icon: Hammer },
     ],
   },

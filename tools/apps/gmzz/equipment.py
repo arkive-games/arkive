@@ -207,7 +207,13 @@ def professions(excel: Path, strings: dict, type_rows: list[dict]) -> list[dict]
             weapons[int(class_id)].append(subtype["id"])
 
     out = []
-    for row in _rows(resolve_text(load_table(excel, PROFESSION_TABLE), strings)):
+    paths = resolve_text(load_table(excel, PROFESSION_TABLE), strings)
+    for row in _rows(paths):
+        if "ID" not in row:
+            # Transfer art is keyed by gender since S2; pathway names live on the sequence.
+            variant = row["0"]
+            sequence = load_table(excel, "ProfessionSequenceStartData")[str(variant["ID"])]
+            row = {**variant, **resolve_text(sequence, strings)}
         out.append({
             "id": row["ID"],
             # `Name` is the pathway (太阳途径); `SequenceName` is the class the

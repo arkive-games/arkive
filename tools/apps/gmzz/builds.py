@@ -33,6 +33,8 @@ def build_catalog(tables: dict, skills: dict[int, dict]) -> dict:
     effects = {}
     for node in sorted(talent_nodes.values(), key=lambda row: row['Key']):
         related = node.get('RelatedRoleSkillID') or []
+        if not related:
+            continue
         descriptions = node.get('SkillPointDesc') or []
         if len(descriptions) < len(related) or any(descriptions[len(related):]):
             raise ValueError(f"Talent node {node['Key']} has misaligned skill descriptions")
@@ -101,7 +103,8 @@ def export_icons(raw: Path, res_out: Path, catalog: dict, skills: dict) -> int:
     for skill, asset in assets:
         source = raw / 'C7/Content' / (asset.removeprefix('/Game/').split('.')[0] + '.png')
         if not asset.startswith('/Game/') or not source.is_file():
-            skill['icon'] = ''
+            existing = res_out / 'builds' / f'{source.stem}.webp'
+            skill['icon'] = source.stem if asset and existing.is_file() else ''
             continue
         name = source.stem
         dest = res_out / 'builds' / f'{name}.webp'
@@ -121,7 +124,7 @@ def main():
     excel = excel_dir()
     strings = load_strings(excel)
     names = {'unlocks': 'RoleSkillUnlockData', 'tags': 'SkillTagData',
-             'unlockConditions': 'SkillUnlockConditionData', 'professions': 'TransferPathProfessionData',
+             'unlockConditions': 'SkillUnlockConditionData', 'professions': 'ProfessionSequenceStartData',
              'types': 'SkillTypeData', 'conditions': 'OneClickConditionData',
              'params': 'OneClickParamsData', 'buffs': 'OneClickBuffData',
              'presets': 'OneClickPresetData', 'constants': 'OneClickConstData'}

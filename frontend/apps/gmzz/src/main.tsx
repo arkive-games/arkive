@@ -12,6 +12,7 @@ import BuildPage, { SavedBuildPage } from './features/builds/BuildPage'
 import TrainTradeGoodsPage from './features/traintrade/TrainTradeGoodsPage'
 import TrainTradeStationToolPage from './features/traintrade/TrainTradeStationToolPage'
 import UtopiaPage from './features/utopia/UtopiaPage'
+import FusionPage from './features/relics/FusionPage'
 import ReforgePage from './features/reforge/ReforgePage'
 import ScorePage, { SavedScorePage } from './features/score/ScorePage'
 import ChangelogPage from './features/changelog/ChangelogPage'
@@ -47,6 +48,7 @@ const savedBuildRoute = createRoute({ getParentRoute: () => rootRoute, path: '/t
 const trainTradeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/traintrade', component: TrainTradeGoodsPage })
 const stationToolRoute = createRoute({ getParentRoute: () => rootRoute, path: '/tools/traintrade-station', component: TrainTradeStationToolPage })
 const utopiaRoute = createRoute({ getParentRoute: () => rootRoute, path: '/utopia', component: UtopiaPage })
+const fusionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/fusion', component: FusionPage })
 const reforgeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/reforge', component: ReforgePage })
 // `?draft` opens the local draft even for a player with saved characters.
 const scoreRoute = createRoute({
@@ -82,7 +84,7 @@ const managedTradeRoute = createRoute({ getParentRoute: () => rootRoute, path: '
 const routeTree = rootRoute.addChildren([
   buildRoute,
   savedBuildRoute,
-  homeRoute, trainTradeRoute, stationToolRoute, utopiaRoute, reforgeRoute, scoreRoute, savedScoreRoute, changelogRoute, leaguePointsRoute,
+  homeRoute, trainTradeRoute, stationToolRoute, utopiaRoute, fusionRoute, reforgeRoute, scoreRoute, savedScoreRoute, changelogRoute, leaguePointsRoute,
   autoChessRoute, autoChessPiecesRoute, autoChessBondsRoute, autoChessItemsRoute, autoChessTalentsRoute,
   fellowsRoute, fellowRelationsRoute, managedTradeRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/secretpartners', component: SecretPartnersPage }),

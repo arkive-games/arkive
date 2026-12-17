@@ -3,6 +3,8 @@
     { "source": "/reforge/", "destination": "/reforge", "statusCode": 301 }
   ],
   "rewrites": [
+    { "source": "/fusion", "destination": "/index.html" },
+    { "source": "/fusion*", "destination": "/index.html" },
     { "source": "/tools/build", "destination": "/index.html" },
     { "source": "/tools/build*", "destination": "/index.html" },
     { "source": "/tools/build/*", "destination": "/index.html" },

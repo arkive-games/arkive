@@ -64,7 +64,8 @@ class KsbcReader:
         cursor = key_at + 13
         for index in range(count):
             if index < numeric_count:
-                fmt = self.FORMATS[key_type]
+                # S2 name rules include negative IDs stored as double keys.
+                fmt = 'd' if key_type == 0 else self.FORMATS[key_type]
                 value = self.unpack(fmt, cursor)
                 cursor += struct.calcsize(fmt)
                 if isinstance(value, float) and value.is_integer():

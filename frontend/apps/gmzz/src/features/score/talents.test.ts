@@ -259,3 +259,18 @@ describe('talent stats', () => {
     expect(formatTalentStat({ format: 'percent', value: 0.073 }, 'zh-CN')).toBe('+7.3%')
   })
 })
+
+it('fills S2 nodes in progression order and counts mutually exclusive cores once', () => {
+  const current = tree(101, 1)
+  for (let i = 0; i < 4; i++) {
+    current.nodes.push({ ...current.nodes[0], season: 102, key: 10109 + i, parentKey: i ? 10108 + i : 10104, mark: 120 })
+  }
+  for (const [index, parentKey] of [10110, 10110, 10111, 10111, 10112].entries()) {
+    current.nodes.push({ ...current.nodes[5], season: 102, key: 10113 + index, parentKey })
+  }
+  for (const benchmark of [5340, 17500, 17620, 21180, 25420, 27700]) {
+    const limits = talentLimits(current, benchmark)
+    expect(limits).not.toBeNull()
+    expect(evaluateTalents(current, autoAllocate(current, limits), limits).total).toBe(benchmark)
+  }
+})

@@ -29,7 +29,7 @@ from .env import excel_dir, require_dir
 from .tables import load_strings, load_table, resolve_text, unresolved_ids
 from .version import stamp_version
 
-CARD_TABLE = "MythicCardInfoData"
+CARD_TABLE = "RogueCardInfoData"
 OUT_FILE = "utopia/cards.json"
 ICON_SUBDIR = "utopia"
 WEBP_QUALITY = 90
@@ -83,7 +83,6 @@ def build(excel: Path, raw: Path, data_out: Path, res_out: Path, reuse_assets: b
             raise RuntimeError(f"card {key}: unparseable CardIcon {card_icon!r}")
         wanted[Path(asset).stem] = Path(raw) / asset
     target = Path(res_out) / ICON_SUBDIR
-    target.mkdir(parents=True, exist_ok=True)
     absent = {name: p for name, p in wanted.items() if not p.is_file() and not (reuse_assets and (target / f"{name}.webp").is_file())}
     if absent and not reuse_assets:
         raise FileNotFoundError(
@@ -92,6 +91,7 @@ def build(excel: Path, raw: Path, data_out: Path, res_out: Path, reuse_assets: b
             f"--only C7/Content/Arts/UI_2/Resource/Skill"
         )
 
+    target.mkdir(parents=True, exist_ok=True)
     missing = set(absent)
     for card in cards:
         if card["icon"] in missing:

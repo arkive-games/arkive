@@ -136,7 +136,12 @@ function ReturnToLastCharacter({ skip }: { skip: boolean }) {
 function ScoreView() {
   const character = useCharacter()
   const { t } = useTranslation()
-  const [rating, setRating] = useState<Rating | null>(null)
+  const [source, setRating] = useState<Rating | null>(null)
+  const [pvp, setPvp] = useState(false)
+  const rating = useMemo(() => source && pvp ? {
+    ...source, species: source.species.map(row => ({ ...row, ...row.pvp })),
+  } : source, [source, pvp])
+  const imprint = rating?.species.find(row => row.module === 'Relics_SpecialWord')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [draft, setDraft] = useSection('character')
@@ -282,6 +287,7 @@ function ScoreView() {
     // rather than being typed. Its expected and max curves are identical, so
     // the item always grades at 100%.
     const level = rating.species.find((entry) => entry.module === LEVEL_MODULE)
+    put('Relics_SpecialWord', draft.imprintScore ?? 0)
     if (level) put(LEVEL_MODULE, benchmarkAt(level.expected, roleLevel, divinityLevel, rating.maxRoleLevel))
     // The pathway skill follows the same shared skill level as the puppet and
     // connection skills; see `pathwaySkillScore` for what is fitted.
@@ -319,7 +325,7 @@ function ScoreView() {
         : 0,
     )
     return merged
-  }, [rating, roleLevel, divinityLevel, talents, professionId, talentState, equipmentTotals, relicTotals, partners, scoring, ranks, fellows, relations, bonds])
+  }, [rating, roleLevel, divinityLevel, draft.imprintScore, talents, professionId, talentState, equipmentTotals, relicTotals, partners, scoring, ranks, fellows, relations, bonds])
   const result = useMemo(
     () => (rating ? evaluate(rating, roleLevel, divinityLevel, scores) : null),
     [rating, roleLevel, divinityLevel, scores],
@@ -448,6 +454,9 @@ function ScoreView() {
     [RELICS_GENUS]: section(RELICS_GENUS, (group) => (
       <GroupSection group={group} rating={rating} present={() => ({ kind: 'derived' })}
         formula={(item) => relicFormula(item.species.module, relicFormulaContext)}>
+        {imprint && <LevelField label={imprint.name} value={draft.imprintScore ?? 0} min={0}
+          max={Math.max(...imprint.max.byDivinity)} testId="score-imprint"
+          onChange={imprintScore => setDraft(prev => ({ ...prev, imprintScore }))} />}
         {relics ? <RelicSection relics={relics} actingLevel={actingLevel} maxRoleLevel={rating?.maxRoleLevel} onTotals={onRelicTotals} /> : <p className={TYPE.body}>{t('score.sectionUnavailable')}</p>}
       </GroupSection>
     )),
@@ -465,6 +474,13 @@ function ScoreView() {
         <aside className="gz-side gz-tint" data-testid="score-rail">
           <div className="gz-phead">
             <h1>{t('score.title')}</h1>
+            {source?.species.some(row => row.pvp) && <GzSelect
+              value={pvp ? 'PvP' : 'PvE'}
+              onChange={next => setPvp(next === 'PvP')}
+              options={['PvE', 'PvP'].map(value => ({ value, label: value }))}
+              label={t('score.ratingLabel')}
+              testId="score-mode"
+            />}
             <CharacterBar />
             <button type="button" className="gz-reset" onClick={reset} data-testid="score-reset">
               {t('score.reset')}

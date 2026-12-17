@@ -562,8 +562,9 @@ export function maxAffixes(relics: Relics): number {
   return typeof max === 'number' ? max : 6
 }
 
-/** The season this dataset scores — the highest one present. */
+/** S2 clients already include the next season’s placeholder ladders. */
 export function currentSeason(relics: Relics): number | undefined {
+  if (relics.worths['102']) return 102
   const keys = Object.keys(relics.worths).map(Number).filter((n) => !Number.isNaN(n))
   return keys.length > 0 ? Math.max(...keys) : undefined
 }

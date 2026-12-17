@@ -143,8 +143,8 @@ function TalentCalculator({
   const normal = normalNodes(tree).flatMap((node) => result.nodes.filter((entry) => entry.node.key === node.key))
   // Each core sits in the card of the node whose first level switches it on;
   // the first node has none.
-  const coreUnder = new Map(result.nodes.filter((entry) => entry.node.type === 'special').map((entry) => [entry.node.parentKey, entry]))
-  const special = normal.map((entry) => coreUnder.get(entry.node.key) ?? null)
+  const special = normal.map(parent => result.nodes.filter(entry =>
+    entry.node.type === 'special' && entry.node.parentKey === parent.node.key))
   const spentFull = result.pointsSpent >= result.pointCap
   const pointsText = t('pathway.points', { spent: result.pointsSpent, cap: result.pointCap })
   const points = (
@@ -190,7 +190,7 @@ function TalentCalculator({
       </div>
       <ol className="gz-tree">
         {normal.map((entry, index) => (
-          <TalentCard key={entry.node.key} index={index} entry={entry} core={special[index]}
+          <TalentCard key={entry.node.key} index={index} entry={entry} cores={special[index]}
             // No level past the points left, and no dropping to 0 while the next
             // node is learnt: it is open only because this one is.
             min={entry.level > 0 && (normal[index + 1]?.level ?? 0) > 0 ? 1 : 0}
@@ -227,10 +227,10 @@ function TalentStats({ result }: { result: TalentResult }) {
  * One levelled talent: name and level stepper on one line, the level bar, the
  * core its first level switches on, and then what it grants at its level.
  */
-function TalentCard({ index, entry, core, min, max, onLevel }: {
+function TalentCard({ index, entry, cores, min, max, onLevel }: {
   index: number
   entry: TalentNodeResult
-  core: TalentNodeResult | null
+  cores: TalentNodeResult[]
   /** The lowest and highest level the stepper allows right now. */
   min: number
   max: number
@@ -259,9 +259,8 @@ function TalentCard({ index, entry, core, min, max, onLevel }: {
       <Stepper variant="mini" value={entry.level} min={min} max={max} onChange={onLevel}
         label={t('pathway.nodeLevel', { name: entry.node.name })} testId={`talent-level-${entry.node.key}`} />
       <div className="gz-tl" aria-hidden><i style={{ width: `${filled}%` }} /></div>
-      {core ? (
-        // No choice here: a core switches on when the node above it is learnt.
-        <div className="contents" data-testid={`talent-node-${core.node.key}`}>
+      {cores.length ? cores.map(core => (
+        <div key={core.node.key} className="contents" data-testid={`talent-node-${core.node.key}`}>
           <div className={`gz-tc ${core.node.icon ? 'ic' : ''}`} data-testid={`talent-special-${core.node.key}`}
             data-active={core.level > 0 || undefined}>
             {core.node.icon ? <img src={talentIconUrl(core.node.icon)} alt="" loading="lazy" /> : <i aria-hidden />}
@@ -270,7 +269,7 @@ function TalentCard({ index, entry, core, min, max, onLevel }: {
             </TipOn>
           </div>
         </div>
-      ) : (
+      )) : (
         <div className="gz-tc none">{t('pathway.startNode')}</div>
       )}
       {/* One stat per line, name left and value right, so the cards line up. */}

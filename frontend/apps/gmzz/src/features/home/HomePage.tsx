@@ -12,7 +12,7 @@ const TOOL_TINT = ['72 150 160', '230 164 23', '214 70 70']
 /** The chess mode sits with the tools in the same tinted-card language, in violet. */
 const CHESS_TINT = '124 96 214'
 /** The wiki column leads with the characters, the pages players open most. */
-const WIKI_ORDER: NavKey[] = ['/fellows', '/secretpartners', '/traintrade', '/managedtrade', '/utopia', '/reforge']
+const WIKI_ORDER: NavKey[] = ['/fusion', '/fellows', '/secretpartners', '/traintrade', '/managedtrade', '/utopia', '/reforge']
 
 function group(key: string): NavEntry[] {
   return NAV_GROUPS.find((g) => g.key === key)?.children ?? []

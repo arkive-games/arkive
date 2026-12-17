@@ -27,6 +27,7 @@ const ROUTES: NavKey[] = [
   '/managedtrade',
   '/traintrade',
   '/utopia',
+  '/fusion',
   '/reforge',
   '/score',
   '/changelog',

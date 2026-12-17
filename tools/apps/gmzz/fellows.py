@@ -66,8 +66,8 @@ WEBP_QUALITY = 90
 #: Asserted against the client rather than assumed. Build 2307645 adds Frank
 #: (41000606) to the roster; keeping this explicit makes a future roster change
 #: fail the extraction instead of silently publishing a partial catalogue.
-FELLOW_COUNT = 16
-RELATION_COUNT = 14
+FELLOW_COUNT = 17
+RELATION_COUNT = 16
 UPGRADE_COUNT = 5
 GRADE_COUNT = 6
 FATE_AWAKENING_LEVEL_COUNT = 9
@@ -466,7 +466,7 @@ def build_fate_tributary(tables: dict) -> dict:
     }
 
 
-def _convert_portraits(raw: Path, res_out: Path, fellows: list[dict], reuse_assets: bool = False) -> dict[str, int]:
+def _convert_portraits(raw: Path, res_out: Path, fellows: list[dict], reuse_assets: bool = False, *, allow_missing: bool = False) -> dict[str, int]:
     """One portrait per fellow, preferring the large art the game's own panel uses."""
     target = Path(res_out) / ICON_SUBDIR
     target.mkdir(parents=True, exist_ok=True)
@@ -476,6 +476,8 @@ def _convert_portraits(raw: Path, res_out: Path, fellows: list[dict], reuse_asse
         if reuse_assets:
             name = next((name for name in candidates if name and is_nonempty_file(target / f"{name}.webp")), None)
             if name is None:
+                if not allow_missing:
+                    raise FileNotFoundError(f"No existing portrait for {fellow['id']}")
                 fellow["portrait"] = ""
                 used["missing"] += 1
                 continue
@@ -595,7 +597,7 @@ def build(excel: Path, raw: Path, data_out: Path, res_out: Path, reuse_assets: b
 
     # Portraits before the JSON: each fellow's `portrait` is decided here, and a
     # dataset naming art the image repo lacks is worse than no dataset.
-    used = _convert_portraits(raw, res_out, fellows, reuse_assets)
+    used = _convert_portraits(raw, res_out, fellows, reuse_assets, allow_missing=True)
     skill_icons, iconless = _convert_skill_icons(raw, res_out, fellows, reuse_assets)
     for name, payload in payloads.items():
         write_json(Path(data_out) / OUT_DIR / f"{name}.json", payload)

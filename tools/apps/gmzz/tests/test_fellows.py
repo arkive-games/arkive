@@ -209,6 +209,6 @@ def test_fate_levels_are_per_relation_and_echo_table_is_global():
     assert result["awakeningLevelCount"] == 9
     assert [row["level"] for row in result["awakeningLevels"]] == list(range(1, 10))
     assert [row["sourceCoreCount"] for row in result["awakeningLevels"]] == [0, 0, 1, 0, 0, 1, 0, 0, 1]
-    assert result["maxSourceCoreCount"] == 42
+    assert result["maxSourceCoreCount"] == 48
     assert result["echoTable"][1]["level"] == 2
     assert "attributes" not in result["awakeningLevels"][0]
