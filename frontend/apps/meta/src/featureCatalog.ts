@@ -43,6 +43,13 @@ const text = (en: string, zhCN: string, zhTW: string): LocalizedText => ({
 })
 
 export const FEATURES: readonly GameFeature[] = [
+  { id: 'archeage-map', gameId: 'archeage', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖') },
+  { id: 'archeage-wiki', gameId: 'archeage', kind: 'wiki', path: '/wiki', name: text('Encyclopedia', '百科', '百科') },
+  { id: 'archeage-items', gameId: 'archeage', kind: 'wiki', path: '/wiki/Item', name: text('Items', '道具', '道具') },
+  { id: 'archeage-abilities', gameId: 'archeage', kind: 'wiki', path: '/wiki/PerkNode', name: text('Abilities', '能力', '能力') },
+  { id: 'archeage-npcs', gameId: 'archeage', kind: 'wiki', path: '/wiki/Npc', name: text('Creatures & NPCs', '生物与 NPC', '生物與 NPC') },
+  { id: 'archeage-quests', gameId: 'archeage', kind: 'wiki', path: '/wiki/Quest', name: text('Quests', '任务', '任務') },
+  { id: 'archeage-crafting', gameId: 'archeage', kind: 'wiki', path: '/wiki/ItemCraft', name: text('Crafting', '制作', '製作') },
   { id: 'oss-map', gameId: 'oss', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖') },
   // Palworld
   { id: 'palworld-map', gameId: 'palworld', kind: 'map', path: '/', name: text('Interactive Map', '互动地图', '互動地圖') },

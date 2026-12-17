@@ -5,7 +5,7 @@ import type { ArkiveSettingsStrings } from "./ArkiveSettingsPanel"
  *
  * This package cannot reach an app's translation catalogue -- it is grep-gated
  * against i18n entirely -- and the panel is chrome that must render before an
- * app's namespaces resolve. Locales beyond these five fall back to English,
+ * app's namespaces resolve. Other locales fall back to English,
  * which is the same bargain the local-data strings already make.
  *
  * `title` is set in the Arkive Rounded subset; regenerate that font when it
@@ -31,6 +31,23 @@ const ENGLISH: ArkiveSettingsStrings = {
 }
 
 const LOCALIZED: Record<string, ArkiveSettingsStrings> = {
+  "pt-BR": {
+    "title": "Configurações do site",
+    "lede": "Salvas apenas neste dispositivo. Configure novamente em outro dispositivo.",
+    "siteSection": "Somente {game}",
+    "theme": "Tema",
+    "themeHint": "Automático segue o modo claro ou escuro do dispositivo",
+    "language": "Idioma",
+    "siteTheme": "Tema de {game}",
+    "siteLanguage": "Idioma de {game}",
+    "followGeneral": "Seguir padrão geral",
+    "overriding": "Substituindo o padrão geral",
+    "followingGeneral": "Seguindo padrão geral ({value})",
+    "otherSitesNote": "Outros jogos mantêm suas próprias configurações até serem redefinidas.",
+    "localData": "Dados locais",
+    "localDataSummary": "Atividade recente, rascunhos e preferências de interface",
+    "close": "Fechar"
+  },
   "zh-CN": {
     title: "网站设置",
     lede: "只保存在这台设备上，换设备需要重新设置。",

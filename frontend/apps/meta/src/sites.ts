@@ -1,4 +1,5 @@
 import type { CreatePostBody } from '@gamemap/api-core'
+import archeageMap from './assets/archeage-map.webp'
 
 import aion2Bg from './assets/aion2-bg.jpg'
 import palworldBg from './assets/palworld-bg.webp'
@@ -90,6 +91,12 @@ function resolveSiteUrl(envUrl: string | undefined, devUrl: string, productionUr
 }
 
 export const SITES: SiteCard[] = [
+  {
+    id: 'archeage', kind: 'online', comingSoon: !import.meta.env.DEV,
+    url: resolveSiteUrl(import.meta.env.VITE_ARCHEAGE_URL, 'http://localhost:15182', 'https://archeage.arkive.games'),
+    bg: archeageMap,
+    nameKey: 'site.archeage.name', descKey: 'site.archeage.desc', featureKey: 'site.archeage.feature',
+  },
   {
     id: 'oss',
     kind: 'offline',
@@ -230,6 +237,7 @@ export const GAME_LOGOS: Record<string, string> = {
   sts2: sts2Logo,
   ro3: ro3Bg,
   oss: '/oss-preview.svg',
+  archeage: archeageMap,
 }
 
 /**

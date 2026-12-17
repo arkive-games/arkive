@@ -75,6 +75,28 @@ const ENGLISH: LocalDataStrings = {
 }
 
 const LOCALIZED: Record<string, LocalDataStrings> = {
+  "pt-BR": {
+    "title": "Dados neste dispositivo",
+    "description": "Gerencie a atividade recente, os rascunhos e as preferências salvas por este site neste navegador.",
+    "recent": "Atividade recente",
+    "drafts": "Rascunhos",
+    "preferences": "Preferências de interface",
+    "progress": "Progresso local",
+    "everything": "Todos os dados neste dispositivo",
+    "clearRecent": "Limpar atividade recente neste dispositivo",
+    "clearDrafts": "Limpar rascunhos neste dispositivo",
+    "resetPreferences": "Redefinir preferências de interface neste dispositivo",
+    "clearAll": "Limpar todos os dados neste dispositivo",
+    "clear": "Limpar",
+    "reset": "Redefinir",
+    "clearEverything": "Limpar tudo",
+    "confirmTitle": "Limpar todos os dados neste dispositivo?",
+    "confirmDescription": "Os seguintes dados serão removidos deste navegador:",
+    "confirmWarning": "Esta ação não pode ser desfeita",
+    "cancel": "Manter",
+    "confirm": "Limpar dados",
+    "cleared": "Dados removidos"
+  },
   'zh-CN': {
     title: '此设备上的数据',
     description: '管理此网站保存在当前浏览器中的近期记录、草稿和界面选择。',

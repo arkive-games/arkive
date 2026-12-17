@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "@gamemap/map-shell/arkive-map-theme.css";
+@source "../../../packages/ui/src";
+@source "../../../packages/map-shell/src";
+@source "../../../packages/auth/src";
+
+@custom-variant dark (&:is(.dark *));
+
+@import "@gamemap/map-engine-gl/engine-gl.css";
+:root { font-size: 17px; }
+body { margin: 0; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), select { cursor: pointer; }
+button:disabled { opacity: .45; }
+@layer components {
+.aa-input { min-height: 2.5rem; border: 1px solid var(--border); border-radius: .375rem; background: var(--background); padding: .5rem .75rem; font-size: .875rem; min-width: 0; }
+.aa-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem; border: 1px solid var(--border); border-radius: .375rem; padding: .5rem .75rem; font-size: .875rem; }
+.aa-button:hover { background: var(--muted); }
+.aa-link { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
+.aa-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.aa-table td, .aa-table th { border-bottom: 1px solid var(--border); padding: .75rem; text-align: left; overflow-wrap: anywhere; }
+.aa-table th { color: var(--muted-foreground); font-weight: 500; }
+.aa-rich { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+.aa-icon { width: 3rem; height: 3rem; object-fit: contain; flex-shrink: 0; }
+.aa-map { display: flex; flex-direction: column; position: relative; min-height: 0; flex: 1; overflow: hidden; }
+
+}
+
+.aa-map .gmgl-map-root { background: #4177d9; }

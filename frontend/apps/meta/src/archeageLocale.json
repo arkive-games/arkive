@@ -1,0 +1,32 @@
+{
+  "en-US": {
+    "name": "ArcheAge Chronicles",
+    "desc": "Interactive map, items, abilities and crafting",
+    "feature": "Interactive map, items, abilities and crafting"
+  },
+  "ja-JP": {
+    "name": "ArcheAge Chronicles",
+    "desc": "インタラクティブマップ・アイテム・能力・製作",
+    "feature": "インタラクティブマップ・アイテム・能力・製作"
+  },
+  "ko-KR": {
+    "name": "ArcheAge Chronicles",
+    "desc": "인터랙티브 지도, 아이템, 능력 및 제작",
+    "feature": "인터랙티브 지도, 아이템, 능력 및 제작"
+  },
+  "pt-BR": {
+    "name": "ArcheAge Chronicles",
+    "desc": "Mapa interativo, itens, habilidades e fabricação",
+    "feature": "Mapa interativo, itens, habilidades e fabricação"
+  },
+  "zh-CN": {
+    "name": "ArcheAge Chronicles",
+    "desc": "互动地图、道具、能力与制作",
+    "feature": "互动地图、道具、能力与制作"
+  },
+  "zh-TW": {
+    "name": "ArcheAge Chronicles",
+    "desc": "互動地圖、道具、能力與製作",
+    "feature": "互動地圖、道具、能力與製作"
+  }
+}

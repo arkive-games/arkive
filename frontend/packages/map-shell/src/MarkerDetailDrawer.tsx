@@ -224,6 +224,8 @@ export type MarkerDetailDrawerProps = {
   sections?: MarkerDetailSection[]
   gallery?: MarkerGalleryConfig
   comments?: MarkerCommentsConfig
+  /** Hide the comments tab when the host has no comment service. */
+  showCommentsTab?: boolean
   completeAction?: MarkerDetailCompleteAction
   labels: MarkerDetailLabels
   onClose: () => void
@@ -760,6 +762,7 @@ export function MarkerDetailDrawer({
   sections = [],
   gallery,
   comments,
+  showCommentsTab = true,
   completeAction,
   labels,
   onClose,
@@ -966,13 +969,13 @@ export function MarkerDetailDrawer({
         ) : null}
       </header>
 
-      <div className="grid shrink-0 grid-cols-2 border-b border-border bg-card" role="tablist" aria-label={name}>
+      {showCommentsTab && <div className="grid shrink-0 grid-cols-2 border-b border-border bg-card" role="tablist" aria-label={name}>
         <button id={detailsTabId} type="button" role="tab" aria-selected={activeTab === "details"} aria-controls={detailsPanelId} onClick={() => setActiveTab("details")} className={cn("relative min-h-10 text-sm font-semibold text-muted-foreground after:absolute after:inset-x-4 after:bottom-[-1px] after:h-0.5 after:bg-transparent", activeTab === "details" && "text-primary after:bg-primary")}>{labels.details}</button>
         <button id={commentsTabId} type="button" role="tab" aria-selected={activeTab === "comments"} aria-controls={commentsPanelId} onClick={() => setActiveTab("comments")} className={cn("relative min-h-10 text-sm font-semibold text-muted-foreground after:absolute after:inset-x-4 after:bottom-[-1px] after:h-0.5 after:bg-transparent", activeTab === "comments" && "text-primary after:bg-primary")}>{labels.comments}{effectiveComments ? <span className="ml-1.5 inline-flex min-w-5 justify-center rounded-full bg-muted px-1.5 text-xs">{commentCount}</span> : null}</button>
-      </div>
+      </div>}
 
       <div data-testid="marker-detail-scroll" tabIndex={0} aria-label={labels.scrollArea} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div id={detailsPanelId} role="tabpanel" aria-labelledby={detailsTabId} hidden={activeTab !== "details"}>
+        <div id={detailsPanelId} role={showCommentsTab ? "tabpanel" : undefined} aria-labelledby={showCommentsTab ? detailsTabId : undefined} hidden={activeTab !== "details"}>
           {detailsEmpty ? (
             <div className="flex min-h-12 items-center justify-center gap-2 px-4 py-3 text-center text-muted-foreground" data-testid="marker-details-empty">
               <IconMapPin className="size-5" stroke={1.8} />
@@ -983,9 +986,9 @@ export function MarkerDetailDrawer({
           {children}
           {effectiveGallery ? <GallerySection config={effectiveGallery} labels={labels} /> : null}
         </div>
-        <div id={commentsPanelId} role="tabpanel" aria-labelledby={commentsTabId} hidden={activeTab !== "comments"}>
+        {showCommentsTab && <div id={commentsPanelId} role="tabpanel" aria-labelledby={commentsTabId} hidden={activeTab !== "comments"}>
           {effectiveComments ? <CommentList config={effectiveComments} labels={labels} /> : null}
-        </div>
+        </div>}
       </div>
 
       {(activeTab === "details" ? effectiveGallery || completeAction : effectiveComments) ? (

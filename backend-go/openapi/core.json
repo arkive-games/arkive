@@ -216,7 +216,8 @@
               "sts2",
               "ro3",
               "pbz",
-              "oss"
+              "oss",
+              "archeage"
             ],
             "type": "string"
           },
@@ -273,7 +274,8 @@
                 "sts2",
                 "ro3",
                 "pbz",
-                "oss"
+                "oss",
+                "archeage"
               ],
               "type": "string"
             },
@@ -2624,7 +2626,8 @@
                 "sts2",
                 "ro3",
                 "pbz",
-                "oss"
+                "oss",
+                "archeage"
               ],
               "type": "string"
             },
@@ -7330,7 +7333,8 @@
                 "sts2",
                 "ro3",
                 "pbz",
-                "oss"
+                "oss",
+                "archeage"
               ],
               "type": "string"
             }
@@ -7404,7 +7408,8 @@
                 "sts2",
                 "ro3",
                 "pbz",
-                "oss"
+                "oss",
+                "archeage"
               ],
               "type": "string"
             }
@@ -7523,7 +7528,8 @@
                 "sts2",
                 "ro3",
                 "pbz",
-                "oss"
+                "oss",
+                "archeage"
               ],
               "type": "string"
             }

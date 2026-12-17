@@ -61,7 +61,11 @@
     "toy:build": "node scripts/toy-build.mjs",
     "toy:publish": "node scripts/toy-publish.mjs",
     "toy:serve": "node scripts/toy-serve.mjs",
-    "validate-data": "node packages/data-contract/scripts/validate-data.ts"
+    "validate-data": "node packages/data-contract/scripts/validate-data.ts",
+    "dev:archeage": "pnpm --filter archeage dev",
+    "build:archeage": "pnpm --filter archeage build",
+    "lint:archeage": "pnpm --filter archeage lint",
+    "preview:archeage": "pnpm --filter archeage preview"
   },
   "devDependencies": {
     "jsdom": "^30.0.1",

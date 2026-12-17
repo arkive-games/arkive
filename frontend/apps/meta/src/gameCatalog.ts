@@ -17,6 +17,7 @@ const GAME_CATEGORY_MAP: Record<string, readonly SpecificGameCategory[]> = {
   sts2: ['singlePlayer', 'cardStrategy'],
   ro3: ['mmorpg'],
   oss: ['singlePlayer'],
+  archeage: ['mmorpg'],
 }
 
 export interface CatalogEntry {

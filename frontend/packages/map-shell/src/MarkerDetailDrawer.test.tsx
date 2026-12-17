@@ -61,6 +61,14 @@ const baseProps = {
 }
 
 describe("MarkerDetailDrawer", () => {
+  it("can omit comments for a host without a comment service", () => {
+    const { queryByRole, getByText, getByTestId } = render(<MarkerDetailDrawer {...baseProps} showCommentsTab={false}><p>Catalog link</p></MarkerDetailDrawer>)
+    expect(queryByRole("tablist")).toBeNull()
+    expect(queryByRole("tab", { name: "Comments" })).toBeNull()
+    expect(getByText("Catalog link")).not.toBeNull()
+    expect(getByTestId("marker-detail-scroll").querySelector("[aria-labelledby]")).toBeNull()
+  })
+
   it("keeps the shell fixed and makes only the middle viewport scrollable", () => {
     const { getByTestId } = render(<MarkerDetailDrawer {...baseProps} description="Grassland boss." />)
     const drawer = getByTestId("marker-detail-drawer")
