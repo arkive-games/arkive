@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.39.0",
+      "date": "2026-12-17",
+      "commit": "e3a87208f7646a998d06a040d9c50286f693b338",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Look up S2 mutation fusion XP, material costs and imprint level requirements.",
+            "zh-CN": "新增 S2 物质合成表，可查异变聚合经验、材料消耗及刻印升级所需经验。",
+            "zh-TW": "新增 S2 物質合成表，可查異變聚合經驗、材料消耗及刻印升級所需經驗。"
+          }
+        },
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Updated S2 catalogs, talents and PvE/PvP rating benchmarks.",
+            "zh-CN": "更新 S2 图鉴、天赋与 PvE、PvP 非凡评分基准。",
+            "zh-TW": "更新 S2 圖鑑、天賦與 PvE、PvP 非凡評分基準。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.38.3",
       "date": "2026-12-13",
       "commit": "49ea52425f58607fe5f5d91b5329190847a88467",
