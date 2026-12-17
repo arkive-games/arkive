@@ -3,7 +3,7 @@
     {
       "version": "0.3.0",
       "date": "2026-12-14",
-      "commit": "2f4c1fbe59955346ecb80c68d8bc955bdf3d5140",
+      "commit": "7de9426192568744bc49de9a42cd445c48041346",
       "changes": [
         {
           "kind": "feature",
@@ -18,7 +18,7 @@
     {
       "version": "0.2.1",
       "date": "2026-12-14",
-      "commit": "fee1f8571a6f01d58b73e0d5933bc2f2145af02c",
+      "commit": "25057eb02f1427ad2ae40096615b7176c655a9e4",
       "changes": [
         {
           "kind": "fix",
@@ -33,7 +33,7 @@
     {
       "version": "0.2.0",
       "date": "2026-12-14",
-      "commit": "b42a9aa90597ca75ccd768e4a34985433ae5bd3e",
+      "commit": "1e25cc06d37fcc44780d8fab104558dd4ee1e861",
       "changes": [
         {
           "kind": "feature",
