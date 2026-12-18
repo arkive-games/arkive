@@ -1,6 +1,35 @@
 {
   "entries": [
     {
+      "date": "2026-12-18",
+      "commit": "4a471f7534aa7478c458552727cf458c6b40cbe8",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Reviewers can compare avatars and inspect complete submissions in a desktop split view or mobile dialog. Missing images block approval and unconfirmed decisions require a fresh check.",
+            "zh-CN": "审核员可在桌面分栏或手机详情中查看完整投稿并对比头像。缺图时不能通过，处理结果未确认时须先刷新核对。",
+            "zh-TW": "審核員可在桌面分欄或手機詳情中檢視完整投稿並比對頭像。缺圖時不能通過，處理結果未確認時須先重新整理核對。",
+            "ja-JP": "審査画面で投稿全体と変更前後のアバターを確認できます。画像が不足している場合は承認できず、処理結果が不明な場合は再読み込みが必要です。",
+            "ko-KR": "검토 화면에서 전체 제출 내용과 변경 전후 아바타를 확인할 수 있습니다. 이미지가 없으면 승인할 수 없고 처리 결과가 불확실하면 새로 고침해야 합니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-14",
       "commit": "e16ed2bcb77c07c34ca5449838c14b38747a7f3d",
       "targets": [
