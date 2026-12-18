@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { classify, deploymentScope } from '../../.github/scripts/moderation-deploy-scope.mjs'
+import { classify, deploymentScope, isAvatarRelease } from '../../.github/scripts/moderation-deploy-scope.mjs'
 
 const page = 'frontend/apps/meta/src/moderation/ReviewDetail.tsx'
 const history = 'frontend/apps/meta/src/platform-changelog.json'
@@ -9,6 +9,15 @@ const workflow = '.github/workflows/deploy.yml'
 const installer = [workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs']
 
 describe('protected moderation release scope', () => {
+  it('narrows the exact avatar feature but not a mixed push or changed base', () => {
+    const base = '316bd43799d415a2b87dd7bb0024766a770e104f', feature = '922204899444fff66602b459dd6111a2347bd1b8'
+    expect(isAvatarRelease(base, feature, [history, ...installer.slice(1)])).toBe(true)
+    for (const path of [workflow, page, 'backend-go/internal/core/policy/service.go', 'frontend/packages/api-core/src/generated/sdk.gen.ts']) {
+      expect(isAvatarRelease(base, feature, [history, path])).toBe(false)
+    }
+    expect(isAvatarRelease(feature, feature, [])).toBe(false)
+    expect(isAvatarRelease(base, base, [])).toBe(false)
+  })
   it('narrows only a portal review change, including its exact initial installation', () => {
     expect(classify([page, history])).toBe('meta')
     expect(classify([page, history, ...installer], true)).toBe('meta')

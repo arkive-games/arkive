@@ -6,6 +6,21 @@ const workflow = '.github/workflows/deploy.yml'
 const install = new Set([workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs'])
 const portal = /^frontend\/apps\/meta\/src\/(?:moderation\/[^/]+\.(?:ts|tsx)|ContentModerationPage(?:\.test)?\.tsx|contentModerationLocale\.json|platform-changelog\.json)$/
 
+// This release also adds a backend route and its generated clients. Do not
+// generally exempt shared SDK or Go paths: only this signed feature tree was reviewed.
+const avatarBase = '316bd43799d415a2b87dd7bb0024766a770e104f'
+const avatarFeature = '922204899444fff66602b459dd6111a2347bd1b8'
+const releaseOnly = new Set([
+  '.github/scripts/moderation-deploy-scope.mjs',
+  'frontend/scripts/moderation-deploy-scope.test.mjs',
+  'frontend/apps/meta/src/platform-changelog.json',
+])
+
+export function isAvatarRelease(before, commonAncestor, afterFeature) {
+  return before === avatarBase && commonAncestor === avatarFeature &&
+    afterFeature.every(path => releaseOnly.has(path))
+}
+
 export function classify(paths, installation = false) {
   return paths.some(path => portal.test(path)) &&
     paths.every(path => portal.test(path) || (installation && install.has(path))) ? 'meta' : 'all'
@@ -15,6 +30,8 @@ export function deploymentScope(event, before, head) {
   if (event !== 'push' || /^0{40}$/.test(before)) return 'all'
   if (![before, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) throw new Error('Missing push revision')
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+  if (before === avatarBase && isAvatarRelease(before, git('merge-base', avatarFeature, head).trim(),
+    git('diff', '--name-only', '--no-renames', '-z', avatarFeature, head).split('\0').filter(Boolean))) return 'meta'
   // Do not truncate large pushes or lose the source side of a rename.
   const paths = git('diff', '--name-only', '--no-renames', '-z', before, head).split('\0').filter(Boolean)
   // This first release installs its selector too. Only the reviewed workflow

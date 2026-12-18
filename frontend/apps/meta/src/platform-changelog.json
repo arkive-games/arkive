@@ -2,6 +2,35 @@
   "entries": [
     {
       "date": "2026-12-18",
+      "commit": "922204899444fff66602b459dd6111a2347bd1b8",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Site administrators can open and enlarge a submitted custom avatar before approving it, including older pending uploads whose files still exist.",
+            "zh-CN": "站点管理员可以在审核前查看并放大用户上传的新头像，文件仍在的旧申请也能直接查看。",
+            "zh-TW": "網站管理員可在審核前查看並放大使用者上傳的新頭像，檔案仍在的舊申請也能直接查看。",
+            "ja-JP": "サイト管理者は承認前に投稿されたアバターを拡大して確認できます。画像が残っている以前の申請も対象です。",
+            "ko-KR": "사이트 관리자는 승인 전에 제출된 아바타를 확대해 확인할 수 있습니다. 이미지가 남아 있는 이전 신청도 확인할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
       "commit": "4a471f7534aa7478c458552727cf458c6b40cbe8",
       "targets": [
         "aion2",
