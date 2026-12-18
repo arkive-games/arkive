@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.39.1",
+      "date": "2026-12-18",
+      "commit": "172fbe37c87910bb62353d5a0bf69114a184efdb",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Mythic brooches and body armor now support five affixes in the rating calculator.",
+            "zh-CN": "非凡评分计算器支持为神话胸针和护甲添加第 5 条词条。",
+            "zh-TW": "非凡評分計算機支援為神話胸針和護甲新增第 5 條詞條。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.39.0",
       "date": "2026-12-17",
       "commit": "e3a87208f7646a998d06a040d9c50286f693b338",
