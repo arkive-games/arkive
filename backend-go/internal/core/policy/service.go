@@ -266,25 +266,36 @@ func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	}
 	var id uuid.UUID
 	var revision int64
-	err := s.pool.QueryRow(ctx, `SELECT id, revision FROM core.content_units WHERE source_table=$1 AND source_id=$2 AND state='pending' ORDER BY revision DESC LIMIT 1`, sourceTable, sourceID).Scan(&id, &revision)
-	if errors.Is(err, pgx.ErrNoRows) {
-		revision = 1
-		if len(previousPublic) > 0 && string(previousPublic) != "null" {
-			revision = 2
-		}
-		return s.createUnit(ctx, s.pool, authorID, contentType, sourceTable, game, &sourceID, revision, reviewReason, candidate, previousPublic)
-	}
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
+		return uuid.Nil, err
+	}
+	defer tx.Rollback(ctx)
+	// A new source has no row to lock. Serialize allocation for that slot,
+	// then lock any pending row against an overlapping reviewer decision.
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, sourceTable+":"+sourceID.String()); err != nil {
+		return uuid.Nil, fmt.Errorf("lock publication slot: %w", err)
+	}
+	err = tx.QueryRow(ctx, `SELECT id FROM core.content_units WHERE source_table=$1 AND source_id=$2 AND state='pending' ORDER BY revision DESC LIMIT 1 FOR UPDATE`, sourceTable, sourceID).Scan(&id)
+	create := errors.Is(err, pgx.ErrNoRows)
+	if err != nil && !create {
 		return uuid.Nil, fmt.Errorf("find pending moderation unit: %w", err)
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE core.content_units SET author_id=$2, content_type=$3, scope_game=$4, revision=revision+1, review_reason=$6, title=$7, body=$8, fields=$9, media=$10, previous_public=$11, updated_at=now() WHERE id=$1 AND revision=$5 AND state='pending'`, id, authorID, contentType, game, revision, reviewReason, candidate.Title, candidate.Body, fields, media, previousPublic)
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision),0)+1 FROM core.content_units WHERE source_table=$1 AND source_id=$2`, sourceTable, sourceID).Scan(&revision); err != nil {
+		return uuid.Nil, fmt.Errorf("allocate moderation revision: %w", err)
+	}
+	if create {
+		if revision == 1 && len(previousPublic) > 0 && string(previousPublic) != "null" {
+			revision = 2
+		}
+		id, err = s.createUnit(ctx, tx, authorID, contentType, sourceTable, game, &sourceID, revision, reviewReason, candidate, previousPublic)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE core.content_units SET author_id=$2, content_type=$3, scope_game=$4, revision=$5, review_reason=$6, title=$7, body=$8, fields=$9, media=$10, previous_public=$11, updated_at=now() WHERE id=$1`, id, authorID, contentType, game, revision, reviewReason, candidate.Title, candidate.Body, fields, media, previousPublic)
+	}
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("replace pending moderation unit: %w", err)
 	}
-	if tag.RowsAffected() != 1 {
-		return uuid.Nil, apierr.New(apierr.Integrity, "the content revision changed")
-	}
-	return id, nil
+	return id, tx.Commit(ctx)
 }
 
 // ScopeForUnit returns the game scope used by the moderation authorization
@@ -398,8 +409,11 @@ func (s *Service) loadUnit(ctx context.Context, id uuid.UUID, viewerID uuid.UUID
 }
 
 func (s *Service) hydrateUnit(ctx context.Context, u *Unit, viewerID uuid.UUID) error {
-	if u.State == "pending" && u.ContentType == "profile" && u.SourceTable == "users" && u.Candidate.Title == "Public avatar update" {
-		u.Candidate.Fields = json.RawMessage(`{"privateAvatar":true}`)
+	if u.ContentType == "profile" && u.SourceTable == "users" && u.Candidate.Title == "Public avatar update" {
+		u.Candidate.Fields = json.RawMessage(`{}`)
+		if u.State == "pending" {
+			u.Candidate.Fields = json.RawMessage(`{"privateAvatar":true}`)
+		}
 		u.Candidate.Media = json.RawMessage(`[]`)
 	}
 	var name string

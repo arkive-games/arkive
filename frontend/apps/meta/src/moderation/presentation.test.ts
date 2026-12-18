@@ -60,6 +60,9 @@ describe('moderation presentation helpers', () => {
   })
 
   it('resolves preset avatars, reset avatars, and missing custom upload URLs without substituting current avatar', () => {
+    const protectedUnit = baseUnit({ candidate: { title: 'Public avatar update', body: '', fields: [{ label: 'privateAvatar', value: 'true' }], media: [] } })
+    expect(resolveRowSummary(protectedUnit, zh)).toBe(copy['zh-CN'].privateAvatarSummary)
+    expect(resolveRowThumbnail(protectedUnit)).toEqual({ kind: 'icon', type: 'profile' })
     const preset = resolveAvatarFromSnapshot({
       title: 'Preset avatar update',
       body: '',

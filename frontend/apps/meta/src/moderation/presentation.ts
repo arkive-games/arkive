@@ -157,6 +157,8 @@ export function resolveRowSummary(unit: ContentUnit, m: Translate): string {
   const body = unit.candidate.body.trim()
   if (body) return body
   if (unit.type === 'profile') {
+    if (unit.candidate.fields?.some(f => f.label === 'privateAvatar' && f.value === 'true')) return m('privateAvatarSummary')
+    if (unit.state !== 'pending' && unit.candidate.title === 'Public avatar update') return m('customAvatarSummary')
     const avatar = resolveAvatarFromSnapshot(unit.candidate)
     if (avatar.kind === 'resolved') {
       if (avatar.source === 'preset' && avatar.presetId) return m('presetAvatarSummary', { id: avatar.presetId })

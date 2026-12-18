@@ -700,7 +700,7 @@ function ContentReview({
 
   const confirm = () => {
     if (!canDecide || !action || disabled || (action === 'approve' && !previewsReady)) return
-    if ((action === 'reject' || (unit.canAwardCredit && !credit)) && !reason.trim()) {
+    if ((action === 'reject' || !(unit.canAwardCredit && credit)) && !reason.trim()) {
       setValidation(action === 'approve' ? 'noCreditReason' : 'reasonRequired')
       return
     }
@@ -755,7 +755,7 @@ function ContentReview({
                   {m(unit.creditExclusion ? exclusion[unit.creditExclusion] : 'creditExcluded')}
                 </p>
               )}
-              {unit.canAwardCredit && !credit ? (
+              {!(unit.canAwardCredit && credit) ? (
                 <ReasonField id="approval-reason" value={reason} onChange={setReason} disabled={disabled} />
               ) : null}
             </div>

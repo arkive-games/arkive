@@ -66,9 +66,16 @@ func TestPendingAvatarPreview(t *testing.T) {
 	}
 	if os.Getenv("ARKIVE_AVATAR_BROWSER_TEST") == "1" {
 		runAvatarBrowser(t, h, admin, author, "ready")
+		runAvatarBrowser(t, h, admin, author, "retry")
 	}
 	upload(author, 10)
 	peek(path(revision), admin, 404)
+	stale := h.do("POST", fmt.Sprintf("/moderation/units/%s/decision", id), map[string]any{
+		"decision": "approve", "expectedRevision": revision, "classification": "quality", "reason": "Reviewed the earlier synthetic image", "qualificationCredit": false, "evidence": "",
+	}, withBearer(admin))
+	if stale.status != 409 {
+		t.Fatalf("stale approval: %d", stale.status)
+	}
 	revision++
 	next := peek(path(revision), admin, 200)
 	if bytes.Equal(r.body, next.body) {
@@ -114,6 +121,9 @@ func runAvatarBrowser(t *testing.T, h *harness, admin, author, scenario string) 
 	frontend, err := filepath.Abs("../../../frontend")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if override := os.Getenv("ARKIVE_AVATAR_TEST_FRONTEND"); override != "" {
+		frontend = override
 	}
 	dist := filepath.Join(frontend, "apps", "meta", "dist")
 	if _, err := os.Stat(filepath.Join(dist, "index.html")); err != nil {

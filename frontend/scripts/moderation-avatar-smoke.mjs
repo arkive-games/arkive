@@ -20,18 +20,77 @@ try {
   page.on('request', request => { if (request.url().endsWith('/decision')) writes.push(request.method()) })
   await page.goto(origin + '/#moderation')
   const row = page.getByTestId('content-review-row').filter({ hasText: 'uploader' }).getByRole('button')
-  const imageResponse = page.waitForResponse(response => /\/revisions\/\d+\/avatar$/.test(response.url()))
+  const scenario = process.argv[2]
+  const legacy = scenario.startsWith('legacy-')
+  const step = scenario.replace(/^legacy-/, '')
+  const [kind, decision] = step.split('-')
+  const privateRequests = []
+  page.on('request', request => { if (/\/revisions\/\d+\/avatar$/.test(request.url())) privateRequests.push(request.url()) })
+  const needsPrivate = !legacy && (!decision || kind === 'custom')
+  if (scenario === 'retry') {
+    await page.route('**/revisions/*/avatar', route => route.fulfill({
+      status: 503, headers: { 'cache-control': 'private, no-store' }, contentType: 'application/json', body: '{}',
+    }), { times: 1 })
+  }
+  const imageResponse = needsPrivate ? page.waitForResponse(response => /\/revisions\/\d+\/avatar$/.test(response.url())) : null
+  const copy = JSON.parse(readFileSync(new URL('../apps/meta/src/contentModerationLocale.json', import.meta.url), 'utf8'))
+  const labels = key => Object.values(copy).map(locale => locale[key])
+  const rowText = await row.innerText()
+  if (needsPrivate) assert.ok(labels('privateAvatarSummary').some(text => rowText.includes(text)))
   await row.click()
   const response = await imageResponse
-  assert.equal(response.headers()['cache-control'], 'private, no-store')
+  if (response) assert.equal(response.headers()['cache-control'], 'private, no-store')
   const detail = page.getByTestId('content-review-detail')
-  if (process.argv[2] === 'missing') {
+  if (decision) {
+    await detail.waitFor()
+    const button = key => detail.getByRole('button', { name: new RegExp('^(' + labels(key).join('|') + ')$') })
+    if (kind === 'custom' && !legacy) {
+      await detail.locator('img[src^="blob:"]').first().waitFor()
+      assert.equal(response.status(), 200)
+    } else if (kind === 'preset') {
+      const image = detail.locator('img[src*="sunlit-scout"]').first()
+      await image.waitFor()
+      assert.ok(await image.evaluate(img => img.decode().then(() => img.naturalWidth > 0)))
+    }
+    if (kind === 'custom' && legacy && decision === 'approve') {
+      assert.equal(await button('approve').isDisabled(), true)
+      assert.equal(await detail.locator('img[src^="blob:"]').count(), 0)
+    } else {
+      await button(decision).click()
+      await button('cancel').click()
+      await button(decision).click()
+      const confirm = button(decision === 'approve' ? 'confirmApprove' : 'confirmReject')
+      await confirm.click()
+      assert.deepEqual(writes, [])
+      const reason = 'Reviewer inspected ' + step
+      await detail.locator(decision === 'approve' ? '#approval-reason' : '#rejection-reason').fill(reason)
+      const receipt = page.waitForResponse(res => res.url().endsWith('/decision') && res.request().method() === 'POST')
+      await confirm.click()
+      const result = await receipt
+      assert.equal(result.status(), 200)
+      assert.equal((await result.json()).errorCode, 'Success')
+      assert.equal(result.request().postDataJSON().reason, reason)
+      assert.deepEqual(writes, ['POST'])
+      await row.waitFor({ state: 'detached' })
+    }
+    assert.equal(privateRequests.length > 0, needsPrivate)
+  } else if (scenario === 'missing') {
     assert.equal(response.status(), 404)
     await detail.getByRole('status').getByRole('button').waitFor()
     assert.equal(await detail.locator('img[src^="blob:"]').count(), 0)
     assert.equal(await detail.locator('button').last().isDisabled(), true)
   } else {
-    assert.equal(response.status(), 200)
+    if (scenario === 'retry') {
+      assert.equal(response.status(), 503)
+      const retryButton = detail.getByRole('status').getByRole('button')
+      await retryButton.waitFor()
+      assert.equal(await detail.locator('button').last().isDisabled(), true)
+      assert.equal(await detail.locator('img[src^="blob:"]').count(), 0)
+      assert.deepEqual(writes, [])
+      await retryButton.click()
+    } else {
+      assert.equal(response.status(), 200)
+    }
     const img = detail.locator('img[src^="blob:"]').first()
     await img.waitFor()
     assert.equal(await img.evaluate(image => image.decode().then(() => image.naturalWidth)), 256)
