@@ -37,10 +37,11 @@ func TestAvatarConcurrentSubmissions(t *testing.T) {
 }
 
 func TestAvatarDecisionCycles(t *testing.T) {
-	if os.Getenv("ARKIVE_AVATAR_BROWSER_TEST") != "1" {
-		t.Skip("requires the loopback browser build")
-	}
+	browser := os.Getenv("ARKIVE_AVATAR_BROWSER_TEST") == "1"
 	legacy := os.Getenv("ARKIVE_AVATAR_LEGACY_TEST") == "1"
+	if legacy && !browser {
+		t.Fatal("legacy compatibility requires the loopback browser build")
+	}
 	steps := []string{"custom-reject", "custom-approve", "preset-reject", "preset-approve", "reset-reject", "reset-approve"}
 	h := newHarness(t)
 	setup := func() (string, string) {
@@ -87,11 +88,22 @@ func TestAvatarDecisionCycles(t *testing.T) {
 			t.Fatalf("%s reused revision %d", step, rev)
 		}
 		priorRev = rev
-		scenario := step
-		if legacy {
-			scenario = "legacy-" + step
+		if browser {
+			scenario := step
+			if legacy {
+				scenario = "legacy-" + step
+			}
+			runAvatarBrowser(t, h, admin, author, scenario)
+		} else {
+			payload := map[string]any{
+				"decision": decision, "expectedRevision": rev, "classification": "quality",
+				"qualificationCredit": false, "reason": "Reviewer inspected " + step, "evidence": "",
+			}
+			receipt := h.do("POST", "/moderation/units/"+id+"/decision", payload, withBearer(admin))
+			if receipt.status != 200 || receipt.errorCode(t) != "Success" {
+				t.Fatalf("%s: decision returned %d: %s", step, receipt.status, receipt.body)
+			}
 		}
-		runAvatarBrowser(t, h, admin, author, scenario)
 		if legacy && step == "custom-approve" {
 			var pending int
 			if err := h.pool.QueryRow(ctx, `SELECT count(*) FROM core.content_units WHERE id=$1 AND state='pending'`, id).Scan(&pending); err != nil || pending != 1 || readPublic() != before {
