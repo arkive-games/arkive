@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { describe, expect, it } from 'vitest'
+import { classify, deploymentScope } from '../../.github/scripts/moderation-deploy-scope.mjs'
+
+const page = 'frontend/apps/meta/src/moderation/ReviewDetail.tsx'
+const history = 'frontend/apps/meta/src/platform-changelog.json'
+const workflow = '.github/workflows/deploy.yml'
+const installer = [workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs']
+
+describe('protected moderation release scope', () => {
+  it('narrows only a portal review change, including its exact initial installation', () => {
+    expect(classify([page, history])).toBe('meta')
+    expect(classify([page, history, ...installer], true)).toBe('meta')
+    expect(classify([page, ...installer])).toBe('all')
+    expect(classify(installer, true)).toBe('all')
+  })
+  it.each(['frontend/apps/meta/public/fonts/file', 'frontend/apps/meta/src/assets/oss-launcher.png',
+    'frontend/apps/oss/src/App.tsx', 'frontend/packages/ui/src/dialog.tsx', 'frontend/pnpm-lock.yaml',
+    'frontend/apps/meta/src/moderationish.ts', 'backend-go/internal/core/policy/service.go',
+  ])('does not narrow shared, unknown or mixed changes: %s', path => {
+    expect(classify([page, path], true)).toBe('all')
+  })
+  it('preserves the manual matrix and stops on incomplete push metadata', () => {
+    expect(deploymentScope('workflow_dispatch')).toBe('all')
+    expect(() => deploymentScope('push', '', '')).toThrow()
+  })
+  it('uses the same approved project, permissions, concurrency and release steps', () => {
+    const { parse } = createRequire(new URL('../apps/aion2/package.json', import.meta.url))('yaml')
+    const config = parse(readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8'))
+    const full = config.jobs['build-deploy'], meta = config.jobs['meta-deploy']
+    expect(config.permissions).toEqual({ contents: 'read' })
+    expect(meta.strategy.matrix.include).toEqual([full.strategy.matrix.include.find(row => row.app === 'meta')])
+    expect(meta.steps).toEqual(full.steps)
+    expect(meta.concurrency).toEqual(full.concurrency)
+    expect([full.needs, meta.needs]).toEqual(['scope', 'scope'])
+    expect([full.if, meta.if]).toEqual(['all', 'meta'].map(value => "github.ref == 'refs/heads/master' && needs.scope.outputs.target == '" + value + "'"))
+  })
+})

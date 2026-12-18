@@ -30,8 +30,24 @@ permissions:
   contents: read
 
 jobs:
-  build-deploy:
+  scope:
     if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.plan.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: node .github/scripts/moderation-deploy-scope.mjs
+
+  build-deploy:
+    needs: scope
+    if: github.ref == 'refs/heads/master' && needs.scope.outputs.target == 'all'
     runs-on: ubuntu-latest
     strategy:
       # Separate sites on separate domains deserve separate fates: one app's
@@ -112,13 +128,13 @@ jobs:
 
     # Two pushes in quick succession must not race the same project. Queue rather
     # than cancel: an interrupted upload is a half-published site.
-    concurrency:
+    concurrency: &site-concurrency
       group: edgeone-${{ matrix.app }}
       cancel-in-progress: false
 
     name: ${{ matrix.app }}
 
-    steps:
+    steps: &site-release
       - name: Checkout
         # vite.config.ts stamps the build commit via `git rev-parse HEAD` at
         # config-load time, so this needs a real checkout rather than a tarball.
@@ -251,3 +267,14 @@ jobs:
           done
           echo "::error::Petit Planet entry or recipe image does not match this upload"
           exit 1
+
+  meta-deploy:
+    needs: scope
+    if: github.ref == 'refs/heads/master' && needs.scope.outputs.target == 'meta'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: [{ app: meta, project: arkive-meta, domain: arkive.games }]
+    concurrency: *site-concurrency
+    name: meta
+    steps: *site-release

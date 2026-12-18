@@ -1,0 +1,32 @@
+import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+
+const workflow = '.github/workflows/deploy.yml'
+const install = new Set([workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs'])
+const portal = /^frontend\/apps\/meta\/src\/(?:moderation\/[^/]+\.(?:ts|tsx)|ContentModerationPage(?:\.test)?\.tsx|contentModerationLocale\.json|platform-changelog\.json)$/
+
+export function classify(paths, installation = false) {
+  return paths.some(path => portal.test(path)) &&
+    paths.every(path => portal.test(path) || (installation && install.has(path))) ? 'meta' : 'all'
+}
+
+export function deploymentScope(event, before, head) {
+  if (event !== 'push' || /^0{40}$/.test(before)) return 'all'
+  if (![before, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) throw new Error('Missing push revision')
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+  // Do not truncate large pushes or lose the source side of a rename.
+  const paths = git('diff', '--name-only', '--no-renames', '-z', before, head).split('\0').filter(Boolean)
+  // This first release installs its selector too. Only the reviewed workflow
+  // transition is exempt; a future workflow or mixed change retains all sites.
+  const installation = paths.includes(workflow) &&
+    git('rev-parse', before + ':' + workflow).trim() === 'cfa71457a35159bf8c2d7945c29700bfe658b3cd' &&
+    git('rev-parse', head + ':' + workflow).trim() === '266ec5f9a8c2be1a9c77cb0ffe0a5ec10ccd287e'
+  return classify(paths, installation)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const target = deploymentScope(process.env.GITHUB_EVENT_NAME, process.env.BEFORE, process.env.GITHUB_SHA)
+  appendFileSync(process.env.GITHUB_OUTPUT, 'target=' + target + '\n')
+  console.log('Release scope: ' + target)
+}
