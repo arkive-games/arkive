@@ -327,12 +327,19 @@ describe('counterpartFor', () => {
 })
 
 describe('maxAffixesFor', () => {
-  it('allows five affixes only on a 隐秘之拥 weapon, four on any other piece', () => {
+  it('keeps weapon eligibility tied to the series', () => {
     const weapon = EQUIPMENT.items.find((item) => item.slot === 1)!
     expect(maxAffixesFor(EQUIPMENT, 1, { ...weapon, name: '隐秘之拥' })).toBe(5)
     expect(maxAffixesFor(EQUIPMENT, 1, { ...weapon, name: '夜幕之颂' })).toBe(4)
     expect(maxAffixesFor(EQUIPMENT, 1)).toBe(4)
     expect(maxAffixesFor(EQUIPMENT, 12, { ...weapon, slot: 12, name: '隐秘之拥' })).toBe(4)
+  })
+
+  it.each([2, 12])('preserves the fifth affix only at mythic quality in slot %i', (slot) => {
+    const item = { ...EQUIPMENT.items[0], slot, quality: 7 }
+    expect(maxAffixesFor(EQUIPMENT, slot, item)).toBe(5)
+    expect(maxAffixesFor(EQUIPMENT, slot, { ...item, quality: 6 })).toBe(4)
+    expect(maxAffixesFor(EQUIPMENT, slot, null)).toBe(4)
   })
 })
 

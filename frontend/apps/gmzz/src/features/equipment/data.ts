@@ -416,18 +416,13 @@ export function counterpartFor(equipment: Equipment, item: EquipItem, profession
  */
 export const FIVE_AFFIX_SERIES = ['隐秘之拥']
 
-/**
- * How many affixes a piece in this slot can carry: five on a 隐秘之拥 weapon
- * (`FIVE_AFFIX_SERIES`), four anywhere else. The client's constants put the fifth word behind the mythic
- * weapon (`RANDOM_WORD_LIMIT_WHEN_NOTWARE_MYTHWEAPON` is 4, and only
- * `RANDOM_WORD_POSITION_5` reaches five), so the weapon is the only slot that
- * gets it. The weapon slot is read off the pathways rather than assumed to be
- * slot 1: it is whichever slot the class-locked weapon subtypes belong to.
- */
+/** S2 unlocks the fifth affix on mythic brooches and body armor regardless of series. */
 export function maxAffixesFor(equipment: Equipment, slot: number, item?: EquipItem | null): number {
+  if (!item || item.slot !== slot) return 4
+  if (item.quality === 7 && (slot === 2 || slot === 12)) return 5
   const weaponTypes = new Set(equipment.professions.flatMap((profession) => profession.weaponTypeIds))
   const isWeaponSlot = equipment.types.some((type) => type.slot === slot && weaponTypes.has(type.id))
-  const series = item != null && FIVE_AFFIX_SERIES.some((name) => item.name.startsWith(name))
+  const series = FIVE_AFFIX_SERIES.some((name) => item.name.startsWith(name))
   return isWeaponSlot && series ? 5 : 4
 }
 
