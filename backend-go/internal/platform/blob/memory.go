@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -84,6 +85,14 @@ func (m *Memory) List(_ context.Context, prefix string) ([]string, error) {
 // PublicURL renders a stable fake URL.
 func (m *Memory) PublicURL(key string) string {
 	return "https://blob.test/" + key
+}
+
+func (m *Memory) OpenObject(_ context.Context, key string) (io.ReadCloser, error) {
+	o, ok := m.Get(key)
+	if !ok {
+		return nil, fmt.Errorf("object unavailable")
+	}
+	return io.NopCloser(bytes.NewReader(o.Body)), nil
 }
 
 // Get returns a stored object, for assertions.

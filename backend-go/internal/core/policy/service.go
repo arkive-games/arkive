@@ -134,7 +134,15 @@ type ListResult struct {
 	Units []Unit
 }
 
-type Service struct{ pool *pgxpool.Pool }
+type Service struct {
+	pool        *pgxpool.Pool
+	checkAvatar func(context.Context, pgx.Tx, uuid.UUID, int64) error
+}
+
+// SetAvatarApprovalCheck wires the bounded storage check without coupling policy to object storage.
+func (s *Service) SetAvatarApprovalCheck(check func(context.Context, pgx.Tx, uuid.UUID, int64) error) {
+	s.checkAvatar = check
+}
 
 type executor interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
@@ -269,9 +277,12 @@ func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("find pending moderation unit: %w", err)
 	}
-	_, err = s.pool.Exec(ctx, `UPDATE core.content_units SET author_id=$2, content_type=$3, scope_game=$4, revision=$5, review_reason=$6, title=$7, body=$8, fields=$9, media=$10, previous_public=$11, updated_at=now() WHERE id=$1`, id, authorID, contentType, game, revision+1, reviewReason, candidate.Title, candidate.Body, fields, media, previousPublic)
+	tag, err := s.pool.Exec(ctx, `UPDATE core.content_units SET author_id=$2, content_type=$3, scope_game=$4, revision=revision+1, review_reason=$6, title=$7, body=$8, fields=$9, media=$10, previous_public=$11, updated_at=now() WHERE id=$1 AND revision=$5 AND state='pending'`, id, authorID, contentType, game, revision, reviewReason, candidate.Title, candidate.Body, fields, media, previousPublic)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("replace pending moderation unit: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return uuid.Nil, apierr.New(apierr.Integrity, "the content revision changed")
 	}
 	return id, nil
 }
@@ -387,6 +398,10 @@ func (s *Service) loadUnit(ctx context.Context, id uuid.UUID, viewerID uuid.UUID
 }
 
 func (s *Service) hydrateUnit(ctx context.Context, u *Unit, viewerID uuid.UUID) error {
+	if u.State == "pending" && u.ContentType == "profile" && u.SourceTable == "users" && u.Candidate.Title == "Public avatar update" {
+		u.Candidate.Fields = json.RawMessage(`{"privateAvatar":true}`)
+		u.Candidate.Media = json.RawMessage(`[]`)
+	}
 	var name string
 	if err := s.pool.QueryRow(ctx, `SELECT name FROM core.users WHERE id=$1`, u.AuthorID).Scan(&name); err != nil {
 		return fmt.Errorf("load moderation author: %w", err)
@@ -666,6 +681,17 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	unitState := "rejected"
 	if decision == "approve" {
+		if contentType == "profile" && sourceTable == "users" && title == "Public avatar update" {
+			if !actor.IsSuperuser {
+				return apierr.New(apierr.Forbidden, "site administrator required")
+			}
+			if s.checkAvatar == nil {
+				return apierr.New(apierr.StorageUnavailable, "candidate image unavailable")
+			}
+			if err := s.checkAvatar(ctx, tx, id, revision); err != nil {
+				return err
+			}
+		}
 		unitState = "published"
 	}
 	if err := applySourceStateTx(ctx, tx, actor.ID, sourceTable, scopeGame, sourceID, revision, decision, unitState, title, body, fields); err != nil {

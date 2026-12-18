@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gamemap/ui'
 import {
@@ -304,7 +304,7 @@ function AvatarImageCard({
             {compareUrl ? m('compareZoom') : m('zoomImage')}
           </button>
         ) : null}
-        <a
+        {!avatar.url.startsWith('blob:') && <a
           href={avatar.url}
           target="_blank"
           rel="noreferrer"
@@ -312,7 +312,7 @@ function AvatarImageCard({
         >
           <IconExternalLink className="size-3.5" stroke={1.8} aria-hidden="true" />
           {m('fullImage')}
-        </a>
+        </a>}
       </div>
     </div>
   )
@@ -440,11 +440,13 @@ function AuditTrail({ records }: { records: ReviewAudit[] }) {
 
 function ContentBody({
   unit,
+  privatePreviewStatus,
   onMediaReady,
   onZoom,
   now,
 }: {
   unit: ContentUnit
+  privatePreviewStatus?: ReactNode
   onMediaReady?: (id: string, ready: boolean) => void
   onZoom?: (items: LightboxItem[], index: number) => void
   now?: number
@@ -522,7 +524,7 @@ function ContentBody({
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <AvatarImageCard avatar={previousAvatar} label={m('currentAvatar')} onZoom={onZoom} />
-                    <AvatarImageCard
+                    {privatePreviewStatus ?? <AvatarImageCard
                       avatar={pendingAvatar}
                       label={m('pendingAvatar')}
                       trackReady
@@ -530,11 +532,11 @@ function ContentBody({
                       onZoom={onZoom}
                       compareUrl={compareUrl}
                       compareLabel={m('currentAvatar')}
-                    />
+                    />}
                   </div>
                 </section>
               ) : (
-                <AvatarImageCard
+                privatePreviewStatus ?? <AvatarImageCard
                   avatar={pendingAvatar}
                   label={m('pendingAvatar')}
                   trackReady
@@ -648,15 +650,44 @@ function useRequiredPreviewState(unit: ContentUnit) {
   }
 }
 
+function PrivateAvatarReview({unit, ...actions}: {unit: ContentUnit} & DetailActions) {
+  const m = useModerationCopy()
+  const [attempt, setAttempt] = useState(0)
+  const [preview, setPreview] = useState<string | false | null>(null)
+  const read = actions.gateway.readAvatar
+  useEffect(() => {
+    const controller = new AbortController()
+    let url: string | undefined
+    if (read) void read(unit, controller.signal).then(blob => {
+      if (!controller.signal.aborted) {
+        url = URL.createObjectURL(blob)
+        setPreview(url)
+      }
+    }).catch(() => { if (!controller.signal.aborted) setPreview(false) })
+    else setPreview(false)
+    return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
+  }, [unit, read, attempt])
+  const privatePreviewStatus = preview ? undefined : (
+    <div className="space-y-3" role="status">
+      <p>{m(preview === false ? 'imageFailed' : 'imageLoading')}</p>
+      {preview === false ? <Button variant="outline" onClick={() => { setPreview(null); setAttempt(n => n + 1) }}>{m('imageRetry')}</Button> : null}
+    </div>
+  )
+  const fields = preview ? [{ label: 'avatarUrl', value: preview }] : []
+  return <ContentReview {...actions} privatePreviewStatus={privatePreviewStatus}
+    unit={{ ...unit, candidate: { ...unit.candidate, media: [], fields } }} />
+}
+
 function ContentReview({
   unit,
+  privatePreviewStatus,
   gateway,
   disabled,
   busy,
   onSave,
   onZoom,
   now,
-}: { unit: ContentUnit } & DetailActions) {
+}: { unit: ContentUnit; privatePreviewStatus?: ReactNode } & DetailActions) {
   const m = useModerationCopy()
   const { onMediaReady, previewsReady, missingAvatarUrl } = useRequiredPreviewState(unit)
   const [action, setAction] = useState<'approve' | 'reject' | null>(null)
@@ -693,7 +724,7 @@ function ContentReview({
 
   return (
     <article className="min-w-0 space-y-5" data-testid="content-review-detail">
-      <ContentBody unit={unit} onMediaReady={onMediaReady} onZoom={onZoom} now={now} />
+      <ContentBody unit={unit} privatePreviewStatus={privatePreviewStatus} onMediaReady={onMediaReady} onZoom={onZoom} now={now} />
       <AuditTrail records={unit.audit} />
       {!canDecide ? (
         <p className="text-xs text-muted-foreground">{m('readOnly')}</p>
@@ -703,7 +734,7 @@ function ContentReview({
           {!previewsReady ? (
             <p className="flex items-start gap-2 rounded-[var(--arkive-radius-standard)] border border-[color:var(--arkive-nav-accent)]/40 bg-background px-3 py-2 text-xs text-[color:var(--arkive-nav-accent)]">
               <IconAlertTriangle className="mt-0.5 size-4 shrink-0" stroke={1.8} aria-hidden="true" />
-              <span>{missingAvatarUrl ? m('missingAvatarUrlTitle') : m('previewRequiredHint')}</span>
+              <span>{missingAvatarUrl && !privatePreviewStatus ? m('missingAvatarUrlTitle') : m('previewRequiredHint')}</span>
             </p>
           ) : null}
           {action === 'approve' ? (
@@ -948,7 +979,10 @@ export function ReviewDetail({ entry, ...actions }: { entry: QueueEntry } & Deta
 
   return (
     <>
-      {entry.kind === 'content' ? (
+      {entry.kind === 'content' && entry.value.type === 'profile' && entry.value.state === 'pending' &&
+        entry.value.candidate.fields?.some(f => f.label === 'privateAvatar' && f.value === 'true') ? (
+        <PrivateAvatarReview key={`${entry.value.id}:${entry.value.revision}`} unit={entry.value} {...actions} onZoom={handleZoom} />
+      ) : entry.kind === 'content' ? (
         <ContentReview unit={entry.value} {...actions} onZoom={handleZoom} />
       ) : entry.kind === 'case' ? (
         <CaseReview item={entry.value} {...actions} onZoom={handleZoom} />

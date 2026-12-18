@@ -92,6 +92,38 @@ type ownModerationDecisionsInput struct {
 // report/appeal cases, site-administrator trust governance, and author private
 // decision history.
 func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
+	type avatarInput struct {
+		ID       uuid.UUID `path:"id"`
+		Revision int64     `path:"revision" minimum:"1"`
+	}
+	type avatarOutput struct {
+		ContentType string `header:"Content-Type"`
+		Body        []byte
+	}
+	images := map[string]*huma.MediaType{}
+	for _, mime := range []string{"image/png", "image/jpeg", "image/webp", "image/gif"} {
+		images[mime] = &huma.MediaType{Schema: &huma.Schema{Type: "string", Format: "binary"}}
+	}
+	huma.Register(a, huma.Operation{
+		OperationID: "getModerationAvatarPreview", Method: http.MethodGet, Path: "/moderation/units/{id}/revisions/{revision}/avatar",
+		Responses: map[string]*huma.Response{"200": {Content: images}},
+		Summary:   "Read the pending avatar for an exact revision as a site administrator", Tags: []string{"moderation"}, Errors: []int{401, 403, 404, 422, 503},
+		Middlewares: huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
+			ctx.SetHeader("Cache-Control", "private, no-store")
+			ctx.SetHeader("X-Content-Type-Options", "nosniff")
+			ctx.SetHeader("Referrer-Policy", "no-referrer")
+			next(ctx)
+		}},
+	}, func(ctx context.Context, in *avatarInput) (*avatarOutput, error) {
+		if _, err := auth.RequireSuperuser(ctx); err != nil {
+			return nil, err
+		}
+		data, mime, err := h.users.ReviewAvatar(ctx, in.ID, in.Revision)
+		if err != nil {
+			return nil, err
+		}
+		return &avatarOutput{ContentType: mime, Body: data}, nil
+	})
 	huma.Register(a, huma.Operation{
 		OperationID: "listModerationUnits", Method: http.MethodGet, Path: "/moderation/units",
 		Summary: "List complete content submissions awaiting moderation", Tags: []string{"moderation"},

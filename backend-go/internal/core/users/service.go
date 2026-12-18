@@ -61,7 +61,14 @@ func NewService(q *coredb.Queries, pool *pgxpool.Pool, hasher *auth.Hasher, toke
 	}
 }
 
-func (s *Service) WithPolicy(service *policy.Service) *Service { s.policy = service; return s }
+func (s *Service) WithPolicy(service *policy.Service) *Service {
+	s.policy = service
+	service.SetAvatarApprovalCheck(func(ctx context.Context, tx pgx.Tx, id uuid.UUID, revision int64) error {
+		_, _, err := s.reviewAvatar(ctx, tx, id, revision)
+		return err
+	})
+	return s
+}
 
 // avatarResolver renders stored keys as public URLs, or nil when there is no
 // storage to render them from.

@@ -4983,6 +4983,54 @@ export type DecideModerationUnitResponses = {
 
 export type DecideModerationUnitResponse = DecideModerationUnitResponses[keyof DecideModerationUnitResponses];
 
+export type GetModerationAvatarPreviewData = {
+    body?: never;
+    path: {
+        id: string;
+        revision: number;
+    };
+    query?: never;
+    url: '/moderation/units/{id}/revisions/{revision}/avatar';
+};
+
+export type GetModerationAvatarPreviewErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type GetModerationAvatarPreviewError = GetModerationAvatarPreviewErrors[keyof GetModerationAvatarPreviewErrors];
+
+export type GetModerationAvatarPreviewResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type GetModerationAvatarPreviewResponse = GetModerationAvatarPreviewResponses[keyof GetModerationAvatarPreviewResponses];
+
 export type ListNotificationsData = {
     body?: never;
     path?: never;

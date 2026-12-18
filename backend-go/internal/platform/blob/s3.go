@@ -176,6 +176,15 @@ func (s *S3Store) PublicURL(key string) string {
 	return s.publicBaseURL + "/" + key
 }
 
+// OpenObject uses backend credentials, not the public CDN or a browser-visible URL.
+func (s *S3Store) OpenObject(ctx context.Context, key string) (io.ReadCloser, error) {
+	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	if err != nil {
+		return nil, err
+	}
+	return out.Body, nil
+}
+
 // cacheControlFor chooses how long a cache may keep the object.
 //
 // A digest-named object can never change, so it is cached for a year and marked

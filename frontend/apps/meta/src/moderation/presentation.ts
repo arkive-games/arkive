@@ -137,6 +137,9 @@ export type RowThumbnail =
   | { kind: 'icon'; type: ContentType }
 
 export function resolveRowThumbnail(unit: ContentUnit): RowThumbnail {
+  if (unit.candidate.fields?.some(f => f.label === 'privateAvatar' && f.value === 'true')) {
+    return { kind: 'icon', type: unit.type }
+  }
   if (unit.type === 'profile') {
     const avatar = resolveAvatarFromSnapshot(unit.candidate)
     if (avatar.kind === 'resolved') return { kind: 'image', url: avatar.url, count: 1, isAvatar: true }

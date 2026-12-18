@@ -2,6 +2,7 @@ import {
   decideModerationCase,
   decideModerationTrust,
   decideModerationUnit,
+  getModerationAvatarPreview,
   listModerationCases,
   listModerationTrust,
   listModerationUnits,
@@ -194,6 +195,18 @@ export function createModerationGateway(client: Client, games: string[] = [], si
   return {
     policyVersion: '1.0.0',
     scope: { siteAdministrator, games },
+    readAvatar: async (unit, signal) => {
+      if (!siteAdministrator) throw new Error('Site administrator required')
+      const { data } = await getModerationAvatarPreview({
+        client, path: { id: unit.id, revision: Number(unit.revision) }, signal,
+        responseType: 'blob', timeout: requestTimeout, throwOnError: true,
+      })
+      const blob: unknown = data
+      if (!(blob instanceof Blob) || !blob.size || !/^image\/(png|jpeg|gif|webp)$/.test(blob.type)) {
+        throw new Error('Invalid candidate image response')
+      }
+      return blob
+    },
     list: async (query: QueueQuery) => {
       if (query.section === 'reports' || query.section === 'appeals') {
         const response = await result(listModerationCases({

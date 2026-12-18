@@ -108,6 +108,7 @@ export interface ModerationGateway {
   policyVersion: typeof CONTENT_POLICY.version
   scope: { siteAdministrator: boolean; games: string[] }
   list: (query: QueueQuery) => Promise<QueueResult>
+  readAvatar?: (unit: ContentUnit, signal: AbortSignal) => Promise<Blob>
   decideContent: (decision: ContentDecision) => Promise<void>
   decideCase: (decision: CaseDecision) => Promise<void>
   decideTrust: (decision: TrustDecision) => Promise<void>
