@@ -11,11 +11,11 @@ import type { ModerationGateway, QueueEntry } from './moderation/model'
 import copy from './contentModerationLocale.json'
 import legacyCopy from './moderationLocale.json'
 
-const session = vi.hoisted(() => ({ access: 'allowed', user: { id: 'admin', isSuperuser: true } as { id: string; isSuperuser: boolean } | null }))
+const session = vi.hoisted(() => ({ access: 'allowed', user: { id: 'admin', isSuperuser: true } as { id: string; isSuperuser: boolean; isActive?: boolean } | null }))
 const legacy = vi.hoisted(() => ({ listPendingMarkerImages: vi.fn(), reviewMarkerImage: vi.fn() }))
 vi.mock('@gamemap/auth', () => ({
-  useAuth: () => ({ enabled: true, user: session.user, client: { requestClient: {} } }),
-  useModerationAccess: () => ({ status: session.access, retry: vi.fn() }),
+  useAuth: () => ({ enabled: true, user: session.user && { isActive: true, ...session.user }, client: { requestClient: {} } }),
+  useModerationAccess: () => ({ status: session.access, games: [], retry: vi.fn() }),
 }))
 vi.mock('@gamemap/api-core', async original => ({ ...await original<object>(), ...legacy, result: (value: unknown) => value }))
 vi.mock('./moderation/apiGateway', () => ({ createModerationGateway: () => null }))
@@ -148,13 +148,19 @@ describe('unified content review', () => {
 
   it('retains form input after failure and blocks stale revision decisions', async () => {
     const gateway = createModerationFixture('en-US', true)
-    vi.spyOn(gateway, 'decideContent').mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new ApiError('ConflictError', 'stale', 409))
+    const write = vi.spyOn(gateway, 'decideContent').mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new ApiError('ConflictError', 'stale', 409))
     const ui = render(page(gateway)); await openFirst(ui)
     fireEvent.click(ui.getByRole('button', { name: copy['en-US'].reject }))
     fireEvent.change(ui.getByRole('textbox', { name: copy['en-US'].reason }), { target: { value: 'Keep this explanation.' } })
     fireEvent.click(ui.getByRole('button', { name: copy['en-US'].confirmReject }))
     await waitFor(() => expect(ui.getByText(copy['en-US'].saveFailed)).toBeTruthy())
     expect((ui.getByRole('textbox', { name: copy['en-US'].reason }) as HTMLTextAreaElement).value).toBe('Keep this explanation.')
+    fireEvent.click(ui.getByRole('button', { name: copy['en-US'].confirmReject }))
+    expect(write).toHaveBeenCalledTimes(1)
+    fireEvent.click(ui.getByRole('button', { name: copy['en-US'].reload }))
+    await openFirst(ui)
+    fireEvent.click(ui.getByRole('button', { name: copy['en-US'].reject }))
+    fireEvent.change(ui.getByRole('textbox', { name: copy['en-US'].reason }), { target: { value: 'Confirmed after refresh.' } })
     fireEvent.click(ui.getByRole('button', { name: copy['en-US'].confirmReject }))
     await waitFor(() => expect(ui.getByText(copy['en-US'].conflict)).toBeTruthy())
     expect(ui.getByRole('button', { name: copy['en-US'].confirmReject }).hasAttribute('disabled')).toBe(true)
@@ -272,5 +278,47 @@ describe('unified content review', () => {
     expect(ui.queryByTestId('content-review-empty')).toBeNull()
     finish({ count: 0, entries: [] })
     await waitFor(() => expect(ui.getByTestId('content-review-empty')).toBeTruthy())
+  })
+
+  it('uses an inline sticky inspector on wide desktop viewports without opening a modal', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(min-width: 1280px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    try {
+      const gateway = createModerationFixture('en-US', true)
+      const ui = render(page(gateway))
+      await openFirst(ui)
+      expect(ui.queryByRole('dialog')).toBeNull()
+      const inspector = within(ui.getByTestId('content-review-inspector'))
+      expect(inspector.getByText(/Follow the small path/)).toBeTruthy()
+      fireEvent.click(inspector.getByRole('button', { name: copy['en-US'].nextItem }))
+      expect(inspector.getByText(/Unlock the nearby travel point/)).toBeTruthy()
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
+  it('blocks approval when a custom uploaded avatar lacks a preview URL while keeping reject available', async () => {
+    const gateway = createModerationFixture('en-US', true)
+    const response = await gateway.list({ section: 'pending', type: 'all', game: 'all', state: 'pending', caseState: 'open', page: 1, pageSize: 20, order: 'oldest' })
+    const entry = response.entries.find(entry => entry.kind === 'content')!
+    vi.spyOn(gateway, 'list').mockResolvedValue({ count: 1, entries: [{ kind: 'content', value: {
+      ...entry.value, id: 'profile-missing-url', type: 'profile', context: 'users',
+      candidate: { title: 'Public avatar update', body: '', media: [], fields: [{ label: 'avatarKey', value: 'avatars/u/10999/digest.webp' }] },
+    } }] })
+    const save = vi.spyOn(gateway, 'decideContent').mockResolvedValue()
+    const ui = render(page(gateway))
+    await openFirst(ui)
+    const detail = within(ui.getByRole('dialog'))
+    expect(detail.getAllByText(copy['en-US'].missingAvatarUrlTitle).length).toBeGreaterThan(0)
+    expect(detail.getByRole('button', { name: copy['en-US'].approve }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(detail.getByRole('button', { name: copy['en-US'].reject }))
+    fireEvent.change(detail.getByRole('textbox', { name: copy['en-US'].reason }), { target: { value: 'Re-upload avatar with valid preview.' } })
+    fireEvent.click(detail.getByRole('button', { name: copy['en-US'].confirmReject }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'profile-missing-url', decision: 'reject' })))
   })
 })

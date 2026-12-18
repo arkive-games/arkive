@@ -28,15 +28,36 @@ import type {
 
 type Client = ApiClient['client']
 
+const requestTimeout = 20_000
+
+// The SDK normalizes absent data to {}. Verify the wire envelope before that
+// normalization so a blank response cannot acknowledge a whole-unit decision.
+const writeOptions = {
+  timeout: requestTimeout,
+  transformResponse(raw: unknown, _headers: unknown, status?: number) {
+    let body = raw
+    if (typeof raw === 'string') {
+      try { body = JSON.parse(raw) as unknown } catch { /* Preserve non-JSON HTTP errors. */ }
+    }
+    if (status !== undefined && status >= 200 && status < 300) {
+      if (!body || typeof body !== 'object' || !('errorCode' in body) || !('data' in body) ||
+        (body.errorCode === 'Success' && (status !== 200 || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)))) {
+        throw new Error('Invalid moderation decision envelope')
+      }
+    }
+    return body
+  },
+}
+
 function asMedia(value: unknown) {
-  if (!Array.isArray(value)) return []
+  if (value == null) return []
+  if (!Array.isArray(value)) throw new Error('Invalid moderation media list')
   return value.flatMap((item, index) => {
     if (typeof item === 'string') return [{ id: `${index}`, url: item, alt: 'Submitted media' }]
-    if (!item || typeof item !== 'object') return []
+    if (!item || typeof item !== 'object') throw new Error('Invalid moderation attachment')
     const record = item as Record<string, unknown>
-    return typeof record.url === 'string'
-      ? [{ id: String(record.id ?? index), url: record.url, alt: typeof record.alt === 'string' ? record.alt : 'Submitted media', kind: record.kind === 'video' ? 'video' as const : 'image' as const }]
-      : []
+    if (typeof record.url !== 'string' || !record.url.trim()) throw new Error('Missing moderation attachment URL')
+    return [{ id: String(index), url: record.url, alt: typeof record.alt === 'string' ? record.alt : 'Submitted media', kind: record.kind === 'video' ? 'video' as const : 'image' as const }]
   })
 }
 
@@ -48,13 +69,18 @@ function asFields(value: unknown) {
   }))
 }
 
-function asSnapshot(value: unknown): ContentSnapshot | undefined {
+function pageEntries<T>(page: { count: number; results: T[] | null }) {
+  if (!Number.isSafeInteger(page.count) || page.count < 0 || !Array.isArray(page.results)) throw new Error('Invalid moderation page')
+  return page.results
+}
+
+function asSnapshot(value: unknown, profile: boolean): ContentSnapshot | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
   const record = value as Record<string, unknown>
   const title = typeof record.title === 'string' ? record.title : ''
   const body = typeof record.body === 'string' ? record.body : ''
   const media = asMedia(record.media)
-  const fields = asFields(record.fields)
+  const fields = asFields(record.fields ?? (profile && ('avatarKey' in record || 'name' in record) ? record : undefined))
   if (!title && !body && !media.length && !fields?.length) return undefined
   return { title, body, media, fields }
 }
@@ -109,8 +135,8 @@ function mapUnit(unit: Unit) {
       fields: asFields(unit.candidate.fields),
       media: asMedia(unit.candidate.media),
     },
-    previousPublic: asSnapshot(unit.previousPublic),
-    canReview: true,
+    previousPublic: asSnapshot(unit.previousPublic, contentType === 'profile'),
+    canReview: state === unit.state && contentType === unit.contentType && unit.policyVersion === '1.0.0',
     canAwardCredit: unit.canAwardCredit,
     creditExclusion: exclusion,
     audit: mapAudit(unit.audit),
@@ -171,6 +197,7 @@ export function createModerationGateway(client: Client, games: string[] = [], si
     list: async (query: QueueQuery) => {
       if (query.section === 'reports' || query.section === 'appeals') {
         const response = await result(listModerationCases({
+          timeout: requestTimeout,
           client,
           throwOnError: true,
           query: {
@@ -184,21 +211,23 @@ export function createModerationGateway(client: Client, games: string[] = [], si
         }))
         return {
           count: response.count,
-          entries: (response.results ?? []).map(item => ({ kind: 'case' as const, value: mapCase(item) })),
+          entries: pageEntries(response).map(item => ({ kind: 'case' as const, value: mapCase(item) })),
         }
       }
       if (query.section === 'trust') {
         const response = await result(listModerationTrust({
+          timeout: requestTimeout,
           client,
           throwOnError: true,
           query: { page: query.page, pageSize: query.pageSize },
         }))
         return {
           count: response.count,
-          entries: (response.results ?? []).map(item => ({ kind: 'trust' as const, value: mapTrust(item) })),
+          entries: pageEntries(response).map(item => ({ kind: 'trust' as const, value: mapTrust(item) })),
         }
       }
       const response = await result(listModerationUnits({
+        timeout: requestTimeout,
         client,
         throwOnError: true,
         query: {
@@ -211,11 +240,12 @@ export function createModerationGateway(client: Client, games: string[] = [], si
       }))
       return {
         count: response.count,
-        entries: (response.results ?? []).map(unit => ({ kind: 'content' as const, value: mapUnit(unit) })),
+        entries: pageEntries(response).map(unit => ({ kind: 'content' as const, value: mapUnit(unit) })),
       }
     },
     decideContent: async decision => {
-      await result(decideModerationUnit({
+      const receipt = await result(decideModerationUnit({
+        ...writeOptions,
         client,
         throwOnError: true,
         path: { id: decision.id },
@@ -228,9 +258,11 @@ export function createModerationGateway(client: Client, games: string[] = [], si
           evidence: decision.evidence,
         },
       }))
+      if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) || Object.keys(receipt).length) throw new Error('Invalid moderation receipt')
     },
     decideCase: async decision => {
-      await result(decideModerationCase({
+      const receipt = await result(decideModerationCase({
+        ...writeOptions,
         client,
         throwOnError: true,
         path: { id: decision.id },
@@ -240,9 +272,11 @@ export function createModerationGateway(client: Client, games: string[] = [], si
           reason: decision.reason,
         },
       }))
+      if (receipt?.id !== decision.id || receipt.revision !== Number(decision.expectedRevision) + 1 || receipt.state !== decision.outcome) throw new Error('Invalid case receipt')
     },
     decideTrust: async decision => {
-      await result(decideModerationTrust({
+      const receipt = await result(decideModerationTrust({
+        ...writeOptions,
         client,
         throwOnError: true,
         path: { id: decision.id },
@@ -252,6 +286,7 @@ export function createModerationGateway(client: Client, games: string[] = [], si
           reason: decision.reason,
         },
       }))
+      if (receipt?.id !== decision.id || receipt.revision !== Number(decision.expectedRevision) + 1) throw new Error('Invalid trust receipt')
     },
   }
 }

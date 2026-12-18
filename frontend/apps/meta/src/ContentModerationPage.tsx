@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth, useModerationAccess } from '@gamemap/auth'
 import { Button, PageSkeleton } from '@gamemap/ui'
@@ -5,13 +6,20 @@ import { ContentModerationWorkspace } from './moderation/ContentModerationWorksp
 import { LegacyMarkerImageQueue } from './moderation/LegacyMarkerImageQueue'
 import { createModerationGateway } from './moderation/apiGateway'
 
+const noGameFilter: string[] = []
+
 /** Protected entrance; a policy-compatible server adapter is a rollout gate. */
 export function ContentModerationPage({ onSignIn }: { onSignIn: () => void }) {
   const auth = useAuth()
   const access = useModerationAccess()
   const { t } = useTranslation()
-  if (access.status === 'allowed' && auth.user) return <ContentModerationWorkspace key={auth.user.id}
-    gateway={createModerationGateway(auth.client.requestClient, access.games, Boolean(auth.user.isSuperuser))} siteAdministrator={Boolean(auth.user.isSuperuser)}
+  const active = access.status === 'allowed' && Boolean(auth.user?.isActive)
+  const administrator = Boolean(auth.user?.isSuperuser)
+  const games = administrator ? noGameFilter : access.games
+  const client = auth.client.requestClient
+  const gateway = useMemo(() => active ? createModerationGateway(client, games, administrator) : null, [active, client, games, administrator])
+  if (access.status === 'allowed' && auth.user?.isActive) return <ContentModerationWorkspace key={JSON.stringify([auth.user.id, auth.user.isSuperuser, ...access.games])}
+    gateway={gateway} siteAdministrator={administrator}
     initialSection={window.location.hash === '#moderation/images' ? 'legacy' : 'pending'}
     legacy={<LegacyMarkerImageQueue client={auth.client.requestClient} />} />
   return <main className="arkive-content-page mx-auto w-full max-w-[var(--arkive-content-wide-data)] flex-1 px-[var(--arkive-page-gutter)] pb-12">

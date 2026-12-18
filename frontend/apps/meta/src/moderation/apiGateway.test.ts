@@ -45,6 +45,26 @@ const sampleUnit = {
 describe('createModerationGateway', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('requires a nonempty success envelope before the SDK normalizes an absent payload', async () => {
+    mocks.decideModerationUnit.mockResolvedValue({})
+    const gateway = createModerationGateway({} as never, [], true)
+    await gateway.decideContent({ id: 'local', expectedRevision: '1', decision: 'reject', classification: 'quality', reason: 'Incomplete', evidence: '', qualificationCredit: false })
+    const { transformResponse, timeout } = mocks.decideModerationUnit.mock.calls[0][0]
+    expect(timeout).toBeGreaterThan(0)
+    for (const raw of ['', '{}', 'null', '<html/>', '{"errorCode":"Success","data":null}']) {
+      expect(() => transformResponse(raw, {}, 200)).toThrow()
+    }
+    expect(transformResponse('{"errorCode":"Success","data":{}}', {}, 200)).toEqual({ errorCode: 'Success', data: {} })
+  })
+
+  it('rejects a receipt for another account or a different case outcome', async () => {
+    const gateway = createModerationGateway({} as never, [], true)
+    mocks.decideModerationTrust.mockResolvedValue({ id: 'other', revision: 4 })
+    mocks.decideModerationCase.mockResolvedValue({ id: 'case', state: 'dismissed', revision: 2 })
+    await expect(gateway.decideTrust({ id: 'local', expectedRevision: '3', action: 'grant', reason: 'Reviewed' })).rejects.toThrow()
+    await expect(gateway.decideCase({ id: 'case', expectedRevision: '1', outcome: 'upheld', reason: 'Reviewed' })).rejects.toThrow()
+  })
+
   it('lists scoped appeal cases and maps original decisions and audit trails', async () => {
     mocks.listModerationCases.mockResolvedValue({
       count: 1,
@@ -83,8 +103,8 @@ describe('createModerationGateway', () => {
   })
 
   it('submits revision-checked case and trust decisions', async () => {
-    mocks.decideModerationCase.mockResolvedValue({})
-    mocks.decideModerationTrust.mockResolvedValue({})
+    mocks.decideModerationCase.mockResolvedValue({ id: 'case-1', revision: 2, state: 'overturned' })
+    mocks.decideModerationTrust.mockResolvedValue({ id: 'user-1', revision: 4 })
     mocks.listModerationTrust.mockResolvedValue({
       count: 1,
       results: [{
