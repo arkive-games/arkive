@@ -9,7 +9,7 @@ const portal = /^frontend\/apps\/meta\/src\/(?:moderation\/[^/]+\.(?:ts|tsx)|Con
 // This release also adds a backend route and its generated clients. Do not
 // generally exempt shared SDK or Go paths: only this signed feature tree was reviewed.
 const avatarBase = '316bd43799d415a2b87dd7bb0024766a770e104f'
-const avatarFeature = '04e1e43d8ea422aca5705fdf27a41a9a2a4657c8'
+const avatarFeature = '339ef2da86b81b564b983d2bb9810f1335ee4060'
 const releaseOnly = new Set([
   '.github/scripts/moderation-deploy-scope.mjs',
   'frontend/scripts/moderation-deploy-scope.test.mjs',

@@ -10,7 +10,7 @@ const installer = [workflow, '.github/scripts/moderation-deploy-scope.mjs', 'fro
 
 describe('protected moderation release scope', () => {
   it('narrows the exact avatar feature but not a mixed push or changed base', () => {
-    const base = '316bd43799d415a2b87dd7bb0024766a770e104f', feature = '04e1e43d8ea422aca5705fdf27a41a9a2a4657c8'
+    const base = '316bd43799d415a2b87dd7bb0024766a770e104f', feature = '339ef2da86b81b564b983d2bb9810f1335ee4060'
     expect(isAvatarRelease(base, feature, [history, ...installer.slice(1)])).toBe(true)
     for (const path of [workflow, page, 'backend-go/internal/core/policy/service.go', 'frontend/packages/api-core/src/generated/sdk.gen.ts']) {
       expect(isAvatarRelease(base, feature, [history, path])).toBe(false)
