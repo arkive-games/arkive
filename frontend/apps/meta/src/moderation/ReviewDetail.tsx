@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, cn, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gamemap/ui'
 import {
@@ -667,8 +667,7 @@ function ContentReview({
   const [validation, setValidation] = useState<string | null>(null)
   const canDecide = unit.canReview && unit.state === 'pending'
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
+  const confirm = () => {
     if (!canDecide || !action || disabled || (action === 'approve' && !previewsReady)) return
     if ((action === 'reject' || (unit.canAwardCredit && !credit)) && !reason.trim()) {
       setValidation(action === 'approve' ? 'noCreditReason' : 'reasonRequired')
@@ -699,7 +698,7 @@ function ContentReview({
       {!canDecide ? (
         <p className="text-xs text-muted-foreground">{m('readOnly')}</p>
       ) : (
-        <form onSubmit={submit} noValidate className="space-y-4 border-t border-border pt-4">
+        <div className="space-y-4 border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">{m('wholeUnit')}</p>
           {!previewsReady ? (
             <p className="flex items-start gap-2 rounded-[var(--arkive-radius-standard)] border border-[color:var(--arkive-nav-accent)]/40 bg-background px-3 py-2 text-xs text-[color:var(--arkive-nav-accent)]">
@@ -761,7 +760,7 @@ function ContentReview({
                 <Button type="button" variant="outline" className="min-h-11 rounded-full" disabled={disabled} onClick={() => { setAction(null); setValidation(null) }}>
                   {m('cancel')}
                 </Button>
-                <Button type="submit" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (action === 'approve' && !previewsReady)}>
+                <Button key="confirm-content" type="button" onClick={event => { if (event.detail <= 1) confirm() }} className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (action === 'approve' && !previewsReady)}>
                   {m(busy ? 'saving' : action === 'approve' ? 'confirmApprove' : 'confirmReject')}
                 </Button>
               </>
@@ -778,7 +777,7 @@ function ContentReview({
               </>
             )}
           </div>
-        </form>
+        </div>
       )}
     </article>
   )
@@ -836,16 +835,7 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
       <ContentBody unit={item.content} onMediaReady={onMediaReady} onZoom={onZoom} now={now} />
 
       {item.canDecide && item.state === 'open' ? (
-        <form
-          noValidate
-          className="space-y-4 border-t border-border pt-4"
-          onSubmit={event => {
-            event.preventDefault()
-            if (disabled || (requiresPreviews && !previewsReady)) return
-            if (!reason.trim()) { setValidation(true); return }
-            void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim() }))
-          }}
-        >
+        <div className="space-y-4 border-t border-border pt-4">
           <p className="text-xs leading-relaxed text-muted-foreground">{m(item.kind === 'reports' ? 'reportHint' : 'appealHint')}</p>
           <Select value={outcome} onValueChange={value => setOutcome(value as typeof outcome)} disabled={disabled}>
             <SelectTrigger className="min-h-11 rounded-full" aria-label={m('status')}>
@@ -861,11 +851,15 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
           <ReasonField id="case-decision-reason" value={reason} onChange={setReason} disabled={disabled} />
           {validation ? <p role="alert" className="text-sm text-destructive">{m('reasonRequired')}</p> : null}
           <div className="flex justify-end">
-            <Button type="submit" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (requiresPreviews && !previewsReady)}>
+            <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (requiresPreviews && !previewsReady)} onClick={event => {
+              if (event.detail > 1 || disabled || (requiresPreviews && !previewsReady)) return
+              if (!reason.trim()) { setValidation(true); return }
+              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim() }))
+            }}>
               {m(busy ? 'saving' : 'confirmDecision')}
             </Button>
           </div>
-        </form>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">{m('readOnly')}</p>
       )}
@@ -907,16 +901,7 @@ function TrustReview({ record, gateway, disabled, busy, onSave }: { record: Trus
       </dl>
       <AuditTrail records={record.audit} />
       {gateway.scope.siteAdministrator && record.allowedActions.length ? (
-        <form
-          noValidate
-          className="space-y-4 border-t border-border pt-4"
-          onSubmit={event => {
-            event.preventDefault()
-            if (disabled || !record.allowedActions.includes(action)) return
-            if (!reason.trim()) { setValidation(true); return }
-            void onSave(() => gateway.decideTrust({ id: record.id, expectedRevision: record.revision, action, reason: reason.trim() }))
-          }}
-        >
+        <div className="space-y-4 border-t border-border pt-4">
           <Select value={action} onValueChange={value => setAction(value as typeof action)} disabled={disabled}>
             <SelectTrigger className="min-h-11 rounded-full" aria-label={m('trust')}>
               <SelectValue />
@@ -930,11 +915,15 @@ function TrustReview({ record, gateway, disabled, busy, onSave }: { record: Trus
           <ReasonField id="trust-decision-reason" value={reason} onChange={setReason} disabled={disabled} />
           {validation ? <p role="alert" className="text-sm text-destructive">{m('reasonRequired')}</p> : null}
           <div className="flex justify-end">
-            <Button type="submit" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled}>
+            <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled} onClick={event => {
+              if (event.detail > 1 || disabled || !record.allowedActions.includes(action)) return
+              if (!reason.trim()) { setValidation(true); return }
+              void onSave(() => gateway.decideTrust({ id: record.id, expectedRevision: record.revision, action, reason: reason.trim() }))
+            }}>
               {m(busy ? 'saving' : 'confirmTrust')}
             </Button>
           </div>
-        </form>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">{m('readOnly')}</p>
       )}

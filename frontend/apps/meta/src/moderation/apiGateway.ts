@@ -226,22 +226,48 @@ export function createModerationGateway(client: Client, games: string[] = [], si
           entries: pageEntries(response).map(item => ({ kind: 'trust' as const, value: mapTrust(item) })),
         }
       }
-      const response = await result(listModerationUnits({
-        timeout: requestTimeout,
-        client,
-        throwOnError: true,
-        query: {
-          type: query.type === 'all' ? '' : query.type,
-          game: query.game === 'all' ? '' : query.game,
-          state: query.section === 'pending' ? 'pending' : query.state,
-          page: query.page,
-          pageSize: query.pageSize,
-        },
-      }))
-      return {
-        count: response.count,
-        entries: pageEntries(response).map(unit => ({ kind: 'content' as const, value: mapUnit(unit) })),
+      const load = async (state: ContentState, page: number) => {
+        const response = await result(listModerationUnits({
+          timeout: requestTimeout, client, throwOnError: true,
+          query: {
+            type: query.type === 'all' ? '' : query.type,
+            game: query.game === 'all' ? '' : query.game,
+            state, page, pageSize: query.pageSize,
+          },
+        }))
+        const entries = pageEntries(response).map(unit => {
+          if (unit.state !== state) throw new Error('Unexpected moderation state')
+          const value = mapUnit(unit)
+          if (query.section === 'history') value.canReview = false
+          return { kind: 'content' as const, value }
+        })
+        return { count: response.count, entries }
       }
+      if (query.section === 'pending') return load('pending', query.page)
+      if (query.state === 'pending') throw new Error('Pending content is not decision history')
+      if (query.state !== 'all') return load(query.state, query.page)
+
+      // Go filters and counts each disjoint state before LIMIT/OFFSET. The
+      // combined view uses state order, then the server's oldest-first order.
+      const states = ['published', 'rejected', 'hidden'] as const
+      const first = await Promise.all(states.map(state => load(state, 1)))
+      const size = query.pageSize, offset = (query.page - 1) * size
+      let count = 0
+      const windows = first.map(async (group, i) => {
+        const start = Math.max(0, offset - count)
+        const end = Math.min(group.count, offset + size - count)
+        count += group.count
+        if (start >= end) return []
+        const firstPage = Math.floor(start / size) + 1
+        const lastPage = Math.ceil(end / size)
+        const pages = await Promise.all(Array.from({ length: lastPage - firstPage + 1 }, (_, n) =>
+          firstPage + n === 1 ? group : load(states[i], firstPage + n)))
+        if (pages.some(page => page.count !== group.count)) throw new Error('Decision history changed during paging')
+        const entries = pages.flatMap(page => page.entries).slice(start % size, start % size + end - start)
+        if (entries.length !== end - start) throw new Error('Incomplete decision history page')
+        return entries
+      })
+      return { count, entries: (await Promise.all(windows)).flat() }
     },
     decideContent: async decision => {
       const receipt = await result(decideModerationUnit({

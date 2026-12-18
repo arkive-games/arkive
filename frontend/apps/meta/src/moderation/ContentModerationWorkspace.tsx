@@ -190,8 +190,8 @@ export function ContentModerationWorkspace({
     return () => { active = false }
   }, [readyGateway, query, refresh, denied, canManageTrust, page])
 
-  const changeFilter = (change: () => void) => {
-    if (writeLock.current) return
+  const changeFilter = (same: boolean, change: () => void) => {
+    if (same || writeLock.current) return
     change()
     setPage(1)
     setEntries([])
@@ -200,9 +200,9 @@ export function ContentModerationWorkspace({
     setNotice(false)
     setFailure(null)
   }
-  const navigate = (next: ReviewSection) => changeFilter(() => setSection(next))
+  const navigate = (next: ReviewSection) => changeFilter(next === section, () => setSection(next))
   const changePage = (next: number) => {
-    if (!writeLock.current) {
+    if (page !== next && !writeLock.current) {
       setEntries([])
       setSelected(null)
       setNotice(false)
@@ -210,7 +210,7 @@ export function ContentModerationWorkspace({
     }
   }
   const save = async (operation: () => Promise<void>) => {
-    if (!selected || writeLock.current || denied || !readyGateway || uncertain.current.has(entryKey(selected))) return
+    if (section === 'history' || !selected || writeLock.current || denied || !readyGateway || uncertain.current.has(entryKey(selected))) return
     writeLock.current = true
     setBusy(true)
     setFailure(null)
@@ -283,7 +283,7 @@ export function ContentModerationWorkspace({
   }
 
   return (
-    <main className="moderation-workspace arkive-content-page mx-auto w-full max-w-[var(--arkive-content-wide-data)] flex-1 px-[var(--arkive-page-gutter)] pb-12" data-testid="content-moderation-page">
+    <main className="moderation-workspace arkive-content-column arkive-content-page mx-auto w-full max-w-[var(--arkive-content-wide-data)] flex-1 px-[var(--arkive-page-gutter)] pb-12" data-testid="content-moderation-page">
       <h1 className="sr-only">{m('title')}</h1>
       <div className="mb-4 lg:hidden">
         <Select value={section} onValueChange={value => navigate(value as ReviewSection)} disabled={busy}>
@@ -345,7 +345,7 @@ export function ContentModerationWorkspace({
                           inline
                           active={type === key}
                           label={m(key)}
-                          onClick={() => changeFilter(() => setType(key))}
+                          onClick={() => changeFilter(type === key, () => setType(key))}
                         />
                       ))}
                   </CatalogFacetTrack>
@@ -356,7 +356,7 @@ export function ContentModerationWorkspace({
 
               <div className="flex min-h-[var(--arkive-catalog-control-height)] max-w-full flex-wrap items-center gap-2">
                 {section !== 'trust' ? (
-                  <Select value={game} onValueChange={value => changeFilter(() => setGame(value))} disabled={busy || !readyGateway}>
+                  <Select value={game} onValueChange={value => changeFilter(game === value, () => setGame(value))} disabled={busy || !readyGateway}>
                     <SelectTrigger className="min-h-11 max-w-full rounded-full" aria-label={m('game')}>
                       <SelectValue />
                     </SelectTrigger>
@@ -370,7 +370,7 @@ export function ContentModerationWorkspace({
                 ) : null}
 
                 {section === 'history' ? (
-                  <Select value={state} onValueChange={value => changeFilter(() => setState(value as ContentState | 'all'))} disabled={busy || !readyGateway}>
+                  <Select value={state} onValueChange={value => changeFilter(state === value, () => setState(value as ContentState | 'all'))} disabled={busy || !readyGateway}>
                     <SelectTrigger className="min-h-11 rounded-full" aria-label={m('status')}>
                       <SelectValue />
                     </SelectTrigger>
@@ -383,7 +383,7 @@ export function ContentModerationWorkspace({
                 ) : null}
 
                 {section === 'reports' || section === 'appeals' ? (
-                  <Select value={caseState} onValueChange={value => changeFilter(() => setCaseState(value as 'open' | 'closed'))} disabled={busy || !readyGateway}>
+                  <Select value={caseState} onValueChange={value => changeFilter(caseState === value, () => setCaseState(value as 'open' | 'closed'))} disabled={busy || !readyGateway}>
                     <SelectTrigger className="min-h-11 rounded-full" aria-label={m('status')}>
                       <SelectValue />
                     </SelectTrigger>
