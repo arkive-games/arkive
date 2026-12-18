@@ -2,6 +2,35 @@
   "entries": [
     {
       "date": "2026-12-18",
+      "commit": "04e1e43d8ea422aca5705fdf27a41a9a2a4657c8",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Reviewers can record their own approval reason, and repeated avatar changes keep separate moderation history.",
+            "zh-CN": "审核员现在可以填写自己的批准理由；同一账号多次更换头像也会保留各次审核记录。",
+            "zh-TW": "審核員現在可以填寫自己的核准理由；同一帳號多次更換頭像也會保留各次審核紀錄。",
+            "ja-JP": "承認理由を入力できるようになり、同じアカウントがアバターを何度変更しても審査履歴が残ります。",
+            "ko-KR": "검토자가 승인 사유를 직접 입력할 수 있고 같은 계정에서 아바타를 여러 번 바꿔도 심사 기록이 남습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
       "commit": "922204899444fff66602b459dd6111a2347bd1b8",
       "targets": [
         "aion2",
