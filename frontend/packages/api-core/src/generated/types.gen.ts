@@ -256,6 +256,21 @@ export type CredentialsBody = {
     password: string;
 };
 
+export type EditAttachment = {
+    height: number;
+    id: string;
+    width: number;
+};
+
+export type EditState = {
+    body: string;
+    images: Array<EditAttachment> | null;
+    legacyImages: boolean;
+    revision: number;
+    sourceStamp: string;
+    title: string;
+};
+
 export type EmailBody = {
     /**
      * Email address
@@ -348,6 +363,25 @@ export type EnvelopeCounts = {
      * The payload
      */
     data: Counts;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeEditState = {
+    /**
+     * The payload
+     */
+    data: EditState;
     /**
      * Always "Success" on a 2xx response
      */
@@ -842,6 +876,25 @@ export type EnvelopeMarkerProgressState = {
      * The payload
      */
     data: MarkerProgressState;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopePostIntakeRead = {
+    /**
+     * The payload
+     */
+    data: PostIntakeRead;
     /**
      * Always "Success" on a 2xx response
      */
@@ -1460,6 +1513,10 @@ export type ModerationCaseDecisionInputBody = {
     expectedRevision: number;
     outcome: 'upheld' | 'dismissed' | 'overturned';
     reason: string;
+    /**
+     * Exact private content revision whose complete attachments the reviewer inspected. Omitting this never restores private content.
+     */
+    reviewedContentRevision?: number;
 };
 
 export type ModerationDecisionInputBody = {
@@ -1509,6 +1566,13 @@ export type OriginalDecision = {
     appealDeadline: string;
     at: string;
     reason: string;
+};
+
+export type PostIntakeRead = {
+    /**
+     * The server requires a complete post manifest.
+     */
+    enabled: boolean;
 };
 
 export type PostRead = {
@@ -2907,6 +2971,31 @@ export type ListOpenForumReportsResponses = {
 
 export type ListOpenForumReportsResponse = ListOpenForumReportsResponses[keyof ListOpenForumReportsResponses];
 
+export type GetForumPostIntakeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/forum/post-intake';
+};
+
+export type GetForumPostIntakeErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetForumPostIntakeError = GetForumPostIntakeErrors[keyof GetForumPostIntakeErrors];
+
+export type GetForumPostIntakeResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePostIntakeRead;
+};
+
+export type GetForumPostIntakeResponse = GetForumPostIntakeResponses[keyof GetForumPostIntakeResponses];
+
 export type ListForumPostsData = {
     body?: never;
     path?: never;
@@ -3025,6 +3114,69 @@ export type CreateForumPostResponses = {
 };
 
 export type CreateForumPostResponse = CreateForumPostResponses[keyof CreateForumPostResponses];
+
+export type SubmitCompleteForumPostData = {
+    body?: {
+        /**
+         * Final number of ordered image files, including zero.
+         */
+        count: string;
+        files?: Array<Blob | File>;
+        /**
+         * JSON-encoded post fields, excluding attachments.
+         */
+        post: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/forum/posts/submit';
+};
+
+export type SubmitCompleteForumPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Request Entity Too Large
+     */
+    413: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Too Many Requests
+     */
+    429: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type SubmitCompleteForumPostError = SubmitCompleteForumPostErrors[keyof SubmitCompleteForumPostErrors];
+
+export type SubmitCompleteForumPostResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePostRead;
+};
+
+export type SubmitCompleteForumPostResponse = SubmitCompleteForumPostResponses[keyof SubmitCompleteForumPostResponses];
 
 export type DeleteForumPostData = {
     body?: never;
@@ -3332,6 +3484,98 @@ export type CreateForumCommentResponses = {
 };
 
 export type CreateForumCommentResponse = CreateForumCommentResponses[keyof CreateForumCommentResponses];
+
+export type GetForumEditRevisionData = {
+    body?: never;
+    path: {
+        postNo: number;
+    };
+    query?: never;
+    url: '/forum/posts/{postNo}/edit-revision';
+};
+
+export type GetForumEditRevisionErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetForumEditRevisionError = GetForumEditRevisionErrors[keyof GetForumEditRevisionErrors];
+
+export type GetForumEditRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEditState;
+};
+
+export type GetForumEditRevisionResponse = GetForumEditRevisionResponses[keyof GetForumEditRevisionResponses];
+
+export type ReplaceForumPostRevisionData = {
+    body?: {
+        /**
+         * Final number of ordered image files, including zero.
+         */
+        count: string;
+        files?: Array<Blob | File>;
+        /**
+         * JSON-encoded post fields, excluding attachments.
+         */
+        post: string;
+    };
+    path: {
+        postNo: number;
+    };
+    query?: never;
+    url: '/forum/posts/{postNo}/edit-revision';
+};
+
+export type ReplaceForumPostRevisionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Request Entity Too Large
+     */
+    413: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Too Many Requests
+     */
+    429: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type ReplaceForumPostRevisionError = ReplaceForumPostRevisionErrors[keyof ReplaceForumPostRevisionErrors];
+
+export type ReplaceForumPostRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEditState;
+};
+
+export type ReplaceForumPostRevisionResponse = ReplaceForumPostRevisionResponses[keyof ReplaceForumPostRevisionResponses];
 
 export type UnfeatureForumPostData = {
     body?: never;
@@ -4982,6 +5226,55 @@ export type DecideModerationUnitResponses = {
 };
 
 export type DecideModerationUnitResponse = DecideModerationUnitResponses[keyof DecideModerationUnitResponses];
+
+export type GetModerationAttachmentData = {
+    body?: never;
+    path: {
+        id: string;
+        revision: number;
+        file: string;
+    };
+    query?: never;
+    url: '/moderation/units/{id}/revisions/{revision}/attachments/{file}';
+};
+
+export type GetModerationAttachmentErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type GetModerationAttachmentError = GetModerationAttachmentErrors[keyof GetModerationAttachmentErrors];
+
+export type GetModerationAttachmentResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type GetModerationAttachmentResponse = GetModerationAttachmentResponses[keyof GetModerationAttachmentResponses];
 
 export type GetModerationAvatarPreviewData = {
     body?: never;

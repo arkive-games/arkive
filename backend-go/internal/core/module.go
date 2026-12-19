@@ -29,6 +29,7 @@ import (
 	"github.com/arkive-games/arkive/backend-go/internal/core/notify"
 	"github.com/arkive-games/arkive/backend-go/internal/core/policy"
 	"github.com/arkive-games/arkive/backend-go/internal/core/privacy"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"github.com/arkive-games/arkive/backend-go/internal/core/roles"
 	"github.com/arkive-games/arkive/backend-go/internal/core/social"
 	"github.com/arkive-games/arkive/backend-go/internal/core/users"
@@ -43,8 +44,14 @@ var migrationsFS embed.FS
 
 // Module is the core module.
 type Module struct {
-	mailer auth.Mailer
-	blobs  blob.Store
+	mailer       auth.Mailer
+	blobs        blob.Store
+	privateMedia privatemedia.Store
+}
+
+// WithPrivateMedia supplies a provisioned private store, not the public CDN.
+func WithPrivateMedia(store privatemedia.Store) Option {
+	return func(m *Module) { m.privateMedia = store }
 }
 
 // Option customises the module at construction.
@@ -189,6 +196,9 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	if d.Config.ProfileScreening {
 		policyService.EnableProfileScreening(d.Config.ProfileScreeningPort)
 	}
+	if d.Config.ForumCommentScreening {
+		policyService.EnableForumCommentScreening(d.Config.ForumCommentScreeningPort)
+	}
 	service := users.NewService(queries, d.Pool, hasher, tokens, mailer, blobs, d.Logger).WithPolicy(policyService).WithBuiltinAvatars(d.Config.BuiltinAvatarPublication)
 	notifyService := notify.NewService(queries, service, d.Logger)
 	rolesService := roles.NewService(queries, service, d.Logger)
@@ -209,6 +219,15 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	// per operation, where it is visible.
 	resolver := auth.NewResolver(tokens, service, d.Config.Auth.CookieName)
 	r.Use(resolver.Middleware)
+	archive := &privatemedia.Archive{Pool: d.Pool, Store: m.privateMedia}
+	forumService.WithPrivatePostIntake(archive, d.Config.ForumPostIntake, d.Config.Server.APIPrefix+"/core/community/media/")
+	policyService.SetCommunityArchive(archive)
+	if d.Config.ForumPostIntake {
+		policyService.EnablePrivatePostScreening(d.Config.ForumPostScreeningPort)
+	}
+	r.Get("/community/media/{id}", func(w http.ResponseWriter, req *http.Request) {
+		archive.ServePublic(w, req, chi.URLParam(req, "id"))
+	})
 
 	cfg := huma.DefaultConfig("Arkive Core API", "1.0.0")
 	cfg.Info.Description = "Accounts and authentication shared by every Arkive game site."

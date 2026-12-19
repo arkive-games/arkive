@@ -5,6 +5,7 @@ import petitPlanetLocale from './petitPlanetSiteLocale.json'
 import glimmithSiteLocale from './glimmithSiteLocale.json'
 import moderationLocale from './moderationLocale.json'
 import contentModerationLocale from './contentModerationLocale.json'
+import forumEditLocale from './forumEditLocale.json'
 import catalogLocale from './catalogLocale.json'
 import { initReactI18next } from 'react-i18next'
 import { detectLanguagePreference, saveLanguagePreference } from '@gamemap/state-memory'
@@ -602,6 +603,7 @@ const resources = {
           cancel: '取消', publish: '发布帖子', submitted: '帖子已提交', openVideo: '查看视频',
           back: '返回论坛', guest: '访客', discard: { title: '丢弃未发布的内容？', description: '离开后，当前填写的标题、正文、标签和媒体内容都会丢失。', stay: '继续编辑', leave: '离开并丢弃' }, relatedGames: '关联游戏', gameInputPlaceholder: '输入游戏名称', matchingGames: '匹配游戏', pressEnter: '回车选择', noMatchingGames: '没有匹配的游戏', removeGame: '移除游戏 {{game}}',
           addTags: '添加标签', tagInputPlaceholder: '输入标签', matchingTags: '匹配标签', removeTag: '移除标签 {{tag}}', createTag: '创建标签“{{tag}}”', removeVideo: '移除视频',
+          imageLimit: '最多选择 9 张图片，每张不超过 4 MB。', discardSelection: '忽略本次选择', attachmentRetry: '未确认整帖提交成功。正文和图片已保留，请先核对发帖记录，再决定是否重试。',
           toolbar: { label: '正文格式', bold: '加粗', italic: '斜体', underline: '下划线', heading: '二级标题', list: '项目列表', orderedList: '编号列表', quote: '引用', link: '插入链接', text: '文字', headingText: '标题', listItem: '列表项目', quoteText: '引用内容', linkText: '链接文字' },
           closeMediaDialog: '关闭素材窗口', 
           videoDialogTitle: '插入视频', videoDialogDescription: '支持哔哩哔哩和抖音视频链接', supportedVideoPlatforms: '支持的视频平台', videoPlatforms: { bilibili: '哔哩哔哩', douyin: '抖音' }, videoLink: '视频链接', parseVideo: '解析', videoPreviewTitle: '外部视频', validVideoLink: '链接有效', insertVideo: '插入视频',
@@ -757,6 +759,7 @@ const resources = {
           cancel: '取消', publish: '發佈文章', submitted: '文章已提交', openVideo: '查看影片',
           back: '返回論壇', guest: '訪客', discard: { title: '捨棄未發佈的內容？', description: '離開後，目前填寫的標題、正文、標籤和媒體內容都會遺失。', stay: '繼續編輯', leave: '離開並捨棄' }, relatedGames: '關聯遊戲', gameInputPlaceholder: '輸入遊戲名稱', matchingGames: '符合的遊戲', pressEnter: 'Enter 選擇', noMatchingGames: '沒有符合的遊戲', removeGame: '移除遊戲 {{game}}',
           addTags: '新增標籤', tagInputPlaceholder: '輸入標籤', matchingTags: '符合的標籤', removeTag: '移除標籤 {{tag}}', createTag: '建立標籤「{{tag}}」', removeVideo: '移除影片',
+          imageLimit: '最多選擇 9 張圖片，每張不超過 4 MB。', discardSelection: '忽略本次選擇', attachmentRetry: '未確認整篇文章提交成功。內文和圖片已保留，請先核對發文紀錄，再決定是否重試。',
           toolbar: { label: '正文格式', bold: '粗體', italic: '斜體', underline: '底線', heading: '二級標題', list: '項目清單', orderedList: '編號清單', quote: '引用', link: '插入連結', text: '文字', headingText: '標題', listItem: '清單項目', quoteText: '引用內容', linkText: '連結文字' },
           closeMediaDialog: '關閉素材視窗', 
           videoDialogTitle: '插入影片', videoDialogDescription: '支援嗶哩嗶哩和抖音影片連結', supportedVideoPlatforms: '支援的影片平台', videoPlatforms: { bilibili: '嗶哩嗶哩', douyin: '抖音' }, videoLink: '影片連結', parseVideo: '解析', videoPreviewTitle: '外部影片', validVideoLink: '連結有效', insertVideo: '插入影片',
@@ -879,6 +882,7 @@ const resources = {
           cancel: 'Cancel', publish: 'Publish post', submitted: 'Post submitted', openVideo: 'View video',
           back: 'Back to forum', guest: 'Guest', discard: { title: 'Discard unpublished content?', description: 'Leaving will discard the title, body, tags, and media you entered.', stay: 'Continue editing', leave: 'Leave and discard' }, relatedGames: 'Related games', gameInputPlaceholder: 'Type a game name', matchingGames: 'Matching games', pressEnter: 'Press Enter', noMatchingGames: 'No matching games', removeGame: 'Remove {{game}}',
           addTags: 'Add tags', tagInputPlaceholder: 'Type a tag', matchingTags: 'Matching tags', removeTag: 'Remove {{tag}}', createTag: 'Create “{{tag}}”', removeVideo: 'Remove video',
+          imageLimit: 'Choose up to nine images, each at most 4 MB.', discardSelection: 'Discard this selection', attachmentRetry: 'Submission was not confirmed. Your text and images are still here. Check your posts before retrying.',
           toolbar: { label: 'Post formatting', bold: 'Bold', italic: 'Italic', underline: 'Underline', heading: 'Heading 2', list: 'Bulleted list', orderedList: 'Numbered list', quote: 'Quote', link: 'Insert link', text: 'text', headingText: 'Heading', listItem: 'List item', quoteText: 'Quote', linkText: 'link text' },
           closeMediaDialog: 'Close media window', 
           videoDialogTitle: 'Insert video', videoDialogDescription: 'Supports Bilibili and Douyin video links', supportedVideoPlatforms: 'Supported video platforms', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: 'Video link', parseVideo: 'Parse', videoPreviewTitle: 'External video', validVideoLink: 'Valid link', insertVideo: 'Insert video',
@@ -995,6 +999,7 @@ const resources = {
           cancel: 'キャンセル', publish: '投稿する', submitted: '投稿を送信しました', openVideo: '動画を見る',
           back: 'フォーラムへ戻る', guest: 'ゲスト', discard: { title: '未投稿の内容を破棄しますか？', description: '移動すると、入力したタイトル、本文、タグ、メディアの内容は失われます。', stay: '編集を続ける', leave: '移動して破棄' }, relatedGames: '関連ゲーム', gameInputPlaceholder: 'ゲーム名を入力', matchingGames: '一致するゲーム', pressEnter: 'Enterで選択', noMatchingGames: '一致するゲームがありません', removeGame: '{{game}}を削除',
           addTags: 'タグを追加', tagInputPlaceholder: 'タグを入力', matchingTags: '一致するタグ', removeTag: '{{tag}}を削除', createTag: '「{{tag}}」を作成', removeVideo: '動画を削除',
+          imageLimit: '画像は最大9枚、1枚4 MBまでです。', discardSelection: '今回の選択を取り消す', attachmentRetry: '投稿は確認できませんでした。本文と画像は保持されています。再送する前に投稿履歴を確認してください。',
           toolbar: { label: '本文の書式', bold: '太字', italic: '斜体', underline: '下線', heading: '見出し2', list: '箇条書き', orderedList: '番号付きリスト', quote: '引用', link: 'リンクを挿入', text: 'テキスト', headingText: '見出し', listItem: 'リスト項目', quoteText: '引用文', linkText: 'リンク文字' },
           closeMediaDialog: 'メディア画面を閉じる', 
           videoDialogTitle: '動画を挿入', videoDialogDescription: 'BilibiliとDouyinの動画リンクに対応', supportedVideoPlatforms: '対応動画サービス', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: '動画リンク', parseVideo: '解析', videoPreviewTitle: '外部動画', validVideoLink: '有効なリンク', insertVideo: '動画を挿入',
@@ -1108,6 +1113,7 @@ const resources = {
           cancel: '취소', publish: '게시글 등록', submitted: '게시글이 제출되었습니다', openVideo: '동영상 보기',
           back: '포럼으로 돌아가기', guest: '게스트', discard: { title: '게시하지 않은 내용을 삭제할까요?', description: '나가면 입력한 제목, 본문, 태그 및 미디어 내용이 모두 삭제됩니다.', stay: '계속 편집', leave: '나가서 삭제' }, relatedGames: '관련 게임', gameInputPlaceholder: '게임 이름 입력', matchingGames: '일치하는 게임', pressEnter: 'Enter로 선택', noMatchingGames: '일치하는 게임 없음', removeGame: '{{game}} 삭제',
           addTags: '태그 추가', tagInputPlaceholder: '태그 입력', matchingTags: '일치하는 태그', removeTag: '{{tag}} 삭제', createTag: '“{{tag}}” 만들기', removeVideo: '동영상 삭제',
+          imageLimit: '이미지는 최대 9개이며 각각 4 MB 이하여야 합니다.', discardSelection: '이번 선택 취소', attachmentRetry: '게시를 확인하지 못했습니다. 본문과 이미지는 그대로 있습니다. 다시 시도하기 전에 게시 기록을 확인하세요.',
           toolbar: { label: '본문 서식', bold: '굵게', italic: '기울임', underline: '밑줄', heading: '제목 2', list: '글머리 기호', orderedList: '번호 목록', quote: '인용', link: '링크 삽입', text: '텍스트', headingText: '제목', listItem: '목록 항목', quoteText: '인용문', linkText: '링크 텍스트' },
           closeMediaDialog: '미디어 창 닫기', 
           videoDialogTitle: '동영상 삽입', videoDialogDescription: 'Bilibili 및 Douyin 동영상 링크 지원', supportedVideoPlatforms: '지원 동영상 플랫폼', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: '동영상 링크', parseVideo: '분석', videoPreviewTitle: '외부 동영상', validVideoLink: '유효한 링크', insertVideo: '동영상 삽입',
@@ -1193,6 +1199,7 @@ i18n.use(initReactI18next).init({
 for (const code of LANGUAGES) {
   i18n.addResourceBundle(code, 'translation', { moderation: moderationLocale[code] }, true, true)
   i18n.addResourceBundle(code, 'translation', { contentModeration: contentModerationLocale[code] }, true, true)
+  i18n.addResourceBundle(code, 'translation', {forum: {editRevision: forumEditLocale[code as keyof typeof forumEditLocale] ?? forumEditLocale['en-US']}}, true, true)
   i18n.addResourceBundle(code, 'translation', { catalogStatus: catalogLocale[code] }, true, true)
   const copy = ossLocale[code as keyof typeof ossLocale] ?? ossLocale['en-US']
   const glimmith = glimmithSiteLocale[code as keyof typeof glimmithSiteLocale] ?? glimmithSiteLocale['en-US']

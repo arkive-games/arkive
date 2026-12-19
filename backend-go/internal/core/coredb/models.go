@@ -11,6 +11,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CoreCommunityMediaManifest struct {
+	UnitID        uuid.UUID
+	Revision      int64
+	AuthorID      uuid.UUID
+	SourceTable   string
+	SourceID      uuid.UUID
+	ExpectedCount int16
+	State         string
+	ExpiresAt     time.Time
+}
+
+type CoreCommunityMediaWriteLease struct {
+	UnitID    uuid.UUID
+	Revision  int64
+	AuthorID  uuid.UUID
+	Position  int16
+	Digest    []byte
+	ExpiresAt time.Time
+}
+
+type CoreCommunityPrivateMedium struct {
+	ID       uuid.UUID
+	UnitID   uuid.UUID
+	Revision int64
+	Position int16
+	Digest   []byte
+	Mime     string
+}
+
+type CoreCommunityScreening struct {
+	UnitID        uuid.UUID
+	Revision      int64
+	PolicyVersion string
+	Outcome       string
+	CreatedAt     time.Time
+}
+
 type CoreContentUnit struct {
 	ID             uuid.UUID
 	AuthorID       uuid.UUID

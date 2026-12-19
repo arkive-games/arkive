@@ -19,6 +19,10 @@ import {
   deleteForumPost,
   followUser,
   getForumPost,
+  getForumPostIntake,
+  getForumEditRevision,
+  replaceForumPostRevision,
+  submitCompleteForumPost,
   likeForumComment,
   likeForumPost,
   listForumComments,
@@ -42,6 +46,29 @@ import {
 } from './forumModel'
 
 type Client = ApiClient['client']
+
+export async function completeIntakeEnabled(client: Client): Promise<boolean> {
+  const mode = await result(getForumPostIntake({ client, throwOnError: true }))
+  return mode.enabled === true
+}
+
+export async function readEditablePost(client: Client, postNo: number) {
+  return result(getForumEditRevision({client, path: {postNo}, throwOnError: true}))
+}
+
+export type PostEditHead = Awaited<ReturnType<typeof readEditablePost>>
+
+export async function replaceEditablePost(client: Client, postNo: number, head: PostEditHead, title: string, body: string, slots: (File|string)[], removeAll: boolean) {
+  const order = slots.map(v => typeof v === 'string' ? v : '')
+  const files = slots.filter((v): v is File => typeof v !== 'string')
+  const receipt = await result(replaceForumPostRevision({client, path: {postNo}, throwOnError: true, body: {
+    post: JSON.stringify({revision: head.revision, sourceStamp: head.sourceStamp, title, body, order, removeAll}),
+    count: String(order.length), files,
+  }}))
+  if (receipt.revision !== Math.max(1, head.revision)+1 || receipt.title !== title || receipt.body !== body || receipt.images?.length !== order.length) {
+    throw new Error('Unconfirmed revision receipt')
+  }
+}
 
 /** How many posts one feed page holds. Server-side now, not a client slice. */
 export const POSTS_PER_PAGE = 5
@@ -128,7 +155,7 @@ export async function fetchFeed(
     }),
   )
   return {
-    posts: (page.results ?? []).map((post) => toForumPost(post, labels, viewerUid)),
+    posts: (page.results ?? []).map((post) => toForumPost(post, labels, viewerUid, client.getConfig().baseURL)),
     total: page.count,
   }
 }
@@ -141,7 +168,7 @@ export async function fetchPost(
   viewerUid: number | null,
 ): Promise<ForumPost> {
   const post = await result(getForumPost({ client, throwOnError: true, path: { postNo } }))
-  return toForumPost(post, labels, viewerUid)
+  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
 }
 
 /**
@@ -202,7 +229,18 @@ export async function publishPost(
   input: CreatePostInput,
   labels: TagLabellers,
   viewerUid: number | null,
+  files?: File[],
 ): Promise<ForumPost> {
+  if (files !== undefined) {
+    const post = await result(submitCompleteForumPost({
+      client, throwOnError: true,
+      body: { post: JSON.stringify(input), count: String(files.length), files },
+    }))
+    if (!Number.isSafeInteger(post.postNo) || post.postNo < 1 || post.author.uid !== viewerUid) {
+      throw new Error('Unconfirmed post receipt')
+    }
+    return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
+  }
   const post = await result(
     createForumPost({
       client,
@@ -218,7 +256,7 @@ export async function publishPost(
       },
     }),
   )
-  return toForumPost(post, labels, viewerUid)
+  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
 }
 
 /** Applies an edit and returns the updated post. */
@@ -244,7 +282,7 @@ export async function editPost(
       },
     }),
   )
-  return toForumPost(post, labels, viewerUid)
+  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
 }
 
 export async function removePost(client: Client, postNo: number): Promise<void> {

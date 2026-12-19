@@ -287,6 +287,27 @@ jobs:
           go-version-file: backend-go/go.mod
           cache-dependency-path: backend-go/go.sum
 
+      - name: Set up the portal package manager
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Set up Node for the isolated portal
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build the loopback portal for browser integration
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: .
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          pnpm --filter meta build
+
       - name: Formatting
         working-directory: backend-go
         # Scoped to the two source trees rather than `.`, so a future vendored or
@@ -363,6 +384,7 @@ jobs:
       - name: Test
         working-directory: backend-go
         env:
+          ARKIVE_FORUM_POST_BROWSER: "1"
           ARKIVE_TEST_POSTGRES_URL: postgres://postgres:pass@localhost:5432/postgres?sslmode=disable
           ARKIVE_TEST_S3_ENDPOINT: http://127.0.0.1:9000
           ARKIVE_TEST_S3_BUCKET: arkive-test
@@ -379,6 +401,7 @@ jobs:
       - name: No gated test was silently skipped
         working-directory: backend-go
         env:
+          ARKIVE_FORUM_POST_BROWSER: "1"
           ARKIVE_TEST_POSTGRES_URL: postgres://postgres:pass@localhost:5432/postgres?sslmode=disable
           ARKIVE_TEST_S3_ENDPOINT: http://127.0.0.1:9000
           ARKIVE_TEST_S3_BUCKET: arkive-test

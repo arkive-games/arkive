@@ -1,0 +1,5 @@
+{
+  "en-US": { "sent": "Revision submitted.", "failed": "The edit was not confirmed. Your draft is still here. Check the post before retrying.", "images": "Revision images", "legacy": "Choose every original image you want to keep, or confirm removal of all images.", "slot": "Current image {{index}}", "replace": "Replace image {{index}}", "remove": "Remove image {{index}}", "add": "Add images", "limit": "A post can contain up to nine images.", "removeAll": "Remove all images in this revision" },
+  "zh-CN": { "sent": "改稿已提交。", "failed": "未确认改稿成功，草稿已保留。请先核对帖子再重试。", "images": "本次改稿配图", "legacy": "请重新选择要保留的每张旧图，或明确确认移除全部配图。", "slot": "现有第 {{index}} 张图", "replace": "替换第 {{index}} 张图", "remove": "移除第 {{index}} 张图", "add": "添加配图", "limit": "每篇帖子最多可附九张图。", "removeAll": "确认本次改稿移除全部配图" },
+  "zh-TW": { "sent": "修訂已提交。", "failed": "尚未確認提交成功，草稿已保留。請先核對貼文再重試。", "images": "本次修訂配圖", "legacy": "請重新選取要保留的每張舊圖，或明確確認移除全部配圖。", "slot": "現有第 {{index}} 張圖", "replace": "替換第 {{index}} 張圖", "remove": "移除第 {{index}} 張圖", "add": "新增配圖", "limit": "每篇貼文最多可附九張圖。", "removeAll": "確認本次修訂移除全部配圖" }
+}

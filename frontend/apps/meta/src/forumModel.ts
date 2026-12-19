@@ -157,7 +157,7 @@ export function composeTags(
  * name comparison would hand one user the edit control on another's post as soon
  * as two accounts shared a name.
  */
-export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: number | null): ForumPost {
+export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: number | null, apiBase?: string): ForumPost {
   return {
     postNo: post.postNo,
     channel: post.channel,
@@ -182,7 +182,11 @@ export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: num
     liked: post.liked,
     bookmarked: post.bookmarked,
 
-    imageSrcs: (post.images ?? []).map((image) => image.url),
+    imageSrcs: (post.images ?? []).map(({ url }) => {
+      // Private-volume URLs stay on the API host, not the game's origin.
+      if (!apiBase || !/^\/(?!\/)[\w/-]*community\/media\/[\da-f-]{36}$/i.test(url)) return url
+      return new URL(url, new URL(apiBase, window.location.origin)).href
+    }),
     videoUrl: post.videoUrl,
 
     featured: post.featuredAt !== null,

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"strings"
 	"sync"
 	"time"
@@ -135,9 +136,12 @@ type ListResult struct {
 }
 
 type Service struct {
-	screen      *profileScreen
-	pool        *pgxpool.Pool
-	checkAvatar func(context.Context, pgx.Tx, uuid.UUID, int64) error
+	archive       *privatemedia.Archive
+	forumComments *forumCommentScreen
+	forumPosts    *forumCommentScreen
+	screen        *profileScreen
+	pool          *pgxpool.Pool
+	checkAvatar   func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
 
 // SetAvatarApprovalCheck wires the bounded storage check without coupling policy to object storage.
@@ -571,6 +575,17 @@ func applySourceStateTx(ctx context.Context, tx pgx.Tx, actorID uuid.UUID, sourc
 		return nil
 	}
 	sourceStatus := unitState
+	if sourceTable == "forum_posts" && revision > 1 && decision == "reject" {
+		var f struct {
+			Stamp *string `json:"sourceStamp"`
+		}
+		if err := json.Unmarshal(fields, &f); err != nil {
+			return err
+		}
+		if f.Stamp != nil {
+			return nil
+		} // Reject only the candidate, never the snapshot it sought to replace.
+	}
 	if decision == "reject" && revision > 1 && sourceTable != "marker_images" {
 		// A rejected replacement leaves the last public snapshot in place.
 		sourceStatus = "published"
@@ -749,6 +764,9 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	defer tx.Rollback(ctx)
 	var author uuid.UUID
+	if err = lockForumPostUnit(ctx, tx, id); err != nil {
+		return err
+	}
 	if err = lockUnitProfile(ctx, tx, id); err != nil {
 		return err
 	}
@@ -807,6 +825,11 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	unitState := "rejected"
 	if decision == "approve" {
+		if sourceTable == "forum_posts" {
+			if err := s.activatePrivatePost(ctx, tx, id, revision, fields); err != nil {
+				return err
+			}
+		}
 		if contentType == "profile" && sourceTable == "users" && title == "Public avatar update" {
 			if !actor.IsSuperuser {
 				return apierr.New(apierr.Forbidden, "site administrator required")

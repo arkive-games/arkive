@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
-const origin = 'http://127.0.0.1:55484'
+const origin = process.env.ARKIVE_BROWSER_ORIGIN
+if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(origin ?? '')) throw new Error('Expected a loopback test origin')
 const browser = await chromium.launch()
 try {
   const scenario = process.argv[2]
