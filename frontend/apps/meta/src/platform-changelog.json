@@ -2,6 +2,35 @@
   "entries": [
     {
       "date": "2026-12-19",
+      "commit": "0ba9eaaa1d431cd36f23a45de2b8687a0991b408",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Nickname and avatar changes can be reviewed independently. An older decision can no longer undo a newer change to the same field.",
+            "zh-CN": "昵称和头像可以分别审核，旧审核结果不会覆盖同一项的较新修改。",
+            "zh-TW": "暱稱和頭像可分別審核，舊審核結果不會覆蓋同一項較新的修改。",
+            "ja-JP": "ニックネームとアバターを個別に審査でき、古い審査結果が同じ項目の新しい変更を上書きしなくなりました。",
+            "ko-KR": "닉네임과 아바타를 따로 심사할 수 있으며 이전 심사 결과가 같은 항목의 최신 변경을 덮어쓰지 않습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-19",
       "commit": "48516022a52f217bb673bfda9d3e2b33795a324e",
       "targets": [
         "aion2",
