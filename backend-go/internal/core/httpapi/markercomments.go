@@ -32,6 +32,7 @@ func (MarkerGameKey) Schema(huma.Registry) *huma.Schema {
 // that exist only to be copied into a row are segments every handler has to
 // remember to compare against it.
 type CreateMarkerCommentBody struct {
+	Mode           string        `json:"mode,omitempty" enum:"private,legacy"`
 	Game           MarkerGameKey `json:"game" doc:"The game the marker belongs to"`
 	Map            string        `json:"map" pattern:"^[A-Za-z0-9_-]{1,64}$" doc:"The map the marker is on"`
 	Marker         string        `json:"marker" pattern:"^[A-Za-z0-9_-]{1,128}$" doc:"The marker to comment on"`
@@ -158,6 +159,9 @@ func (h *Handlers) RegisterMarkerCommentRoutes(a huma.API) {
 		if !h.commentLimiter.AllowKey(principal.ID.String()) {
 			return nil, apierr.New(apierr.RateLimitExceeded,
 				"you are commenting too quickly; please wait a moment")
+		}
+		if err := checkMarkerMode(in.Body.Mode, h.markerComments.PrivateIntakeFor(string(in.Body.Game))); err != nil {
+			return nil, err
 		}
 		comment, err := h.markerComments.Create(ctx, principal, comments.CreateInput{
 			GameKey:        string(in.Body.Game),

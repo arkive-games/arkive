@@ -49,7 +49,8 @@ type Client = ApiClient['client']
 
 export async function completeIntakeEnabled(client: Client): Promise<boolean> {
   const mode = await result(getForumPostIntake({ client, throwOnError: true }))
-  return mode.enabled === true
+  if (typeof mode?.enabled !== 'boolean') throw new Error('Unconfirmed forum submission mode')
+  return mode.enabled
 }
 
 export async function readEditablePost(client: Client, postNo: number) {

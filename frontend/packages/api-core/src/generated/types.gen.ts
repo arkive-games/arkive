@@ -195,6 +195,7 @@ export type CreateMarkerCommentBody = {
      * The marker to comment on
      */
     marker: string;
+    mode?: 'private' | 'legacy';
     /**
      * Reply to this comment; omit for a top-level comment
      */
@@ -4105,6 +4106,36 @@ export type ResolveForumReportResponses = {
 
 export type ResolveForumReportResponse = ResolveForumReportResponses[keyof ResolveForumReportResponses];
 
+export type GetMarkerCommentIntakeData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * A game or map preview that supports marker contributions
+         */
+        game: 'aion2' | 'gmzz' | 'palworld' | 'vrising' | 'sts2' | 'ro3' | 'pbz' | 'oss' | 'glimmith' | 'petit-planet' | 'silverpalace';
+    };
+    url: '/map-markers/comment-intake';
+};
+
+export type GetMarkerCommentIntakeErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetMarkerCommentIntakeError = GetMarkerCommentIntakeErrors[keyof GetMarkerCommentIntakeErrors];
+
+export type GetMarkerCommentIntakeResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePostIntakeRead;
+};
+
+export type GetMarkerCommentIntakeResponse = GetMarkerCommentIntakeResponses[keyof GetMarkerCommentIntakeResponses];
+
 export type ListMarkerCommentsData = {
     body?: never;
     path?: never;
@@ -4199,14 +4230,16 @@ export type CreateMarkerCommentResponse = CreateMarkerCommentResponses[keyof Cre
 export type CreateMarkerCommentWithImagesData = {
     body?: {
         body: string;
-        files: Array<Blob | File>;
+        files?: Array<Blob | File>;
         /**
          * Optional top-level comment to reply to
          */
         parentId?: string;
+        privateFiles?: Array<Blob | File>;
     };
     path?: never;
     query: {
+        mode?: 'private' | 'legacy';
         /**
          * Public version of the reply target seen by the author
          */

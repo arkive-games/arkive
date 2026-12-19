@@ -5,6 +5,7 @@ import { markerDetailLabelsFor } from '@gamemap/map-shell'
 import { CommunityMarkerDetail } from './CommunityMarkerDetail'
 
 const api = vi.hoisted(() => ({
+  getMarkerCommentIntake: vi.fn(),
   listMarkerComments: vi.fn(), listMarkerImages: vi.fn(), createMarkerComment: vi.fn(),
   createMarkerCommentWithImages: vi.fn(), uploadMarkerImage: vi.fn(), listOwnRoles: vi.fn(),
   listMarkerCommentReplies: vi.fn(), likeMarkerComment: vi.fn(), updateMarkerComment: vi.fn(),
@@ -22,6 +23,7 @@ const image = { id: 'saved-image', commentId: comment.id, position: 0, marker: '
 beforeEach(() => {
   vi.clearAllMocks()
   session.viewer = { id: 'writer', uid: 10000, isSuperuser: false }
+  api.getMarkerCommentIntake.mockResolvedValue({enabled:false})
   api.listMarkerComments.mockResolvedValue({ count: 0, results: [] })
   api.listMarkerImages.mockResolvedValue({ count: 0, results: [] })
   api.listOwnRoles.mockResolvedValue({ count: 0, results: [] })
@@ -43,7 +45,7 @@ describe('server-backed marker contributions', () => {
     fireEvent.change(ui.getByTestId('marker-comment-body'), { target: { value: comment.body } })
     fireEvent.click(ui.getByRole('button', { name: 'Publish' }))
     await waitFor(() => expect(ui.getByText(comment.body, { selector: 'article p' })).not.toBeNull())
-    expect(api.createMarkerComment).toHaveBeenCalledWith(expect.objectContaining({ body: { game, map: 'MainWorld', marker: 'chest-1', body: comment.body } }))
+    expect(api.createMarkerComment).toHaveBeenCalledWith(expect.objectContaining({ body: { game, map: 'MainWorld', marker: 'chest-1', mode:'legacy', body: comment.body } }))
     ui.unmount()
     api.listMarkerComments.mockResolvedValue({ count: 1, results: [comment] })
     const reloaded = render(detail(game))
@@ -81,6 +83,22 @@ describe('server-backed marker contributions', () => {
     await waitFor(() => expect(ui.getByTestId('marker-comment-submit-error').textContent).toBe(labels.signInRequired))
     expect(api.createMarkerComment).not.toHaveBeenCalled()
     expect(ui.queryByText('Guest draft', { selector: 'article p' })).toBeNull()
+  })
+
+  it('keeps the editor readable without treating an unknown mode as legacy', async () => {
+    api.getMarkerCommentIntake.mockResolvedValue({enabled:'false'})
+    api.listMarkerComments.mockResolvedValue({count:1,results:[comment]})
+    const ui=render(detail())
+    fireEvent.click(ui.getByRole('tab',{name:/Comments/}))
+    await ui.findByText(comment.body,{selector:'article p'})
+    expect(ui.queryByTestId('marker-comment-attachment')).toBeNull()
+    const input=ui.getByTestId('marker-comment-body')
+    fireEvent.change(input,{target:{value:'Keep this draft'}})
+    fireEvent.click(ui.getByRole('button',{name:'Publish'}))
+    await ui.findByTestId('marker-comment-submit-error')
+    expect((input as HTMLTextAreaElement).value).toBe('Keep this draft')
+    expect(api.createMarkerComment).not.toHaveBeenCalled()
+    expect(api.createMarkerCommentWithImages).not.toHaveBeenCalled()
   })
 
   it('discards an old marker response after switching targets', async () => {

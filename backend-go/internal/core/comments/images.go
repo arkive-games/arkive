@@ -110,7 +110,7 @@ func (s *Service) CreateWithImages(ctx context.Context, p auth.Principal, in Cre
 	if len(files) < 1 || len(files) > 3 {
 		return out, apierr.New(apierr.Validation, "attach between 1 and 3 images")
 	}
-	if s.privateIntake {
+	if s.PrivateIntakeFor(in.GameKey) {
 		return s.createPrivate(ctx, p, in, files)
 	}
 	if s.pool == nil || s.blobs == nil {

@@ -20,9 +20,10 @@ type markerImageForm struct {
 }
 
 type markerCommentImagesForm struct {
-	Text     string          `form:"body" minLength:"1" maxLength:"2000"`
-	ParentID string          `form:"parentId" required:"false" doc:"Optional top-level comment to reply to"`
-	Files    []huma.FormFile `form:"files" required:"true" minItems:"1" maxItems:"3"`
+	Text         string          `form:"body" minLength:"1" maxLength:"2000"`
+	ParentID     string          `form:"parentId" required:"false" doc:"Optional top-level comment to reply to"`
+	Files        []huma.FormFile `form:"files" required:"false" maxItems:"3"`
+	PrivateFiles []huma.FormFile `form:"privateFiles" required:"false" maxItems:"3" doc:"Ordered files for the private protocol only."`
 }
 
 type uploadMarkerImageInput struct {
@@ -33,6 +34,7 @@ type uploadMarkerImageInput struct {
 }
 
 type createMarkerCommentImagesInput struct {
+	Mode           string        `query:"mode" required:"false" enum:"private,legacy"`
 	ParentRevision int64         `query:"parentRevision" required:"false" doc:"Public version of the reply target seen by the author"`
 	ExpectedImages int           `query:"expectedImages" required:"false" minimum:"1" maximum:"3" doc:"Final attachment count. Required during private intake."`
 	Game           MarkerGameKey `query:"game" required:"true"`
@@ -48,13 +50,26 @@ type reviewMarkerImageInput struct {
 	}
 }
 
-// RegisterMarkerImageRoutes persists contributions in the existing object store.
+func checkMarkerMode(mode string, private bool) error {
+	if mode != "" && ((mode == "private") != private) {
+		return apierr.New(apierr.Integrity, "comment intake changed; keep your draft and check the submission mode")
+	}
+	return nil
+}
+
+// RegisterMarkerImageRoutes persists contributions in the selected store.
 // Uploads stay pending until a game moderator or site administrator approves them.
 func (h *Handlers) RegisterMarkerImageRoutes(a huma.API) {
 	cacheGuard := huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
 		c.SetHeader("Cache-Control", "private, no-store")
 		next(c)
 	}}
+	type modeInput struct {
+		Game MarkerGameKey `query:"game" required:"true"`
+	}
+	huma.Register(a, huma.Operation{OperationID: "getMarkerCommentIntake", Method: http.MethodGet, Path: "/map-markers/comment-intake", Tags: []string{"comments"}, Summary: "Read the comment submission mode for one game", Middlewares: cacheGuard}, func(_ context.Context, in *modeInput) (*api.Response[postIntakeRead], error) {
+		return api.OK(postIntakeRead{Enabled: h.markerComments.PrivateIntakeFor(string(in.Game))}), nil
+	})
 	huma.Register(a, huma.Operation{OperationID: "getMarkerEditRevision", Method: http.MethodGet, Path: "/map-markers/comments/{id}/edit-revision", Tags: []string{"comments"}, Summary: "Read the author's current map comment draft", Middlewares: cacheGuard}, func(ctx context.Context, in *markerCommentIDInput) (*api.Response[comments.MarkerEditState], error) {
 		p, err := auth.RequireUser(ctx)
 		if err != nil {
@@ -140,11 +155,22 @@ func (h *Handlers) RegisterMarkerImageRoutes(a huma.API) {
 				return nil, apierr.New(apierr.RateLimitExceeded, "you are commenting too quickly; please wait a moment")
 			}
 			data := in.RawBody.Data()
-			if (h.markerComments.PrivateIntakeEnabled() || in.ExpectedImages != 0) && in.ExpectedImages != len(data.Files) {
+			private := h.markerComments.PrivateIntakeFor(string(in.Game))
+			if err := checkMarkerMode(in.Mode, private); err != nil {
+				return nil, err
+			}
+			parts := data.Files
+			if in.Mode == "private" {
+				parts = data.PrivateFiles
+			}
+			if len(in.RawBody.Form.File) != 1 || len(parts) == 0 || (in.Mode != "private" && len(data.PrivateFiles) != 0) || (in.Mode == "private" && len(data.Files) != 0) {
+				return nil, apierr.New(apierr.Validation, "the selected files are incomplete; keep your draft")
+			}
+			if (private || in.ExpectedImages != 0) && in.ExpectedImages != len(parts) {
 				return nil, apierr.New(apierr.Validation, "the final image count does not match; keep your draft")
 			}
-			files := make([]io.Reader, 0, len(data.Files))
-			for _, file := range data.Files {
+			files := make([]io.Reader, 0, len(parts))
+			for _, file := range parts {
 				defer file.Close()
 				files = append(files, file)
 			}

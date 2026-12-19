@@ -1,0 +1,13 @@
+# Optional overlay after the core production/Komodo templates. Use only a
+# separately provisioned and registered private Linux mount. Keep it mounted
+# for existing submissions even when both intake settings are off.
+services:
+  core:
+    environment:
+      ARKIVE_COMMUNITY_PRIVATE_ROOT: /var/lib/arkive/private-community
+    volumes:
+      - type: bind
+        source: ${COMMUNITY_PRIVATE_HOST_DIR:?set the approved private directory}
+        target: /var/lib/arkive/private-community
+        bind:
+          create_host_path: false

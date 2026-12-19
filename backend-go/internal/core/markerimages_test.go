@@ -5,6 +5,7 @@ import (
 	"context"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -35,6 +36,9 @@ func markerImageSubmission(t *testing.T, h *harness, token, path, text, parent s
 	field := "file"
 	if text != "" {
 		field = "files"
+		if u, e := url.Parse(path); e == nil && u.Query().Get("mode") == "private" {
+			field = "privateFiles"
+		}
 	}
 	for _, data := range files {
 		part, err := w.CreateFormFile(field, "image.png")

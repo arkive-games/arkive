@@ -63,6 +63,15 @@ func TestPrivateVolumeRevisionIsolation(t *testing.T) {
 	if _, err = v.Read(t.Context(), r); !errors.Is(err, ErrMismatch) {
 		t.Fatal("digest mismatch ignored", err)
 	}
+	if err = v.Discard(t.Context(), r); !errors.Is(err, ErrMismatch) {
+		t.Fatal("discard accepted an unconfirmed object", err)
+	}
+	if got, e := os.ReadFile(filepath.Join(dir, key)); e != nil || string(got) != "changed" {
+		t.Fatal("unconfirmed object was not preserved", e)
+	}
+	if err = os.WriteFile(filepath.Join(dir, key), b, 0600); err != nil {
+		t.Fatal(err)
+	}
 	if err = v.Discard(t.Context(), r); err != nil {
 		t.Fatal(err)
 	}

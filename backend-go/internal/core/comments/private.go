@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"slices"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/auth"
 	"github.com/arkive-games/arkive/backend-go/internal/core/policy"
@@ -20,7 +21,10 @@ func (s *Service) WithPrivateIntake(a *privatemedia.Archive, enabled bool, route
 	s.privateSlots = make(chan struct{}, 2)
 }
 
-func (s *Service) PrivateIntakeEnabled() bool { return s.privateIntake }
+func (s *Service) LimitPrivateIntake(games []string) { s.privateGames = slices.Clone(games) }
+func (s *Service) PrivateIntakeFor(game string) bool {
+	return s.privateIntake && (len(s.privateGames) == 0 || slices.Contains(s.privateGames, game))
+}
 
 func (s *Service) attachPublished(ctx context.Context, comments []MarkerCommentRead) error {
 	if s.archive == nil || len(comments) == 0 {

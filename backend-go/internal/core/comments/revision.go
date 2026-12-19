@@ -56,7 +56,7 @@ func (s *Service) MarkerEditState(ctx context.Context, p auth.Principal, id uuid
 	if err != nil {
 		return MarkerEditState{}, err
 	}
-	if !s.privateIntake {
+	if !s.PrivateIntakeFor(post.GameKey) {
 		return MarkerEditState{Body: post.Body, Images: []MarkerEditAttachment{}}, nil
 	}
 	tx, err := s.archive.Pool.Begin(ctx)
@@ -108,6 +108,9 @@ func (s *Service) ReplaceMarker(ctx context.Context, p auth.Principal, id uuid.U
 	post, err := s.owned(ctx, p, id)
 	if err != nil {
 		return out, err
+	}
+	if !s.PrivateIntakeFor(post.GameKey) {
+		return out, apierr.New(apierr.Integrity, "private intake is disabled for this game; keep your draft")
 	}
 	_, reason, err := s.policy.PublicationStatus(ctx, p.ID)
 	if err != nil {

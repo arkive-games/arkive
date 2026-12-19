@@ -480,6 +480,13 @@
             "pattern": "^[A-Za-z0-9_-]{1,128}$",
             "type": "string"
           },
+          "mode": {
+            "enum": [
+              "private",
+              "legacy"
+            ],
+            "type": "string"
+          },
           "parentId": {
             "description": "Reply to this comment; omit for a top-level comment",
             "type": "string"
@@ -8211,6 +8218,63 @@
         ]
       }
     },
+    "/map-markers/comment-intake": {
+      "get": {
+        "operationId": "getMarkerCommentIntake",
+        "parameters": [
+          {
+            "description": "A game or map preview that supports marker contributions",
+            "explode": false,
+            "in": "query",
+            "name": "game",
+            "required": true,
+            "schema": {
+              "description": "A game or map preview that supports marker contributions",
+              "enum": [
+                "aion2",
+                "gmzz",
+                "palworld",
+                "vrising",
+                "sts2",
+                "ro3",
+                "pbz",
+                "oss",
+                "glimmith",
+                "petit-planet",
+                "silverpalace"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostIntakeRead"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the comment submission mode for one game",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
     "/map-markers/comments": {
       "get": {
         "description": "Public. Top-level comments only, newest first by default; each carries its reply count and whether the reader liked it. Replies are fetched from the comment's own endpoint, because a marker can carry a long thread and the drawer only expands one at a time.",
@@ -8408,6 +8472,18 @@
         "operationId": "createMarkerCommentWithImages",
         "parameters": [
           {
+            "explode": false,
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "enum": [
+                "private",
+                "legacy"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "Public version of the reply target seen by the author",
             "explode": false,
             "in": "query",
@@ -8488,6 +8564,9 @@
                 },
                 "parentId": {
                   "contentType": "text/plain"
+                },
+                "privateFiles": {
+                  "contentType": "application/octet-stream"
                 }
               },
               "schema": {
@@ -8509,11 +8588,20 @@
                   "parentId": {
                     "description": "Optional top-level comment to reply to",
                     "type": "string"
+                  },
+                  "privateFiles": {
+                    "items": {
+                      "contentEncoding": "binary",
+                      "contentMediaType": "application/octet-stream",
+                      "description": "Ordered files for the private protocol only.",
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
                   }
                 },
                 "required": [
-                  "body",
-                  "files"
+                  "body"
                 ],
                 "type": "object"
               }

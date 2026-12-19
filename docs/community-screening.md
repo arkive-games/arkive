@@ -15,8 +15,47 @@ The isolated forum intake accepts a multipart post and its final image count.
 It persists the reservation before storing normalized files. The ordinary
 decision endpoint checks the revision and the entire manifest before exposing
 any image. The old attach, detach and edit paths cannot mutate a managed post
-even after intake is disabled. The test-only intake setting has no environment
-mapping; it is not a production rollout switch.
+even after intake is disabled.
+
+## Runtime intake settings
+
+Ship the compatible core and apply its migrations on **all** instances before
+updating clients or changing modes. Do not mix old writers and enabled
+instances behind one load balancer. Inputs are read at startup, not hot
+reloaded. Drain the old configuration before admitting traffic to the new one.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `MODERATION_FORUM_POST_INTAKE` | false | Complete forum posts only; does not toggle forum comments or maps. |
+| `MODERATION_MARKER_COMMENT_INTAKE_GAMES` | empty | Comma-separated game keys for complete map comments/replies, e.g. `glimmith`. No implicit wildcard. |
+| `MODERATION_FORUM_POST_SCREENING_PORT` | 0 | Approved checker in the core network namespace on IPv4 loopback; 0 leaves admitted posts in review. |
+| `MODERATION_MARKER_COMMENT_SCREENING_PORT` | 0 | Separate loopback port for selected maps. No external URL or external-link fetching. |
+
+For Compose use the core template (or production plus Komodo); add
+`docker-compose.private-media.yml` **only** with a registered private host
+directory. Its bind mount never creates a missing host directory. Merely
+mounting it does not enable either intake. Keep a separately authorized
+checker on loopback in the same network namespace; do not publish its port.
+Missing/invalid storage rejects image submissions but does not disable text,
+browsing, or private intake enforcement. An unavailable checker leaves an
+admitted revision private and pending. A capability read reports policy, not
+storage health; an unknown response is not permission for legacy writes.
+
+The portal uses the forum capability. The shared map editor pins the selected
+game's mode and sends private files as a distinct multipart field on the
+existing authenticated upload route. A mode mismatch returns a conflict; a
+legacy server that requires the old file field cannot admit the private
+multipart form. To roll back, disable the forum switch or remove the specific
+map key; keep the compatible backend and mount. New submissions follow the
+selected mode while previously managed images and decisions keep their
+revision checks. Do not route these clients to a pre-capability backend.
+
+`TestDeployedCommunityIntake` launches the actual Linux executable against
+disposable PostgreSQL, restarts the same DB in multiple configurations, and
+checks isolated per-game uploads, unavailable storage/checker, pending decisions,
+public reads and physical cleanup. With `ARKIVE_FORUM_POST_BROWSER=1` it also
+uses the built portal's forum and Glimmith player editors. Classifier verdicts
+in this test are simulated; production activation requires separate approval.
 
 `TestForumCompletePostIntake` submits actual PNG file parts through the Go
 router and checks access, missing-file refusal, reads after approval and

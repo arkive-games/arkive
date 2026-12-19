@@ -288,13 +288,13 @@ export function ForumPage({
    * because null is the correct answer there.
    */
   const viewerUid = user?.uid ?? null
-  const [privatePosts, setPrivatePosts] = useState(false)
+  const [privatePosts, setPrivatePosts] = useState<boolean | null>(null)
   useEffect(() => {
     let active = true
-    setPrivatePosts(false)
+    setPrivatePosts(null)
     if (composerOpen && client) void completeIntakeEnabled(client).then(
       enabled => { if (active) setPrivatePosts(enabled) },
-      () => { if (active) setPrivatePosts(false) },
+      () => { if (active) setPrivatePosts(null) },
     )
     return () => { active = false }
   }, [client, composerOpen])
@@ -733,6 +733,12 @@ export function ForumPage({
           <ForumComposerPage
             key={viewerUid ?? 'guest'}
             privatePosts={privatePosts}
+            readMode={async () => {
+              if (!client) throw new Error('Forum client unavailable')
+              const enabled = await completeIntakeEnabled(client)
+              setPrivatePosts(enabled)
+              return enabled
+            }}
             focus={composerFocus}
             sites={sites}
             initialGameId={gameFilter}
@@ -1493,6 +1499,7 @@ function ForumCabinSidebar({
 
 function ForumComposerPage({
   privatePosts,
+  readMode,
   focus,
   sites,
   initialGameId,
@@ -1505,7 +1512,8 @@ function ForumComposerPage({
   onCancel,
   onPublish,
 }: {
-  privatePosts: boolean
+  privatePosts: boolean | null
+  readMode: () => Promise<boolean>
   focus: ComposerFocus
   sites: readonly SiteCard[]
   initialGameId: string | null
@@ -1712,8 +1720,10 @@ function ForumComposerPage({
     })
   }
 
-  const openImageDialog = () => {
-    if (privatePosts) { fileRef.current?.click(); return }
+  const openImageDialog = async () => {
+    try {
+      if (privatePosts ?? await readMode()) { fileRef.current?.click(); return }
+    } catch { setError(t('forum.composer.attachmentRetry')); return }
     onImageUnavailable()
     setError(imageUnavailableError)
   }
@@ -1766,8 +1776,11 @@ function ForumComposerPage({
     // post number the client guessed would be wrong the moment two people
     // published at once.
     setPublishing(true)
+    let complete: boolean
+    try { complete = privatePosts ?? await readMode() }
+    catch { setPublishing(false); setError(t('forum.composer.errors.publish')); return }
     const saved = await onPublish({
-      files: privatePosts || files.length ? files : undefined,
+      files: complete || files.length ? files : undefined,
       title: normalizedTitle,
       body: normalizedContent,
       // Derived rather than chosen, as before: the composer offers no channel

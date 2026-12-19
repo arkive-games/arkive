@@ -221,6 +221,7 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	r.Use(resolver.Middleware)
 	archive := &privatemedia.Archive{Pool: d.Pool, Store: m.privateMedia}
 	commentsService.WithPrivateIntake(archive, d.Config.MarkerCommentIntake, d.Config.Server.APIPrefix+"/core/community/media/")
+	commentsService.LimitPrivateIntake(d.Config.MarkerIntakeGames)
 	if d.Config.MarkerCommentIntake {
 		policyService.EnablePrivateMarkerScreening(d.Config.MarkerCommentScreeningPort)
 	}

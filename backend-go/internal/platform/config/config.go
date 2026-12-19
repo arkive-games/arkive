@@ -27,6 +27,7 @@ type Config struct {
 	ForumPostIntake            bool
 	ForumPostScreeningPort     int
 	MarkerCommentIntake        bool
+	MarkerIntakeGames          []string
 	MarkerCommentScreeningPort int
 
 	// Modules names the modules this process serves. Empty means all
@@ -347,6 +348,9 @@ func Load() (Config, error) {
 		},
 	}
 
+	if err := loadCommunityIntake(&c); err != nil {
+		return Config{}, err
+	}
 	if err := c.validate(); err != nil {
 		return Config{}, err
 	}

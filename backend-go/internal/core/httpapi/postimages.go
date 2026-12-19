@@ -58,7 +58,10 @@ func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
 	// Two requests may be waiting on screening after intake. Leave room
 	// for two bounded uploads to stage and record a manual overload.
 	readers := make(chan struct{}, 4)
-	huma.Register(a, huma.Operation{OperationID: "getForumPostIntake", Method: http.MethodGet, Path: "/forum/post-intake", Summary: "Read the forum post submission mode", Tags: []string{"forum"}}, func(_ context.Context, _ *struct{}) (*api.Response[postIntakeRead], error) {
+	huma.Register(a, huma.Operation{OperationID: "getForumPostIntake", Method: http.MethodGet, Path: "/forum/post-intake", Summary: "Read the forum post submission mode", Tags: []string{"forum"}, Middlewares: huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
+		c.SetHeader("Cache-Control", "private, no-store")
+		next(c)
+	}}}, func(_ context.Context, _ *struct{}) (*api.Response[postIntakeRead], error) {
 		return api.OK(postIntakeRead{Enabled: h.forum.PrivatePostIntakeEnabled()}), nil
 	})
 	admit := huma.Middlewares{func(c huma.Context, next func(huma.Context)) {

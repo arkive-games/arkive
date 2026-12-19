@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createMarkerComment, createMarkerCommentWithImages, deleteMarkerComment,
   likeMarkerComment, listMarkerCommentReplies, listMarkerComments, listMarkerImages,
-  getMarkerEditRevision, replaceMarkerEditRevision, reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
+  getMarkerCommentIntake, getMarkerEditRevision, replaceMarkerEditRevision, reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
   type ApiClient, type CreateMarkerCommentBody, type MarkerCommentRead, type MarkerImageRead,
 } from '@gamemap/api-core'
 import type { MarkerComment, MarkerCommentsConfig, MarkerCommentSort, MarkerDetailLabels, MarkerGalleryConfig } from '@gamemap/map-shell'
@@ -39,6 +39,21 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
+  const [intake, setIntake] = useState<'private' | 'legacy' | null>(null)
+  const [modeError, setModeError] = useState(false)
+  const readMode = useCallback(async () => {
+    if (!client) throw new Error(labels.loadFailed)
+    const r = await result(getMarkerCommentIntake({client, throwOnError:true, query:{game}}))
+    if (typeof r?.enabled !== 'boolean') throw new Error(labels.loadFailed)
+    return r.enabled ? 'private' as const : 'legacy' as const
+  }, [client, game, labels.loadFailed])
+  useEffect(() => {
+    let active = true
+    if (viewerUid != null && intake === null) void readMode().then(mode => {
+      if (active) { setIntake(mode); setModeError(false) }
+    }).catch(() => { if (active) setModeError(true) })
+    return () => { active = false }
+  }, [readMode, viewerUid, revision, intake])
   const target = useMemo(() => ({ game, map: mapId, marker: markerId }), [game, mapId, markerId])
   const reload = useCallback(() => setRevision((value) => value + 1), [])
 
@@ -94,17 +109,20 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
     setSubmitting(true)
     try {
       const parentId = replyingTo?.id
+      const mode = intake ?? await readMode()
+      setIntake(mode)
+      setModeError(false)
       let created: MarkerCommentRead
       if (files.length) {
         const response = await result(createMarkerCommentWithImages({
-          client: c, throwOnError: true, query: { ...target, expectedImages: files.length, parentRevision: replyingTo?.publicRevision },
-          body: { body, parentId: parentId ?? '', files },
+          client: c, throwOnError: true, query: { ...target, mode, expectedImages: files.length, parentRevision: replyingTo?.publicRevision },
+          body: { body, parentId: parentId ?? '', ...(mode === 'private' ? {privateFiles:files} : {files}) },
         }))
         created = response.comment
         if (!created?.id || created.body !== body.trim() || created.marker !== target.marker || created.map !== target.map || created.game !== target.game || (created.parentId ?? null) !== (parentId ?? null) || (response.acceptedImages ?? response.images?.length) !== files.length) throw new Error(labels.commentFailed)
         setImages((current) => [...current, ...(response.images ?? [])])
       } else {
-        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, body, ...(parentId ? { parentId, parentRevision: replyingTo?.publicRevision } : {}) } }))
+        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, mode, body, ...(parentId ? { parentId, parentRevision: replyingTo?.publicRevision } : {}) } }))
       }
       if (parentId) {
         setReplies((current) => ({ ...current, [parentId]: [...(current[parentId] ?? []), created] }))
@@ -149,7 +167,8 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
   const items = comments.flatMap((row) => [view(row, false), ...(replies[row.id] ?? []).map((child) => view(child, true))])
 
   const config: MarkerCommentsConfig = {
-    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error, onRetry: reload, onSubmit, allowAttachments: true,
+    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error: error ?? (modeError ? labels.loadFailed : null), onRetry: reload, onSubmit,
+    allowAttachments: viewerUid == null || intake !== null,
     onLike: (id) => {
       try {
         const c = writer()
