@@ -856,6 +856,25 @@ export type EnvelopeMarkerProgressState = {
     showType: number;
 };
 
+export type EnvelopePostIntakeRead = {
+    /**
+     * The payload
+     */
+    data: PostIntakeRead;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopePostRead = {
     /**
      * The payload
@@ -1509,6 +1528,13 @@ export type OriginalDecision = {
     appealDeadline: string;
     at: string;
     reason: string;
+};
+
+export type PostIntakeRead = {
+    /**
+     * The server requires a complete post manifest.
+     */
+    enabled: boolean;
 };
 
 export type PostRead = {
@@ -2906,6 +2932,31 @@ export type ListOpenForumReportsResponses = {
 };
 
 export type ListOpenForumReportsResponse = ListOpenForumReportsResponses[keyof ListOpenForumReportsResponses];
+
+export type GetForumPostIntakeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/forum/post-intake';
+};
+
+export type GetForumPostIntakeErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetForumPostIntakeError = GetForumPostIntakeErrors[keyof GetForumPostIntakeErrors];
+
+export type GetForumPostIntakeResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePostIntakeRead;
+};
+
+export type GetForumPostIntakeResponse = GetForumPostIntakeResponses[keyof GetForumPostIntakeResponses];
 
 export type ListForumPostsData = {
     body?: never;
@@ -5045,6 +5096,55 @@ export type DecideModerationUnitResponses = {
 };
 
 export type DecideModerationUnitResponse = DecideModerationUnitResponses[keyof DecideModerationUnitResponses];
+
+export type GetModerationAttachmentData = {
+    body?: never;
+    path: {
+        id: string;
+        revision: number;
+        file: string;
+    };
+    query?: never;
+    url: '/moderation/units/{id}/revisions/{revision}/attachments/{file}';
+};
+
+export type GetModerationAttachmentErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type GetModerationAttachmentError = GetModerationAttachmentErrors[keyof GetModerationAttachmentErrors];
+
+export type GetModerationAttachmentResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type GetModerationAttachmentResponse = GetModerationAttachmentResponses[keyof GetModerationAttachmentResponses];
 
 export type GetModerationAvatarPreviewData = {
     body?: never;

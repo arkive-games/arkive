@@ -244,32 +244,56 @@ func (s *Service) imageKeys(ctx context.Context, postID uuid.UUID) ([]string, er
 
 // imagesFor loads one post's images.
 func (s *Service) imagesFor(ctx context.Context, postID uuid.UUID) ([]ImageRead, error) {
-	if s.images == nil {
+	byPost, err := s.imagesForPosts(ctx, []uuid.UUID{postID})
+	if err != nil {
+		return nil, err
+	}
+	if byPost[postID] == nil {
 		return []ImageRead{}, nil
 	}
-	rows, err := s.q.ListForumPostImages(ctx, postID)
-	if err != nil {
-		return nil, fmt.Errorf("list images: %w", err)
-	}
-	out := make([]ImageRead, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, s.toImageRead(row))
-	}
-	return out, nil
+	return byPost[postID], nil
 }
 
 // imagesForPosts loads images for a page of posts in one query.
 func (s *Service) imagesForPosts(ctx context.Context, postIDs []uuid.UUID) (map[uuid.UUID][]ImageRead, error) {
 	byPost := make(map[uuid.UUID][]ImageRead, len(postIDs))
-	if s.images == nil || len(postIDs) == 0 {
+	if len(postIDs) == 0 {
 		return byPost, nil
 	}
-	rows, err := s.q.ListForumPostImagesForPosts(ctx, postIDs)
-	if err != nil {
-		return nil, fmt.Errorf("list images: %w", err)
+	if s.images != nil {
+		rows, err := s.q.ListForumPostImagesForPosts(ctx, postIDs)
+		if err != nil {
+			return nil, fmt.Errorf("list images: %w", err)
+		}
+		for _, row := range rows {
+			byPost[row.PostID] = append(byPost[row.PostID], s.toImageRead(row))
+		}
 	}
-	for _, row := range rows {
-		byPost[row.PostID] = append(byPost[row.PostID], s.toImageRead(row))
+	if s.archive != nil {
+		rows, err := s.archive.Pool.Query(ctx, `SELECT m.source_id,f.position,f.id::text,(u.media->(f.position::int)->>'width')::int,(u.media->(f.position::int)->>'height')::int
+		FROM core.community_media_manifests m JOIN core.community_private_media f USING(unit_id,revision)
+		JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.source_table=m.source_table AND u.source_id=m.source_id AND u.author_id=m.author_id
+		JOIN core.forum_posts p ON p.id=m.source_id AND p.author_id=m.author_id AND p.publication_status='published' AND p.hidden_at IS NULL
+		WHERE m.source_table='forum_posts' AND m.source_id=ANY($1::uuid[]) AND m.state='published' AND u.state='published'
+		AND u.media->(f.position::int)->>'id'=f.id::text AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=m.source_table AND n.source_id=m.source_id AND n.revision>m.revision AND n.state='published')
+		ORDER BY m.source_id,f.position`, postIDs)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var post uuid.UUID
+			var id string
+			var im ImageRead
+			if err = rows.Scan(&post, &im.Position, &id, &im.Width, &im.Height); err != nil {
+				return nil, err
+			}
+			im.URL = s.mediaRoute + id
+			byPost[post] = append(byPost[post], im)
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return byPost, nil
 }

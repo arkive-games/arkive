@@ -48,10 +48,17 @@ type completePostInput struct {
 	RawBody huma.MultipartFormFiles[completePostForm]
 }
 
+type postIntakeRead struct {
+	Enabled bool `json:"enabled" doc:"The server requires a complete post manifest."`
+}
+
 // RegisterPostImageRoutes mounts the post-image surface.
 func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
 	const maxCompletePostBytes = forum.MaxPostImages*uploads.MaxPostImageBytes + (1 << 20)
 	readers := make(chan struct{}, 2)
+	huma.Register(a, huma.Operation{OperationID: "getForumPostIntake", Method: http.MethodGet, Path: "/forum/post-intake", Summary: "Read the forum post submission mode", Tags: []string{"forum"}}, func(_ context.Context, _ *struct{}) (*api.Response[postIntakeRead], error) {
+		return api.OK(postIntakeRead{Enabled: h.forum.PrivatePostIntakeEnabled()}), nil
+	})
 	huma.Register(a, huma.Operation{
 		OperationID: "submitCompleteForumPost", Method: http.MethodPost, Path: "/forum/posts/submit",
 		Summary: "Submit one complete post and its ordered image files", Tags: []string{"forum"},

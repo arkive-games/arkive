@@ -71,6 +71,7 @@ import {
   editPost,
   POSTS_PER_PAGE,
   publishPost,
+  completeIntakeEnabled,
   removePost,
   setCommentLiked,
   setFollowing,
@@ -109,6 +110,7 @@ type ComposerFocus = 'body' | 'image' | 'video' | 'topic'
  * so the draft is only what the author actually typed.
  */
 interface ComposerDraft {
+  files?: File[]
   channel: 'general' | 'games'
   title: string
   body: string
@@ -283,6 +285,16 @@ export function ForumPage({
    * because null is the correct answer there.
    */
   const viewerUid = user?.uid ?? null
+  const [privatePosts, setPrivatePosts] = useState(false)
+  useEffect(() => {
+    let active = true
+    setPrivatePosts(false)
+    if (composerOpen && client) void completeIntakeEnabled(client).then(
+      enabled => { if (active) setPrivatePosts(enabled) },
+      () => { if (active) setPrivatePosts(false) },
+    )
+    return () => { active = false }
+  }, [client, composerOpen])
 
   /**
    * The account number this reader is shown, as opposed to keyed by.
@@ -565,6 +577,7 @@ export function ForumPage({
         },
         tagLabels,
         viewerUid,
+        draft.files,
       )
       onComposerDirtyChange(false)
       setPublishNotice(true)
@@ -710,10 +723,13 @@ export function ForumPage({
   )
 
   if (composerOpen) {
+    if (status === 'loading') return <main className="forum-main forum-publish-main" aria-busy="true" />
     return (
       <>
         <main className="forum-main forum-publish-main">
           <ForumComposerPage
+            key={viewerUid ?? 'guest'}
+            privatePosts={privatePosts}
             focus={composerFocus}
             sites={sites}
             initialGameId={gameFilter}
@@ -1472,6 +1488,7 @@ function ForumCabinSidebar({
 }
 
 function ForumComposerPage({
+  privatePosts,
   focus,
   sites,
   initialGameId,
@@ -1484,6 +1501,7 @@ function ForumComposerPage({
   onCancel,
   onPublish,
 }: {
+  privatePosts: boolean
   focus: ComposerFocus
   sites: readonly SiteCard[]
   initialGameId: string | null
@@ -1498,6 +1516,9 @@ function ForumComposerPage({
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState('')
+  const [files, setFiles] = useState<File[]>([])
+  const [invalidSelection, setInvalidSelection] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
   const [content, setContent] = useState('')
   const [gameIds, setGameIds] = useState<string[]>(() => initialGameId ? [initialGameId] : [])
   const [topics, setTopics] = useState<Array<(typeof COMPOSER_TOPICS)[number]>>(['discussion'])
@@ -1564,7 +1585,7 @@ function ForumComposerPage({
     ? `forum-tag-option-${tagActiveIndex}`
     : undefined
 
-  const dirty = isForumComposerDirty({
+  const dirty = invalidSelection || files.length > 0 || isForumComposerDirty({
     title,
     content,
     gameIds,
@@ -1595,7 +1616,8 @@ function ForumComposerPage({
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       if (focus === 'image') {
-        setError(imageUnavailableError)
+        if (!privatePosts) setError(imageUnavailableError)
+        else setError('')
       } else if (focus === 'video') {
         setVideoDialogOpen(true)
       } else if (focus === 'topic') {
@@ -1605,7 +1627,7 @@ function ForumComposerPage({
       }
     })
     return () => window.clearTimeout(timeout)
-  }, [focus, imageUnavailableError])
+  }, [focus, imageUnavailableError, privatePosts])
 
   const addGame = (gameId: string) => {
     if (gameIds.length >= FORUM_GAME_MAX_COUNT || gameIds.includes(gameId)) return
@@ -1687,6 +1709,7 @@ function ForumComposerPage({
   }
 
   const openImageDialog = () => {
+    if (privatePosts) { fileRef.current?.click(); return }
     onImageUnavailable()
     setError(imageUnavailableError)
   }
@@ -1716,6 +1739,7 @@ function ForumComposerPage({
       return
     }
     if (publishing) return
+    if (invalidSelection) { setError(t('forum.composer.imageLimit')); return }
     const normalizedTitle = title.trim()
     const normalizedContent = content.trim()
     if (normalizedTitle.length < 2) {
@@ -1739,6 +1763,7 @@ function ForumComposerPage({
     // published at once.
     setPublishing(true)
     const saved = await onPublish({
+      files: privatePosts || files.length ? files : undefined,
       title: normalizedTitle,
       body: normalizedContent,
       // Derived rather than chosen, as before: the composer offers no channel
@@ -1754,7 +1779,7 @@ function ForumComposerPage({
     })
     setPublishing(false)
     if (!saved) {
-      setError(t('forum.composer.errors.publish'))
+      setError(t(files.length ? 'forum.composer.attachmentRetry' : 'forum.composer.errors.publish'))
       return
     }
   }
@@ -1989,6 +2014,30 @@ function ForumComposerPage({
             {error === imageUnavailableError && (
               <p className="forum-editor-media-error" role="alert">{error}</p>
             )}
+            <input hidden type="file" ref={fileRef} multiple accept="image/jpeg,image/png,image/gif,image/webp"
+              onChange={e => {
+                const selected = Array.from(e.currentTarget.files ?? [])
+                e.currentTarget.value = ''
+                if (selected.length + files.length > 9 || selected.some(file => file.size > 4 * 1024 * 1024)) {
+                  setInvalidSelection(true)
+                  setError(t('forum.composer.imageLimit'))
+                  return
+                }
+                setInvalidSelection(false)
+                setFiles(previous => [...previous, ...selected])
+                setError('')
+              }} />
+            {invalidSelection && <button type="button" onClick={() => { setInvalidSelection(false); setError('') }}>
+              {t('forum.composer.discardSelection')}
+            </button>}
+            {files.map((file, index) => (
+              <div key={index} className="forum-editor-video">
+                <IconPhoto className="size-5" aria-hidden="true" />
+                <span>{file.name}</span>
+                <button type="button" disabled={publishing} aria-label={t('forum.composer.removeImage', { name: file.name })}
+                  onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))}><IconX className="size-4" /></button>
+              </div>
+            ))}
             <textarea
               ref={contentRef}
               id="forum-post-content"

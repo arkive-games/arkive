@@ -13,6 +13,13 @@ import (
 
 func (s *Service) SetCommunityArchive(a *privatemedia.Archive) { s.archive = a }
 
+func (s *Service) ReviewAttachment(ctx context.Context, unit uuid.UUID, rev int64, id uuid.UUID) ([]byte, string, error) {
+	if s.archive == nil {
+		return nil, "", apierr.New(apierr.StorageUnavailable, "private images are unavailable")
+	}
+	return s.archive.Review(ctx, unit, rev, id)
+}
+
 // Private intake is a property of the stored revision, not of the current
 // process configuration. A rollback must not weaken a pending decision.
 func (s *Service) activatePrivatePost(ctx context.Context, tx pgx.Tx, id uuid.UUID, rev int64, fields []byte) error {

@@ -15,8 +15,9 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *Service) WithPrivatePostIntake(a *privatemedia.Archive, enabled bool) *Service {
+func (s *Service) WithPrivatePostIntake(a *privatemedia.Archive, enabled bool, mediaRoute string) *Service {
 	s.archive = a
+	s.mediaRoute = mediaRoute
 	s.privateIntake = enabled
 	s.intakeSlots = make(chan struct{}, 2)
 	return s

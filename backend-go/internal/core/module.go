@@ -220,7 +220,7 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	resolver := auth.NewResolver(tokens, service, d.Config.Auth.CookieName)
 	r.Use(resolver.Middleware)
 	archive := &privatemedia.Archive{Pool: d.Pool, Store: m.privateMedia}
-	forumService.WithPrivatePostIntake(archive, d.Config.ForumPostIntake)
+	forumService.WithPrivatePostIntake(archive, d.Config.ForumPostIntake, d.Config.Server.APIPrefix+"/core/community/media/")
 	policyService.SetCommunityArchive(archive)
 	r.Get("/community/media/{id}", func(w http.ResponseWriter, req *http.Request) {
 		archive.ServePublic(w, req, chi.URLParam(req, "id"))

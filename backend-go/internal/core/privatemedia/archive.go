@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/uploads"
+	"github.com/arkive-games/arkive/backend-go/internal/platform/apierr"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -213,6 +214,37 @@ func (a *Archive) Public(ctx context.Context, id uuid.UUID) ([]byte, string, err
 		return nil, "", err
 	}
 	return b, e.MIME, nil
+}
+
+// Review reads one file for an already authorized reviewer. It never returns
+// a storage location; the caller must provide both the unit and its revision.
+func (a *Archive) Review(ctx context.Context, unit uuid.UUID, rev int64, id uuid.UUID) ([]byte, string, error) {
+	var ref Ref
+	var digest []byte
+	var mime string
+	err := a.Pool.QueryRow(ctx, `SELECT m.author_id,f.position,f.digest,f.mime FROM core.community_private_media f
+	 JOIN core.community_media_manifests m USING(unit_id,revision)
+	 JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.source_table=m.source_table AND u.source_id=m.source_id AND u.author_id=m.author_id
+	 WHERE f.id=$1 AND m.unit_id=$2 AND m.revision=$3 AND u.state IN ('pending','rejected')
+	 AND m.state='staged' AND m.expires_at>now() AND u.media->(f.position::int)->>'id'=f.id::text
+	 AND NOT EXISTS(SELECT 1 FROM core.content_units newer WHERE newer.source_table=u.source_table AND newer.source_id=u.source_id AND newer.revision>u.revision)
+	 AND m.source_table='forum_posts' AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=m.source_id AND p.author_id=m.author_id AND p.hidden_at IS NULL)`, id, unit, rev).Scan(&ref.Owner, &ref.Position, &digest, &mime)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", apierr.New(apierr.NotFound, "no such attachment on this revision")
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	if len(digest) != 32 || !a.Available() {
+		return nil, "", apierr.New(apierr.StorageUnavailable, "private image is unavailable")
+	}
+	ref.Unit, ref.Revision = unit, rev
+	copy(ref.Digest[:], digest)
+	b, err := a.Store.Read(ctx, ref)
+	if err != nil || sha256.Sum256(b) != ref.Digest {
+		return nil, "", apierr.New(apierr.StorageUnavailable, "private image is unavailable")
+	}
+	return b, mime, nil
 }
 
 // ExpireOne performs bounded maintenance, not a scan for publishable work.

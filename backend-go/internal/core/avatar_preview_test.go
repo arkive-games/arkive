@@ -117,6 +117,10 @@ func TestPendingAvatarPreview(t *testing.T) {
 // Optional full-stack smoke: real auth and upload handlers plus the unmodified
 // portal build. Bind exclusively to loopback and never accept an external origin.
 func runAvatarBrowser(t *testing.T, h *harness, admin, author, scenario string) {
+	runPortalBrowser(t, h, admin, author, "moderation-avatar-smoke.mjs", scenario)
+}
+
+func runPortalBrowser(t *testing.T, h *harness, admin, author, script, scenario string) {
 	t.Helper()
 	frontend, err := filepath.Abs("../../../frontend")
 	if err != nil {
@@ -139,7 +143,7 @@ func runAvatarBrowser(t *testing.T, h *harness, admin, author, scenario string) 
 	server := &http.Server{Handler: mux}
 	go server.Serve(listener)
 	defer server.Close()
-	cmd := exec.Command("node", filepath.Join(frontend, "scripts", "moderation-avatar-smoke.mjs"), scenario)
+	cmd := exec.Command("node", filepath.Join(frontend, "scripts", script), scenario)
 	session, err := json.Marshal([]string{admin, author})
 	if err != nil {
 		t.Fatal(err)

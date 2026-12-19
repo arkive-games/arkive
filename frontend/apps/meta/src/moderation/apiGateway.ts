@@ -3,6 +3,7 @@ import {
   decideModerationTrust,
   decideModerationUnit,
   getModerationAvatarPreview,
+  getModerationAttachment,
   listModerationCases,
   listModerationTrust,
   listModerationUnits,
@@ -50,7 +51,17 @@ const writeOptions = {
   },
 }
 
-function asMedia(value: unknown) {
+function asMedia(value: unknown, privateCount?: unknown) {
+  if (privateCount !== undefined) {
+    if (!Number.isInteger(privateCount) || !Array.isArray(value) || value.length !== privateCount || value.length > 9) throw new Error('Invalid private attachment count')
+    const ids = new Set<string>()
+    return value.map((item: unknown) => {
+      if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' ||
+          !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id) || ids.has(item.id)) throw new Error('Invalid private attachment')
+      ids.add(item.id)
+      return { id: item.id, url: '', alt: 'Submitted image', kind: 'image' as const, privateFile: true }
+    })
+  }
   if (value == null) return []
   if (!Array.isArray(value)) throw new Error('Invalid moderation media list')
   return value.flatMap((item, index) => {
@@ -134,7 +145,7 @@ function mapUnit(unit: Unit) {
       title: unit.candidate.title,
       body: unit.candidate.body,
       fields: asFields(unit.candidate.fields),
-      media: asMedia(unit.candidate.media),
+      media: asMedia(unit.candidate.media, (unit.candidate.fields as Record<string, unknown> | null)?.privateAttachmentCount),
     },
     previousPublic: asSnapshot(unit.previousPublic, contentType === 'profile'),
     canReview: state === unit.state && contentType === unit.contentType && unit.policyVersion === '1.0.0',
@@ -195,6 +206,13 @@ export function createModerationGateway(client: Client, games: string[] = [], si
   return {
     policyVersion: '1.0.0',
     scope: { siteAdministrator, games },
+    readAttachment: async (unit, file, signal) => {
+      const { data } = await getModerationAttachment({ client, path: { id: unit.id, revision: Number(unit.revision), file }, signal,
+        responseType: 'blob', timeout: requestTimeout, throwOnError: true })
+      const blob: unknown = data
+      if (!(blob instanceof Blob) || !blob.size || blob.size > 2 * 1024 * 1024 || !/^image\/(png|jpeg|gif|webp)$/.test(blob.type)) throw new Error('Invalid review attachment')
+      return blob
+    },
     readAvatar: async (unit, signal) => {
       if (!siteAdministrator) throw new Error('Site administrator required')
       const { data } = await getModerationAvatarPreview({

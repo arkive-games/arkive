@@ -2,15 +2,56 @@ package core_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
+	"os"
+	"runtime"
 	"strconv"
 	"testing"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
 )
+
+type intakeTestStore struct {
+	privatemedia.Store
+	missing int
+}
+
+func (s *intakeTestStore) Read(ctx context.Context, r privatemedia.Ref) ([]byte, error) {
+	if r.Position == s.missing {
+		return nil, privatemedia.ErrUnavailable
+	}
+	return s.Store.Read(ctx, r)
+}
+
+func newIntakeTestStore(t *testing.T) *intakeTestStore {
+	t.Helper()
+	s := &intakeTestStore{Store: archiveFixture{}, missing: -1}
+	if runtime.GOOS == "linux" {
+		root := t.TempDir()
+		if err := os.Chmod(root, 0700); err != nil {
+			t.Fatal(err)
+		}
+		volume, err := privatemedia.Open(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := volume.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		s.Store = volume
+		t.Log("using an owner-only Linux private volume")
+	} else {
+		t.Log("using an isolated private store double")
+	}
+	return s
+}
 
 func completePostRequest(t *testing.T, h *harness, token string, count int, files ...[]byte) response {
 	t.Helper()
@@ -39,7 +80,7 @@ func completePostRequest(t *testing.T, h *harness, token string, count int, file
 }
 
 func TestForumCompletePostIntake(t *testing.T) {
-	store := archiveFixture{}
+	store := newIntakeTestStore(t)
 	var cfg config.Config
 	h := newHarnessWith(t, func(c *config.Config) { c.ForumPostIntake = true; cfg = *c }, nil, core.WithPrivateMedia(store))
 	admin := promoteToAdmin(t, h, "reviewer", "reviewer@example.test")
@@ -72,6 +113,18 @@ func TestForumCompletePostIntake(t *testing.T) {
 		}
 	}
 	checkReads(404)
+	for _, id := range ids {
+		path := "/moderation/units/" + unit + "/revisions/1/attachments/" + id
+		for _, tt := range []struct {
+			token string
+			want  int
+		}{{"", 401}, {player, 403}, {admin, 200}} {
+			resp := h.do("GET", path, nil, withBearer(tt.token))
+			if resp.status != tt.want || resp.header.Get("Cache-Control") != "private, no-store" {
+				t.Fatalf("review attachment: %d want %d; cache %q", resp.status, tt.want, resp.header.Get("Cache-Control"))
+			}
+		}
+	}
 	cfg.ForumPostIntake = false
 	h.router = mountHarnessRouter(t, core.New(core.WithBlobStore(h.blobs), core.WithMailer(h.mailer), core.WithPrivateMedia(store)), cfg, h.pool)
 	if r := h.do("PATCH", postPath, map[string]any{"title": "Other title"}, withBearer(player)); r.status != 409 {
@@ -80,21 +133,39 @@ func TestForumCompletePostIntake(t *testing.T) {
 	approve := func() response {
 		return h.do("POST", "/moderation/units/"+unit+"/decision", map[string]any{"expectedRevision": 1, "classification": "quality", "decision": "approve", "reason": "Reviewed both images", "evidence": "", "qualificationCredit": false}, withBearer(admin))
 	}
-	for ref, b := range store {
-		delete(store, ref)
-		if r := approve(); r.status != 503 {
-			t.Fatalf("missing image: %d %s", r.status, r.body)
-		}
-		checkReads(404)
-		store[ref] = b
-		break
+	store.missing = 1
+	if r := approve(); r.status != 503 {
+		t.Fatalf("missing image: %d %s", r.status, r.body)
 	}
+	checkReads(404)
+	store.missing = -1
 	if r := approve(); r.status != 200 {
 		t.Fatalf("complete approval: %d %s", r.status, r.body)
 	}
 	checkReads(200)
+	detail := h.do("GET", postPath, nil).data(t)
+	listed, ok := detail["images"].([]any)
+	if !ok || len(listed) != len(ids) {
+		t.Fatalf("published post images: %v", detail["images"])
+	}
+	for i, im := range listed {
+		if im.(map[string]any)["url"] != apiPrefix+"/core/community/media/"+ids[i] {
+			t.Fatal("incorrect public image order or route")
+		}
+	}
 	if r := h.do("DELETE", postPath, nil, withBearer(player)); r.status != 200 {
 		t.Fatalf("withdraw: %d %s", r.status, r.body)
 	}
 	checkReads(404)
+}
+
+func TestForumPostBrowser(t *testing.T) {
+	if os.Getenv("ARKIVE_FORUM_POST_BROWSER") != "1" {
+		t.Skip("requires an isolated local portal build and browser")
+	}
+	store := newIntakeTestStore(t)
+	h := newHarnessWith(t, func(c *config.Config) { c.ForumPostIntake = true }, nil, core.WithPrivateMedia(store))
+	admin := promoteToAdmin(t, h, "reviewer", "reviewer@example.test")
+	player := h.registerAndLogin("poster", "poster@example.test", "synthetic-password")
+	runPortalBrowser(t, h, admin, player, "moderation-post-smoke.mjs", "")
 }

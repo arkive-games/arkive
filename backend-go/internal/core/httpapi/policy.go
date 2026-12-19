@@ -104,6 +104,43 @@ func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
 	for _, mime := range []string{"image/png", "image/jpeg", "image/webp", "image/gif"} {
 		images[mime] = &huma.MediaType{Schema: &huma.Schema{Type: "string", Format: "binary"}}
 	}
+	type attachmentInput struct {
+		ID       uuid.UUID `path:"id"`
+		Revision int64     `path:"revision" minimum:"1"`
+		File     uuid.UUID `path:"file"`
+	}
+	huma.Register(a, huma.Operation{OperationID: "getModerationAttachment", Method: http.MethodGet, Path: "/moderation/units/{id}/revisions/{revision}/attachments/{file}",
+		Responses: map[string]*huma.Response{"200": {Content: images}}, Summary: "Read one attachment on an exact review revision", Tags: []string{"moderation"}, Errors: []int{401, 403, 404, 503},
+		Middlewares: huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
+			c.SetHeader("Cache-Control", "private, no-store")
+			c.SetHeader("X-Content-Type-Options", "nosniff")
+			c.SetHeader("Referrer-Policy", "no-referrer")
+			next(c)
+		}},
+	}, func(ctx context.Context, in *attachmentInput) (*avatarOutput, error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !p.IsSuperuser {
+			games, err := h.roles.GamesFor(ctx, p, roles.HideContent)
+			if err != nil {
+				return nil, err
+			}
+			allowed, err := h.policy.CanReviewUnit(ctx, in.ID, games)
+			if err != nil {
+				return nil, err
+			}
+			if !allowed {
+				return nil, apierr.New(apierr.Forbidden, "moderator access required")
+			}
+		}
+		b, mime, err := h.policy.ReviewAttachment(ctx, in.ID, in.Revision, in.File)
+		if err != nil {
+			return nil, err
+		}
+		return &avatarOutput{ContentType: mime, Body: b}, nil
+	})
 	huma.Register(a, huma.Operation{
 		OperationID: "getModerationAvatarPreview", Method: http.MethodGet, Path: "/moderation/units/{id}/revisions/{revision}/avatar",
 		Responses: map[string]*huma.Response{"200": {Content: images}},

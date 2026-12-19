@@ -21,7 +21,7 @@ export interface ReviewAuthor {
   cleanHistory: boolean
 }
 
-export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video' }
+export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video'; privateFile?: boolean }
 export interface ContentSnapshot {
   title: string
   body: string
@@ -109,6 +109,7 @@ export interface ModerationGateway {
   scope: { siteAdministrator: boolean; games: string[] }
   list: (query: QueueQuery) => Promise<QueueResult>
   readAvatar?: (unit: ContentUnit, signal: AbortSignal) => Promise<Blob>
+  readAttachment?: (unit: ContentUnit, id: string, signal: AbortSignal) => Promise<Blob>
   decideContent: (decision: ContentDecision) => Promise<void>
   decideCase: (decision: CaseDecision) => Promise<void>
   decideTrust: (decision: TrustDecision) => Promise<void>

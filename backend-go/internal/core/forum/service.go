@@ -29,6 +29,7 @@ import (
 type Service struct {
 	archive       *privatemedia.Archive
 	privateIntake bool
+	mediaRoute    string
 	intakeSlots   chan struct{}
 	q             *coredb.Queries
 	authors       AuthorSource
