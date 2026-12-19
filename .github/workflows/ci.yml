@@ -302,7 +302,7 @@ jobs:
       - name: Build the loopback portal for browser integration
         working-directory: frontend
         env:
-          VITE_API_BASE_URL: http://127.0.0.1:55484
+          VITE_API_BASE_URL: .
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium

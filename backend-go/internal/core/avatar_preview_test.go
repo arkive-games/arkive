@@ -131,9 +131,9 @@ func runPortalBrowser(t *testing.T, h *harness, admin, author, script, scenario 
 	}
 	dist := filepath.Join(frontend, "apps", "meta", "dist")
 	if _, err := os.Stat(filepath.Join(dist, "index.html")); err != nil {
-		t.Fatal("build meta with VITE_API_BASE_URL=http://127.0.0.1:55484")
+		t.Fatal("build meta with VITE_API_BASE_URL=.")
 	}
-	listener, err := net.Listen("tcp4", "127.0.0.1:55484")
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,6 +144,7 @@ func runPortalBrowser(t *testing.T, h *harness, admin, author, script, scenario 
 	go server.Serve(listener)
 	defer server.Close()
 	cmd := exec.Command("node", filepath.Join(frontend, "scripts", script), scenario)
+	cmd.Env = append(os.Environ(), "ARKIVE_BROWSER_ORIGIN=http://"+listener.Addr().String())
 	session, err := json.Marshal([]string{admin, author})
 	if err != nil {
 		t.Fatal(err)

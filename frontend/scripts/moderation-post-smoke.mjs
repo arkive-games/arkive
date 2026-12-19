@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
-const origin = 'http://127.0.0.1:55484'
+const origin = process.env.ARKIVE_BROWSER_ORIGIN
+assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/)
 const [admin, player] = JSON.parse(readFileSync(0, 'utf8'))
 const copy = JSON.parse(readFileSync(new URL('../apps/meta/src/contentModerationLocale.json', import.meta.url), 'utf8'))
 const labels = key => Object.values(copy).map(locale => locale[key])
