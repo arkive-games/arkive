@@ -20,6 +20,8 @@ import (
 type Config struct {
 	Debug                    bool
 	BuiltinAvatarPublication bool
+	ProfileScreening         bool
+	ProfileScreeningPort     int
 
 	// Modules names the modules this process serves. Empty means all
 	// registered modules. Splitting the service into one process per game is
@@ -238,6 +240,8 @@ func Load() (Config, error) {
 	c := Config{
 		Debug:                    envBool("DEBUG", false),
 		BuiltinAvatarPublication: envBool("MODERATION_BUILTIN_AVATARS", false),
+		ProfileScreening:         envBool("MODERATION_PROFILE_SCREENING", false),
+		ProfileScreeningPort:     envInt("MODERATION_PROFILE_SCREENING_PORT", 0),
 		Modules:                  envList("ARKIVE_MODULES", nil),
 		Server: Server{
 			Host:      envString("SERVER_HOST", "0.0.0.0"),

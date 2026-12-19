@@ -186,6 +186,9 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 		}
 	}
 	policyService := policy.NewService(d.Pool)
+	if d.Config.ProfileScreening {
+		policyService.EnableProfileScreening(d.Config.ProfileScreeningPort)
+	}
 	service := users.NewService(queries, d.Pool, hasher, tokens, mailer, blobs, d.Logger).WithPolicy(policyService).WithBuiltinAvatars(d.Config.BuiltinAvatarPublication)
 	notifyService := notify.NewService(queries, service, d.Logger)
 	rolesService := roles.NewService(queries, service, d.Logger)

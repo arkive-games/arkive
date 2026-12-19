@@ -64,6 +64,7 @@ func NewService(q *coredb.Queries, pool *pgxpool.Pool, hasher *auth.Hasher, toke
 
 func (s *Service) WithPolicy(service *policy.Service) *Service {
 	s.policy = service
+	service.SetScreenAvatarReader(s.ReviewAvatar)
 	service.SetAvatarApprovalCheck(func(ctx context.Context, tx pgx.Tx, id uuid.UUID, revision int64) error {
 		_, _, err := s.reviewAvatar(ctx, tx, id, revision)
 		return err
@@ -327,7 +328,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 	}
 	if s.policy != nil {
 		status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
-		if s.builtinAvatarPublication && status == "published" {
+		if (s.builtinAvatarPublication || s.policy.ProfileScreeningEnabled()) && status == "published" {
 			status, reason = "pending", "queued"
 		}
 		if policyErr != nil {
@@ -342,6 +343,9 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 			previous, _ := json.Marshal(map[string]string{"avatarKey": previousAvatar})
 			if _, policyErr = s.policy.ReplacePendingUnit(ctx, id, "profile", "users", "", id, reason, policy.Candidate{Title: "Public avatar update", Fields: fields}, previous); policyErr != nil {
 				return UserRead{}, policyErr
+			}
+			if s.policy.ProfileScreeningEnabled() {
+				return s.freshProfile(ctx, id)
 			}
 			return toUserRead(current, s.avatarResolver()), nil
 		}
@@ -496,7 +500,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 		direct := true
 		if s.policy != nil {
 			status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
-			if s.builtinAvatarPublication && status == "published" {
+			if (s.builtinAvatarPublication || s.policy.ProfileScreeningEnabled()) && status == "published" {
 				status, reason = "pending", "queued"
 			}
 			if policyErr != nil {
@@ -516,6 +520,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 					return UserRead{}, policyErr
 				}
 				if name != current.Name || !mixed {
+					if s.policy.ProfileScreeningEnabled() {
+						return s.freshProfile(ctx, id)
+					}
 					return toUserRead(current, s.avatarResolver()), nil
 				}
 				direct = false

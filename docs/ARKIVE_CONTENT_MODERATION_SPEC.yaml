@@ -40,7 +40,15 @@ scope:
     - "A user has one publication tier across the portal and all games."
     - "Neither the game, page, text-versus-image format nor browser/API client changes the publication decision."
     - "Authentication, technical validation, rate limits and permission to use a channel are required independently of publication tier."
-    - "This version introduces no automatic content classifier. The optional built-in avatar path below selects repository-reviewed artwork; it does not inspect user-generated images."
+    - "Built-in avatar selection uses repository-reviewed artwork. Checking user-generated content is a separate, opt-in profile rollout."
+
+profile_screening_rollout:
+  scope: "Only newly submitted revisions of existing account display names and custom avatars. No registration, biography, forum, map, build, or backlog scanning."
+  transport: "Disabled by default. Only a locally operated sidecar in the core network namespace can receive the candidate. No provider URL, account identifier, object key, or external link is sent."
+  eligibility: "Verified active accounts at least 72 hours old with clean recent history, no restriction and no open moderation case. Text outside the plain-name subset and unsupported image formats require manual review."
+  publication: "Only complete safe results for the exact submission may publish. Recheck the current pending revision, ownership, eligibility and image integrity. Uncertainty, overload, malformed responses and service failure leave the prior public value unchanged."
+  audit: "Record the revision, policy version and outcome, not candidate bytes or model output. A machine publication earns no qualification credit. A provider review verdict sends one internal notice per administrator and revision."
+  rollback: "Drain the old core instance and disable MODERATION_PROFILE_SCREENING. Keep the upgraded schema and audit. Disabling returns to the existing tier and built-in-avatar policies, not universal manual review."
 
 builtin_avatar_rollout:
   control: "MODERATION_BUILTIN_AVATARS (off by default). No existing queue entries are processed at rollout."

@@ -135,6 +135,7 @@ type ListResult struct {
 }
 
 type Service struct {
+	screen      *profileScreen
 	pool        *pgxpool.Pool
 	checkAvatar func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
@@ -361,7 +362,13 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("replace pending moderation unit: %w", err)
 	}
-	return id, tx.Commit(ctx)
+	if err = tx.Commit(ctx); err != nil {
+		return uuid.Nil, err
+	}
+	if s.screen != nil && sourceTable == "users" && (candidate.Title == "Public profile update" || candidate.Title == "Public avatar update") {
+		s.screenSubmittedProfile(ctx, sourceID, id, revision, candidate)
+	}
+	return id, nil
 }
 
 // ScopeForUnit returns the game scope used by the moderation authorization

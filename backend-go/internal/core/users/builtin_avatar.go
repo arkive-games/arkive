@@ -45,6 +45,14 @@ func (s *Service) WithBuiltinAvatars(enabled bool) *Service {
 	return s
 }
 
+func (s *Service) freshProfile(ctx context.Context, id uuid.UUID) (UserRead, error) {
+	u, err := s.q.GetUserByID(ctx, id)
+	if err != nil {
+		return UserRead{}, err
+	}
+	return toUserRead(u, s.avatarResolver()), nil
+}
+
 func (s *Service) ClearOwnAvatar(ctx context.Context, id uuid.UUID) (UserRead, error) {
 	if s.builtinAvatarPublication {
 		if u, done, err := s.tryBuiltinAvatar(ctx, id, ""); done || err != nil {
