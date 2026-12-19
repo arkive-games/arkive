@@ -51,7 +51,7 @@ func TestDeployedCommunityIntake(t *testing.T) {
 	bin := os.Getenv("ARKIVE_TEST_RELEASE_BINARY")
 	if bin == "" {
 		bin = filepath.Join(t.TempDir(), "arkive")
-		build := exec.Command("go", "build", "-trimpath", "-o", bin, "../../../cmd/arkive")
+		build := exec.Command("go", "build", "-trimpath", "-o", bin, "github.com/arkive-games/arkive/backend-go/cmd/arkive")
 		if out, e := build.CombinedOutput(); e != nil {
 			t.Fatalf("release build: %v %s", e, out)
 		}
