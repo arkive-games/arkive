@@ -2,6 +2,35 @@
   "entries": [
     {
       "date": "2026-12-19",
+      "commit": "cf972ca7ab55a8f134880063bef89d42a5009520",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Resetting an already-default avatar now supersedes an earlier pending upload. Repeating the same choice does not create extra reviews.",
+            "zh-CN": "头像已经是默认值时，再次重置也会使较早的待审上传失效。重复选择不会产生额外审核单。",
+            "zh-TW": "頭像已是預設值時，再次重設也會使較早的待審上傳失效。重複選擇不會產生額外審核單。",
+            "ja-JP": "初期アバターへの再設定で、以前のアップロード申請が無効になります。同じ選択を繰り返しても審査は増えません。",
+            "ko-KR": "이미 기본 아바타여도 초기화하면 이전 업로드 신청이 무효가 됩니다. 같은 선택을 반복해도 추가 심사가 생기지 않습니다."
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-19",
       "commit": "0ba9eaaa1d431cd36f23a45de2b8687a0991b408",
       "targets": [
         "aion2",
