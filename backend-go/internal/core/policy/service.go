@@ -362,10 +362,20 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("replace pending moderation unit: %w", err)
 	}
+	var reserved bool
+	if s.screen != nil && sourceTable == "users" && (candidate.Title == "Public profile update" || candidate.Title == "Public avatar update") {
+		reserved, err = s.reserveProfileScreen(ctx, tx, id, revision)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if reserved {
+			defer func() { <-s.screen.slots }()
+		}
+	}
 	if err = tx.Commit(ctx); err != nil {
 		return uuid.Nil, err
 	}
-	if s.screen != nil && sourceTable == "users" && (candidate.Title == "Public profile update" || candidate.Title == "Public avatar update") {
+	if reserved {
 		s.screenSubmittedProfile(ctx, sourceID, id, revision, candidate)
 	}
 	return id, nil

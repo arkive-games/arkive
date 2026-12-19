@@ -6,18 +6,151 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
+	"github.com/arkive-games/arkive/backend-go/internal/platform/db"
 )
+
+func TestProfileScreeningReceiptContract(t *testing.T) {
+	const valid = `{"request":%q,"policy":%q,"results":[{"index":0,"verdict":"safe"}]}`
+	cases := []struct{ old, new string }{
+		{`"request"`, `"Request"`},
+		{`"policy"`, `"POLICY"`},
+		{`"results"`, `"resUlts"`},
+		{`"results":`, `"results":[],"results":`},
+		{`"index"`, `"Index"`},
+		{`"verdict":"safe"`, `"Verdict":"review","verdict":"safe"`},
+		{`"verdict":"safe"`, `"verdict":"safe","Verdict":"review"`},
+		{`,"verdict":"safe"`, ``},
+		{`"index":0,`, ``},
+		{`"results":[{"index":0,"verdict":"safe"}]`, `"other":[]`},
+		{`"index":0`, `"index":0,"extra":true`},
+	}
+	var template atomic.Value
+	template.Store(valid)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Request, Policy string }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			return
+		}
+		calls.Add(1)
+		fmt.Fprintf(w, template.Load().(string), req.Request, req.Policy)
+	}))
+	defer server.Close()
+	h := newHarnessWith(t, func(c *config.Config) {
+		c.ProfileScreening = true
+		c.ProfileScreeningPort = server.Listener.Addr().(*net.TCPAddr).Port
+	}, nil)
+	a := h.registerAndLogin("author", "author@example.test", "synthetic-password")
+	if _, err := h.pool.Exec(t.Context(), `UPDATE core.users SET is_verified=true,created_at=now()-interval '8 days' WHERE name='author'`); err != nil {
+		t.Fatal(err)
+	}
+	check := func(name, wantPublic, wantState, wantOutcome string) {
+		t.Helper()
+		r := h.do("PATCH", "/users/me", map[string]any{"name": name}, withBearer(a))
+		if r.status != 200 || r.data(t)["name"] != wantPublic {
+			t.Fatalf("%s: unexpected profile response (%d)", name, r.status)
+		}
+		var public, state, outcome string
+		err := h.pool.QueryRow(t.Context(), `SELECT u.name,c.state,s.outcome FROM core.content_units c
+			JOIN core.users u ON u.id=c.author_id JOIN core.profile_screenings s ON (s.unit_id,s.revision)=(c.id,c.revision)
+			WHERE c.fields->>'name'=$1`, name).Scan(&public, &state, &outcome)
+		if err != nil || public != wantPublic || state != wantState || outcome != wantOutcome {
+			t.Fatalf("%s: public=%s state=%s outcome=%s: %v", name, public, state, outcome, err)
+		}
+	}
+	for i, tc := range cases {
+		template.Store(strings.Replace(valid, tc.old, tc.new, 1))
+		check(fmt.Sprintf("Candidate %d", i), "author", "pending", "incomplete")
+	}
+	template.Store(valid)
+	check("Final candidate", "Final candidate", "published", "safe")
+	if int(calls.Load()) != len(cases)+1 {
+		t.Fatalf("calls=%d", calls.Load())
+	}
+}
+
+func TestProfileScreeningOverload(t *testing.T) {
+	var calls atomic.Int32
+	started := make(chan struct{}, 3)
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		started <- struct{}{}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	h := newHarnessWith(t, func(c *config.Config) {
+		c.ProfileScreening = true
+		c.ProfileScreeningPort = server.Listener.Addr().(*net.TCPAddr).Port
+	}, nil)
+	var tokens [3]string
+	for i := range tokens {
+		n := fmt.Sprintf("author%d", i)
+		tokens[i] = h.registerAndLogin(n, n+"@example.test", "synthetic-password")
+	}
+	if _, err := h.pool.Exec(t.Context(), `UPDATE core.users SET is_verified=true,created_at=now()-interval '8 days'`); err != nil {
+		t.Fatal(err)
+	}
+	edit := func(i int) response {
+		return h.do("PATCH", "/users/me", map[string]any{"name": fmt.Sprintf("Candidate %d", i)}, withBearer(tokens[i]))
+	}
+	done := make(chan response, 2)
+	for i := range 2 {
+		go func() { done <- edit(i) }()
+		select {
+		case <-started:
+		case <-time.After(4 * time.Second):
+			t.Fatal("reserved slot never reached the service")
+		}
+	}
+	for range 2 {
+		r := edit(2)
+		if r.status != 200 || r.data(t)["name"] != "author2" {
+			t.Fatalf("overloaded edit: %d", r.status)
+		}
+	}
+	var skipped int
+	err := h.pool.QueryRow(t.Context(), `SELECT count(*) FROM core.profile_screenings s JOIN core.content_units c
+		ON (s.unit_id,s.revision)=(c.id,c.revision) WHERE c.state='pending' AND c.fields->>'name'='Candidate 2' AND s.outcome='overloaded'`).Scan(&skipped)
+	close(release)
+	for range 2 {
+		if r := <-done; r.status != 200 {
+			t.Fatal(r.status)
+		}
+	}
+	if err != nil || skipped != 1 || calls.Load() != 2 {
+		t.Fatalf("before release: overloaded=%d; total calls=%d: %v", skipped, calls.Load(), err)
+	}
+	var pending, unavailable, total, records, credits, notices int
+	err = h.pool.QueryRow(t.Context(), `SELECT count(*) FILTER (WHERE c.state='pending'), count(*) FILTER (WHERE s.outcome='unavailable'),
+		count(*), count(s.unit_id), (SELECT count(*) FROM core.moderation_credits),
+		(SELECT count(*) FROM core.notifications WHERE moderation_unit_id IS NOT NULL)
+		FROM core.content_units c LEFT JOIN core.profile_screenings s ON (s.unit_id,s.revision)=(c.id,c.revision)`).Scan(&pending, &unavailable, &total, &records, &credits, &notices)
+	if err != nil || pending != 3 || unavailable != 2 || total != 3 || records != 3 || credits != 0 || notices != 0 {
+		t.Fatalf("pending=%d unavailable=%d total=%d records=%d credits=%d notices=%d: %v", pending, unavailable, total, records, credits, notices, err)
+	}
+}
 
 func TestProfileScreeningSwitches(t *testing.T) {
 	var cfg config.Config
 	h := newHarnessWith(t, func(c *config.Config) { c.ProfileScreening = true; c.ProfileScreeningPort = 0; cfg = *c }, nil)
 	a := h.registerAndLogin("author", "author@example.test", "synthetic-password")
+	// Start with the audit schema used before the overload outcome was added.
+	if err := db.MigrateDown(t.Context(), h.pool, h.mod.Schema(), h.mod.Migrations(), 20261219000003); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := h.pool.Exec(t.Context(), `UPDATE core.users SET is_verified=true,created_at=now()-interval '8 days' WHERE name='author'; INSERT INTO core.moderation_trust(user_id,tier) SELECT id,'trusted' FROM core.users WHERE name='author'`); err != nil {
 		t.Fatal(err)
 	}
@@ -31,6 +164,14 @@ func TestProfileScreeningSwitches(t *testing.T) {
 	}
 	if edit("Held") != "author" {
 		t.Fatal("missing service published a trusted edit")
+	}
+	if err := db.Migrate(t.Context(), h.pool, h.mod.Schema(), h.mod.Migrations()); err != nil {
+		t.Fatal(err)
+	}
+	var retained int
+	if err := h.pool.QueryRow(t.Context(), `SELECT count(*) FROM core.profile_screenings s JOIN core.content_units c
+		ON (s.unit_id,s.revision)=(c.id,c.revision) WHERE c.fields->>'name'='Held' AND s.outcome='unavailable'`).Scan(&retained); err != nil || retained != 1 {
+		t.Fatalf("existing audit after upgrade: %d: %v", retained, err)
 	}
 	if r := h.uploadFileAs("/users/me/avatar", "synthetic.png", "", pngFixture(t, 64, 64, 9), withBearer(a)); r.status != 200 || !isPreset(avatarURLOf(t, r)) {
 		t.Fatal("missing service published an upload")

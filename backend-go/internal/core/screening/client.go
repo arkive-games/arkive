@@ -97,7 +97,7 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 		return "unavailable"
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, 8193))
-	if err != nil || len(b) > 8192 || !uniqueKeys(b) {
+	if err != nil || len(b) > 8192 || !exactReceiptKeys(b) {
 		return "incomplete"
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
@@ -124,7 +124,8 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 	return verdict
 }
 
-func uniqueKeys(b []byte) bool {
+// Struct decoding folds field names, so verify the exact wire keys first.
+func exactReceiptKeys(b []byte) bool {
 	d := json.NewDecoder(bytes.NewReader(b))
 	var value func(int) bool
 	value = func(depth int) bool {
@@ -137,11 +138,24 @@ func uniqueKeys(b []byte) bool {
 		}
 		switch t {
 		case json.Delim('{'):
+			var required int
+			switch depth {
+			case 0:
+				required = 3
+			case 2:
+				required = 2
+			default:
+				return false
+			}
 			seen := map[string]bool{}
 			for d.More() {
 				k, e := d.Token()
 				s, ok := k.(string)
 				if e != nil || !ok || seen[s] {
+					return false
+				}
+				if depth == 0 && s != "request" && s != "policy" && s != "results" ||
+					depth == 2 && s != "index" && s != "verdict" {
 					return false
 				}
 				seen[s] = true
@@ -150,8 +164,11 @@ func uniqueKeys(b []byte) bool {
 				}
 			}
 			t, e = d.Token()
-			return e == nil && t == json.Delim('}')
+			return e == nil && t == json.Delim('}') && len(seen) == required
 		case json.Delim('['):
+			if depth != 1 {
+				return false
+			}
 			for d.More() {
 				if !value(depth + 1) {
 					return false

@@ -265,6 +265,14 @@ type CoreNotificationPreference struct {
 	UpdatedAt   time.Time
 }
 
+type CoreProfileScreening struct {
+	UnitID        uuid.UUID
+	Revision      int64
+	PolicyVersion string
+	Outcome       string
+	CreatedAt     time.Time
+}
+
 type CoreRoleGrant struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

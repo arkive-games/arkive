@@ -60,12 +60,6 @@ func plainName(name string) bool {
 // queue scan, background replay, external calls while holding a source lock,
 // or retries after an outage. A full worker set leaves the unit pending.
 func (s *Service) screenSubmittedProfile(parent context.Context, author, id uuid.UUID, rev int64, c Candidate) {
-	select {
-	case s.screen.slots <- struct{}{}:
-		defer func() { <-s.screen.slots }()
-	default:
-		return
-	}
 	ctx, cancel := context.WithTimeout(parent, 4*time.Second)
 	defer cancel()
 	field, err := candidateField(c)
@@ -142,4 +136,17 @@ func (s *Service) screenSubmittedProfile(parent context.Context, author, id uuid
 		}
 	}
 	_ = tx.Commit(ctx)
+}
+
+// Reserve capacity without waiting. If there is none, record why this exact
+// revision remains pending in the same transaction that creates it.
+func (s *Service) reserveProfileScreen(ctx context.Context, tx pgx.Tx, id uuid.UUID, rev int64) (bool, error) {
+	select {
+	case s.screen.slots <- struct{}{}:
+		return true, nil
+	default:
+		_, err := tx.Exec(ctx, `INSERT INTO core.profile_screenings(unit_id,revision,policy_version,outcome)
+		VALUES($1,$2,$3,'overloaded') ON CONFLICT (unit_id,revision) DO NOTHING`, id, rev, screening.Policy)
+		return false, err
+	}
 }
