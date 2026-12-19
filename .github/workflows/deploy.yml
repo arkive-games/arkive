@@ -246,7 +246,17 @@ jobs:
           EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
         run: |
           node scripts/verify-community-release.mjs ${{ matrix.app }} "$GITHUB_SHA"
-          pnpm dlx edgeone@1.6.21 makers deploy apps/${{ matrix.app }}/dist -n ${{ matrix.project }} -t "$EDGEONE_API_TOKEN" -e production
+          if [[ '${{ matrix.app }}' == meta ]]; then
+            # A fresh linked workspace selects the existing project by ID. Never
+            # pass -n: name-based deployment can create a project after a miss.
+            dist="$PWD/apps/meta/dist"
+            cd "$(mktemp -d)"
+            mkdir .edgeone
+            printf '%s\n' '{"Name":"arkive-meta","ProjectId":"makers-smfzbdtfok95"}' > .edgeone/project.json
+            EDGEONE_NON_INTERACTIVE=1 EDGEONE_CLS_DISABLE=1 pnpm dlx edgeone@1.7.11 makers deploy "$dist" -t "$EDGEONE_API_TOKEN" -e production --skip-ai-gateway-sync
+          else
+            pnpm dlx edgeone@1.6.21 makers deploy apps/${{ matrix.app }}/dist -n ${{ matrix.project }} -t "$EDGEONE_API_TOKEN" -e production
+          fi
 
       - name: Verify live snapshots, first hops, SPA routes and entry bundle
         working-directory: frontend

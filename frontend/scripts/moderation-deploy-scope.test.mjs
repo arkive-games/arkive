@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { classify, deploymentScope, isAvatarRelease } from '../../.github/scripts/moderation-deploy-scope.mjs'
+import { classify, deploymentScope, isAvatarRelease, isPortalPublisherInstall } from '../../.github/scripts/moderation-deploy-scope.mjs'
 
 const page = 'frontend/apps/meta/src/moderation/ReviewDetail.tsx'
 const history = 'frontend/apps/meta/src/platform-changelog.json'
@@ -9,6 +9,13 @@ const workflow = '.github/workflows/deploy.yml'
 const installer = [workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs']
 
 describe('protected moderation release scope', () => {
+  it('narrows the exact portal publisher installation, not other release or app changes', () => {
+    const before = '26ab466729a2030ce0dffdbd06e09bf3ab0aa95e'
+    const after = 'd6113e89ca082a101cf44f647b0d44fbb9fa30e0'
+    expect(isPortalPublisherInstall(installer, before, after)).toBe(true)
+    expect(isPortalPublisherInstall([...installer, 'frontend/apps/oss/src/App.tsx'], before, after)).toBe(false)
+    expect(isPortalPublisherInstall(installer, after, before)).toBe(false)
+  })
   it('narrows the exact avatar feature but not a mixed push or changed base', () => {
     const base = '316bd43799d415a2b87dd7bb0024766a770e104f', feature = '339ef2da86b81b564b983d2bb9810f1335ee4060'
     expect(isAvatarRelease(base, feature, [history, ...installer.slice(1)])).toBe(true)
@@ -48,6 +55,12 @@ describe('protected moderation release scope', () => {
       expect(publishers).toHaveLength(1)
       expect(publishers[0].if).toBeUndefined()
       expect(publishers[0].run.trim().split('\n')[0]).toBe('node scripts/verify-community-release.mjs ${{ matrix.app }} "$GITHUB_SHA"')
+      const [linked, other] = publishers[0].run.split('\nelse\n')
+      expect(linked).toContain("if [[ '${{ matrix.app }}' == meta ]]")
+      expect(linked).toContain('"ProjectId":"makers-smfzbdtfok95"')
+      expect(linked).toContain('EDGEONE_NON_INTERACTIVE=1')
+      expect(linked).toMatch(/edgeone@1\.7\.11 makers deploy "\$dist" -t /)
+      expect(other).toContain('edgeone@1.6.21 makers deploy apps/${{ matrix.app }}/dist -n ${{ matrix.project }}')
       expect(job.steps.find(s => s.run?.includes('--live')).if).toBeUndefined()
     }
     expect(meta.concurrency).toEqual(full.concurrency)
