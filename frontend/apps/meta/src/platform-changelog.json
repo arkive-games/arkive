@@ -1,6 +1,35 @@
 {
   "entries": [
     {
+      "date": "2026-12-19",
+      "commit": "48516022a52f217bb673bfda9d3e2b33795a324e",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "gmzz",
+        "oss",
+        "palworld",
+        "pbz",
+        "petit-planet",
+        "ro3",
+        "silverpalace",
+        "sts2",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Avatar reviews show both images clearly and offer an editable reason before confirmation. Where enabled, eligible accounts can switch to a built-in avatar immediately.",
+            "zh-CN": "头像审核可清楚对比新旧头像，确认前可修改通过理由。启用后，符合条件的账号可立即切换站内预设头像或恢复默认。",
+            "zh-TW": "頭像審核可清楚對比新舊頭像，確認前可修改通過理由。啟用後，符合條件的帳號可立即切換站內預設頭像或恢復預設值。",
+            "ja-JP": "アバター審査で変更前後の画像を比較でき、確定前に承認理由を編集できます。有効な場合、対象アカウントにはプリセットや初期設定への変更がすぐに反映されます。",
+            "ko-KR": "아바타 심사에서 변경 전후 이미지를 비교하고 확정 전에 승인 사유를 수정할 수 있습니다. 이 기능이 활성화되면 대상 계정은 기본 아바타를 선택하거나 즉시 초기화할 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-18",
       "commit": "04e1e43d8ea422aca5705fdf27a41a9a2a4657c8",
       "targets": [
