@@ -1393,6 +1393,10 @@ export type MarkerCommentLikeBody = {
 
 export type MarkerCommentRead = {
     /**
+     * Published images of the currently public managed revision.
+     */
+    attachments?: Array<PublishedAttachment> | null;
+    /**
      * Who wrote it
      */
     author: UserPublic;
@@ -1454,6 +1458,10 @@ export type MarkerCommentReportBody = {
 };
 
 export type MarkerCommentWithImagesRead = {
+    /**
+     * Number of attachments bound to the accepted private revision.
+     */
+    acceptedImages?: number;
     comment: MarkerCommentRead;
     images: Array<MarkerImageRead> | null;
 };
@@ -1695,6 +1703,11 @@ export type PrivacyBody = {
 export type ProgressChangeBody = {
     completed: boolean;
     marker: string;
+};
+
+export type PublishedAttachment = {
+    id: string;
+    url: string;
 };
 
 export type Read = {
@@ -4147,6 +4160,10 @@ export type CreateMarkerCommentWithImagesData = {
     };
     path?: never;
     query: {
+        /**
+         * Final attachment count. Required during private intake.
+         */
+        expectedImages?: number;
         /**
          * A game or map preview that supports marker contributions
          */

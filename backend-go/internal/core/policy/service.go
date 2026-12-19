@@ -136,12 +136,13 @@ type ListResult struct {
 }
 
 type Service struct {
-	archive       *privatemedia.Archive
-	forumComments *forumCommentScreen
-	forumPosts    *forumCommentScreen
-	screen        *profileScreen
-	pool          *pgxpool.Pool
-	checkAvatar   func(context.Context, pgx.Tx, uuid.UUID, int64) error
+	archive        *privatemedia.Archive
+	forumComments  *forumCommentScreen
+	forumPosts     *forumCommentScreen
+	markerComments *forumCommentScreen
+	screen         *profileScreen
+	pool           *pgxpool.Pool
+	checkAvatar    func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
 
 // SetAvatarApprovalCheck wires the bounded storage check without coupling policy to object storage.
@@ -825,6 +826,11 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	unitState := "rejected"
 	if decision == "approve" {
+		if sourceTable == "marker_comments" {
+			if err := s.activatePrivateMarker(ctx, tx, id, revision, fields); err != nil {
+				return err
+			}
+		}
 		if sourceTable == "forum_posts" {
 			if err := s.activatePrivatePost(ctx, tx, id, revision, fields); err != nil {
 				return err

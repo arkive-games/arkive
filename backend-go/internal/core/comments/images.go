@@ -40,8 +40,9 @@ type MarkerImageRead struct {
 }
 
 type MarkerCommentWithImagesRead struct {
-	Comment MarkerCommentRead `json:"comment"`
-	Images  []MarkerImageRead `json:"images"`
+	AcceptedImages int               `json:"acceptedImages,omitempty" doc:"Number of attachments bound to the accepted private revision."`
+	Comment        MarkerCommentRead `json:"comment"`
+	Images         []MarkerImageRead `json:"images"`
 }
 
 func (s *Service) UploadGalleryImage(ctx context.Context, p auth.Principal, target Target, body io.Reader) (MarkerImageRead, error) {
@@ -108,6 +109,9 @@ func (s *Service) UploadGalleryImage(ctx context.Context, p auth.Principal, targ
 func (s *Service) CreateWithImages(ctx context.Context, p auth.Principal, in CreateInput, files []io.Reader) (out MarkerCommentWithImagesRead, err error) {
 	if len(files) < 1 || len(files) > 3 {
 		return out, apierr.New(apierr.Validation, "attach between 1 and 3 images")
+	}
+	if s.privateIntake {
+		return s.createPrivate(ctx, p, in, files)
 	}
 	if s.pool == nil || s.blobs == nil {
 		return out, apierr.New(apierr.StorageUnavailable, "image storage is not configured on this server")

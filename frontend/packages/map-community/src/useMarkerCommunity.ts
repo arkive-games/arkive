@@ -97,10 +97,11 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
       let created: MarkerCommentRead
       if (files.length) {
         const response = await result(createMarkerCommentWithImages({
-          client: c, throwOnError: true, query: target,
+          client: c, throwOnError: true, query: { ...target, expectedImages: files.length },
           body: { body, parentId: parentId ?? '', files },
         }))
         created = response.comment
+        if (!created?.id || created.body !== body.trim() || created.marker !== target.marker || created.map !== target.map || created.game !== target.game || (created.parentId ?? null) !== (parentId ?? null) || (response.acceptedImages ?? response.images?.length) !== files.length) throw new Error(labels.commentFailed)
         setImages((current) => [...current, ...(response.images ?? [])])
       } else {
         created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, body, ...(parentId ? { parentId } : {}) } }))
@@ -136,10 +137,12 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
   const view = (row: MarkerCommentRead, reply: boolean): MarkerComment => ({
     id: row.id, markerId: row.marker, authorName: row.author.name, authorAvatarUrl: row.author.avatarUrl,
     createdLabel: dateFormat.format(new Date(row.createdAt)), body: row.body,
-    attachments: images.filter((image) => image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
+    attachments: [...(row.attachments ?? []).map(image => ({
+      id: image.id, commentId: row.id, url: new URL(image.url, new URL(client?.getConfig().baseURL ?? '.', window.location.href)).href, alt: labels.gallery,
+    })), ...images.filter((image) => image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
       id: image.id, commentId: row.id, url: image.url, alt: labels.gallery,
       moderationLabel: imageLabel(image.status),
-    })),
+    }))],
     likeCount: row.likeCount, liked: row.liked, replyCount: reply ? 0 : row.replyCount,
     mine: viewerUid === row.author.uid, edited: row.editedAt != null, reply,
   })

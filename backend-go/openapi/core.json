@@ -2732,6 +2732,16 @@
       "MarkerCommentRead": {
         "additionalProperties": false,
         "properties": {
+          "attachments": {
+            "description": "Published images of the currently public managed revision.",
+            "items": {
+              "$ref": "#/components/schemas/PublishedAttachment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "author": {
             "$ref": "#/components/schemas/UserPublic",
             "description": "Who wrote it"
@@ -2835,6 +2845,11 @@
       "MarkerCommentWithImagesRead": {
         "additionalProperties": false,
         "properties": {
+          "acceptedImages": {
+            "description": "Number of attachments bound to the accepted private revision.",
+            "format": "int64",
+            "type": "integer"
+          },
           "comment": {
             "$ref": "#/components/schemas/MarkerCommentRead"
           },
@@ -3401,6 +3416,22 @@
         "required": [
           "marker",
           "completed"
+        ],
+        "type": "object"
+      },
+      "PublishedAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url"
         ],
         "type": "object"
       },
@@ -8264,6 +8295,19 @@
         "description": "The text and every image form one complete submission. New or restricted accounts publish only after review; trusted accounts publish directly. A failed upload publishes neither a partial comment nor partial attachments.",
         "operationId": "createMarkerCommentWithImages",
         "parameters": [
+          {
+            "description": "Final attachment count. Required during private intake.",
+            "explode": false,
+            "in": "query",
+            "name": "expectedImages",
+            "schema": {
+              "description": "Final attachment count. Required during private intake.",
+              "format": "int64",
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
           {
             "description": "A game or map preview that supports marker contributions",
             "explode": false,

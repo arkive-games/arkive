@@ -15,9 +15,18 @@ import (
 const markerImageQuery = "?game=palworld&map=MainWorld&marker=chest-1"
 
 func markerImageUpload(t *testing.T, h *harness, token, path, text string, files ...[]byte) response {
+	return markerImageSubmission(t, h, token, path, text, "", files...)
+}
+
+func markerImageSubmission(t *testing.T, h *harness, token, path, text, parent string, files ...[]byte) response {
 	t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
+	if parent != "" {
+		if err := w.WriteField("parentId", parent); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if text != "" {
 		if err := w.WriteField("body", text); err != nil {
 			t.Fatal(err)

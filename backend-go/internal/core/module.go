@@ -220,6 +220,10 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	resolver := auth.NewResolver(tokens, service, d.Config.Auth.CookieName)
 	r.Use(resolver.Middleware)
 	archive := &privatemedia.Archive{Pool: d.Pool, Store: m.privateMedia}
+	commentsService.WithPrivateIntake(archive, d.Config.MarkerCommentIntake, d.Config.Server.APIPrefix+"/core/community/media/")
+	if d.Config.MarkerCommentIntake {
+		policyService.EnablePrivateMarkerScreening(d.Config.MarkerCommentScreeningPort)
+	}
 	forumService.WithPrivatePostIntake(archive, d.Config.ForumPostIntake, d.Config.Server.APIPrefix+"/core/community/media/")
 	policyService.SetCommunityArchive(archive)
 	if d.Config.ForumPostIntake {

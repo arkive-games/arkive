@@ -198,7 +198,8 @@ func (a *Archive) Public(ctx context.Context, id uuid.UUID) ([]byte, string, err
 		WHERE f.id=$1 AND m.state='published' AND u.state='published' AND m.author_id=u.author_id AND m.source_id=u.source_id AND m.source_table=u.source_table
 		AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=m.source_table AND n.source_id=m.source_id AND n.revision>m.revision AND n.state='published') AND (
 		(m.source_table='forum_posts' AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=m.source_id AND p.author_id=m.author_id AND p.publication_status='published' AND p.hidden_at IS NULL))
-		OR (m.source_table='marker_comments' AND EXISTS(SELECT 1 FROM core.marker_comments c WHERE c.id=m.source_id AND c.author_id=m.author_id AND c.publication_status='published' AND c.hidden_at IS NULL AND c.deleted_at IS NULL)))`, id).Scan(&e.Ref.Owner, &e.Ref.Unit, &e.Ref.Revision, &e.Ref.Position, &digest, &e.MIME)
+		OR (m.source_table='marker_comments' AND EXISTS(SELECT 1 FROM core.marker_comments c WHERE c.id=m.source_id AND c.author_id=m.author_id AND c.publication_status='published' AND c.hidden_at IS NULL AND c.deleted_at IS NULL
+			AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM core.marker_comments p WHERE p.id=c.parent_id AND p.publication_status='published' AND p.hidden_at IS NULL AND p.deleted_at IS NULL)))))`, id).Scan(&e.Ref.Owner, &e.Ref.Unit, &e.Ref.Revision, &e.Ref.Position, &digest, &e.MIME)
 	if err != nil {
 		return nil, "", err
 	}
@@ -228,7 +229,9 @@ func (a *Archive) Review(ctx context.Context, unit uuid.UUID, rev int64, id uuid
 	 WHERE f.id=$1 AND m.unit_id=$2 AND m.revision=$3 AND u.state IN ('pending','rejected')
 	 AND m.state='staged' AND m.expires_at>now() AND u.media->(f.position::int)->>'id'=f.id::text
 	 AND NOT EXISTS(SELECT 1 FROM core.content_units newer WHERE newer.source_table=u.source_table AND newer.source_id=u.source_id AND newer.revision>u.revision)
-	 AND m.source_table='forum_posts' AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=m.source_id AND p.author_id=m.author_id AND p.hidden_at IS NULL)`, id, unit, rev).Scan(&ref.Owner, &ref.Position, &digest, &mime)
+	 AND ((m.source_table='forum_posts' AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=m.source_id AND p.author_id=m.author_id AND p.hidden_at IS NULL))
+	 OR (m.source_table='marker_comments' AND EXISTS(SELECT 1 FROM core.marker_comments c WHERE c.id=m.source_id AND c.author_id=m.author_id AND c.game_key=u.scope_game AND c.hidden_at IS NULL AND c.deleted_at IS NULL
+		AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM core.marker_comments p WHERE p.id=c.parent_id AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.publication_status='published')))))`, id, unit, rev).Scan(&ref.Owner, &ref.Position, &digest, &mime)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", apierr.New(apierr.NotFound, "no such attachment on this revision")
 	}

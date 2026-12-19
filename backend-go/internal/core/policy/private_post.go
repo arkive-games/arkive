@@ -55,10 +55,13 @@ func (s *Service) preparePrivateAppeal(ctx context.Context, tx pgx.Tx, unit uuid
 	if reviewed == nil || *reviewed != rev {
 		return appealUnseen, nil
 	}
-	if table != "forum_posts" {
+	if table == "marker_comments" {
+		err = s.activatePrivateMarker(ctx, tx, unit, rev, fields)
+	} else if table == "forum_posts" {
+		err = s.activatePrivatePost(ctx, tx, unit, rev, fields)
+	} else {
 		return appealUnseen, nil
-	} // No other private intake adapter has shipped.
-	err = s.activatePrivatePost(ctx, tx, unit, rev, fields)
+	}
 	var e *apierr.Error
 	if errors.As(err, &e) {
 		switch e.ErrorCode {

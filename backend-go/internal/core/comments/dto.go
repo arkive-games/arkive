@@ -47,7 +47,8 @@ const MaxBody = 2000
 
 // CommentRead is a comment as the API returns it.
 type MarkerCommentRead struct {
-	ID uuid.UUID `json:"id" doc:"Identifier, used to edit, delete, like or report this comment"`
+	Attachments []PublishedAttachment `json:"attachments,omitempty" doc:"Published images of the currently public managed revision."`
+	ID          uuid.UUID             `json:"id" doc:"Identifier, used to edit, delete, like or report this comment"`
 
 	// nullable:"true" is required and is not decoration: huma infers nullability
 	// from a pointer for *time.Time but a *uuid.UUID takes the TextUnmarshaler
@@ -67,6 +68,11 @@ type MarkerCommentRead struct {
 
 	CreatedAt time.Time  `json:"createdAt" doc:"When it was written"`
 	EditedAt  *time.Time `json:"editedAt" doc:"When it was last edited, or null if never"`
+}
+
+type PublishedAttachment struct {
+	ID  uuid.UUID `json:"id"`
+	URL string    `json:"url"`
 }
 
 // CreateInput is a new comment.

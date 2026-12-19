@@ -32,10 +32,11 @@ type uploadMarkerImageInput struct {
 }
 
 type createMarkerCommentImagesInput struct {
-	Game    MarkerGameKey `query:"game" required:"true"`
-	Map     string        `query:"map" required:"true" pattern:"^[A-Za-z0-9_-]{1,64}$"`
-	Marker  string        `query:"marker" required:"true" pattern:"^[A-Za-z0-9_-]{1,128}$"`
-	RawBody huma.MultipartFormFiles[markerCommentImagesForm]
+	ExpectedImages int           `query:"expectedImages" required:"false" minimum:"1" maximum:"3" doc:"Final attachment count. Required during private intake."`
+	Game           MarkerGameKey `query:"game" required:"true"`
+	Map            string        `query:"map" required:"true" pattern:"^[A-Za-z0-9_-]{1,64}$"`
+	Marker         string        `query:"marker" required:"true" pattern:"^[A-Za-z0-9_-]{1,128}$"`
+	RawBody        huma.MultipartFormFiles[markerCommentImagesForm]
 }
 
 type reviewMarkerImageInput struct {
@@ -87,6 +88,9 @@ func (h *Handlers) RegisterMarkerImageRoutes(a huma.API) {
 				return nil, apierr.New(apierr.RateLimitExceeded, "you are commenting too quickly; please wait a moment")
 			}
 			data := in.RawBody.Data()
+			if (h.markerComments.PrivateIntakeEnabled() || in.ExpectedImages != 0) && in.ExpectedImages != len(data.Files) {
+				return nil, apierr.New(apierr.Validation, "the final image count does not match; keep your draft")
+			}
 			files := make([]io.Reader, 0, len(data.Files))
 			for _, file := range data.Files {
 				defer file.Close()

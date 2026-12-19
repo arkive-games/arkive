@@ -18,14 +18,16 @@ import (
 
 // Config is the fully resolved service configuration.
 type Config struct {
-	Debug                     bool
-	BuiltinAvatarPublication  bool
-	ProfileScreening          bool
-	ProfileScreeningPort      int
-	ForumCommentScreening     bool
-	ForumCommentScreeningPort int
-	ForumPostIntake           bool
-	ForumPostScreeningPort    int
+	Debug                      bool
+	BuiltinAvatarPublication   bool
+	ProfileScreening           bool
+	ProfileScreeningPort       int
+	ForumCommentScreening      bool
+	ForumCommentScreeningPort  int
+	ForumPostIntake            bool
+	ForumPostScreeningPort     int
+	MarkerCommentIntake        bool
+	MarkerCommentScreeningPort int
 
 	// Modules names the modules this process serves. Empty means all
 	// registered modules. Splitting the service into one process per game is

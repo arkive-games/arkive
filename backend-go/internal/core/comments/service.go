@@ -22,6 +22,7 @@ import (
 	"github.com/arkive-games/arkive/backend-go/internal/core/games"
 	"github.com/arkive-games/arkive/backend-go/internal/core/notify"
 	"github.com/arkive-games/arkive/backend-go/internal/core/policy"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"github.com/arkive-games/arkive/backend-go/internal/core/roles"
 	"github.com/arkive-games/arkive/backend-go/internal/core/users"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/api"
@@ -40,6 +41,10 @@ type Service struct {
 	pool                      *pgxpool.Pool
 	blobs                     blob.Store
 	policy                    *policy.Service
+	archive                   *privatemedia.Archive
+	privateIntake             bool
+	mediaRoute                string
+	privateSlots              chan struct{}
 	publicationStatusOverride string
 	publicationReasonOverride string
 }
@@ -100,6 +105,10 @@ var (
 
 // Create adds a top-level comment or a reply.
 func (s *Service) Create(ctx context.Context, principal auth.Principal, in CreateInput) (MarkerCommentRead, error) {
+	if s.privateIntake {
+		result, err := s.createPrivate(ctx, principal, in, nil)
+		return result.Comment, err
+	}
 	target, err := validateTarget(in.GameKey, in.MapID, in.MarkerID)
 	if err != nil {
 		return MarkerCommentRead{}, err
@@ -279,6 +288,15 @@ func (s *Service) Replies(ctx context.Context, parentID uuid.UUID, page, pageSiz
 
 // Update replaces a comment's body, and is the author's alone.
 func (s *Service) Update(ctx context.Context, principal auth.Principal, id uuid.UUID, body string) (MarkerCommentRead, error) {
+	if s.archive != nil {
+		var managed bool
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.content_units WHERE source_table='marker_comments' AND source_id=$1 AND fields ? 'privateAttachmentCount')`, id).Scan(&managed); err != nil {
+			return MarkerCommentRead{}, err
+		}
+		if s.privateIntake || managed {
+			return MarkerCommentRead{}, apierr.New(apierr.Integrity, "submit a complete revision; keep your draft")
+		}
+	}
 	comment, err := s.owned(ctx, principal, id)
 	if err != nil {
 		return MarkerCommentRead{}, err
@@ -744,7 +762,7 @@ func (s *Service) many(ctx context.Context, rows []markerCommentRow) ([]MarkerCo
 	for _, row := range rows {
 		out = append(out, toRead(row.comment, authors[row.comment.AuthorID], row.LikeCount, row.Liked, row.ReplyCount))
 	}
-	return out, nil
+	return out, s.attachPublished(ctx, out)
 }
 
 // author resolves one account's public view.

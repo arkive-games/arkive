@@ -16,7 +16,7 @@ vi.mock('@gamemap/auth', () => ({ useOptionalAuth: () => ({ enabled: true, user:
 
 const labels = markerDetailLabelsFor('en-US')
 const author = { uid: 10000, name: 'Map writer', avatarUrl: '/avatar.png' }
-const comment = { id: 'saved-comment', marker: 'chest-1', author, body: 'Use the north entrance.', parentId: null, likeCount: 0, liked: false, replyCount: 0, createdAt: '2026-11-19T00:00:00Z', editedAt: null }
+const comment = { id: 'saved-comment', game: 'palworld', map: 'MainWorld', marker: 'chest-1', author, body: 'Use the north entrance.', parentId: null, likeCount: 0, liked: false, replyCount: 0, createdAt: '2026-11-19T00:00:00Z', editedAt: null }
 const image = { id: 'saved-image', commentId: comment.id, position: 0, marker: 'chest-1', author, status: 'pending', url: '/stored-image.png', createdAt: '2026-11-19T00:00:00Z' }
 
 beforeEach(() => {
