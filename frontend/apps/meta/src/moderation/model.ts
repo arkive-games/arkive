@@ -21,7 +21,7 @@ export interface ReviewAuthor {
   cleanHistory: boolean
 }
 
-export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video'; privateFile?: boolean }
+export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video' }
 export interface ContentSnapshot {
   title: string
   body: string
@@ -96,7 +96,7 @@ export interface ContentDecision {
   reason: string
   evidence: string
 }
-export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string; reviewedContentRevision?: string }
+export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string }
 export interface TrustDecision { id: string; expectedRevision: string; action: 'grant' | 'restrict' | 'restore'; reason: string }
 
 /**
@@ -109,7 +109,6 @@ export interface ModerationGateway {
   scope: { siteAdministrator: boolean; games: string[] }
   list: (query: QueueQuery) => Promise<QueueResult>
   readAvatar?: (unit: ContentUnit, signal: AbortSignal) => Promise<Blob>
-  readAttachment?: (unit: ContentUnit, id: string, signal: AbortSignal) => Promise<Blob>
   decideContent: (decision: ContentDecision) => Promise<void>
   decideCase: (decision: CaseDecision) => Promise<void>
   decideTrust: (decision: TrustDecision) => Promise<void>

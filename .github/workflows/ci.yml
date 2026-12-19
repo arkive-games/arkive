@@ -304,9 +304,13 @@ jobs:
         env:
           VITE_API_BASE_URL: .
         run: |
+          # This disposable checkout builds test clients only; it is never uploaded.
+          git -C .. apply frontend/integration/community-candidate/feature.patch
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
+          pnpm test
           pnpm --filter meta build
+          node --input-type=module -e "import fs from 'node:fs'; if(JSON.parse(fs.readFileSync('apps/meta/dist/arkive-build.json')).communitySource!=='candidate')process.exit(1)"
 
       - name: Formatting
         working-directory: backend-go

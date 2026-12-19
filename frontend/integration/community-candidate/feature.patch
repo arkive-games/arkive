@@ -1,0 +1,1061 @@
+diff --git a/frontend/vite/community-source.ts b/frontend/vite/community-source.ts
+--- a/frontend/vite/community-source.ts
++++ b/frontend/vite/community-source.ts
+@@ -1,2 +1,2 @@
+ // Changed only in the separate candidate test checkout, never by an environment variable.
+-export const communitySource = 'compatible'
++export const communitySource = 'candidate'
+diff --git a/frontend/apps/meta/src/ForumPage.tsx b/frontend/apps/meta/src/ForumPage.tsx
+index 52868322f5d3dd3f245530dec5db3d8d0c6a84fc..4c937e7c8772f0a75d24862c8e11a61be0c70090 100644
+--- a/frontend/apps/meta/src/ForumPage.tsx
++++ b/frontend/apps/meta/src/ForumPage.tsx
+@@ -71,6 +71,10 @@ import {
+   editPost,
+   POSTS_PER_PAGE,
+   publishPost,
++  completeIntakeEnabled,
++  readEditablePost,
++  replaceEditablePost,
++  type PostEditHead,
+   removePost,
+   setCommentLiked,
+   setFollowing,
+@@ -109,6 +113,7 @@ type ComposerFocus = 'body' | 'image' | 'video' | 'topic'
+  * so the draft is only what the author actually typed.
+  */
+ interface ComposerDraft {
++  files?: File[]
+   channel: 'general' | 'games'
+   title: string
+   body: string
+@@ -283,6 +288,16 @@ export function ForumPage({
+    * because null is the correct answer there.
+    */
+   const viewerUid = user?.uid ?? null
++  const [privatePosts, setPrivatePosts] = useState<boolean | null>(null)
++  useEffect(() => {
++    let active = true
++    setPrivatePosts(null)
++    if (composerOpen && client) void completeIntakeEnabled(client).then(
++      enabled => { if (active) setPrivatePosts(enabled) },
++      () => { if (active) setPrivatePosts(null) },
++    )
++    return () => { active = false }
++  }, [client, composerOpen])
+
+   /**
+    * The account number this reader is shown, as opposed to keyed by.
+@@ -565,6 +580,7 @@ export function ForumPage({
+         },
+         tagLabels,
+         viewerUid,
++        draft.files,
+       )
+       onComposerDirtyChange(false)
+       setPublishNotice(true)
+@@ -710,10 +726,20 @@ export function ForumPage({
+   )
+
+   if (composerOpen) {
++    if (status === 'loading') return <main className="forum-main forum-publish-main" aria-busy="true" />
+     return (
+       <>
+         <main className="forum-main forum-publish-main">
+           <ForumComposerPage
++            key={viewerUid ?? 'guest'}
++            privatePosts={privatePosts}
++            readMode={async () => {
++              if (!client) throw new Error('Forum client unavailable')
++              setPrivatePosts(null)
++              const enabled = await completeIntakeEnabled(client)
++              setPrivatePosts(enabled)
++              return enabled
++            }}
+             focus={composerFocus}
+             sites={sites}
+             initialGameId={gameFilter}
+@@ -811,6 +837,7 @@ export function ForumPage({
+           )}
+           {selectedPost ? (
+             <ForumPostDetail
++              key={`${viewerUid}:${selectedPost.postNo}`}
+               reportClient={client}
+               reportViewer={viewerUid}
+               post={selectedPost}
+@@ -1472,6 +1499,8 @@ function ForumCabinSidebar({
+ }
+
+ function ForumComposerPage({
++  privatePosts,
++  readMode,
+   focus,
+   sites,
+   initialGameId,
+@@ -1484,6 +1513,8 @@ function ForumComposerPage({
+   onCancel,
+   onPublish,
+ }: {
++  privatePosts: boolean | null
++  readMode: () => Promise<boolean>
+   focus: ComposerFocus
+   sites: readonly SiteCard[]
+   initialGameId: string | null
+@@ -1498,6 +1529,9 @@ function ForumComposerPage({
+ }) {
+   const { t } = useTranslation()
+   const [title, setTitle] = useState('')
++  const [files, setFiles] = useState<File[]>([])
++  const [invalidSelection, setInvalidSelection] = useState(false)
++  const fileRef = useRef<HTMLInputElement>(null)
+   const [content, setContent] = useState('')
+   const [gameIds, setGameIds] = useState<string[]>(() => initialGameId ? [initialGameId] : [])
+   const [topics, setTopics] = useState<Array<(typeof COMPOSER_TOPICS)[number]>>(['discussion'])
+@@ -1564,7 +1598,7 @@ function ForumComposerPage({
+     ? `forum-tag-option-${tagActiveIndex}`
+     : undefined
+
+-  const dirty = isForumComposerDirty({
++  const dirty = invalidSelection || files.length > 0 || isForumComposerDirty({
+     title,
+     content,
+     gameIds,
+@@ -1595,7 +1629,8 @@ function ForumComposerPage({
+   useEffect(() => {
+     const timeout = window.setTimeout(() => {
+       if (focus === 'image') {
+-        setError(imageUnavailableError)
++        if (!privatePosts) setError(imageUnavailableError)
++        else setError('')
+       } else if (focus === 'video') {
+         setVideoDialogOpen(true)
+       } else if (focus === 'topic') {
+@@ -1605,7 +1640,7 @@ function ForumComposerPage({
+       }
+     })
+     return () => window.clearTimeout(timeout)
+-  }, [focus, imageUnavailableError])
++  }, [focus, imageUnavailableError, privatePosts])
+
+   const addGame = (gameId: string) => {
+     if (gameIds.length >= FORUM_GAME_MAX_COUNT || gameIds.includes(gameId)) return
+@@ -1686,7 +1721,10 @@ function ForumComposerPage({
+     })
+   }
+
+-  const openImageDialog = () => {
++  const openImageDialog = async () => {
++    try {
++      if (privatePosts ?? await readMode()) { fileRef.current?.click(); return }
++    } catch { setError(t('forum.composer.attachmentRetry')); return }
+     onImageUnavailable()
+     setError(imageUnavailableError)
+   }
+@@ -1716,6 +1754,7 @@ function ForumComposerPage({
+       return
+     }
+     if (publishing) return
++    if (invalidSelection) { setError(t('forum.composer.imageLimit')); return }
+     const normalizedTitle = title.trim()
+     const normalizedContent = content.trim()
+     if (normalizedTitle.length < 2) {
+@@ -1738,7 +1777,11 @@ function ForumComposerPage({
+     // post number the client guessed would be wrong the moment two people
+     // published at once.
+     setPublishing(true)
++    let complete: boolean
++    try { complete = privatePosts ?? await readMode() }
++    catch { setPublishing(false); setError(t('forum.composer.errors.publish')); return }
+     const saved = await onPublish({
++      files: complete || files.length ? files : undefined,
+       title: normalizedTitle,
+       body: normalizedContent,
+       // Derived rather than chosen, as before: the composer offers no channel
+@@ -1754,7 +1797,10 @@ function ForumComposerPage({
+     })
+     setPublishing(false)
+     if (!saved) {
+-      setError(t('forum.composer.errors.publish'))
++      // A different replica may have rejected this mode. Refresh policy only;
++      // the author must explicitly submit again, with the original files.
++      void readMode().catch(() => {})
++      setError(t(files.length ? 'forum.composer.attachmentRetry' : 'forum.composer.errors.publish'))
+       return
+     }
+   }
+@@ -1989,6 +2035,30 @@ function ForumComposerPage({
+             {error === imageUnavailableError && (
+               <p className="forum-editor-media-error" role="alert">{error}</p>
+             )}
++            <input hidden type="file" ref={fileRef} multiple accept="image/jpeg,image/png,image/gif,image/webp"
++              onChange={e => {
++                const selected = Array.from(e.currentTarget.files ?? [])
++                e.currentTarget.value = ''
++                if (selected.length + files.length > 9 || selected.some(file => file.size > 4 * 1024 * 1024)) {
++                  setInvalidSelection(true)
++                  setError(t('forum.composer.imageLimit'))
++                  return
++                }
++                setInvalidSelection(false)
++                setFiles(previous => [...previous, ...selected])
++                setError('')
++              }} />
++            {invalidSelection && <button type="button" onClick={() => { setInvalidSelection(false); setError('') }}>
++              {t('forum.composer.discardSelection')}
++            </button>}
++            {files.map((file, index) => (
++              <div key={index} className="forum-editor-video">
++                <IconPhoto className="size-5" aria-hidden="true" />
++                <span>{file.name}</span>
++                <button type="button" disabled={publishing} aria-label={t('forum.composer.removeImage', { name: file.name })}
++                  onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))}><IconX className="size-4" /></button>
++              </div>
++            ))}
+             <textarea
+               ref={contentRef}
+               id="forum-post-content"
+@@ -2095,7 +2165,7 @@ function ForumPostCard({
+   const { t } = useTranslation()
+
+   return (
+-    <article className="forum-post">
++    <article className="forum-post" data-post-no={post.postNo}>
+       <img className="forum-post-avatar" src={post.avatarSrc} alt="" loading="lazy" />
+       <div className="forum-post-content">
+         <div className="forum-post-author">
+@@ -2230,6 +2300,28 @@ function ForumPostDetail({
+   const [editing, setEditing] = useState(false)
+   const [editTitle, setEditTitle] = useState(post.title)
+   const [editBody, setEditBody] = useState(post.body)
++  const [editHead, setEditHead] = useState<PostEditHead | null>(null)
++  const [editSlots, setEditSlots] = useState<(File | string)[]>([])
++  const [removeAll, setRemoveAll] = useState(false)
++  const [editBusy, setEditBusy] = useState(false)
++  const [editMessage, setEditMessage] = useState('')
++  const openEdit = async () => {
++    if (editing) { setEditing(false); return }
++    if (!reportClient || editBusy) return
++    if (editHead) { setEditing(true); return }
++    setEditBusy(true)
++    try {
++      const head = await readEditablePost(reportClient, post.postNo)
++      if (typeof head.complete !== 'boolean') throw new Error('Unconfirmed edit mode')
++      if (head.complete) {
++        if (!head.sourceStamp || !Array.isArray(head.images)) throw new Error('Incomplete revision')
++        setEditHead(head); setEditTitle(head.title); setEditBody(head.body)
++        setEditSlots((head.images ?? []).map(im => im.id)); setRemoveAll(false)
++      }
++      setEditing(true); setEditMessage('')
++    } catch { setEditMessage(t('forum.errors.action')) }
++    finally { setEditBusy(false) }
++  }
+   const [confirmDelete, setConfirmDelete] = useState(false)
+   const numberFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
+   const formatCount = (count: number) => numberFormatter.format(count)
+@@ -2261,7 +2353,16 @@ function ForumPostDetail({
+   const saveEdit = async () => {
+     const title = editTitle.trim()
+     const body = editBody.trim()
+-    if (!title || !body) return
++    if (!title || !body || editBusy) return
++    if (editHead && reportClient) {
++      setEditBusy(true)
++      try {
++        await replaceEditablePost(reportClient, post.postNo, editHead, title, body, editSlots, removeAll)
++        setEditing(false); setEditHead(null); setEditSlots([]); setEditMessage(t('forum.editRevision.sent'))
++      } catch { setEditMessage(t('forum.editRevision.failed')) }
++      finally { setEditBusy(false) }
++      return
++    }
+     if (await onSavePost(title, body)) setEditing(false)
+   }
+
+@@ -2309,7 +2410,7 @@ function ForumPostDetail({
+             // The overflow button was a dead affordance: rendered, styled, and
+             // wired to nothing. These are the two things it was standing in for.
+             <div className="forum-detail-owner-actions">
+-              <button type="button" onClick={() => { setEditTitle(post.title); setEditBody(post.body); setEditing(!editing) }}>
++              <button type="button" disabled={editBusy} onClick={() => void openEdit()}>
+                 <IconPencil className="size-4" stroke={1.8} aria-hidden="true" />
+                 {t(editing ? 'forum.detailExtra.cancelEdit' : 'forum.detailExtra.edit')}
+               </button>
+@@ -2327,6 +2428,7 @@ function ForumPostDetail({
+         </header>
+
+         <div className="forum-detail-body">
++          {editMessage && <p role="status">{editMessage}</p>}
+           {editing ? (
+             <>
+               <textarea
+@@ -2338,7 +2440,20 @@ function ForumPostDetail({
+                 onChange={(event) => setEditBody(event.target.value)}
+               />
+               <div className="forum-detail-edit-actions">
+-                <button type="button" onClick={() => void saveEdit()} disabled={!editTitle.trim() || !editBody.trim()}>
++                {editHead && <fieldset disabled={editBusy}>
++                  <legend>{t('forum.editRevision.images')}</legend>
++                  {editHead.legacyImages && <p>{t('forum.editRevision.legacy')}</p>}
++                  {editSlots.map((slot, i) => <div key={i}>
++                    <span>{typeof slot === 'string' ? t('forum.editRevision.slot', {index:i+1}) : slot.name}</span>
++                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={t('forum.editRevision.replace',{index:i+1})}
++                      onChange={e=>{const file=e.target.files?.[0];if(file)setEditSlots(prev=>prev.map((v,n)=>n===i?file:v));e.target.value=''}} />
++                    <button type="button" aria-label={t('forum.editRevision.remove',{index:i+1})} onClick={()=>setEditSlots(prev=>prev.filter((_,n)=>n!==i))}><IconX className="size-4" /></button>
++                  </div>)}
++                  <input type="file" multiple disabled={editSlots.length>=9} aria-label={t('forum.editRevision.add')} accept="image/png,image/jpeg,image/webp,image/gif"
++                    onChange={e=>{const files=Array.from(e.target.files??[]);if(editSlots.length+files.length<=9){setEditSlots(prev=>[...prev,...files]);setRemoveAll(false)}else setEditMessage(t('forum.editRevision.limit'));e.target.value=''}} />
++                  {!editSlots.length && (editHead.legacyImages || !!editHead.images?.length) && <label><input type="checkbox" checked={removeAll} onChange={e=>setRemoveAll(e.target.checked)}/>{t('forum.editRevision.removeAll')}</label>}
++                </fieldset>}
++                <button type="button" onClick={() => void saveEdit()} disabled={editBusy || !editTitle.trim() || !editBody.trim() || (!!editHead && !editSlots.length && !removeAll && (editHead.legacyImages || !!editHead.images?.length))}>
+                   <IconCheck className="size-4" stroke={1.8} aria-hidden="true" />
+                   {t('forum.detailExtra.saveEdit')}
+                 </button>
+diff --git a/frontend/apps/meta/src/forumApi.ts b/frontend/apps/meta/src/forumApi.ts
+index 751a973dd0438b6ce81899a808ddce72bd145842..65bb3737f258a81323d40bb1ca658329cb79858b 100644
+--- a/frontend/apps/meta/src/forumApi.ts
++++ b/frontend/apps/meta/src/forumApi.ts
+@@ -19,6 +19,10 @@ import {
+   deleteForumPost,
+   followUser,
+   getForumPost,
++  getForumPostIntake,
++  getForumEditRevision,
++  replaceForumPostRevision,
++  submitCompleteForumPost,
+   likeForumComment,
+   likeForumPost,
+   listForumComments,
+@@ -43,6 +47,30 @@ import {
+
+ type Client = ApiClient['client']
+
++export async function completeIntakeEnabled(client: Client): Promise<boolean> {
++  const mode = await result(getForumPostIntake({ client, throwOnError: true }))
++  if (typeof mode?.enabled !== 'boolean') throw new Error('Unconfirmed forum submission mode')
++  return mode.enabled
++}
++
++export async function readEditablePost(client: Client, postNo: number) {
++  return result(getForumEditRevision({client, path: {postNo}, throwOnError: true}))
++}
++
++export type PostEditHead = Awaited<ReturnType<typeof readEditablePost>>
++
++export async function replaceEditablePost(client: Client, postNo: number, head: PostEditHead, title: string, body: string, slots: (File|string)[], removeAll: boolean) {
++  const order = slots.map(v => typeof v === 'string' ? v : '')
++  const files = slots.filter((v): v is File => typeof v !== 'string')
++  const receipt = await result(replaceForumPostRevision({client, path: {postNo}, throwOnError: true, body: {
++    post: JSON.stringify({revision: head.revision, sourceStamp: head.sourceStamp, title, body, order, removeAll}),
++    count: String(order.length), files,
++  }}))
++  if (receipt.revision !== Math.max(1, head.revision)+1 || receipt.title !== title || receipt.body !== body || receipt.images?.length !== order.length) {
++    throw new Error('Unconfirmed revision receipt')
++  }
++}
++
+ /** How many posts one feed page holds. Server-side now, not a client slice. */
+ export const POSTS_PER_PAGE = 5
+
+@@ -128,7 +156,7 @@ export async function fetchFeed(
+     }),
+   )
+   return {
+-    posts: (page.results ?? []).map((post) => toForumPost(post, labels, viewerUid)),
++    posts: (page.results ?? []).map((post) => toForumPost(post, labels, viewerUid, client.getConfig().baseURL)),
+     total: page.count,
+   }
+ }
+@@ -141,7 +169,7 @@ export async function fetchPost(
+   viewerUid: number | null,
+ ): Promise<ForumPost> {
+   const post = await result(getForumPost({ client, throwOnError: true, path: { postNo } }))
+-  return toForumPost(post, labels, viewerUid)
++  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
+ }
+
+ /**
+@@ -202,7 +230,18 @@ export async function publishPost(
+   input: CreatePostInput,
+   labels: TagLabellers,
+   viewerUid: number | null,
++  files?: File[],
+ ): Promise<ForumPost> {
++  if (files !== undefined) {
++    const post = await result(submitCompleteForumPost({
++      client, throwOnError: true,
++      body: { post: JSON.stringify(input), count: String(files.length), files },
++    }))
++    if (!Number.isSafeInteger(post.postNo) || post.postNo < 1 || post.author.uid !== viewerUid) {
++      throw new Error('Unconfirmed post receipt')
++    }
++    return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
++  }
+   const post = await result(
+     createForumPost({
+       client,
+@@ -218,7 +257,7 @@ export async function publishPost(
+       },
+     }),
+   )
+-  return toForumPost(post, labels, viewerUid)
++  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
+ }
+
+ /** Applies an edit and returns the updated post. */
+@@ -244,7 +283,7 @@ export async function editPost(
+       },
+     }),
+   )
+-  return toForumPost(post, labels, viewerUid)
++  return toForumPost(post, labels, viewerUid, client.getConfig().baseURL)
+ }
+
+ export async function removePost(client: Client, postNo: number): Promise<void> {
+diff --git a/frontend/apps/meta/src/forumModel.ts b/frontend/apps/meta/src/forumModel.ts
+index dfe8cf664abc82acaba498fca79c4c955f1da116..4084a315b0bb20add7e7e4fe548eb0a764bb2999 100644
+--- a/frontend/apps/meta/src/forumModel.ts
++++ b/frontend/apps/meta/src/forumModel.ts
+@@ -157,7 +157,7 @@ export function composeTags(
+  * name comparison would hand one user the edit control on another's post as soon
+  * as two accounts shared a name.
+  */
+-export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: number | null): ForumPost {
++export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: number | null, apiBase?: string): ForumPost {
+   return {
+     postNo: post.postNo,
+     channel: post.channel,
+@@ -182,7 +182,11 @@ export function toForumPost(post: PostRead, labels: TagLabellers, viewerUid: num
+     liked: post.liked,
+     bookmarked: post.bookmarked,
+
+-    imageSrcs: (post.images ?? []).map((image) => image.url),
++    imageSrcs: (post.images ?? []).map(({ url }) => {
++      // Private-volume URLs stay on the API host, not the game's origin.
++      if (!apiBase || !/^\/(?!\/)[\w/-]*community\/media\/[\da-f-]{36}$/i.test(url)) return url
++      return new URL(url, new URL(apiBase, window.location.origin)).href
++    }),
+     videoUrl: post.videoUrl,
+
+     featured: post.featuredAt !== null,
+diff --git a/frontend/apps/meta/src/i18n.ts b/frontend/apps/meta/src/i18n.ts
+index e7fdd6c20bade40dfb1f348162f052012956c302..0e9b239698b7133a16e3056010d561a228ba1544 100644
+--- a/frontend/apps/meta/src/i18n.ts
++++ b/frontend/apps/meta/src/i18n.ts
+@@ -5,6 +5,7 @@ import petitPlanetLocale from './petitPlanetSiteLocale.json'
+ import glimmithSiteLocale from './glimmithSiteLocale.json'
+ import moderationLocale from './moderationLocale.json'
+ import contentModerationLocale from './contentModerationLocale.json'
++import forumEditLocale from './forumEditLocale.json'
+ import catalogLocale from './catalogLocale.json'
+ import { initReactI18next } from 'react-i18next'
+ import { detectLanguagePreference, saveLanguagePreference } from '@gamemap/state-memory'
+@@ -602,6 +603,7 @@ const resources = {
+           cancel: '取消', publish: '发布帖子', submitted: '帖子已提交', openVideo: '查看视频',
+           back: '返回论坛', guest: '访客', discard: { title: '丢弃未发布的内容？', description: '离开后，当前填写的标题、正文、标签和媒体内容都会丢失。', stay: '继续编辑', leave: '离开并丢弃' }, relatedGames: '关联游戏', gameInputPlaceholder: '输入游戏名称', matchingGames: '匹配游戏', pressEnter: '回车选择', noMatchingGames: '没有匹配的游戏', removeGame: '移除游戏 {{game}}',
+           addTags: '添加标签', tagInputPlaceholder: '输入标签', matchingTags: '匹配标签', removeTag: '移除标签 {{tag}}', createTag: '创建标签“{{tag}}”', removeVideo: '移除视频',
++          imageLimit: '最多选择 9 张图片，每张不超过 4 MB。', discardSelection: '忽略本次选择', attachmentRetry: '未确认整帖提交成功。正文和图片已保留，请先核对发帖记录，再决定是否重试。',
+           toolbar: { label: '正文格式', bold: '加粗', italic: '斜体', underline: '下划线', heading: '二级标题', list: '项目列表', orderedList: '编号列表', quote: '引用', link: '插入链接', text: '文字', headingText: '标题', listItem: '列表项目', quoteText: '引用内容', linkText: '链接文字' },
+           closeMediaDialog: '关闭素材窗口',
+           videoDialogTitle: '插入视频', videoDialogDescription: '支持哔哩哔哩和抖音视频链接', supportedVideoPlatforms: '支持的视频平台', videoPlatforms: { bilibili: '哔哩哔哩', douyin: '抖音' }, videoLink: '视频链接', parseVideo: '解析', videoPreviewTitle: '外部视频', validVideoLink: '链接有效', insertVideo: '插入视频',
+@@ -757,6 +759,7 @@ const resources = {
+           cancel: '取消', publish: '發佈文章', submitted: '文章已提交', openVideo: '查看影片',
+           back: '返回論壇', guest: '訪客', discard: { title: '捨棄未發佈的內容？', description: '離開後，目前填寫的標題、正文、標籤和媒體內容都會遺失。', stay: '繼續編輯', leave: '離開並捨棄' }, relatedGames: '關聯遊戲', gameInputPlaceholder: '輸入遊戲名稱', matchingGames: '符合的遊戲', pressEnter: 'Enter 選擇', noMatchingGames: '沒有符合的遊戲', removeGame: '移除遊戲 {{game}}',
+           addTags: '新增標籤', tagInputPlaceholder: '輸入標籤', matchingTags: '符合的標籤', removeTag: '移除標籤 {{tag}}', createTag: '建立標籤「{{tag}}」', removeVideo: '移除影片',
++          imageLimit: '最多選擇 9 張圖片，每張不超過 4 MB。', discardSelection: '忽略本次選擇', attachmentRetry: '未確認整篇文章提交成功。內文和圖片已保留，請先核對發文紀錄，再決定是否重試。',
+           toolbar: { label: '正文格式', bold: '粗體', italic: '斜體', underline: '底線', heading: '二級標題', list: '項目清單', orderedList: '編號清單', quote: '引用', link: '插入連結', text: '文字', headingText: '標題', listItem: '清單項目', quoteText: '引用內容', linkText: '連結文字' },
+           closeMediaDialog: '關閉素材視窗',
+           videoDialogTitle: '插入影片', videoDialogDescription: '支援嗶哩嗶哩和抖音影片連結', supportedVideoPlatforms: '支援的影片平台', videoPlatforms: { bilibili: '嗶哩嗶哩', douyin: '抖音' }, videoLink: '影片連結', parseVideo: '解析', videoPreviewTitle: '外部影片', validVideoLink: '連結有效', insertVideo: '插入影片',
+@@ -879,6 +882,7 @@ const resources = {
+           cancel: 'Cancel', publish: 'Publish post', submitted: 'Post submitted', openVideo: 'View video',
+           back: 'Back to forum', guest: 'Guest', discard: { title: 'Discard unpublished content?', description: 'Leaving will discard the title, body, tags, and media you entered.', stay: 'Continue editing', leave: 'Leave and discard' }, relatedGames: 'Related games', gameInputPlaceholder: 'Type a game name', matchingGames: 'Matching games', pressEnter: 'Press Enter', noMatchingGames: 'No matching games', removeGame: 'Remove {{game}}',
+           addTags: 'Add tags', tagInputPlaceholder: 'Type a tag', matchingTags: 'Matching tags', removeTag: 'Remove {{tag}}', createTag: 'Create “{{tag}}”', removeVideo: 'Remove video',
++          imageLimit: 'Choose up to nine images, each at most 4 MB.', discardSelection: 'Discard this selection', attachmentRetry: 'Submission was not confirmed. Your text and images are still here. Check your posts before retrying.',
+           toolbar: { label: 'Post formatting', bold: 'Bold', italic: 'Italic', underline: 'Underline', heading: 'Heading 2', list: 'Bulleted list', orderedList: 'Numbered list', quote: 'Quote', link: 'Insert link', text: 'text', headingText: 'Heading', listItem: 'List item', quoteText: 'Quote', linkText: 'link text' },
+           closeMediaDialog: 'Close media window',
+           videoDialogTitle: 'Insert video', videoDialogDescription: 'Supports Bilibili and Douyin video links', supportedVideoPlatforms: 'Supported video platforms', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: 'Video link', parseVideo: 'Parse', videoPreviewTitle: 'External video', validVideoLink: 'Valid link', insertVideo: 'Insert video',
+@@ -995,6 +999,7 @@ const resources = {
+           cancel: 'キャンセル', publish: '投稿する', submitted: '投稿を送信しました', openVideo: '動画を見る',
+           back: 'フォーラムへ戻る', guest: 'ゲスト', discard: { title: '未投稿の内容を破棄しますか？', description: '移動すると、入力したタイトル、本文、タグ、メディアの内容は失われます。', stay: '編集を続ける', leave: '移動して破棄' }, relatedGames: '関連ゲーム', gameInputPlaceholder: 'ゲーム名を入力', matchingGames: '一致するゲーム', pressEnter: 'Enterで選択', noMatchingGames: '一致するゲームがありません', removeGame: '{{game}}を削除',
+           addTags: 'タグを追加', tagInputPlaceholder: 'タグを入力', matchingTags: '一致するタグ', removeTag: '{{tag}}を削除', createTag: '「{{tag}}」を作成', removeVideo: '動画を削除',
++          imageLimit: '画像は最大9枚、1枚4 MBまでです。', discardSelection: '今回の選択を取り消す', attachmentRetry: '投稿は確認できませんでした。本文と画像は保持されています。再送する前に投稿履歴を確認してください。',
+           toolbar: { label: '本文の書式', bold: '太字', italic: '斜体', underline: '下線', heading: '見出し2', list: '箇条書き', orderedList: '番号付きリスト', quote: '引用', link: 'リンクを挿入', text: 'テキスト', headingText: '見出し', listItem: 'リスト項目', quoteText: '引用文', linkText: 'リンク文字' },
+           closeMediaDialog: 'メディア画面を閉じる',
+           videoDialogTitle: '動画を挿入', videoDialogDescription: 'BilibiliとDouyinの動画リンクに対応', supportedVideoPlatforms: '対応動画サービス', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: '動画リンク', parseVideo: '解析', videoPreviewTitle: '外部動画', validVideoLink: '有効なリンク', insertVideo: '動画を挿入',
+@@ -1108,6 +1113,7 @@ const resources = {
+           cancel: '취소', publish: '게시글 등록', submitted: '게시글이 제출되었습니다', openVideo: '동영상 보기',
+           back: '포럼으로 돌아가기', guest: '게스트', discard: { title: '게시하지 않은 내용을 삭제할까요?', description: '나가면 입력한 제목, 본문, 태그 및 미디어 내용이 모두 삭제됩니다.', stay: '계속 편집', leave: '나가서 삭제' }, relatedGames: '관련 게임', gameInputPlaceholder: '게임 이름 입력', matchingGames: '일치하는 게임', pressEnter: 'Enter로 선택', noMatchingGames: '일치하는 게임 없음', removeGame: '{{game}} 삭제',
+           addTags: '태그 추가', tagInputPlaceholder: '태그 입력', matchingTags: '일치하는 태그', removeTag: '{{tag}} 삭제', createTag: '“{{tag}}” 만들기', removeVideo: '동영상 삭제',
++          imageLimit: '이미지는 최대 9개이며 각각 4 MB 이하여야 합니다.', discardSelection: '이번 선택 취소', attachmentRetry: '게시를 확인하지 못했습니다. 본문과 이미지는 그대로 있습니다. 다시 시도하기 전에 게시 기록을 확인하세요.',
+           toolbar: { label: '본문 서식', bold: '굵게', italic: '기울임', underline: '밑줄', heading: '제목 2', list: '글머리 기호', orderedList: '번호 목록', quote: '인용', link: '링크 삽입', text: '텍스트', headingText: '제목', listItem: '목록 항목', quoteText: '인용문', linkText: '링크 텍스트' },
+           closeMediaDialog: '미디어 창 닫기',
+           videoDialogTitle: '동영상 삽입', videoDialogDescription: 'Bilibili 및 Douyin 동영상 링크 지원', supportedVideoPlatforms: '지원 동영상 플랫폼', videoPlatforms: { bilibili: 'Bilibili', douyin: 'Douyin' }, videoLink: '동영상 링크', parseVideo: '분석', videoPreviewTitle: '외부 동영상', validVideoLink: '유효한 링크', insertVideo: '동영상 삽입',
+@@ -1193,6 +1199,7 @@ i18n.use(initReactI18next).init({
+ for (const code of LANGUAGES) {
+   i18n.addResourceBundle(code, 'translation', { moderation: moderationLocale[code] }, true, true)
+   i18n.addResourceBundle(code, 'translation', { contentModeration: contentModerationLocale[code] }, true, true)
++  i18n.addResourceBundle(code, 'translation', {forum: {editRevision: forumEditLocale[code as keyof typeof forumEditLocale] ?? forumEditLocale['en-US']}}, true, true)
+   i18n.addResourceBundle(code, 'translation', { catalogStatus: catalogLocale[code] }, true, true)
+   const copy = ossLocale[code as keyof typeof ossLocale] ?? ossLocale['en-US']
+   const glimmith = glimmithSiteLocale[code as keyof typeof glimmithSiteLocale] ?? glimmithSiteLocale['en-US']
+diff --git a/frontend/apps/meta/src/moderation/ReviewDetail.tsx b/frontend/apps/meta/src/moderation/ReviewDetail.tsx
+index 756119cf62fecbc13cd5c69134584b8d552414fa..c692dd7a3b94eb17c7ea63ec4a5a1bb35e7bbdda 100644
+--- a/frontend/apps/meta/src/moderation/ReviewDetail.tsx
++++ b/frontend/apps/meta/src/moderation/ReviewDetail.tsx
+@@ -57,7 +57,7 @@ function MediaPreview({
+   onZoom?: (media: ReviewMedia) => void
+ }) {
+   const m = useModerationCopy()
+-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
++  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(media.url ? 'loading' : 'error')
+   const [attempt, setAttempt] = useState(0)
+
+   return (
+@@ -839,7 +839,8 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
+   const [reason, setReason] = useState('')
+   const [validation, setValidation] = useState(false)
+   const { onMediaReady, previewsReady } = useRequiredPreviewState(item.content)
+-  const requiresPreviews = item.kind === 'appeals' && outcome === 'overturned'
++  const privateFiles = item.content.candidate.media.some(media => media.privateFile)
++  const requiresPreviews = !privateFiles && item.kind === 'appeals' && outcome === 'overturned'
+
+   return (
+     <article className="min-w-0 space-y-5" data-testid="case-review-detail">
+@@ -903,7 +904,9 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
+             <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (requiresPreviews && !previewsReady)} onClick={event => {
+               if (event.detail > 1 || disabled || (requiresPreviews && !previewsReady)) return
+               if (!reason.trim()) { setValidation(true); return }
+-              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim() }))
++              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim(),
++                ...(privateFiles && previewsReady && outcome === 'overturned' ? {reviewedContentRevision: item.content.revision} : {}),
++              }))
+             }}>
+               {m(busy ? 'saving' : 'confirmDecision')}
+             </Button>
+@@ -989,7 +992,42 @@ interface DetailActions {
+   now?: number
+ }
+
++function PrivateAttachmentDetail({ entry, ...actions }: { entry: Exclude<QueueEntry, {kind: 'trust'}> } & DetailActions) {
++  const m = useModerationCopy()
++  const unit = entry.kind === 'case' ? entry.value.content : entry.value
++  const [attempt, setAttempt] = useState(0)
++  const [urls, setUrls] = useState<Record<string, string> | null>(null)
++  const [failed, setFailed] = useState(false)
++  const read = actions.gateway.readAttachment
++  useEffect(() => {
++    const controller = new AbortController()
++    const loaded: Record<string, string> = {}
++    setFailed(false)
++    setUrls(null)
++    const load = async () => {
++      if (!read) throw new Error('Private attachment reader unavailable')
++      for (const file of unit.candidate.media) {
++        const blob = await read(unit, file.id, controller.signal)
++        if (controller.signal.aborted) return
++        loaded[file.id] = URL.createObjectURL(blob)
++      }
++      setUrls(loaded)
++    }
++    void load().catch(() => { if (!controller.signal.aborted) setFailed(true) })
++    return () => { controller.abort(); Object.values(loaded).forEach(url => URL.revokeObjectURL(url)) }
++  }, [unit, read, attempt])
++  if (!urls && !failed) return <p role="status">{m('imageLoading')}</p>
++  const candidate = { ...unit.candidate, media: unit.candidate.media.map(file => ({ ...file, url: urls?.[file.id] ?? '' })) }
++  const loadedUnit = { ...unit, candidate }
++  return <>
++    {failed && <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{m('imageFailed')} · {m('imageRetry')}</Button>}
++    {entry.kind === 'case' ? <CaseReview item={{...entry.value, content: loadedUnit}} {...actions} />
++      : <ContentReview unit={loadedUnit} {...actions} />}
++  </>
++}
++
+ export function ReviewDetail({ entry, ...actions }: { entry: QueueEntry } & DetailActions) {
++  const unit = entry.kind === 'case' ? entry.value.content : entry.kind === 'content' ? entry.value : undefined
+   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null)
+   const handleZoom = useCallback((items: LightboxItem[], index: number) => {
+     setLightbox({ items, index })
+@@ -997,7 +1035,9 @@ export function ReviewDetail({ entry, ...actions }: { entry: QueueEntry } & Deta
+
+   return (
+     <>
+-      {entry.kind === 'content' && entry.value.type === 'profile' && entry.value.state === 'pending' &&
++      {entry.kind !== 'trust' && unit?.candidate.media.some(file => file.privateFile) ? (
++        <PrivateAttachmentDetail key={`${entry.kind}:${entry.value.id}:${unit.id}:${unit.revision}`} entry={entry} {...actions} onZoom={handleZoom} />
++      ) : entry.kind === 'content' && entry.value.type === 'profile' && entry.value.state === 'pending' &&
+         entry.value.candidate.fields?.some(f => f.label === 'privateAvatar' && f.value === 'true') ? (
+         <PrivateAvatarReview key={`${entry.value.id}:${entry.value.revision}`} unit={entry.value} {...actions} onZoom={handleZoom} />
+       ) : entry.kind === 'content' ? (
+diff --git a/frontend/apps/meta/src/moderation/apiGateway.ts b/frontend/apps/meta/src/moderation/apiGateway.ts
+index 327740aff8624d62d0796020230c9051026dce28..e474352afcea06b429c15b13eec34eb77f92ef7d 100644
+--- a/frontend/apps/meta/src/moderation/apiGateway.ts
++++ b/frontend/apps/meta/src/moderation/apiGateway.ts
+@@ -3,6 +3,7 @@ import {
+   decideModerationTrust,
+   decideModerationUnit,
+   getModerationAvatarPreview,
++  getModerationAttachment,
+   listModerationCases,
+   listModerationTrust,
+   listModerationUnits,
+@@ -50,7 +51,17 @@ const writeOptions = {
+   },
+ }
+
+-function asMedia(value: unknown) {
++function asMedia(value: unknown, privateCount?: unknown) {
++  if (privateCount !== undefined) {
++    if (!Number.isInteger(privateCount) || !Array.isArray(value) || value.length !== privateCount || value.length > 9) throw new Error('Invalid private attachment count')
++    const ids = new Set<string>()
++    return value.map((item: unknown) => {
++      if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' ||
++          !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id) || ids.has(item.id)) throw new Error('Invalid private attachment')
++      ids.add(item.id)
++      return { id: item.id, url: '', alt: 'Submitted image', kind: 'image' as const, privateFile: true }
++    })
++  }
+   if (value == null) return []
+   if (!Array.isArray(value)) throw new Error('Invalid moderation media list')
+   return value.flatMap((item, index) => {
+@@ -134,7 +145,7 @@ function mapUnit(unit: Unit) {
+       title: unit.candidate.title,
+       body: unit.candidate.body,
+       fields: asFields(unit.candidate.fields),
+-      media: asMedia(unit.candidate.media),
++      media: asMedia(unit.candidate.media, (unit.candidate.fields as Record<string, unknown> | null)?.privateAttachmentCount),
+     },
+     previousPublic: asSnapshot(unit.previousPublic, contentType === 'profile'),
+     canReview: state === unit.state && contentType === unit.contentType && unit.policyVersion === '1.0.0',
+@@ -195,6 +206,13 @@ export function createModerationGateway(client: Client, games: string[] = [], si
+   return {
+     policyVersion: '1.0.0',
+     scope: { siteAdministrator, games },
++    readAttachment: async (unit, file, signal) => {
++      const { data } = await getModerationAttachment({ client, path: { id: unit.id, revision: Number(unit.revision), file }, signal,
++        responseType: 'blob', timeout: requestTimeout, throwOnError: true })
++      const blob: unknown = data
++      if (!(blob instanceof Blob) || !blob.size || blob.size > 2 * 1024 * 1024 || !/^image\/(png|jpeg|gif|webp)$/.test(blob.type)) throw new Error('Invalid review attachment')
++      return blob
++    },
+     readAvatar: async (unit, signal) => {
+       if (!siteAdministrator) throw new Error('Site administrator required')
+       const { data } = await getModerationAvatarPreview({
+@@ -308,6 +326,7 @@ export function createModerationGateway(client: Client, games: string[] = [], si
+         body: {
+           expectedRevision: Number(decision.expectedRevision),
+           outcome: decision.outcome,
++          ...(decision.reviewedContentRevision ? { reviewedContentRevision: Number(decision.reviewedContentRevision) } : {}),
+           reason: decision.reason,
+         },
+       }))
+diff --git a/frontend/apps/meta/src/moderation/model.ts b/frontend/apps/meta/src/moderation/model.ts
+index b175653b579a6b43e3b09456d880da046760cb73..a87c94822f4ceff2641710a7271d95a0de22f4d1 100644
+--- a/frontend/apps/meta/src/moderation/model.ts
++++ b/frontend/apps/meta/src/moderation/model.ts
+@@ -21,7 +21,7 @@ export interface ReviewAuthor {
+   cleanHistory: boolean
+ }
+
+-export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video' }
++export interface ReviewMedia { id: string; url: string; alt: string; kind?: 'image' | 'video'; privateFile?: boolean }
+ export interface ContentSnapshot {
+   title: string
+   body: string
+@@ -96,7 +96,7 @@ export interface ContentDecision {
+   reason: string
+   evidence: string
+ }
+-export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string }
++export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string; reviewedContentRevision?: string }
+ export interface TrustDecision { id: string; expectedRevision: string; action: 'grant' | 'restrict' | 'restore'; reason: string }
+
+ /**
+@@ -109,6 +109,7 @@ export interface ModerationGateway {
+   scope: { siteAdministrator: boolean; games: string[] }
+   list: (query: QueueQuery) => Promise<QueueResult>
+   readAvatar?: (unit: ContentUnit, signal: AbortSignal) => Promise<Blob>
++  readAttachment?: (unit: ContentUnit, id: string, signal: AbortSignal) => Promise<Blob>
+   decideContent: (decision: ContentDecision) => Promise<void>
+   decideCase: (decision: CaseDecision) => Promise<void>
+   decideTrust: (decision: TrustDecision) => Promise<void>
+diff --git a/frontend/apps/meta/src/platform-changelog.json b/frontend/apps/meta/src/platform-changelog.json
+index 08a1b3192188d7b99e2e00638ff24f89ade51eb3..d761c018e65fa6227d987965ee82af64e04be9d8 100644
+--- a/frontend/apps/meta/src/platform-changelog.json
++++ b/frontend/apps/meta/src/platform-changelog.json
+@@ -1,5 +1,28 @@
+ {
+   "entries": [
++    {
++      "date": "2026-12-20",
++      "commit": "c83f6e50c01a80f6259dd5b2f7e63a0ef965f96e",
++      "targets": [
++        "aion2",
++        "glimmith",
++        "palworld",
++        "pbz",
++        "vrising"
++      ],
++      "changes": [
++        {
++          "kind": "improvement",
++          "text": {
++            "en-US": "When complete review is enabled, you can edit a map comment or reply with its images. The previous public version stays visible during review.",
++            "zh-CN": "启用整版审核后，地图评论与回复可连同配图一起修改。审核期间仍显示原公开版本。",
++            "zh-TW": "啟用整版審核後，地圖評論與回覆可連同配圖一起修改。審核期間仍顯示原公開版本。",
++            "ja-JP": "一括審査が有効な場合、マップのコメントや返信を画像と一緒に編集できます。審査中は以前の公開版が表示されます。",
++            "ko-KR": "전체 심사가 활성화되면 지도 댓글과 답글을 이미지와 함께 수정할 수 있습니다. 심사 중에는 기존 공개 버전이 표시됩니다."
++          }
++        }
++      ]
++    },
+     {
+       "date": "2026-12-19",
+       "commit": "cf972ca7ab55a8f134880063bef89d42a5009520",
+diff --git a/frontend/packages/map-community/src/CommunityMarkerDetail.test.tsx b/frontend/packages/map-community/src/CommunityMarkerDetail.test.tsx
+index b1f4e7d18d0c1362a62c8dac3fbafe6371204473..be309ab9cb20b289eb098e91a4c3aa929002a4bd 100644
+--- a/frontend/packages/map-community/src/CommunityMarkerDetail.test.tsx
++++ b/frontend/packages/map-community/src/CommunityMarkerDetail.test.tsx
+@@ -5,6 +5,7 @@ import { markerDetailLabelsFor } from '@gamemap/map-shell'
+ import { CommunityMarkerDetail } from './CommunityMarkerDetail'
+
+ const api = vi.hoisted(() => ({
++  getMarkerCommentIntake: vi.fn(),
+   listMarkerComments: vi.fn(), listMarkerImages: vi.fn(), createMarkerComment: vi.fn(),
+   createMarkerCommentWithImages: vi.fn(), uploadMarkerImage: vi.fn(), listOwnRoles: vi.fn(),
+   listMarkerCommentReplies: vi.fn(), likeMarkerComment: vi.fn(), updateMarkerComment: vi.fn(),
+@@ -16,12 +17,13 @@ vi.mock('@gamemap/auth', () => ({ useOptionalAuth: () => ({ enabled: true, user:
+
+ const labels = markerDetailLabelsFor('en-US')
+ const author = { uid: 10000, name: 'Map writer', avatarUrl: '/avatar.png' }
+-const comment = { id: 'saved-comment', marker: 'chest-1', author, body: 'Use the north entrance.', parentId: null, likeCount: 0, liked: false, replyCount: 0, createdAt: '2026-11-19T00:00:00Z', editedAt: null }
++const comment = { id: 'saved-comment', game: 'palworld', map: 'MainWorld', marker: 'chest-1', author, body: 'Use the north entrance.', parentId: null, likeCount: 0, liked: false, replyCount: 0, createdAt: '2026-11-19T00:00:00Z', editedAt: null }
+ const image = { id: 'saved-image', commentId: comment.id, position: 0, marker: 'chest-1', author, status: 'pending', url: '/stored-image.png', createdAt: '2026-11-19T00:00:00Z' }
+
+ beforeEach(() => {
+   vi.clearAllMocks()
+   session.viewer = { id: 'writer', uid: 10000, isSuperuser: false }
++  api.getMarkerCommentIntake.mockResolvedValue({enabled:false})
+   api.listMarkerComments.mockResolvedValue({ count: 0, results: [] })
+   api.listMarkerImages.mockResolvedValue({ count: 0, results: [] })
+   api.listOwnRoles.mockResolvedValue({ count: 0, results: [] })
+@@ -43,7 +45,7 @@ describe('server-backed marker contributions', () => {
+     fireEvent.change(ui.getByTestId('marker-comment-body'), { target: { value: comment.body } })
+     fireEvent.click(ui.getByRole('button', { name: 'Publish' }))
+     await waitFor(() => expect(ui.getByText(comment.body, { selector: 'article p' })).not.toBeNull())
+-    expect(api.createMarkerComment).toHaveBeenCalledWith(expect.objectContaining({ body: { game, map: 'MainWorld', marker: 'chest-1', body: comment.body } }))
++    expect(api.createMarkerComment).toHaveBeenCalledWith(expect.objectContaining({ body: { game, map: 'MainWorld', marker: 'chest-1', mode:'legacy', body: comment.body } }))
+     ui.unmount()
+     api.listMarkerComments.mockResolvedValue({ count: 1, results: [comment] })
+     const reloaded = render(detail(game))
+@@ -83,6 +85,22 @@ describe('server-backed marker contributions', () => {
+     expect(ui.queryByText('Guest draft', { selector: 'article p' })).toBeNull()
+   })
+
++  it('keeps the editor readable without treating an unknown mode as legacy', async () => {
++    api.getMarkerCommentIntake.mockResolvedValue({enabled:'false'})
++    api.listMarkerComments.mockResolvedValue({count:1,results:[comment]})
++    const ui=render(detail())
++    fireEvent.click(ui.getByRole('tab',{name:/Comments/}))
++    await ui.findByText(comment.body,{selector:'article p'})
++    expect(ui.queryByTestId('marker-comment-attachment')).toBeNull()
++    const input=ui.getByTestId('marker-comment-body')
++    fireEvent.change(input,{target:{value:'Keep this draft'}})
++    fireEvent.click(ui.getByRole('button',{name:'Publish'}))
++    await ui.findByTestId('marker-comment-submit-error')
++    expect((input as HTMLTextAreaElement).value).toBe('Keep this draft')
++    expect(api.createMarkerComment).not.toHaveBeenCalled()
++    expect(api.createMarkerCommentWithImages).not.toHaveBeenCalled()
++  })
++
+   it('discards an old marker response after switching targets', async () => {
+     let finish!: (value: unknown) => void
+     api.listMarkerComments.mockReturnValueOnce(new Promise((resolve) => { finish = resolve })).mockResolvedValue({ count: 0, results: [] })
+diff --git a/frontend/packages/map-community/src/useMarkerCommunity.ts b/frontend/packages/map-community/src/useMarkerCommunity.ts
+index 08c9896479765faa33c8663b2016c06ab1f37302..348e33a1d5480ae476d74c8dd973fb7728da0c89 100644
+--- a/frontend/packages/map-community/src/useMarkerCommunity.ts
++++ b/frontend/packages/map-community/src/useMarkerCommunity.ts
+@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
+ import {
+   createMarkerComment, createMarkerCommentWithImages, deleteMarkerComment,
+   likeMarkerComment, listMarkerCommentReplies, listMarkerComments, listMarkerImages,
+-  reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
++  getMarkerCommentIntake, getMarkerEditRevision, replaceMarkerEditRevision, reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
+   type ApiClient, type CreateMarkerCommentBody, type MarkerCommentRead, type MarkerImageRead,
+ } from '@gamemap/api-core'
+ import type { MarkerComment, MarkerCommentsConfig, MarkerCommentSort, MarkerDetailLabels, MarkerGalleryConfig } from '@gamemap/map-shell'
+@@ -39,6 +39,21 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
+   const [total, setTotal] = useState(0)
+   const [page, setPage] = useState(1)
+   const [revision, setRevision] = useState(0)
++  const [intake, setIntake] = useState<'private' | 'legacy' | null>(null)
++  const [modeError, setModeError] = useState(false)
++  const readMode = useCallback(async () => {
++    if (!client) throw new Error(labels.loadFailed)
++    const r = await result(getMarkerCommentIntake({client, throwOnError:true, query:{game}}))
++    if (typeof r?.enabled !== 'boolean') throw new Error(labels.loadFailed)
++    return r.enabled ? 'private' as const : 'legacy' as const
++  }, [client, game, labels.loadFailed])
++  useEffect(() => {
++    let active = true
++    if (viewerUid != null && intake === null) void readMode().then(mode => {
++      if (active) { setIntake(mode); setModeError(false) }
++    }).catch(() => { if (active) setModeError(true) })
++    return () => { active = false }
++  }, [readMode, viewerUid, revision, intake])
+   const target = useMemo(() => ({ game, map: mapId, marker: markerId }), [game, mapId, markerId])
+   const reload = useCallback(() => setRevision((value) => value + 1), [])
+
+@@ -94,16 +109,20 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
+     setSubmitting(true)
+     try {
+       const parentId = replyingTo?.id
++      const mode = intake ?? await readMode()
++      setIntake(mode)
++      setModeError(false)
+       let created: MarkerCommentRead
+       if (files.length) {
+         const response = await result(createMarkerCommentWithImages({
+-          client: c, throwOnError: true, query: target,
+-          body: { body, parentId: parentId ?? '', files },
++          client: c, throwOnError: true, query: { ...target, mode, expectedImages: files.length, parentRevision: replyingTo?.publicRevision },
++          body: { body, parentId: parentId ?? '', ...(mode === 'private' ? {privateFiles:files} : {files}) },
+         }))
+         created = response.comment
++        if (!created?.id || created.body !== body.trim() || created.marker !== target.marker || created.map !== target.map || created.game !== target.game || (created.parentId ?? null) !== (parentId ?? null) || (response.acceptedImages ?? response.images?.length) !== files.length) throw new Error(labels.commentFailed)
+         setImages((current) => [...current, ...(response.images ?? [])])
+       } else {
+-        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, body, ...(parentId ? { parentId } : {}) } }))
++        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, mode, body, ...(parentId ? { parentId, parentRevision: replyingTo?.publicRevision } : {}) } }))
+       }
+       if (parentId) {
+         setReplies((current) => ({ ...current, [parentId]: [...(current[parentId] ?? []), created] }))
+@@ -114,6 +133,7 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
+         setTotal((value) => value + 1)
+       }
+     } catch {
++      setIntake(null)
+       throw new Error(labels.commentFailed)
+     } finally { setSubmitting(false) }
+   }
+@@ -136,17 +156,20 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
+   const view = (row: MarkerCommentRead, reply: boolean): MarkerComment => ({
+     id: row.id, markerId: row.marker, authorName: row.author.name, authorAvatarUrl: row.author.avatarUrl,
+     createdLabel: dateFormat.format(new Date(row.createdAt)), body: row.body,
+-    attachments: images.filter((image) => image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
++    attachments: [...(row.attachments ?? []).map(image => ({
++      id: image.id, commentId: row.id, url: new URL(image.url, new URL(client?.getConfig().baseURL ?? '.', window.location.href)).href, alt: labels.gallery,
++    })), ...images.filter((image) => !row.managedImages && image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
+       id: image.id, commentId: row.id, url: image.url, alt: labels.gallery,
+       moderationLabel: imageLabel(image.status),
+-    })),
++    }))],
+     likeCount: row.likeCount, liked: row.liked, replyCount: reply ? 0 : row.replyCount,
+     mine: viewerUid === row.author.uid, edited: row.editedAt != null, reply,
+   })
+   const items = comments.flatMap((row) => [view(row, false), ...(replies[row.id] ?? []).map((child) => view(child, true))])
+
+   const config: MarkerCommentsConfig = {
+-    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error, onRetry: reload, onSubmit, allowAttachments: true,
++    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error: error ?? (modeError ? labels.loadFailed : null), onRetry: reload, onSubmit,
++    allowAttachments: viewerUid == null || intake !== null,
+     onLike: (id) => {
+       try {
+         const c = writer()
+@@ -162,8 +185,29 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
+         .then((data) => setReplies((current) => ({ ...current, [id]: [...new Map([...(current[id] ?? []), ...(data.results ?? [])].map((row) => [row.id, row])).values()] })))
+         .catch(() => setError(labels.loadFailed))
+     },
+-    onEdit: async (id, body) => {
+-      try { replace(await result(updateMarkerComment({ client: writer(), throwOnError: true, path: { id }, body: { body } }))) }
++    onReadEdit: async id => {
++      try {
++        const row = find(id)
++        const parentRevision = row?.parentId ? find(row.parentId)?.publicRevision : undefined
++        const state = await result(getMarkerEditRevision({client:writer(), throwOnError:true, path:{id}}))
++        if (state.complete === false) return undefined
++        if (!state.complete || !state.sourceStamp || !Array.isArray(state.images) || (row?.parentId && !parentRevision)) throw new Error()
++        return {...state, images:state.images, parentRevision}
++      } catch { throw new Error(labels.loadFailed) }
++    },
++    onEdit: async (id, body, draft) => {
++      try {
++        if (draft?.head) {
++          const {revision, sourceStamp, parentRevision} = draft.head
++          const order = draft.slots.map(slot => typeof slot === 'string' ? slot : '')
++          const files = draft.slots.filter((slot): slot is File => typeof slot !== 'string')
++          const receipt = await result(replaceMarkerEditRevision({client:writer(), throwOnError:true, path:{id}, body:{
++            revision:JSON.stringify({revision, sourceStamp, parentRevision, body, order, removeAll:draft.removeAll}), ...(files.length ? {files} : {}),
++          }}))
++          if (receipt.revision !== Math.max(1,revision)+1 || receipt.body !== body || receipt.images?.length !== order.length || !receipt.complete) throw new Error()
++          reload()
++        } else replace(await result(updateMarkerComment({ client: writer(), throwOnError: true, path: { id }, body: { body } })))
++      }
+       catch { throw new Error(labels.commentFailed) }
+     },
+     onDelete: async (id) => {
+diff --git a/frontend/packages/map-shell/src/MarkerDetailDrawer.tsx b/frontend/packages/map-shell/src/MarkerDetailDrawer.tsx
+index fc2c56750b818ceb499ff0988bf5aae49b66ab6d..1e06c3c998fa6184250e60eb31b7c356de16ab49 100644
+--- a/frontend/packages/map-shell/src/MarkerDetailDrawer.tsx
++++ b/frontend/packages/map-shell/src/MarkerDetailDrawer.tsx
+@@ -111,6 +111,9 @@ export type MarkerDetailLabels = {
+   attachImages: string
+   attachmentLimit: string
+   removeImage?: string
++  reselectImages?: string
++  confirmRemoveImages?: string
++  reviewChangedParent?: string
+   publish: string
+   /** Rewrite one of your own comments. */
+   edit: string
+@@ -173,6 +176,24 @@ export type MarkerGalleryConfig = {
+   loading?: boolean
+ }
+
++type EditRevision = {
++  revision: number
++  sourceStamp: string
++  parentRevision?: number
++  body: string
++  legacyImages: boolean
++  parentChanged: boolean
++  images: { id: string }[]
++}
++
++type EditDraft = {
++  id: string
++  body: string
++  head?: EditRevision
++  slots: (string | File)[]
++  removeAll: boolean
++}
++
+ export type MarkerCommentsConfig = {
+   markerId: string
+   items: MarkerComment[]
+@@ -196,7 +217,8 @@ export type MarkerCommentsConfig = {
+   // delete only on one the reader wrote, report only on one they did not — and each
+   // closes over the id itself, so the host does not have to track which row is open.
+   // A rejected promise is shown by the drawer beside the control that failed.
+-  onEdit?: (commentId: string, body: string) => Promise<void>
++  onReadEdit?: (commentId: string) => Promise<EditRevision | undefined>
++  onEdit?: (commentId: string, body: string, draft?: EditDraft) => Promise<void>
+   onDelete?: (commentId: string) => Promise<void>
+   onReport?: (commentId: string, reason: MarkerCommentReportReason) => Promise<void>
+
+@@ -463,7 +485,7 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
+   // One row is being edited or reported at a time, which is why the state is here
+   // rather than per article: two open editors is never what a reader meant, and a
+   // single id makes "is this the row I am acting on" a comparison rather than a map.
+-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
++  const [editing, setEditing] = useState<EditDraft | null>(null)
+   const [reporting, setReporting] = useState<string | null>(null)
+   const [busy, setBusy] = useState<string | null>(null)
+   const [error, setError] = useState<string | null>(null)
+@@ -490,7 +512,8 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
+       return
+     }
+     void run(id, async () => {
+-      await config.onEdit?.(id, trimmed)
++      if (editing?.head) await config.onEdit?.(id, trimmed, editing)
++      else await config.onEdit?.(id, trimmed)
+       setEditing(null)
+     })
+   }
+@@ -545,12 +568,35 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
+                   data-testid="marker-comment-edit-body"
+                   rows={3}
+                   value={editing.body}
+-                  onChange={(event) => setEditing({ id: comment.id, body: event.currentTarget.value })}
++                  disabled={busy !== null}
++                  onChange={(event) => setEditing({ ...editing, body: event.currentTarget.value })}
+                   aria-label={labels.edit}
+                   className="block min-h-20 w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                 />
++                {editing.head && <fieldset disabled={busy !== null} className="mt-2 space-y-1 text-xs">
++                  {editing.head.parentChanged && <p>{labels.reviewChangedParent}</p>}
++                  {editing.head.legacyImages && <p>{labels.reselectImages}</p>}
++                  {editing.slots.map((slot, i) => <div key={i} className="flex items-center gap-2">
++                    <span>{typeof slot === "string" ? `${labels.gallery} ${i + 1}` : slot.name}</span>
++                    <button type="button" data-testid="marker-edit-remove" onClick={() => setEditing({...editing, slots: editing.slots.filter((_, j) => j !== i), removeAll: false})}>{labels.removeImage ?? labels.delete}</button>
++                  </div>)}
++                  <label className="inline-flex min-h-9 cursor-pointer items-center gap-1">
++                    <IconPhoto className="size-4" />{labels.attachImages}
++                    <input type="file" accept="image/*" multiple className="sr-only" data-testid="marker-edit-files" onChange={event => {
++                      const files = Array.from(event.currentTarget.files ?? [])
++                      event.currentTarget.value = ""
++                      if (editing.slots.length + files.length > 3) { setError(labels.attachmentLimit); return }
++                      if (files.some(f => f.size > 4 * 1024 * 1024)) { setError(labels.imageTooLarge); return }
++                      setError(null)
++                      setEditing({...editing, slots: [...editing.slots, ...files], removeAll: false})
++                    }}/>
++                  </label>
++                  {!editing.slots.length && (editing.head.legacyImages || !!editing.head.images.length) && <label className="block">
++                    <input type="checkbox" checked={editing.removeAll} onChange={e => setEditing({...editing, removeAll:e.target.checked})}/> {labels.confirmRemoveImages}
++                  </label>}
++                </fieldset>}
+                 <div className="mt-2 flex items-center gap-2">
+-                  <Button size="sm" disabled={busy === comment.id || !editing.body.trim()} onClick={() => saveEdit(comment.id)}>{labels.publish}</Button>
++                  <Button size="sm" data-testid="marker-edit-submit" disabled={busy !== null || !editing.body.trim() || (!!editing.head && !editing.slots.length && !editing.removeAll && (editing.head.legacyImages || !!editing.head.images.length))} onClick={() => saveEdit(comment.id)}>{labels.publish}</Button>
+                   <button type="button" onClick={() => { setEditing(null); setError(null) }} className="min-h-9 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:bg-accent">{labels.cancel}</button>
+                 </div>
+               </div>
+@@ -593,7 +639,17 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
+                 <button
+                   type="button"
+                   data-testid="marker-comment-edit"
+-                  onClick={() => { setEditing({ id: comment.id, body: comment.body }); setReporting(null); setError(null) }}
++                  disabled={busy !== null}
++                  onClick={() => {
++                    const open = (head?: EditRevision) => {
++                      setEditing({ id: comment.id, body: head?.body ?? comment.body, head, slots: head?.images.map(im => im.id) ?? [], removeAll: false })
++                      setReporting(null)
++                      setError(null)
++                    }
++                    const read = config.onReadEdit
++                    if (read) void run(comment.id, async () => open(await read(comment.id)))
++                    else open()
++                  }}
+                   className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                 >
+                   <IconPencil className="size-4" stroke={1.8} />{labels.edit}
+diff --git a/frontend/packages/map-shell/src/markerDetailLabels.ts b/frontend/packages/map-shell/src/markerDetailLabels.ts
+index f92e0b38fdfc50f9c6d8a37735e3e24a113b2e73..4ea8031cdfc99a44b284402986034252ce6230d2 100644
+--- a/frontend/packages/map-shell/src/markerDetailLabels.ts
++++ b/frontend/packages/map-shell/src/markerDetailLabels.ts
+@@ -34,6 +34,9 @@ const en: MarkerDetailLabelText = {
+   attachImages: "Attach images",
+   attachmentLimit: "Up to 3 images",
+   removeImage: "Remove image",
++  reselectImages: "Select the historical images again or confirm their removal.",
++  confirmRemoveImages: "Remove all images from this revision",
++  reviewChangedParent: "The parent comment changed. Read its current version before resubmitting this reply.",
+   publish: "Publish",
+   emptyDetails: "No details yet.",
+   emptyComments: "No comments yet.",
+@@ -93,6 +96,9 @@ const texts: Record<string, MarkerDetailLabelText> = {
+     attachImages: "添加图片",
+     attachmentLimit: "最多 3 张",
+     removeImage: "删除图片",
++    reselectImages: "请重新选择要保留的历史配图，或确认移除。",
++    confirmRemoveImages: "确认移除本版全部配图",
++    reviewChangedParent: "父评论已更新，请先查看新版，再重新提交回复。",
+     publish: "发布",
+     emptyDetails: "暂无详情",
+     emptyComments: "暂无留言",
+@@ -149,6 +155,9 @@ const texts: Record<string, MarkerDetailLabelText> = {
+     attachImages: "加入圖片",
+     attachmentLimit: "最多 3 張",
+     removeImage: "刪除圖片",
++    reselectImages: "請重新選擇要保留的歷史配圖，或確認移除。",
++    confirmRemoveImages: "確認移除本版全部配圖",
++    reviewChangedParent: "父評論已更新，請先查看新版，再重新提交回覆。",
+     publish: "發佈",
+     emptyDetails: "暫無詳情",
+     emptyComments: "暫無留言",
+@@ -205,6 +214,9 @@ const texts: Record<string, MarkerDetailLabelText> = {
+     attachImages: "이미지 첨부",
+     attachmentLimit: "최대 3장",
+     removeImage: "이미지 삭제",
++    reselectImages: "기존 이미지를 다시 선택하거나 삭제를 확인하세요.",
++    confirmRemoveImages: "이번 수정에서 모든 이미지 삭제",
++    reviewChangedParent: "원댓글이 수정되었습니다. 다시 제출하기 전에 최신 내용을 확인하세요.",
+     publish: "게시",
+     emptyDetails: "아직 상세 정보가 없습니다.",
+     emptyComments: "아직 댓글이 없습니다.",

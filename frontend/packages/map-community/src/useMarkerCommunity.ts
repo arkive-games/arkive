@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createMarkerComment, createMarkerCommentWithImages, deleteMarkerComment,
   likeMarkerComment, listMarkerCommentReplies, listMarkerComments, listMarkerImages,
-  getMarkerCommentIntake, getMarkerEditRevision, replaceMarkerEditRevision, reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
+  reportMarkerComment, result, updateMarkerComment, uploadMarkerImage,
   type ApiClient, type CreateMarkerCommentBody, type MarkerCommentRead, type MarkerImageRead,
 } from '@gamemap/api-core'
 import type { MarkerComment, MarkerCommentsConfig, MarkerCommentSort, MarkerDetailLabels, MarkerGalleryConfig } from '@gamemap/map-shell'
@@ -39,21 +39,6 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
-  const [intake, setIntake] = useState<'private' | 'legacy' | null>(null)
-  const [modeError, setModeError] = useState(false)
-  const readMode = useCallback(async () => {
-    if (!client) throw new Error(labels.loadFailed)
-    const r = await result(getMarkerCommentIntake({client, throwOnError:true, query:{game}}))
-    if (typeof r?.enabled !== 'boolean') throw new Error(labels.loadFailed)
-    return r.enabled ? 'private' as const : 'legacy' as const
-  }, [client, game, labels.loadFailed])
-  useEffect(() => {
-    let active = true
-    if (viewerUid != null && intake === null) void readMode().then(mode => {
-      if (active) { setIntake(mode); setModeError(false) }
-    }).catch(() => { if (active) setModeError(true) })
-    return () => { active = false }
-  }, [readMode, viewerUid, revision, intake])
   const target = useMemo(() => ({ game, map: mapId, marker: markerId }), [game, mapId, markerId])
   const reload = useCallback(() => setRevision((value) => value + 1), [])
 
@@ -109,20 +94,16 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
     setSubmitting(true)
     try {
       const parentId = replyingTo?.id
-      const mode = intake ?? await readMode()
-      setIntake(mode)
-      setModeError(false)
       let created: MarkerCommentRead
       if (files.length) {
         const response = await result(createMarkerCommentWithImages({
-          client: c, throwOnError: true, query: { ...target, mode, expectedImages: files.length, parentRevision: replyingTo?.publicRevision },
-          body: { body, parentId: parentId ?? '', ...(mode === 'private' ? {privateFiles:files} : {files}) },
+          client: c, throwOnError: true, query: target,
+          body: { body, parentId: parentId ?? '', files },
         }))
         created = response.comment
-        if (!created?.id || created.body !== body.trim() || created.marker !== target.marker || created.map !== target.map || created.game !== target.game || (created.parentId ?? null) !== (parentId ?? null) || (response.acceptedImages ?? response.images?.length) !== files.length) throw new Error(labels.commentFailed)
         setImages((current) => [...current, ...(response.images ?? [])])
       } else {
-        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, mode, body, ...(parentId ? { parentId, parentRevision: replyingTo?.publicRevision } : {}) } }))
+        created = await result(createMarkerComment({ client: c, throwOnError: true, body: { ...target, body, ...(parentId ? { parentId } : {}) } }))
       }
       if (parentId) {
         setReplies((current) => ({ ...current, [parentId]: [...(current[parentId] ?? []), created] }))
@@ -133,7 +114,6 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
         setTotal((value) => value + 1)
       }
     } catch {
-      setIntake(null)
       throw new Error(labels.commentFailed)
     } finally { setSubmitting(false) }
   }
@@ -156,20 +136,17 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
   const view = (row: MarkerCommentRead, reply: boolean): MarkerComment => ({
     id: row.id, markerId: row.marker, authorName: row.author.name, authorAvatarUrl: row.author.avatarUrl,
     createdLabel: dateFormat.format(new Date(row.createdAt)), body: row.body,
-    attachments: [...(row.attachments ?? []).map(image => ({
-      id: image.id, commentId: row.id, url: new URL(image.url, new URL(client?.getConfig().baseURL ?? '.', window.location.href)).href, alt: labels.gallery,
-    })), ...images.filter((image) => !row.managedImages && image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
+    attachments: images.filter((image) => image.commentId === row.id).sort((a, b) => a.position - b.position).map((image) => ({
       id: image.id, commentId: row.id, url: image.url, alt: labels.gallery,
       moderationLabel: imageLabel(image.status),
-    }))],
+    })),
     likeCount: row.likeCount, liked: row.liked, replyCount: reply ? 0 : row.replyCount,
     mine: viewerUid === row.author.uid, edited: row.editedAt != null, reply,
   })
   const items = comments.flatMap((row) => [view(row, false), ...(replies[row.id] ?? []).map((child) => view(child, true))])
 
   const config: MarkerCommentsConfig = {
-    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error: error ?? (modeError ? labels.loadFailed : null), onRetry: reload, onSubmit,
-    allowAttachments: viewerUid == null || intake !== null,
+    markerId, items, sort, onSortChange: setSort, submitting: submitting || loading, loading, error, onRetry: reload, onSubmit, allowAttachments: true,
     onLike: (id) => {
       try {
         const c = writer()
@@ -185,29 +162,8 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
         .then((data) => setReplies((current) => ({ ...current, [id]: [...new Map([...(current[id] ?? []), ...(data.results ?? [])].map((row) => [row.id, row])).values()] })))
         .catch(() => setError(labels.loadFailed))
     },
-    onReadEdit: async id => {
-      try {
-        const row = find(id)
-        const parentRevision = row?.parentId ? find(row.parentId)?.publicRevision : undefined
-        const state = await result(getMarkerEditRevision({client:writer(), throwOnError:true, path:{id}}))
-        if (state.complete === false) return undefined
-        if (!state.complete || !state.sourceStamp || !Array.isArray(state.images) || (row?.parentId && !parentRevision)) throw new Error()
-        return {...state, images:state.images, parentRevision}
-      } catch { throw new Error(labels.loadFailed) }
-    },
-    onEdit: async (id, body, draft) => {
-      try {
-        if (draft?.head) {
-          const {revision, sourceStamp, parentRevision} = draft.head
-          const order = draft.slots.map(slot => typeof slot === 'string' ? slot : '')
-          const files = draft.slots.filter((slot): slot is File => typeof slot !== 'string')
-          const receipt = await result(replaceMarkerEditRevision({client:writer(), throwOnError:true, path:{id}, body:{
-            revision:JSON.stringify({revision, sourceStamp, parentRevision, body, order, removeAll:draft.removeAll}), ...(files.length ? {files} : {}),
-          }}))
-          if (receipt.revision !== Math.max(1,revision)+1 || receipt.body !== body || receipt.images?.length !== order.length || !receipt.complete) throw new Error()
-          reload()
-        } else replace(await result(updateMarkerComment({ client: writer(), throwOnError: true, path: { id }, body: { body } })))
-      }
+    onEdit: async (id, body) => {
+      try { replace(await result(updateMarkerComment({ client: writer(), throwOnError: true, path: { id }, body: { body } }))) }
       catch { throw new Error(labels.commentFailed) }
     },
     onDelete: async (id) => {

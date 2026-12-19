@@ -31,14 +31,22 @@ reloaded. Drain the old configuration before admitting traffic to the new one.
 | `MODERATION_FORUM_POST_SCREENING_PORT` | 0 | Approved checker in the core network namespace on IPv4 loopback; 0 leaves admitted posts in review. |
 | `MODERATION_MARKER_COMMENT_SCREENING_PORT` | 0 | Separate loopback port for selected maps. No external URL or external-link fetching. |
 
-Stage one builds the normal frontend matrix but the only EdgeOne upload step
-allows only RO3, GMZZ, OSS, Petit Planet and Silver Palace. The already deployed
-portal (including Glimmith), AION2, Palworld, PBZ and V Rising remain unchanged
-on push, manual runs and retries. Keep all new intake disabled during the old
-client compatibility period, including while draining old core replicas.
+Stage one builds and uploads the usual selection from the current checkout.
+The portal (including Glimmith), AION2, Palworld, PBZ and V Rising use the
+compatible forum, map and reviewer sources. Ordinary updates and emergency
+fixes go in those tracked sources; do not rebuild a historical site package.
+There is no mode switch in these editors. Keep all new intake disabled during
+this compatibility period, including while draining old core replicas.
 Do not restore a pre-contract core once the new clients or managed data are in use.
 
-Stage two requires a separately reviewed gate change, not an environment flag.
+The candidate-only delta is in `frontend/integration/community-candidate/feature.patch`.
+Only the isolated backend integration checkout applies it, before building
+the candidate portal and running the real browser suite. Conflicts with future
+source changes require reconciling the test delta, not downgrading production.
+The upload job never applies this delta or downloads a test artifact. It verifies
+the compatible build identity, site, revision and script contents for the exact dist.
+
+Stage two requires a separately reviewed source change, not an environment flag.
 Supply one current, redacted routing batch: authoritative traffic membership,
 running version and direct forum and map capability results for every serving
 replica, evidence that all old replicas have drained, and the verification time.

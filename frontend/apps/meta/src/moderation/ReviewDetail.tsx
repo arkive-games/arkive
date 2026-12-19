@@ -57,7 +57,7 @@ function MediaPreview({
   onZoom?: (media: ReviewMedia) => void
 }) {
   const m = useModerationCopy()
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(media.url ? 'loading' : 'error')
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
 
   return (
@@ -839,8 +839,7 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
   const [reason, setReason] = useState('')
   const [validation, setValidation] = useState(false)
   const { onMediaReady, previewsReady } = useRequiredPreviewState(item.content)
-  const privateFiles = item.content.candidate.media.some(media => media.privateFile)
-  const requiresPreviews = !privateFiles && item.kind === 'appeals' && outcome === 'overturned'
+  const requiresPreviews = item.kind === 'appeals' && outcome === 'overturned'
 
   return (
     <article className="min-w-0 space-y-5" data-testid="case-review-detail">
@@ -904,9 +903,7 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
             <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (requiresPreviews && !previewsReady)} onClick={event => {
               if (event.detail > 1 || disabled || (requiresPreviews && !previewsReady)) return
               if (!reason.trim()) { setValidation(true); return }
-              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim(),
-                ...(privateFiles && previewsReady && outcome === 'overturned' ? {reviewedContentRevision: item.content.revision} : {}),
-              }))
+              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim() }))
             }}>
               {m(busy ? 'saving' : 'confirmDecision')}
             </Button>
@@ -992,42 +989,7 @@ interface DetailActions {
   now?: number
 }
 
-function PrivateAttachmentDetail({ entry, ...actions }: { entry: Exclude<QueueEntry, {kind: 'trust'}> } & DetailActions) {
-  const m = useModerationCopy()
-  const unit = entry.kind === 'case' ? entry.value.content : entry.value
-  const [attempt, setAttempt] = useState(0)
-  const [urls, setUrls] = useState<Record<string, string> | null>(null)
-  const [failed, setFailed] = useState(false)
-  const read = actions.gateway.readAttachment
-  useEffect(() => {
-    const controller = new AbortController()
-    const loaded: Record<string, string> = {}
-    setFailed(false)
-    setUrls(null)
-    const load = async () => {
-      if (!read) throw new Error('Private attachment reader unavailable')
-      for (const file of unit.candidate.media) {
-        const blob = await read(unit, file.id, controller.signal)
-        if (controller.signal.aborted) return
-        loaded[file.id] = URL.createObjectURL(blob)
-      }
-      setUrls(loaded)
-    }
-    void load().catch(() => { if (!controller.signal.aborted) setFailed(true) })
-    return () => { controller.abort(); Object.values(loaded).forEach(url => URL.revokeObjectURL(url)) }
-  }, [unit, read, attempt])
-  if (!urls && !failed) return <p role="status">{m('imageLoading')}</p>
-  const candidate = { ...unit.candidate, media: unit.candidate.media.map(file => ({ ...file, url: urls?.[file.id] ?? '' })) }
-  const loadedUnit = { ...unit, candidate }
-  return <>
-    {failed && <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{m('imageFailed')} · {m('imageRetry')}</Button>}
-    {entry.kind === 'case' ? <CaseReview item={{...entry.value, content: loadedUnit}} {...actions} />
-      : <ContentReview unit={loadedUnit} {...actions} />}
-  </>
-}
-
 export function ReviewDetail({ entry, ...actions }: { entry: QueueEntry } & DetailActions) {
-  const unit = entry.kind === 'case' ? entry.value.content : entry.kind === 'content' ? entry.value : undefined
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null)
   const handleZoom = useCallback((items: LightboxItem[], index: number) => {
     setLightbox({ items, index })
@@ -1035,9 +997,7 @@ export function ReviewDetail({ entry, ...actions }: { entry: QueueEntry } & Deta
 
   return (
     <>
-      {entry.kind !== 'trust' && unit?.candidate.media.some(file => file.privateFile) ? (
-        <PrivateAttachmentDetail key={`${entry.kind}:${entry.value.id}:${unit.id}:${unit.revision}`} entry={entry} {...actions} onZoom={handleZoom} />
-      ) : entry.kind === 'content' && entry.value.type === 'profile' && entry.value.state === 'pending' &&
+      {entry.kind === 'content' && entry.value.type === 'profile' && entry.value.state === 'pending' &&
         entry.value.candidate.fields?.some(f => f.label === 'privateAvatar' && f.value === 'true') ? (
         <PrivateAvatarReview key={`${entry.value.id}:${entry.value.revision}`} unit={entry.value} {...actions} onZoom={handleZoom} />
       ) : entry.kind === 'content' ? (

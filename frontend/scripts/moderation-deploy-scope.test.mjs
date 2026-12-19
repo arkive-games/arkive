@@ -46,9 +46,9 @@ describe('protected moderation release scope', () => {
     for (const job of [full, meta]) {
       const publishers = job.steps.filter(step => step.env?.EDGEONE_API_TOKEN || step.run?.includes('makers deploy'))
       expect(publishers).toHaveLength(1)
-      const gate = 'contains(fromJSON(\'["ro3","gmzz","oss","petit-planet","silverpalace"]\'), matrix.app)'
-      expect(publishers[0].if).toBe(gate)
-      expect(job.steps.find(s => s.run?.includes('--live')).if).toBe(gate)
+      expect(publishers[0].if).toBeUndefined()
+      expect(publishers[0].run.trim().split('\n')[0]).toBe('node scripts/verify-community-release.mjs ${{ matrix.app }} "$GITHUB_SHA"')
+      expect(job.steps.find(s => s.run?.includes('--live')).if).toBeUndefined()
     }
     expect(meta.concurrency).toEqual(full.concurrency)
     expect([full.needs, meta.needs]).toEqual(['scope', 'scope'])

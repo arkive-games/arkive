@@ -71,10 +71,6 @@ import {
   editPost,
   POSTS_PER_PAGE,
   publishPost,
-  completeIntakeEnabled,
-  readEditablePost,
-  replaceEditablePost,
-  type PostEditHead,
   removePost,
   setCommentLiked,
   setFollowing,
@@ -113,7 +109,6 @@ type ComposerFocus = 'body' | 'image' | 'video' | 'topic'
  * so the draft is only what the author actually typed.
  */
 interface ComposerDraft {
-  files?: File[]
   channel: 'general' | 'games'
   title: string
   body: string
@@ -288,16 +283,6 @@ export function ForumPage({
    * because null is the correct answer there.
    */
   const viewerUid = user?.uid ?? null
-  const [privatePosts, setPrivatePosts] = useState<boolean | null>(null)
-  useEffect(() => {
-    let active = true
-    setPrivatePosts(null)
-    if (composerOpen && client) void completeIntakeEnabled(client).then(
-      enabled => { if (active) setPrivatePosts(enabled) },
-      () => { if (active) setPrivatePosts(null) },
-    )
-    return () => { active = false }
-  }, [client, composerOpen])
 
   /**
    * The account number this reader is shown, as opposed to keyed by.
@@ -580,7 +565,6 @@ export function ForumPage({
         },
         tagLabels,
         viewerUid,
-        draft.files,
       )
       onComposerDirtyChange(false)
       setPublishNotice(true)
@@ -726,20 +710,10 @@ export function ForumPage({
   )
 
   if (composerOpen) {
-    if (status === 'loading') return <main className="forum-main forum-publish-main" aria-busy="true" />
     return (
       <>
         <main className="forum-main forum-publish-main">
           <ForumComposerPage
-            key={viewerUid ?? 'guest'}
-            privatePosts={privatePosts}
-            readMode={async () => {
-              if (!client) throw new Error('Forum client unavailable')
-              setPrivatePosts(null)
-              const enabled = await completeIntakeEnabled(client)
-              setPrivatePosts(enabled)
-              return enabled
-            }}
             focus={composerFocus}
             sites={sites}
             initialGameId={gameFilter}
@@ -837,7 +811,6 @@ export function ForumPage({
           )}
           {selectedPost ? (
             <ForumPostDetail
-              key={`${viewerUid}:${selectedPost.postNo}`}
               reportClient={client}
               reportViewer={viewerUid}
               post={selectedPost}
@@ -1499,8 +1472,6 @@ function ForumCabinSidebar({
 }
 
 function ForumComposerPage({
-  privatePosts,
-  readMode,
   focus,
   sites,
   initialGameId,
@@ -1513,8 +1484,6 @@ function ForumComposerPage({
   onCancel,
   onPublish,
 }: {
-  privatePosts: boolean | null
-  readMode: () => Promise<boolean>
   focus: ComposerFocus
   sites: readonly SiteCard[]
   initialGameId: string | null
@@ -1529,9 +1498,6 @@ function ForumComposerPage({
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState('')
-  const [files, setFiles] = useState<File[]>([])
-  const [invalidSelection, setInvalidSelection] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
   const [content, setContent] = useState('')
   const [gameIds, setGameIds] = useState<string[]>(() => initialGameId ? [initialGameId] : [])
   const [topics, setTopics] = useState<Array<(typeof COMPOSER_TOPICS)[number]>>(['discussion'])
@@ -1598,7 +1564,7 @@ function ForumComposerPage({
     ? `forum-tag-option-${tagActiveIndex}`
     : undefined
 
-  const dirty = invalidSelection || files.length > 0 || isForumComposerDirty({
+  const dirty = isForumComposerDirty({
     title,
     content,
     gameIds,
@@ -1629,8 +1595,7 @@ function ForumComposerPage({
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       if (focus === 'image') {
-        if (!privatePosts) setError(imageUnavailableError)
-        else setError('')
+        setError(imageUnavailableError)
       } else if (focus === 'video') {
         setVideoDialogOpen(true)
       } else if (focus === 'topic') {
@@ -1640,7 +1605,7 @@ function ForumComposerPage({
       }
     })
     return () => window.clearTimeout(timeout)
-  }, [focus, imageUnavailableError, privatePosts])
+  }, [focus, imageUnavailableError])
 
   const addGame = (gameId: string) => {
     if (gameIds.length >= FORUM_GAME_MAX_COUNT || gameIds.includes(gameId)) return
@@ -1721,10 +1686,7 @@ function ForumComposerPage({
     })
   }
 
-  const openImageDialog = async () => {
-    try {
-      if (privatePosts ?? await readMode()) { fileRef.current?.click(); return }
-    } catch { setError(t('forum.composer.attachmentRetry')); return }
+  const openImageDialog = () => {
     onImageUnavailable()
     setError(imageUnavailableError)
   }
@@ -1754,7 +1716,6 @@ function ForumComposerPage({
       return
     }
     if (publishing) return
-    if (invalidSelection) { setError(t('forum.composer.imageLimit')); return }
     const normalizedTitle = title.trim()
     const normalizedContent = content.trim()
     if (normalizedTitle.length < 2) {
@@ -1777,11 +1738,7 @@ function ForumComposerPage({
     // post number the client guessed would be wrong the moment two people
     // published at once.
     setPublishing(true)
-    let complete: boolean
-    try { complete = privatePosts ?? await readMode() }
-    catch { setPublishing(false); setError(t('forum.composer.errors.publish')); return }
     const saved = await onPublish({
-      files: complete || files.length ? files : undefined,
       title: normalizedTitle,
       body: normalizedContent,
       // Derived rather than chosen, as before: the composer offers no channel
@@ -1797,10 +1754,7 @@ function ForumComposerPage({
     })
     setPublishing(false)
     if (!saved) {
-      // A different replica may have rejected this mode. Refresh policy only;
-      // the author must explicitly submit again, with the original files.
-      void readMode().catch(() => {})
-      setError(t(files.length ? 'forum.composer.attachmentRetry' : 'forum.composer.errors.publish'))
+      setError(t('forum.composer.errors.publish'))
       return
     }
   }
@@ -2035,30 +1989,6 @@ function ForumComposerPage({
             {error === imageUnavailableError && (
               <p className="forum-editor-media-error" role="alert">{error}</p>
             )}
-            <input hidden type="file" ref={fileRef} multiple accept="image/jpeg,image/png,image/gif,image/webp"
-              onChange={e => {
-                const selected = Array.from(e.currentTarget.files ?? [])
-                e.currentTarget.value = ''
-                if (selected.length + files.length > 9 || selected.some(file => file.size > 4 * 1024 * 1024)) {
-                  setInvalidSelection(true)
-                  setError(t('forum.composer.imageLimit'))
-                  return
-                }
-                setInvalidSelection(false)
-                setFiles(previous => [...previous, ...selected])
-                setError('')
-              }} />
-            {invalidSelection && <button type="button" onClick={() => { setInvalidSelection(false); setError('') }}>
-              {t('forum.composer.discardSelection')}
-            </button>}
-            {files.map((file, index) => (
-              <div key={index} className="forum-editor-video">
-                <IconPhoto className="size-5" aria-hidden="true" />
-                <span>{file.name}</span>
-                <button type="button" disabled={publishing} aria-label={t('forum.composer.removeImage', { name: file.name })}
-                  onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))}><IconX className="size-4" /></button>
-              </div>
-            ))}
             <textarea
               ref={contentRef}
               id="forum-post-content"
@@ -2165,7 +2095,7 @@ function ForumPostCard({
   const { t } = useTranslation()
 
   return (
-    <article className="forum-post" data-post-no={post.postNo}>
+    <article className="forum-post">
       <img className="forum-post-avatar" src={post.avatarSrc} alt="" loading="lazy" />
       <div className="forum-post-content">
         <div className="forum-post-author">
@@ -2300,28 +2230,6 @@ function ForumPostDetail({
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(post.title)
   const [editBody, setEditBody] = useState(post.body)
-  const [editHead, setEditHead] = useState<PostEditHead | null>(null)
-  const [editSlots, setEditSlots] = useState<(File | string)[]>([])
-  const [removeAll, setRemoveAll] = useState(false)
-  const [editBusy, setEditBusy] = useState(false)
-  const [editMessage, setEditMessage] = useState('')
-  const openEdit = async () => {
-    if (editing) { setEditing(false); return }
-    if (!reportClient || editBusy) return
-    if (editHead) { setEditing(true); return }
-    setEditBusy(true)
-    try {
-      const head = await readEditablePost(reportClient, post.postNo)
-      if (typeof head.complete !== 'boolean') throw new Error('Unconfirmed edit mode')
-      if (head.complete) {
-        if (!head.sourceStamp || !Array.isArray(head.images)) throw new Error('Incomplete revision')
-        setEditHead(head); setEditTitle(head.title); setEditBody(head.body)
-        setEditSlots((head.images ?? []).map(im => im.id)); setRemoveAll(false)
-      }
-      setEditing(true); setEditMessage('')
-    } catch { setEditMessage(t('forum.errors.action')) }
-    finally { setEditBusy(false) }
-  }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const numberFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   const formatCount = (count: number) => numberFormatter.format(count)
@@ -2353,16 +2261,7 @@ function ForumPostDetail({
   const saveEdit = async () => {
     const title = editTitle.trim()
     const body = editBody.trim()
-    if (!title || !body || editBusy) return
-    if (editHead && reportClient) {
-      setEditBusy(true)
-      try {
-        await replaceEditablePost(reportClient, post.postNo, editHead, title, body, editSlots, removeAll)
-        setEditing(false); setEditHead(null); setEditSlots([]); setEditMessage(t('forum.editRevision.sent'))
-      } catch { setEditMessage(t('forum.editRevision.failed')) }
-      finally { setEditBusy(false) }
-      return
-    }
+    if (!title || !body) return
     if (await onSavePost(title, body)) setEditing(false)
   }
 
@@ -2410,7 +2309,7 @@ function ForumPostDetail({
             // The overflow button was a dead affordance: rendered, styled, and
             // wired to nothing. These are the two things it was standing in for.
             <div className="forum-detail-owner-actions">
-              <button type="button" disabled={editBusy} onClick={() => void openEdit()}>
+              <button type="button" onClick={() => { setEditTitle(post.title); setEditBody(post.body); setEditing(!editing) }}>
                 <IconPencil className="size-4" stroke={1.8} aria-hidden="true" />
                 {t(editing ? 'forum.detailExtra.cancelEdit' : 'forum.detailExtra.edit')}
               </button>
@@ -2428,7 +2327,6 @@ function ForumPostDetail({
         </header>
 
         <div className="forum-detail-body">
-          {editMessage && <p role="status">{editMessage}</p>}
           {editing ? (
             <>
               <textarea
@@ -2440,20 +2338,7 @@ function ForumPostDetail({
                 onChange={(event) => setEditBody(event.target.value)}
               />
               <div className="forum-detail-edit-actions">
-                {editHead && <fieldset disabled={editBusy}>
-                  <legend>{t('forum.editRevision.images')}</legend>
-                  {editHead.legacyImages && <p>{t('forum.editRevision.legacy')}</p>}
-                  {editSlots.map((slot, i) => <div key={i}>
-                    <span>{typeof slot === 'string' ? t('forum.editRevision.slot', {index:i+1}) : slot.name}</span>
-                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={t('forum.editRevision.replace',{index:i+1})}
-                      onChange={e=>{const file=e.target.files?.[0];if(file)setEditSlots(prev=>prev.map((v,n)=>n===i?file:v));e.target.value=''}} />
-                    <button type="button" aria-label={t('forum.editRevision.remove',{index:i+1})} onClick={()=>setEditSlots(prev=>prev.filter((_,n)=>n!==i))}><IconX className="size-4" /></button>
-                  </div>)}
-                  <input type="file" multiple disabled={editSlots.length>=9} aria-label={t('forum.editRevision.add')} accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={e=>{const files=Array.from(e.target.files??[]);if(editSlots.length+files.length<=9){setEditSlots(prev=>[...prev,...files]);setRemoveAll(false)}else setEditMessage(t('forum.editRevision.limit'));e.target.value=''}} />
-                  {!editSlots.length && (editHead.legacyImages || !!editHead.images?.length) && <label><input type="checkbox" checked={removeAll} onChange={e=>setRemoveAll(e.target.checked)}/>{t('forum.editRevision.removeAll')}</label>}
-                </fieldset>}
-                <button type="button" onClick={() => void saveEdit()} disabled={editBusy || !editTitle.trim() || !editBody.trim() || (!!editHead && !editSlots.length && !removeAll && (editHead.legacyImages || !!editHead.images?.length))}>
+                <button type="button" onClick={() => void saveEdit()} disabled={!editTitle.trim() || !editBody.trim()}>
                   <IconCheck className="size-4" stroke={1.8} aria-hidden="true" />
                   {t('forum.detailExtra.saveEdit')}
                 </button>
