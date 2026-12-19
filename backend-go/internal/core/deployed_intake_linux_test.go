@@ -263,7 +263,11 @@ func TestDeployedCommunityIntake(t *testing.T) {
 	if browser {
 		// A healthy checker must not publish maintenance edits after rollback.
 		start(mount, "MODERATION_FORUM_POST_SCREENING_PORT="+port, "MODERATION_MARKER_COMMENT_SCREENING_PORT="+port)
-		runPortalBrowser(t, h, admin, author, "moderation-maintenance-smoke.mjs", "off")
+		var postNo int64
+		if err := h.pool.QueryRow(ctx, "SELECT post_no FROM core.forum_posts WHERE author_id=(SELECT id FROM core.users WHERE name='runtimeauthor') AND title='Release browser post'").Scan(&postNo); err != nil {
+			t.Fatal("locate the browser-created post", err)
+		}
+		runPortalBrowser(t, h, admin, author, "moderation-maintenance-smoke.mjs", strconv.FormatInt(postNo, 10))
 		offRouter, stopOff := h.router, stop
 		stop = nil
 		func() {

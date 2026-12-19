@@ -7,6 +7,8 @@ import { chromium } from 'playwright'
 const origin = process.env.ARKIVE_BROWSER_ORIGIN
 assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/)
 const [admin, author] = JSON.parse(readFileSync(0, 'utf8'))
+const postNo = process.argv[2]
+assert.match(postNo, /^[1-9]\d*$/)
 const copy = JSON.parse(readFileSync(new URL('../apps/meta/src/contentModerationLocale.json', import.meta.url)))
 const browser = await chromium.launch()
 try {
@@ -31,7 +33,10 @@ try {
       await page.goto('about:blank')
       await page.goto(origin+(forum?'/#forum':'/#glimmith/tutorial'))
       if (forum) {
-        await page.getByText(previous,{exact:true}).first().click()
+        const card = page.locator(`.forum-post-list article[data-post-no="${postNo}"]`)
+        const link = card.getByRole('link').filter({has: page.getByRole('heading',{name:previous,exact:true})})
+        await link.click()
+        await page.locator(`#forum-discussion-${postNo}`).waitFor({state:'visible'})
         await page.locator('.forum-detail-owner-actions button').first().click()
         await page.locator('.forum-detail-edit-title').fill(text)
         const group = page.locator('.forum-detail-edit-actions fieldset')
@@ -53,6 +58,7 @@ try {
       const receipt = page.waitForResponse(r=>r.url().endsWith('/edit-revision') && r.request().method()==='PUT')
       await (forum?page.locator('.forum-detail-edit-actions button:has(svg.tabler-icon-check)'):page.getByTestId('marker-edit-submit')).click()
       const r=await receipt; assert.equal(r.status(),200,await r.text())
+      if (forum) assert.equal(new URL(r.url()).pathname,`/api/v1/core/forum/posts/${postNo}/edit-revision`)
       const state=(await r.json()).data
       assert.equal(state.complete,true); assert.equal(state.images.length,remove?0:1)
       assert.equal(state.revision,remove?3:2)

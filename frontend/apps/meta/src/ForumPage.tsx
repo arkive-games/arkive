@@ -2165,7 +2165,7 @@ function ForumPostCard({
   const { t } = useTranslation()
 
   return (
-    <article className="forum-post">
+    <article className="forum-post" data-post-no={post.postNo}>
       <img className="forum-post-avatar" src={post.avatarSrc} alt="" loading="lazy" />
       <div className="forum-post-content">
         <div className="forum-post-author">
