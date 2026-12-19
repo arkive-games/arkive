@@ -7,14 +7,15 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *Service) setDirectAvatar(ctx context.Context, id uuid.UUID, key *string, title string) (coredb.CoreUser, error) {
+func (s *Service) setDirectAvatar(ctx context.Context, id uuid.UUID, key *string, title string) (coredb.CoreUser, bool, error) {
 	params := coredb.SetUserAvatarParams{ID: id, AvatarKey: key}
 	if s.policy == nil {
-		return s.q.SetUserAvatar(ctx, params)
+		u, err := s.q.SetUserAvatar(ctx, params)
+		return u, true, err
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return coredb.CoreUser{}, err
+		return coredb.CoreUser{}, false, err
 	}
 	defer tx.Rollback(ctx)
 	value := ""
@@ -22,13 +23,21 @@ func (s *Service) setDirectAvatar(ctx context.Context, id uuid.UUID, key *string
 		value = *key
 	}
 	if err = s.policy.TrackTrustedProfileTx(ctx, tx, id, title, "avatarKey", value); err != nil {
-		return coredb.CoreUser{}, err
+		return coredb.CoreUser{}, false, err
 	}
-	user, err := s.q.WithTx(tx).SetUserAvatar(ctx, params)
+	q := s.q.WithTx(tx)
+	user, err := q.GetUserByID(ctx, id)
 	if err != nil {
-		return coredb.CoreUser{}, err
+		return coredb.CoreUser{}, false, err
 	}
-	return user, tx.Commit(ctx)
+	if key == nil && user.AvatarKey == nil || key != nil && user.AvatarKey != nil && *key == *user.AvatarKey {
+		return user, false, tx.Commit(ctx)
+	}
+	user, err = q.SetUserAvatar(ctx, params)
+	if err != nil {
+		return coredb.CoreUser{}, false, err
+	}
+	return user, true, tx.Commit(ctx)
 }
 
 func (s *Service) WithBuiltinAvatars(enabled bool) *Service {

@@ -52,9 +52,6 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 	if err != nil {
 		return false, err
 	}
-	if err = withdrawProfile(ctx, tx, ids); err != nil {
-		return false, err
-	}
 	var previous *string
 	if err = tx.QueryRow(ctx, `SELECT avatar_key FROM core.users WHERE id=$1 FOR UPDATE`, id).Scan(&previous); err != nil {
 		return false, err
@@ -66,18 +63,6 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 		return *k
 	}
 	restricted := elig.Tier == TierRestricted
-	if len(ids) == 0 && value(key) == value(previous) {
-		if restricted {
-			return true, tx.Commit(ctx)
-		}
-		var oldDecision bool
-		if err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT review_reason <> 'builtin_avatar' FROM core.content_units WHERE source_table='users' AND source_id=$1 AND fields ? 'avatarKey' ORDER BY revision DESC LIMIT 1),false)`, id).Scan(&oldDecision); err != nil {
-			return false, err
-		}
-		if !oldDecision {
-			return true, tx.Commit(ctx)
-		}
-	}
 	var rev int64
 	if err = tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision),0)+1 FROM core.content_units WHERE source_table='users' AND source_id=$1`, id).Scan(&rev); err != nil {
 		return false, err
@@ -87,6 +72,16 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 	reason := "builtin_avatar"
 	if restricted {
 		reason = "restricted"
+	}
+	replay, err := profileIntentReplay(ctx, tx, id, "avatarKey", reason, fields, old, ids, restricted)
+	if err != nil {
+		return false, err
+	}
+	if replay {
+		return true, tx.Commit(ctx)
+	}
+	if err = withdrawProfile(ctx, tx, ids); err != nil {
+		return false, err
 	}
 	unit, err := s.createUnit(ctx, tx, id, "profile", "users", "", &id, rev, reason, Candidate{Title: title, Fields: fields}, old)
 	if err != nil {

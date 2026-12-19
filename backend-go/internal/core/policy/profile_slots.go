@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -9,6 +10,35 @@ import (
 
 	"github.com/arkive-games/arkive/backend-go/internal/platform/apierr"
 )
+
+// Called under the source lock, after checking the caller's publication policy
+// and all pending shapes. A matching public value alone cannot settle a newer
+// request: the latest same-field unit might still be restored on appeal.
+func profileIntentReplay(ctx context.Context, tx pgx.Tx, user uuid.UUID, field, reason string, fields, public json.RawMessage, pending []uuid.UUID, queue bool) (bool, error) {
+	if len(pending) > 1 {
+		return false, nil
+	}
+	var slot, state, priorReason string
+	var matches, revivable bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE(slot,''),state,review_reason,fields=$3::jsonb,
+	 EXISTS(SELECT 1 FROM core.moderation_decisions d LEFT JOIN core.moderation_cases a ON a.original_decision_id=d.id AND a.kind='appeals'
+	    WHERE d.unit_id=u.id AND d.decision IN ('reject','hide') AND (a.state='open' OR (a.id IS NULL AND d.created_at>=now()-make_interval(secs=>$4))))
+	 FROM (SELECT id,state,fields,review_reason,revision,`+profileFieldSQL+` AS slot FROM core.content_units WHERE source_table='users' AND source_id=$1) u
+	 WHERE slot=$2 OR slot IS NULL ORDER BY revision DESC LIMIT 1`, user, field, fields, AppealWindow.Seconds()).Scan(&slot, &state, &priorReason, &matches, &revivable)
+	if err == pgx.ErrNoRows {
+		return bytes.Equal(fields, public), nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if slot == "" {
+		return false, profileConflict()
+	}
+	if len(pending) > 0 {
+		return queue && state == "pending" && matches && priorReason == reason, nil
+	}
+	return bytes.Equal(fields, public) && (!revivable || state == "published"), nil
+}
 
 // Only the exact server-generated shapes have a single independently writable field.
 // Unrecognized and mixed history must never be treated as an empty slot.
@@ -131,21 +161,16 @@ func (s *Service) TrackTrustedProfileTx(ctx context.Context, tx pgx.Tx, user uui
 	if err = tx.QueryRow(ctx, `SELECT COALESCE(bool_or(fields ? $2),false),COALESCE(max(revision),0)+1 FROM core.content_units WHERE source_table='users' AND source_id=$1`, user, field).Scan(&tracked, &rev); err != nil {
 		return err
 	}
-	if !tracked {
+	fields, _ := json.Marshal(map[string]string{field: value})
+	replay, err := profileIntentReplay(ctx, tx, user, field, "trusted", fields, old, ids, false)
+	if err != nil {
+		return err
+	}
+	if !tracked || replay {
 		return nil
 	}
 	if err = withdrawProfile(ctx, tx, ids); err != nil {
 		return err
-	}
-	fields, _ := json.Marshal(map[string]string{field: value})
-	if len(ids) == 0 && string(fields) == string(old) {
-		var alreadyCurrent bool
-		if err = tx.QueryRow(ctx, `SELECT state='published' AND fields=$3::jsonb FROM core.content_units WHERE source_table='users' AND source_id=$1 AND fields ? $2 ORDER BY revision DESC LIMIT 1`, user, field, fields).Scan(&alreadyCurrent); err != nil {
-			return err
-		}
-		if alreadyCurrent {
-			return nil
-		}
 	}
 	unit, err := s.createUnit(ctx, tx, user, "profile", "users", "", &user, rev, "trusted", Candidate{Title: title, Fields: fields}, old)
 	if err != nil {

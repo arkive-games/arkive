@@ -347,11 +347,14 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 		}
 	}
 
-	u, err := s.setDirectAvatar(ctx, id, &avatar.Key, "Public avatar update")
+	u, changed, err := s.setDirectAvatar(ctx, id, &avatar.Key, "Public avatar update")
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
 
+	if !changed {
+		return toUserRead(u, s.avatarResolver()), nil
+	}
 	if err := uploads.RemoveSupersededUploads(ctx, s.blobs, current.UID, avatar.Key); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
@@ -401,11 +404,14 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, err := s.setDirectAvatar(ctx, id, &key, "Preset avatar update")
+	u, changed, err := s.setDirectAvatar(ctx, id, &key, "Preset avatar update")
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
 
+	if !changed {
+		return toUserRead(u, s.avatarResolver()), nil
+	}
 	if err := uploads.RemoveAllUploads(ctx, s.blobs, current.UID); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
@@ -430,9 +436,6 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 			}
 			return UserRead{}, fmt.Errorf("load user: %w", err)
 		}
-		if current.AvatarKey == nil {
-			return toUserRead(current, s.avatarResolver()), nil
-		}
 		status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
 		if policyErr != nil {
 			return UserRead{}, policyErr
@@ -450,7 +453,7 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, err := s.setDirectAvatar(ctx, id, nil, "Reset avatar")
+	u, changed, err := s.setDirectAvatar(ctx, id, nil, "Reset avatar")
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserRead{}, apierr.New(apierr.UserNotFound, "no such user")
@@ -458,6 +461,9 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 		return UserRead{}, fmt.Errorf("clear avatar: %w", err)
 	}
 
+	if !changed {
+		return toUserRead(u, s.avatarResolver()), nil
+	}
 	if err := uploads.RemoveAllUploads(ctx, s.blobs, u.UID); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
@@ -487,7 +493,8 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 		if err := validateName(name); err != nil {
 			return UserRead{}, err
 		}
-		if s.policy != nil && name != current.Name {
+		direct := true
+		if s.policy != nil {
 			status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
 			if s.builtinAvatarPublication && status == "published" {
 				status, reason = "pending", "queued"
@@ -498,13 +505,23 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 			if status == "pending" {
 				fields, _ := json.Marshal(map[string]string{"name": name})
 				previous, _ := json.Marshal(map[string]string{"name": current.Name})
-				if _, policyErr = s.policy.ReplacePendingUnit(ctx, id, "profile", "users", "", id, reason, policy.Candidate{Title: "Public profile update", Fields: fields}, previous); policyErr != nil {
+				candidate := policy.Candidate{Title: "Public profile update", Fields: fields}
+				mixed := in.Email != nil || in.Password != nil || in.IsActive != nil || in.IsSuperuser != nil || in.IsVerified != nil || in.SpecialUID.Set
+				if name == current.Name && mixed {
+					policyErr = s.policy.CheckNameReplay(ctx, id, reason, candidate)
+				} else {
+					_, policyErr = s.policy.ReplacePendingUnit(ctx, id, "profile", "users", "", id, reason, candidate, previous)
+				}
+				if policyErr != nil {
 					return UserRead{}, policyErr
 				}
-				return toUserRead(current, s.avatarResolver()), nil
+				if name != current.Name || !mixed {
+					return toUserRead(current, s.avatarResolver()), nil
+				}
+				direct = false
 			}
 		}
-		if name != current.Name {
+		if direct {
 			params.Name = &name
 		}
 	}

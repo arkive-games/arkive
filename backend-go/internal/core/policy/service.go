@@ -262,6 +262,17 @@ func (s *Service) NextRevision(ctx context.Context, sourceTable string, sourceID
 // source. This prevents a user editing a queued item from creating two review
 // cards for the same publication slot.
 func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, contentType, sourceTable, game string, sourceID uuid.UUID, reviewReason string, candidate Candidate, previousPublic json.RawMessage) (uuid.UUID, error) {
+	return s.replacePendingUnit(ctx, authorID, contentType, sourceTable, game, sourceID, reviewReason, candidate, previousPublic, false)
+}
+
+// A multi-field account request may repeat the public name without altering a
+// pending moderation intent as a side effect of another, possibly invalid edit.
+func (s *Service) CheckNameReplay(ctx context.Context, id uuid.UUID, reason string, candidate Candidate) error {
+	_, err := s.replacePendingUnit(ctx, id, "profile", "users", "", id, reason, candidate, nil, true)
+	return err
+}
+
+func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, contentType, sourceTable, game string, sourceID uuid.UUID, reviewReason string, candidate Candidate, previousPublic json.RawMessage, replayOnly bool) (uuid.UUID, error) {
 	fields := candidate.Fields
 	if len(fields) == 0 {
 		fields = json.RawMessage(`{}`)
@@ -294,6 +305,33 @@ func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 		previousPublic, e = profileSnapshot(ctx, tx, sourceID, field)
 		if e != nil {
 			return uuid.Nil, e
+		}
+		elig, e := readEligibility(ctx, tx, sourceID)
+		if e != nil {
+			return uuid.Nil, e
+		}
+		if !elig.Active {
+			return uuid.Nil, apierr.New(apierr.Forbidden, "inactive account")
+		}
+		switch {
+		case elig.Tier == TierRestricted:
+			reviewReason = "restricted"
+		case !elig.EmailVerified:
+			reviewReason = "unverified"
+		case elig.RequiresReview():
+			reviewReason = "new"
+		default:
+			reviewReason = "queued"
+		}
+		replay, e := profileIntentReplay(ctx, tx, sourceID, field, reviewReason, fields, previousPublic, ids, true)
+		if e != nil {
+			return uuid.Nil, e
+		}
+		if replay {
+			return uuid.Nil, tx.Commit(ctx)
+		}
+		if replayOnly {
+			return uuid.Nil, profileConflict()
 		}
 		err = pgx.ErrNoRows
 		if len(ids) > 0 {
