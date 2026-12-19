@@ -6050,6 +6050,152 @@
         ]
       }
     },
+    "/forum/posts/submit": {
+      "post": {
+        "operationId": "submitCompleteForumPost",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "count": {
+                  "contentType": "text/plain"
+                },
+                "files": {
+                  "contentType": "application/octet-stream"
+                },
+                "post": {
+                  "contentType": "text/plain"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "count": {
+                    "description": "Final number of ordered image files, including zero.",
+                    "pattern": "^[0-9]$",
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "contentEncoding": "binary",
+                      "contentMediaType": "application/octet-stream",
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "post": {
+                    "description": "JSON-encoded post fields, excluding attachments.",
+                    "maxLength": 160000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "post",
+                  "count"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePostRead"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Submit one complete post and its ordered image files",
+        "tags": [
+          "forum"
+        ]
+      }
+    },
     "/forum/posts/{postNo}": {
       "delete": {
         "description": "The author, or an administrator. Its comments and their replies go with it.",

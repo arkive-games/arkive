@@ -3026,6 +3026,69 @@ export type CreateForumPostResponses = {
 
 export type CreateForumPostResponse = CreateForumPostResponses[keyof CreateForumPostResponses];
 
+export type SubmitCompleteForumPostData = {
+    body?: {
+        /**
+         * Final number of ordered image files, including zero.
+         */
+        count: string;
+        files?: Array<Blob | File>;
+        /**
+         * JSON-encoded post fields, excluding attachments.
+         */
+        post: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/forum/posts/submit';
+};
+
+export type SubmitCompleteForumPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Request Entity Too Large
+     */
+    413: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Too Many Requests
+     */
+    429: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type SubmitCompleteForumPostError = SubmitCompleteForumPostErrors[keyof SubmitCompleteForumPostErrors];
+
+export type SubmitCompleteForumPostResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopePostRead;
+};
+
+export type SubmitCompleteForumPostResponse = SubmitCompleteForumPostResponses[keyof SubmitCompleteForumPostResponses];
+
 export type DeleteForumPostData = {
     body?: never;
     path: {

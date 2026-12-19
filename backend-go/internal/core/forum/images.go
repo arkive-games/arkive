@@ -60,6 +60,9 @@ func (s *Service) AttachImage(ctx context.Context, principal auth.Principal, pos
 		return ImageRead{}, err
 	}
 	status, reason := "published", ""
+	if err := s.allowLegacyRevision(ctx, post.ID); err != nil {
+		return ImageRead{}, err
+	}
 	if s.policy != nil {
 		status, reason, err = s.policy.PublicationStatus(ctx, principal.ID)
 		if err != nil {
@@ -151,6 +154,9 @@ func (s *Service) AttachImage(ctx context.Context, principal auth.Principal, pos
 func (s *Service) DetachImage(ctx context.Context, principal auth.Principal, postNo int64, position int) error {
 	post, err := s.ownedPost(ctx, principal, postNo)
 	if err != nil {
+		return err
+	}
+	if err := s.allowLegacyRevision(ctx, post.ID); err != nil {
 		return err
 	}
 

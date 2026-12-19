@@ -424,6 +424,11 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 				return Case{}, err
 			}
 		} else if unitState != "published" {
+			if sourceTable == "forum_posts" {
+				if err := s.activatePrivatePost(ctx, tx, unitID, unitRevision, fields); err != nil {
+					return Case{}, err
+				}
+			}
 			if err := applySourceStateTx(ctx, tx, actor.ID, sourceTable, scopeGame, sourceID, unitRevision, "restore", "published", title, body, fields); err != nil {
 				return Case{}, err
 			}

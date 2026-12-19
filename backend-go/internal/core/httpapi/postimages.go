@@ -2,9 +2,13 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/auth"
 	"github.com/arkive-games/arkive/backend-go/internal/core/forum"
@@ -34,8 +38,85 @@ type detachImageInput struct {
 	Position int   `path:"position" minimum:"0" maximum:"8" doc:"Slot within the post"`
 }
 
+type completePostForm struct {
+	Post  string          `form:"post" required:"true" maxLength:"160000" doc:"JSON-encoded post fields, excluding attachments."`
+	Count string          `form:"count" required:"true" pattern:"^[0-9]$" doc:"Final number of ordered image files, including zero."`
+	Files []huma.FormFile `form:"files" required:"false" maxItems:"9"`
+}
+
+type completePostInput struct {
+	RawBody huma.MultipartFormFiles[completePostForm]
+}
+
 // RegisterPostImageRoutes mounts the post-image surface.
 func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
+	const maxCompletePostBytes = forum.MaxPostImages*uploads.MaxPostImageBytes + (1 << 20)
+	readers := make(chan struct{}, 2)
+	huma.Register(a, huma.Operation{
+		OperationID: "submitCompleteForumPost", Method: http.MethodPost, Path: "/forum/posts/submit",
+		Summary: "Submit one complete post and its ordered image files", Tags: []string{"forum"},
+		MaxBodyBytes: maxCompletePostBytes, Errors: []int{401, 403, 409, 413, 422, 429, 503},
+		Middlewares: huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
+			p, err := auth.RequireUser(c.Context())
+			if err != nil {
+				_ = huma.WriteErr(a, c, http.StatusUnauthorized, "sign in to submit a post")
+				return
+			}
+			if !h.forum.PrivatePostIntakeEnabled() {
+				_ = huma.WriteErr(a, c, http.StatusServiceUnavailable, "private post submissions are unavailable; keep your draft")
+				return
+			}
+			if !h.postLimiter.AllowKey(p.ID.String()) {
+				_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "too many submissions; keep your draft")
+				return
+			}
+			select {
+			case readers <- struct{}{}:
+				defer func() { <-readers }()
+			default:
+				_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "post intake is busy; keep your draft")
+				return
+			}
+			r, w := humachi.Unwrap(c)
+			if r.ContentLength > maxCompletePostBytes {
+				_ = huma.WriteErr(a, c, http.StatusRequestEntityTooLarge, "post exceeds the upload limit")
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxCompletePostBytes)
+			next(c)
+		}},
+	}, func(ctx context.Context, in *completePostInput) (*api.Response[forum.PostRead], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		data := in.RawBody.Data()
+		files := make([]io.Reader, 0, len(data.Files))
+		for _, f := range data.Files {
+			defer f.Close()
+			files = append(files, f)
+		}
+		form := in.RawBody.Form
+		if len(form.Value) != 2 || len(form.Value["post"]) != 1 || len(form.Value["count"]) != 1 || len(form.File["files"]) != len(files) || len(form.File) > 1 || (len(form.File) == 1 && len(files) == 0) {
+			return nil, apierr.New(apierr.Validation, "invalid final post form")
+		}
+		n, err := strconv.Atoi(data.Count)
+		if err != nil || n != len(files) || n > forum.MaxPostImages {
+			return nil, apierr.New(apierr.Validation, "the final attachment count does not match the files")
+		}
+		var body CreatePostBody
+		if err := json.Unmarshal([]byte(data.Post), &body); err != nil {
+			return nil, apierr.New(apierr.Validation, "invalid post fields")
+		}
+		if n > 0 && !h.avatarLimiter.AllowKey(p.ID.String()) {
+			return nil, apierr.New(apierr.RateLimitExceeded, "too many submissions; keep your draft and try later")
+		}
+		post, err := h.forum.SubmitPost(ctx, p, forum.CreatePostInput{Channel: forum.Channel(body.Channel), Title: body.Title, Body: body.Body, Topic: body.Topic, Tags: body.Tags, GameIDs: gameKeyStrings(body.GameIDs), VideoURL: body.VideoURL}, n, files)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(post), nil
+	})
 	huma.Register(a, huma.Operation{
 		OperationID: "attachForumPostImage",
 		Method:      http.MethodPut,

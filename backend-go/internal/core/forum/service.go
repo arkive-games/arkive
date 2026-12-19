@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"strings"
 	"unicode/utf8"
@@ -17,6 +18,7 @@ import (
 	"github.com/arkive-games/arkive/backend-go/internal/core/coredb"
 	"github.com/arkive-games/arkive/backend-go/internal/core/notify"
 	"github.com/arkive-games/arkive/backend-go/internal/core/policy"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"github.com/arkive-games/arkive/backend-go/internal/core/roles"
 	"github.com/arkive-games/arkive/backend-go/internal/core/users"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/api"
@@ -25,13 +27,16 @@ import (
 
 // Service implements the forum use cases.
 type Service struct {
-	q        *coredb.Queries
-	authors  AuthorSource
-	authz    Authorizer
-	notifier Notifier
-	images   ImageStore
-	logger   *slog.Logger
-	policy   *policy.Service
+	archive       *privatemedia.Archive
+	privateIntake bool
+	intakeSlots   chan struct{}
+	q             *coredb.Queries
+	authors       AuthorSource
+	authz         Authorizer
+	notifier      Notifier
+	images        ImageStore
+	logger        *slog.Logger
+	policy        *policy.Service
 }
 
 // Notifier receives the events the forum causes.
@@ -94,6 +99,13 @@ func (s *Service) canPostToChannel(ctx context.Context, principal auth.Principal
 
 // CreatePost publishes a post.
 func (s *Service) CreatePost(ctx context.Context, principal auth.Principal, in CreatePostInput) (PostRead, error) {
+	if s.privateIntake {
+		return PostRead{}, apierr.New(apierr.Integrity, "submit the complete post and its final attachment count")
+	}
+	return s.createPost(ctx, principal, in, nil)
+}
+
+func (s *Service) createPost(ctx context.Context, principal auth.Principal, in CreatePostInput, files []io.Reader) (PostRead, error) {
 	if err := validateChannel(in.Channel); err != nil {
 		return PostRead{}, err
 	}
@@ -138,7 +150,7 @@ func (s *Service) CreatePost(ctx context.Context, principal auth.Principal, in C
 			return PostRead{}, err
 		}
 	}
-	post, err := s.q.CreateForumPost(ctx, coredb.CreateForumPostParams{
+	params := coredb.CreateForumPostParams{
 		ID:                uuid.New(),
 		AuthorID:          principal.ID,
 		Channel:           string(in.Channel),
@@ -149,7 +161,11 @@ func (s *Service) CreatePost(ctx context.Context, principal auth.Principal, in C
 		Tags:              tags,
 		VideoUrl:          videoURL,
 		PublicationStatus: publicationStatus,
-	})
+	}
+	if s.privateIntake {
+		return s.createPrivatePost(ctx, principal, params, reviewReason, files)
+	}
+	post, err := s.q.CreateForumPost(ctx, params)
 	if err != nil {
 		return PostRead{}, mapConstraintError(err)
 	}
@@ -426,6 +442,9 @@ func (s *Service) ListPosts(ctx context.Context, filter ListFilter) ([]PostRead,
 func (s *Service) UpdatePost(ctx context.Context, principal auth.Principal, postNo int64, in UpdatePostInput) (PostRead, error) {
 	post, err := s.ownedPost(ctx, principal, postNo)
 	if err != nil {
+		return PostRead{}, err
+	}
+	if err := s.allowLegacyRevision(ctx, post.ID); err != nil {
 		return PostRead{}, err
 	}
 

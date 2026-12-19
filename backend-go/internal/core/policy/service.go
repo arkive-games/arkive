@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"strings"
 	"sync"
 	"time"
@@ -135,6 +136,7 @@ type ListResult struct {
 }
 
 type Service struct {
+	archive       *privatemedia.Archive
 	forumComments *forumCommentScreen
 	screen        *profileScreen
 	pool          *pgxpool.Pool
@@ -808,6 +810,11 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	unitState := "rejected"
 	if decision == "approve" {
+		if sourceTable == "forum_posts" {
+			if err := s.activatePrivatePost(ctx, tx, id, revision, fields); err != nil {
+				return err
+			}
+		}
 		if contentType == "profile" && sourceTable == "users" && title == "Public avatar update" {
 			if !actor.IsSuperuser {
 				return apierr.New(apierr.Forbidden, "site administrator required")

@@ -142,7 +142,7 @@ func (a *Archive) Staged(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev int
 	}
 	var count int
 	err := tx.QueryRow(ctx, `SELECT m.expected_count FROM core.community_media_manifests m JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.author_id=m.author_id AND u.source_id=m.source_id AND u.source_table=m.source_table
-		WHERE m.unit_id=$1 AND m.revision=$2 AND m.state='staged' AND u.state='pending' AND m.expires_at>now() FOR UPDATE OF m,u`, unit, rev).Scan(&count)
+		WHERE m.unit_id=$1 AND m.revision=$2 AND m.state='staged' AND u.state IN ('pending','rejected') AND m.expires_at>now() FOR UPDATE OF m,u`, unit, rev).Scan(&count)
 	if err != nil {
 		return nil, err
 	}

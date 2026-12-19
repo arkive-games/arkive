@@ -24,6 +24,7 @@ type Config struct {
 	ProfileScreeningPort      int
 	ForumCommentScreening     bool
 	ForumCommentScreeningPort int
+	ForumPostIntake           bool
 
 	// Modules names the modules this process serves. Empty means all
 	// registered modules. Splitting the service into one process per game is
