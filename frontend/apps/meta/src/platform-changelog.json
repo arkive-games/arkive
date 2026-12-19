@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "date": "2026-12-20",
+      "commit": "c83f6e50c01a80f6259dd5b2f7e63a0ef965f96e",
+      "targets": [
+        "aion2",
+        "glimmith",
+        "palworld",
+        "pbz",
+        "vrising"
+      ],
+      "changes": [
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "When complete review is enabled, you can edit a map comment or reply with its images. The previous public version stays visible during review.",
+            "zh-CN": "启用整版审核后，地图评论与回复可连同配图一起修改。审核期间仍显示原公开版本。",
+            "zh-TW": "啟用整版審核後，地圖評論與回覆可連同配圖一起修改。審核期間仍顯示原公開版本。",
+            "ja-JP": "一括審査が有効な場合、マップのコメントや返信を画像と一緒に編集できます。審査中は以前の公開版が表示されます。",
+            "ko-KR": "전체 심사가 활성화되면 지도 댓글과 답글을 이미지와 함께 수정할 수 있습니다. 심사 중에는 기존 공개 버전이 표시됩니다."
+          }
+        }
+      ]
+    },
+    {
       "date": "2026-12-19",
       "commit": "cf972ca7ab55a8f134880063bef89d42a5009520",
       "targets": [
