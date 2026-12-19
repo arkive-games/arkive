@@ -269,6 +269,7 @@ export type EditAttachment = {
 
 export type EditState = {
     body: string;
+    complete: boolean;
     images: Array<EditAttachment> | null;
     legacyImages: boolean;
     revision: number;

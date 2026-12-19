@@ -20,6 +20,7 @@ type EditAttachment struct {
 	Height int       `json:"height"`
 }
 type EditState struct {
+	Complete     bool             `json:"complete"`
 	Revision     int64            `json:"revision"`
 	SourceStamp  string           `json:"sourceStamp"`
 	Title        string           `json:"title"`
@@ -35,13 +36,13 @@ func editConflict() error {
 func (s *Service) editState(ctx context.Context, tx pgx.Tx, owner, source uuid.UUID) (EditState, error) {
 	var e EditState
 	var media []byte
-	err := tx.QueryRow(ctx, `SELECT p.xmin::text,COALESCE(u.revision,0),
+	err := tx.QueryRow(ctx, `SELECT $3::boolean OR EXISTS(SELECT 1 FROM core.content_units WHERE source_table='forum_posts' AND source_id=p.id AND fields ? 'privateAttachmentCount'), p.xmin::text,COALESCE(u.revision,0),
  CASE WHEN u.state IN ('pending','rejected') THEN u.title ELSE p.title END,
  CASE WHEN u.state IN ('pending','rejected') THEN u.body ELSE p.body END,
  CASE WHEN u.fields ? 'privateAttachmentCount' AND u.state IN ('published','pending','rejected') THEN u.media ELSE '[]'::jsonb END,
  EXISTS(SELECT 1 FROM core.forum_post_images i WHERE i.post_id=p.id) AND NOT COALESCE(u.fields ? 'privateAttachmentCount',false)
  FROM core.forum_posts p LEFT JOIN LATERAL(SELECT * FROM core.content_units WHERE source_table='forum_posts' AND source_id=p.id ORDER BY revision DESC LIMIT 1) u ON true
- WHERE p.id=$1 AND p.author_id=$2 AND p.hidden_at IS NULL AND p.publication_status IN ('published','pending','rejected')`, source, owner).Scan(&e.SourceStamp, &e.Revision, &e.Title, &e.Body, &media, &e.LegacyImages)
+ WHERE p.id=$1 AND p.author_id=$2 AND p.hidden_at IS NULL AND p.publication_status IN ('published','pending','rejected')`, source, owner, s.privateIntake).Scan(&e.Complete, &e.SourceStamp, &e.Revision, &e.Title, &e.Body, &media, &e.LegacyImages)
 	if err != nil {
 		return e, err
 	}
@@ -49,9 +50,6 @@ func (s *Service) editState(ctx context.Context, tx pgx.Tx, owner, source uuid.U
 	return e, err
 }
 func (s *Service) EditState(ctx context.Context, p auth.Principal, no int64) (EditState, error) {
-	if !s.privateIntake {
-		return EditState{}, apierr.New(apierr.Integrity, "complete edits are not enabled")
-	}
 	post, err := s.ownedPost(ctx, p, no)
 	if err != nil {
 		return EditState{}, err
@@ -77,9 +75,6 @@ type ReplaceInput struct {
 
 func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, in ReplaceInput, files []io.Reader) (EditState, error) {
 	var out EditState
-	if !s.privateIntake {
-		return out, apierr.New(apierr.StorageUnavailable, "revision intake is unavailable; keep your draft")
-	}
 	if err := validateTitle(in.Title); err != nil {
 		return out, err
 	}
@@ -162,7 +157,7 @@ func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, i
 	if err != nil {
 		return out, err
 	}
-	if e.Revision != in.Revision || e.SourceStamp != in.SourceStamp || len(in.Order) == 0 && (len(e.Images) > 0 || e.LegacyImages) && !in.RemoveAll {
+	if !e.Complete || e.Revision != in.Revision || e.SourceStamp != in.SourceStamp || len(in.Order) == 0 && (len(e.Images) > 0 || e.LegacyImages) && !in.RemoveAll {
 		return out, editConflict()
 	}
 	rev := max(int64(1), in.Revision) + 1
@@ -229,8 +224,10 @@ func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, i
 	}
 	<-s.intakeSlots
 	held = false
-	if err = s.policy.ScreenNewPost(ctx, p.ID, post.ID, unit, rev, candidate, prepared); err != nil {
-		s.logger.Warn("forum edit screening did not complete")
+	if s.privateIntake {
+		if err = s.policy.ScreenNewPost(ctx, p.ID, post.ID, unit, rev, candidate, prepared); err != nil {
+			s.logger.Warn("forum edit screening did not complete")
+		}
 	}
-	return EditState{Revision: rev, SourceStamp: e.SourceStamp, Title: candidate.Title, Body: candidate.Body, Images: media}, nil
+	return EditState{Complete: true, Revision: rev, SourceStamp: e.SourceStamp, Title: candidate.Title, Body: candidate.Body, Images: media}, nil
 }

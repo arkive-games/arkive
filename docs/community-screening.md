@@ -31,6 +31,22 @@ reloaded. Drain the old configuration before admitting traffic to the new one.
 | `MODERATION_FORUM_POST_SCREENING_PORT` | 0 | Approved checker in the core network namespace on IPv4 loopback; 0 leaves admitted posts in review. |
 | `MODERATION_MARKER_COMMENT_SCREENING_PORT` | 0 | Separate loopback port for selected maps. No external URL or external-link fetching. |
 
+Stage one builds the normal frontend matrix but the only EdgeOne upload step
+allows only RO3, GMZZ, OSS, Petit Planet and Silver Palace. The already deployed
+portal (including Glimmith), AION2, Palworld, PBZ and V Rising remain unchanged
+on push, manual runs and retries. Keep all new intake disabled during the old
+client compatibility period, including while draining old core replicas.
+Do not restore a pre-contract core once the new clients or managed data are in use.
+
+Stage two requires a separately reviewed gate change, not an environment flag.
+Supply one current, redacted routing batch: authoritative traffic membership,
+running version and direct forum and map capability results for every serving
+replica, evidence that all old replicas have drained, and the verification time.
+Reject absent, stale or mismatched evidence. Image tags, load-balanced samples
+and synthetic fixtures are not production evidence. Revalidate if routing or
+configuration changes; activate intake only after allowing cached clients to
+upgrade. A conflict preserves the draft; retry requires a new author action.
+
 For Compose use the core template (or production plus Komodo); add
 `docker-compose.private-media.yml` **only** with a registered private host
 directory. Its bind mount never creates a missing host directory. Merely

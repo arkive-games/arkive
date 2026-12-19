@@ -735,6 +735,7 @@ export function ForumPage({
             privatePosts={privatePosts}
             readMode={async () => {
               if (!client) throw new Error('Forum client unavailable')
+              setPrivatePosts(null)
               const enabled = await completeIntakeEnabled(client)
               setPrivatePosts(enabled)
               return enabled
@@ -1796,6 +1797,9 @@ function ForumComposerPage({
     })
     setPublishing(false)
     if (!saved) {
+      // A different replica may have rejected this mode. Refresh policy only;
+      // the author must explicitly submit again, with the original files.
+      void readMode().catch(() => {})
       setError(t(files.length ? 'forum.composer.attachmentRetry' : 'forum.composer.errors.publish'))
       return
     }
@@ -2307,8 +2311,10 @@ function ForumPostDetail({
     if (editHead) { setEditing(true); return }
     setEditBusy(true)
     try {
-      if (await completeIntakeEnabled(reportClient)) {
-        const head = await readEditablePost(reportClient, post.postNo)
+      const head = await readEditablePost(reportClient, post.postNo)
+      if (typeof head.complete !== 'boolean') throw new Error('Unconfirmed edit mode')
+      if (head.complete) {
+        if (!head.sourceStamp || !Array.isArray(head.images)) throw new Error('Incomplete revision')
         setEditHead(head); setEditTitle(head.title); setEditBody(head.body)
         setEditSlots((head.images ?? []).map(im => im.id)); setRemoveAll(false)
       }

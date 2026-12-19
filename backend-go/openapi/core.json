@@ -682,6 +682,9 @@
           "body": {
             "type": "string"
           },
+          "complete": {
+            "type": "boolean"
+          },
           "images": {
             "items": {
               "$ref": "#/components/schemas/EditAttachment"
@@ -706,6 +709,7 @@
           }
         },
         "required": [
+          "complete",
           "revision",
           "sourceStamp",
           "title",

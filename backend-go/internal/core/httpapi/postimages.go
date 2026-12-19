@@ -64,41 +64,43 @@ func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
 	}}}, func(_ context.Context, _ *struct{}) (*api.Response[postIntakeRead], error) {
 		return api.OK(postIntakeRead{Enabled: h.forum.PrivatePostIntakeEnabled()}), nil
 	})
-	admit := huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
-		c.SetHeader("Cache-Control", "private, no-store")
-		p, err := auth.RequireUser(c.Context())
-		if err != nil {
-			_ = huma.WriteErr(a, c, http.StatusUnauthorized, "sign in to submit a post")
-			return
-		}
-		if !h.forum.PrivatePostIntakeEnabled() {
-			_ = huma.WriteErr(a, c, http.StatusServiceUnavailable, "private post submissions are unavailable; keep your draft")
-			return
-		}
-		if !h.postLimiter.AllowKey(p.ID.String()) {
-			_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "too many submissions; keep your draft")
-			return
-		}
-		select {
-		case readers <- struct{}{}:
-			defer func() { <-readers }()
-		default:
-			_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "post intake is busy; keep your draft")
-			return
-		}
-		r, w := humachi.Unwrap(c)
-		if r.ContentLength > maxCompletePostBytes {
-			_ = huma.WriteErr(a, c, http.StatusRequestEntityTooLarge, "post exceeds the upload limit")
-			return
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxCompletePostBytes)
-		next(c)
-	}}
+	admit := func(newPost bool) huma.Middlewares {
+		return huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
+			c.SetHeader("Cache-Control", "private, no-store")
+			p, err := auth.RequireUser(c.Context())
+			if err != nil {
+				_ = huma.WriteErr(a, c, http.StatusUnauthorized, "sign in to submit a post")
+				return
+			}
+			if newPost && !h.forum.PrivatePostIntakeEnabled() {
+				_ = huma.WriteErr(a, c, http.StatusServiceUnavailable, "private post submissions are unavailable; keep your draft")
+				return
+			}
+			if !h.postLimiter.AllowKey(p.ID.String()) {
+				_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "too many submissions; keep your draft")
+				return
+			}
+			select {
+			case readers <- struct{}{}:
+				defer func() { <-readers }()
+			default:
+				_ = huma.WriteErr(a, c, http.StatusTooManyRequests, "post intake is busy; keep your draft")
+				return
+			}
+			r, w := humachi.Unwrap(c)
+			if r.ContentLength > maxCompletePostBytes {
+				_ = huma.WriteErr(a, c, http.StatusRequestEntityTooLarge, "post exceeds the upload limit")
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxCompletePostBytes)
+			next(c)
+		}}
+	}
 	huma.Register(a, huma.Operation{
 		OperationID: "submitCompleteForumPost", Method: http.MethodPost, Path: "/forum/posts/submit",
 		Summary: "Submit one complete post and its ordered image files", Tags: []string{"forum"},
 		MaxBodyBytes: maxCompletePostBytes, Errors: []int{401, 403, 409, 413, 422, 429, 503},
-		Middlewares: admit,
+		Middlewares: admit(true),
 	}, func(ctx context.Context, in *completePostInput) (*api.Response[forum.PostRead], error) {
 		p, err := auth.RequireUser(ctx)
 		if err != nil {
@@ -152,7 +154,7 @@ func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
 		}
 		return api.OK(state), nil
 	})
-	huma.Register(a, huma.Operation{OperationID: "replaceForumPostRevision", Method: http.MethodPut, Path: "/forum/posts/{postNo}/edit-revision", Summary: "Submit a complete post replacement", Tags: []string{"forum"}, MaxBodyBytes: maxCompletePostBytes, Middlewares: admit, Errors: []int{401, 403, 409, 413, 422, 429, 503}}, func(ctx context.Context, in *editRequest) (*api.Response[forum.EditState], error) {
+	huma.Register(a, huma.Operation{OperationID: "replaceForumPostRevision", Method: http.MethodPut, Path: "/forum/posts/{postNo}/edit-revision", Summary: "Submit a complete post replacement", Tags: []string{"forum"}, MaxBodyBytes: maxCompletePostBytes, Middlewares: admit(false), Errors: []int{401, 403, 409, 413, 422, 429, 503}}, func(ctx context.Context, in *editRequest) (*api.Response[forum.EditState], error) {
 		p, err := auth.RequireUser(ctx)
 		if err != nil {
 			return nil, err

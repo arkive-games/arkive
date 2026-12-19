@@ -237,6 +237,10 @@ jobs:
       # Still pinned: an unpinned CLI is a floating dependency sitting in the
       # deploy path of every production site.
       - name: Deploy to EdgeOne Pages
+        # Stage one: keep the five deployed community clients unchanged. This
+        # allowlist guards the only token-bearing step in both release jobs,
+        # including dispatch and re-runs. No runtime input unlocks a site.
+        if: &stage-one-upload contains(fromJSON('["ro3","gmzz","oss","petit-planet","silverpalace"]'), matrix.app)
         working-directory: frontend
         env:
           # The only secret this workflow needs.
@@ -248,6 +252,7 @@ jobs:
           -e production
 
       - name: Verify live snapshots, first hops, SPA routes and entry bundle
+        if: *stage-one-upload
         working-directory: frontend
         run: node scripts/verify-snapshots.mjs --app ${{ matrix.app }} --domain ${{ matrix.domain }} --live
 

@@ -34,17 +34,16 @@ func editConflict() error {
 	return apierr.New(apierr.Integrity, "the comment changed; keep your draft and reload the current revision")
 }
 
-func (s *Service) editState(ctx context.Context, tx pgx.Tx, owner, source uuid.UUID) (MarkerEditState, error) {
+func (s *Service) editState(ctx context.Context, tx pgx.Tx, owner, source uuid.UUID, intake bool) (MarkerEditState, error) {
 	var e MarkerEditState
-	e.Complete = true
 	var media []byte
-	err := tx.QueryRow(ctx, `SELECT p.xmin::text,COALESCE(u.revision,0),
+	err := tx.QueryRow(ctx, `SELECT $3::boolean OR EXISTS(SELECT 1 FROM core.content_units WHERE source_table='marker_comments' AND source_id=p.id AND fields ? 'privateAttachmentCount'), p.xmin::text,COALESCE(u.revision,0),
  CASE WHEN u.state IN ('pending','rejected') THEN u.body ELSE p.body END,
  CASE WHEN u.fields ? 'privateAttachmentCount' AND u.state IN ('published','pending','rejected') THEN u.media ELSE '[]'::jsonb END,
  EXISTS(SELECT 1 FROM core.marker_images i WHERE i.comment_id=p.id) AND NOT COALESCE(u.fields ? 'privateAttachmentCount',false),
  COALESCE(p.parent_id IS NOT NULL AND u.state IN ('pending','rejected') AND u.fields ? 'parentRevision' AND NOT EXISTS(SELECT 1 FROM core.marker_comments parent WHERE parent.id=p.parent_id AND parent.public_revision=(u.fields->>'parentRevision')::bigint),false)
  FROM core.marker_comments p LEFT JOIN LATERAL(SELECT * FROM core.content_units WHERE source_table='marker_comments' AND source_id=p.id ORDER BY revision DESC LIMIT 1) u ON true
- WHERE p.id=$1 AND p.author_id=$2 AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.publication_status IN ('published','pending','rejected')`, source, owner).Scan(&e.SourceStamp, &e.Revision, &e.Body, &media, &e.LegacyImages, &e.ParentChanged)
+ WHERE p.id=$1 AND p.author_id=$2 AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.publication_status IN ('published','pending','rejected')`, source, owner, intake).Scan(&e.Complete, &e.SourceStamp, &e.Revision, &e.Body, &media, &e.LegacyImages, &e.ParentChanged)
 	if err != nil {
 		return e, err
 	}
@@ -56,15 +55,12 @@ func (s *Service) MarkerEditState(ctx context.Context, p auth.Principal, id uuid
 	if err != nil {
 		return MarkerEditState{}, err
 	}
-	if !s.PrivateIntakeFor(post.GameKey) {
-		return MarkerEditState{Body: post.Body, Images: []MarkerEditAttachment{}}, nil
-	}
 	tx, err := s.archive.Pool.Begin(ctx)
 	if err != nil {
 		return MarkerEditState{}, err
 	}
 	defer tx.Rollback(ctx)
-	return s.editState(ctx, tx, p.ID, post.ID)
+	return s.editState(ctx, tx, p.ID, post.ID, s.PrivateIntakeFor(post.GameKey))
 }
 
 // Order contains a retained attachment ID or an empty string for the next
@@ -81,9 +77,6 @@ type MarkerReplaceInput struct {
 
 func (s *Service) ReplaceMarker(ctx context.Context, p auth.Principal, id uuid.UUID, in MarkerReplaceInput, files []io.Reader) (MarkerEditState, error) {
 	var out MarkerEditState
-	if !s.privateIntake {
-		return out, apierr.New(apierr.StorageUnavailable, "revision intake is unavailable; keep your draft")
-	}
 	body, err := validateBody(in.Body)
 	if err != nil {
 		return out, err
@@ -108,9 +101,6 @@ func (s *Service) ReplaceMarker(ctx context.Context, p auth.Principal, id uuid.U
 	post, err := s.owned(ctx, p, id)
 	if err != nil {
 		return out, err
-	}
-	if !s.PrivateIntakeFor(post.GameKey) {
-		return out, apierr.New(apierr.Integrity, "private intake is disabled for this game; keep your draft")
 	}
 	_, reason, err := s.policy.PublicationStatus(ctx, p.ID)
 	if err != nil {
@@ -163,11 +153,11 @@ func (s *Service) ReplaceMarker(ctx context.Context, p auth.Principal, id uuid.U
 	if err != nil {
 		return out, err
 	}
-	e, err := s.editState(ctx, tx, p.ID, post.ID)
+	e, err := s.editState(ctx, tx, p.ID, post.ID, s.PrivateIntakeFor(post.GameKey))
 	if err != nil {
 		return out, err
 	}
-	if e.Revision != in.Revision || e.SourceStamp != in.SourceStamp || len(in.Order) == 0 && (len(e.Images) > 0 || e.LegacyImages) && !in.RemoveAll {
+	if !e.Complete || e.Revision != in.Revision || e.SourceStamp != in.SourceStamp || len(in.Order) == 0 && (len(e.Images) > 0 || e.LegacyImages) && !in.RemoveAll {
 		return out, editConflict()
 	}
 	rev := max(int64(1), in.Revision) + 1
@@ -236,8 +226,10 @@ func (s *Service) ReplaceMarker(ctx context.Context, p auth.Principal, id uuid.U
 	}
 	<-s.privateSlots
 	held = false
-	if err = s.policy.ScreenNewMarker(ctx, p.ID, post.ID, unit, rev, candidate, prepared); err != nil {
-		s.logger.Warn("map edit screening did not complete")
+	if s.PrivateIntakeFor(post.GameKey) {
+		if err = s.policy.ScreenNewMarker(ctx, p.ID, post.ID, unit, rev, candidate, prepared); err != nil {
+			s.logger.Warn("map edit screening did not complete")
+		}
 	}
 	return MarkerEditState{Complete: true, Revision: rev, SourceStamp: e.SourceStamp, Body: candidate.Body, Images: media}, nil
 }

@@ -260,6 +260,29 @@ func TestDeployedCommunityIntake(t *testing.T) {
 		}
 	}
 	outage.Store(false)
+	if browser {
+		// A healthy checker must not publish maintenance edits after rollback.
+		start(mount, "MODERATION_FORUM_POST_SCREENING_PORT="+port, "MODERATION_MARKER_COMMENT_SCREENING_PORT="+port)
+		runPortalBrowser(t, h, admin, author, "moderation-maintenance-smoke.mjs", "off")
+		offRouter, stopOff := h.router, stop
+		stop = nil
+		func() {
+			defer stopOff()
+			start(mount, onForum, onMap)
+			onRouter := h.router
+			var forumRead, mapRead atomic.Int32
+			h.router = chi.NewRouter()
+			h.router.Mount("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if (r.URL.Path == "/api/v1/core/forum/post-intake" && forumRead.Add(1) == 1) ||
+					(r.URL.Path == "/api/v1/core/map-markers/comment-intake" && mapRead.Add(1) == 1) {
+					onRouter.ServeHTTP(w, r)
+					return
+				}
+				offRouter.ServeHTTP(w, r)
+			}))
+			runPortalBrowser(t, h, admin, author, "moderation-mode-conflict.mjs", "mixed")
+		}()
+	}
 	for _, game := range []string{"aion2", "palworld", "pbz", "vrising", "glimmith"} {
 		start("MODERATION_MARKER_COMMENT_INTAKE_GAMES="+game, mount, "MODERATION_MARKER_COMMENT_SCREENING_PORT="+port)
 		mode(forumMode, false)

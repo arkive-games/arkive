@@ -133,6 +133,7 @@ export function useMarkerCommunity({ client, game, mapId, markerId, viewerUid, l
         setTotal((value) => value + 1)
       }
     } catch {
+      setIntake(null)
       throw new Error(labels.commentFailed)
     } finally { setSubmitting(false) }
   }
