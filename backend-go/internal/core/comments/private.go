@@ -115,9 +115,9 @@ func (s *Service) createPrivate(ctx context.Context, p auth.Principal, in Create
 	defer tx.Rollback(ctx)
 	if in.ParentID != nil {
 		var open bool
-		err = tx.QueryRow(ctx, `SELECT true FROM core.marker_comments WHERE id=$1 AND parent_id IS NULL AND game_key=$2 AND map_id=$3 AND marker_id=$4 AND publication_status='published' AND deleted_at IS NULL AND hidden_at IS NULL FOR SHARE`, *in.ParentID, target.GameKey, target.MapID, target.MarkerID).Scan(&open)
+		err = tx.QueryRow(ctx, `SELECT true FROM core.marker_comments WHERE id=$1 AND parent_id IS NULL AND game_key=$2 AND map_id=$3 AND marker_id=$4 AND public_revision=$5 AND publication_status='published' AND deleted_at IS NULL AND hidden_at IS NULL FOR SHARE`, *in.ParentID, target.GameKey, target.MapID, target.MarkerID, in.ParentRevision).Scan(&open)
 		if err != nil {
-			return out, apierr.New(apierr.Integrity, "reply target is unavailable")
+			return out, apierr.New(apierr.Integrity, "the reply target changed; keep your draft and review the current comment")
 		}
 	}
 	writer := *s
@@ -132,7 +132,11 @@ func (s *Service) createPrivate(ctx context.Context, p auth.Principal, in Create
 	if err != nil {
 		return out, err
 	}
-	fields, err := json.Marshal(map[string]any{"privateAttachmentCount": len(files), "game": target.GameKey, "map": target.MapID, "marker": target.MarkerID, "parentId": in.ParentID})
+	values := map[string]any{"privateAttachmentCount": len(files), "game": target.GameKey, "map": target.MapID, "marker": target.MarkerID, "parentId": in.ParentID}
+	if in.ParentID != nil {
+		values["parentRevision"] = in.ParentRevision
+	}
+	fields, err := json.Marshal(values)
 	if err != nil {
 		return out, err
 	}

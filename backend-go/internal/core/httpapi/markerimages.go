@@ -32,6 +32,7 @@ type uploadMarkerImageInput struct {
 }
 
 type createMarkerCommentImagesInput struct {
+	ParentRevision int64         `query:"parentRevision" required:"false" doc:"Public version of the reply target seen by the author"`
 	ExpectedImages int           `query:"expectedImages" required:"false" minimum:"1" maximum:"3" doc:"Final attachment count. Required during private intake."`
 	Game           MarkerGameKey `query:"game" required:"true"`
 	Map            string        `query:"map" required:"true" pattern:"^[A-Za-z0-9_-]{1,64}$"`
@@ -104,7 +105,7 @@ func (h *Handlers) RegisterMarkerImageRoutes(a huma.API) {
 				}
 				parent = &id
 			}
-			row, err := h.markerComments.CreateWithImages(ctx, p, comments.CreateInput{GameKey: string(in.Game), MapID: in.Map, MarkerID: in.Marker, Body: data.Text, ParentID: parent}, files)
+			row, err := h.markerComments.CreateWithImages(ctx, p, comments.CreateInput{GameKey: string(in.Game), MapID: in.Map, MarkerID: in.Marker, Body: data.Text, ParentID: parent, ParentRevision: in.ParentRevision}, files)
 			if err != nil {
 				return nil, err
 			}

@@ -32,11 +32,12 @@ func (MarkerGameKey) Schema(huma.Registry) *huma.Schema {
 // that exist only to be copied into a row are segments every handler has to
 // remember to compare against it.
 type CreateMarkerCommentBody struct {
-	Game     MarkerGameKey `json:"game" doc:"The game the marker belongs to"`
-	Map      string        `json:"map" pattern:"^[A-Za-z0-9_-]{1,64}$" doc:"The map the marker is on"`
-	Marker   string        `json:"marker" pattern:"^[A-Za-z0-9_-]{1,128}$" doc:"The marker to comment on"`
-	Body     string        `json:"body" minLength:"1" maxLength:"2000" doc:"Raw markdown"`
-	ParentID *uuid.UUID    `json:"parentId,omitempty" doc:"Reply to this comment; omit for a top-level comment"`
+	Game           MarkerGameKey `json:"game" doc:"The game the marker belongs to"`
+	Map            string        `json:"map" pattern:"^[A-Za-z0-9_-]{1,64}$" doc:"The map the marker is on"`
+	Marker         string        `json:"marker" pattern:"^[A-Za-z0-9_-]{1,128}$" doc:"The marker to comment on"`
+	Body           string        `json:"body" minLength:"1" maxLength:"2000" doc:"Raw markdown"`
+	ParentID       *uuid.UUID    `json:"parentId,omitempty" doc:"Reply to this comment; omit for a top-level comment"`
+	ParentRevision int64         `json:"parentRevision,omitempty" doc:"Public version of the parent seen by the author"`
 }
 
 // UpdateMarkerCommentBody is an edit. Unlike a forum edit, the target never changes,
@@ -159,11 +160,12 @@ func (h *Handlers) RegisterMarkerCommentRoutes(a huma.API) {
 				"you are commenting too quickly; please wait a moment")
 		}
 		comment, err := h.markerComments.Create(ctx, principal, comments.CreateInput{
-			GameKey:  string(in.Body.Game),
-			MapID:    in.Body.Map,
-			MarkerID: in.Body.Marker,
-			Body:     in.Body.Body,
-			ParentID: in.Body.ParentID,
+			GameKey:        string(in.Body.Game),
+			MapID:          in.Body.Map,
+			MarkerID:       in.Body.Marker,
+			Body:           in.Body.Body,
+			ParentID:       in.Body.ParentID,
+			ParentRevision: in.Body.ParentRevision,
 		})
 		if err != nil {
 			return nil, err

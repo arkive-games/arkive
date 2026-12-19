@@ -483,6 +483,11 @@
           "parentId": {
             "description": "Reply to this comment; omit for a top-level comment",
             "type": "string"
+          },
+          "parentRevision": {
+            "description": "Public version of the parent seen by the author",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -2795,6 +2800,11 @@
               "null"
             ]
           },
+          "publicRevision": {
+            "description": "Version of the visible source to which a new reply refers.",
+            "format": "int64",
+            "type": "integer"
+          },
           "replyCount": {
             "description": "How many visible replies it has",
             "format": "int64",
@@ -2802,6 +2812,7 @@
           }
         },
         "required": [
+          "publicRevision",
           "id",
           "parentId",
           "game",
@@ -8295,6 +8306,17 @@
         "description": "The text and every image form one complete submission. New or restricted accounts publish only after review; trusted accounts publish directly. A failed upload publishes neither a partial comment nor partial attachments.",
         "operationId": "createMarkerCommentWithImages",
         "parameters": [
+          {
+            "description": "Public version of the reply target seen by the author",
+            "explode": false,
+            "in": "query",
+            "name": "parentRevision",
+            "schema": {
+              "description": "Public version of the reply target seen by the author",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
           {
             "description": "Final attachment count. Required during private intake.",
             "explode": false,

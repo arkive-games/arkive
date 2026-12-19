@@ -445,6 +445,15 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 				return Case{}, err
 			}
 		}
+		if !managed && sourceTable == "marker_comments" && unitState != "published" && privateNotice == "" {
+			if e := s.activatePrivateMarker(ctx, tx, unitID, unitRevision, fields); e != nil {
+				var conflict *apierr.Error
+				if !errors.As(e, &conflict) || conflict.ErrorCode != apierr.Integrity {
+					return Case{}, e
+				}
+				privateNotice = appealStale
+			}
+		}
 		if sourceID != nil && sourceTable == "users" && unitState != "published" {
 			if superseded, err = profileSuperseded(ctx, tx, *sourceID, unitID, unitRevision); err != nil {
 				return Case{}, err

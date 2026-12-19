@@ -68,7 +68,7 @@ const createMarkerComment = `-- name: CreateMarkerComment :one
 INSERT INTO core.marker_comments (id, game_key, map_id, marker_id, author_id, parent_id, body, publication_status)
 VALUES ($1, $2, $3, $4,
         $5, NULL, $6, $7)
-RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status
+RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision
 `
 
 type CreateMarkerCommentParams struct {
@@ -115,6 +115,7 @@ func (q *Queries) CreateMarkerComment(ctx context.Context, arg CreateMarkerComme
 		&i.HiddenReason,
 		&i.DeletedAt,
 		&i.PublicationStatus,
+		&i.PublicRevision,
 	)
 	return i, err
 }
@@ -123,7 +124,7 @@ const createMarkerCommentReply = `-- name: CreateMarkerCommentReply :one
 INSERT INTO core.marker_comments (id, game_key, map_id, marker_id, author_id, parent_id, body, publication_status)
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8)
-RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status
+RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision
 `
 
 type CreateMarkerCommentReplyParams struct {
@@ -170,6 +171,7 @@ func (q *Queries) CreateMarkerCommentReply(ctx context.Context, arg CreateMarker
 		&i.HiddenReason,
 		&i.DeletedAt,
 		&i.PublicationStatus,
+		&i.PublicRevision,
 	)
 	return i, err
 }
@@ -237,7 +239,7 @@ func (q *Queries) DeleteMarkerComment(ctx context.Context, id uuid.UUID) (int64,
 }
 
 const getMarkerCommentByID = `-- name: GetMarkerCommentByID :one
-SELECT id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status FROM core.marker_comments WHERE id = $1
+SELECT id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision FROM core.marker_comments WHERE id = $1
 `
 
 func (q *Queries) GetMarkerCommentByID(ctx context.Context, id uuid.UUID) (CoreMarkerComment, error) {
@@ -261,6 +263,7 @@ func (q *Queries) GetMarkerCommentByID(ctx context.Context, id uuid.UUID) (CoreM
 		&i.HiddenReason,
 		&i.DeletedAt,
 		&i.PublicationStatus,
+		&i.PublicRevision,
 	)
 	return i, err
 }
@@ -281,7 +284,7 @@ func (q *Queries) LikeMarkerComment(ctx context.Context, arg LikeMarkerCommentPa
 }
 
 const listHiddenMarkerComments = `-- name: ListHiddenMarkerComments :many
-SELECT id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status FROM core.marker_comments
+SELECT id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision FROM core.marker_comments
 WHERE hidden_at IS NOT NULL AND deleted_at IS NULL
   AND ($1::text[] IS NULL OR game_key = ANY ($1::text[]))
 ORDER BY hidden_at DESC, id
@@ -323,6 +326,7 @@ func (q *Queries) ListHiddenMarkerComments(ctx context.Context, arg ListHiddenMa
 			&i.HiddenReason,
 			&i.DeletedAt,
 			&i.PublicationStatus,
+			&i.PublicRevision,
 		); err != nil {
 			return nil, err
 		}
@@ -336,7 +340,7 @@ func (q *Queries) ListHiddenMarkerComments(ctx context.Context, arg ListHiddenMa
 
 const listMarkerCommentReplies = `-- name: ListMarkerCommentReplies :many
 SELECT
-    c.id, c.game_key, c.map_id, c.marker_id, c.author_id, c.parent_id, c.body, c.depth, c.parent_depth, c.created_at, c.updated_at, c.edited_at, c.hidden_at, c.hidden_by, c.hidden_reason, c.deleted_at, c.publication_status,
+    c.id, c.game_key, c.map_id, c.marker_id, c.author_id, c.parent_id, c.body, c.depth, c.parent_depth, c.created_at, c.updated_at, c.edited_at, c.hidden_at, c.hidden_by, c.hidden_reason, c.deleted_at, c.publication_status, c.public_revision,
     (SELECT count(*) FROM core.marker_comments r
         WHERE r.parent_id = c.id AND r.hidden_at IS NULL AND r.deleted_at IS NULL) AS reply_count,
     (SELECT count(*) FROM core.marker_comment_likes l
@@ -377,6 +381,7 @@ type ListMarkerCommentRepliesRow struct {
 	HiddenReason      *string
 	DeletedAt         pgtype.Timestamptz
 	PublicationStatus string
+	PublicRevision    int64
 	ReplyCount        int64
 	LikeCount         int64
 	Liked             bool
@@ -416,6 +421,7 @@ func (q *Queries) ListMarkerCommentReplies(ctx context.Context, arg ListMarkerCo
 			&i.HiddenReason,
 			&i.DeletedAt,
 			&i.PublicationStatus,
+			&i.PublicRevision,
 			&i.ReplyCount,
 			&i.LikeCount,
 			&i.Liked,
@@ -432,7 +438,7 @@ func (q *Queries) ListMarkerCommentReplies(ctx context.Context, arg ListMarkerCo
 
 const listMarkerComments = `-- name: ListMarkerComments :many
 SELECT
-    c.id, c.game_key, c.map_id, c.marker_id, c.author_id, c.parent_id, c.body, c.depth, c.parent_depth, c.created_at, c.updated_at, c.edited_at, c.hidden_at, c.hidden_by, c.hidden_reason, c.deleted_at, c.publication_status,
+    c.id, c.game_key, c.map_id, c.marker_id, c.author_id, c.parent_id, c.body, c.depth, c.parent_depth, c.created_at, c.updated_at, c.edited_at, c.hidden_at, c.hidden_by, c.hidden_reason, c.deleted_at, c.publication_status, c.public_revision,
     (SELECT count(*) FROM core.marker_comments r
         WHERE r.parent_id = c.id AND r.hidden_at IS NULL AND r.deleted_at IS NULL
           AND (r.publication_status = 'published' OR r.author_id = $1::uuid)) AS reply_count,
@@ -486,6 +492,7 @@ type ListMarkerCommentsRow struct {
 	HiddenReason      *string
 	DeletedAt         pgtype.Timestamptz
 	PublicationStatus string
+	PublicRevision    int64
 	ReplyCount        int64
 	LikeCount         int64
 	Liked             bool
@@ -532,6 +539,7 @@ func (q *Queries) ListMarkerComments(ctx context.Context, arg ListMarkerComments
 			&i.HiddenReason,
 			&i.DeletedAt,
 			&i.PublicationStatus,
+			&i.PublicRevision,
 			&i.ReplyCount,
 			&i.LikeCount,
 			&i.Liked,
@@ -581,7 +589,7 @@ UPDATE core.marker_comments SET
     hidden_by     = CASE WHEN $1::boolean THEN $2::uuid ELSE NULL END,
     hidden_reason = CASE WHEN $1::boolean THEN $3::text ELSE NULL END
 WHERE id = $4
-RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status
+RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision
 `
 
 type SetMarkerCommentHiddenParams struct {
@@ -618,6 +626,7 @@ func (q *Queries) SetMarkerCommentHidden(ctx context.Context, arg SetMarkerComme
 		&i.HiddenReason,
 		&i.DeletedAt,
 		&i.PublicationStatus,
+		&i.PublicRevision,
 	)
 	return i, err
 }
@@ -639,7 +648,7 @@ func (q *Queries) UnlikeMarkerComment(ctx context.Context, arg UnlikeMarkerComme
 const updateMarkerComment = `-- name: UpdateMarkerComment :one
 UPDATE core.marker_comments SET body = $1, edited_at = now()
 WHERE id = $2
-RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status
+RETURNING id, game_key, map_id, marker_id, author_id, parent_id, body, depth, parent_depth, created_at, updated_at, edited_at, hidden_at, hidden_by, hidden_reason, deleted_at, publication_status, public_revision
 `
 
 type UpdateMarkerCommentParams struct {
@@ -668,6 +677,7 @@ func (q *Queries) UpdateMarkerComment(ctx context.Context, arg UpdateMarkerComme
 		&i.HiddenReason,
 		&i.DeletedAt,
 		&i.PublicationStatus,
+		&i.PublicRevision,
 	)
 	return i, err
 }

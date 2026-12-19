@@ -215,7 +215,9 @@ func TestPrivateMarkerSubmissionLifecycle(t *testing.T) {
 		t.Fatalf("approve: %d %s", r.status, r.body)
 	}
 	check(200, 1)
-	child := markerImageSubmission(t, h, author, path, "Attached reply", cid, pngOf(t, 75, 48), pngOf(t, 64, 52))
+	publicParent := h.do("GET", "/map-markers/comments"+markerImageQuery, nil).data(t)["results"].([]any)[0].(map[string]any)
+	replyPath := fmt.Sprintf("%s&parentRevision=%.0f", path, publicParent["publicRevision"].(float64))
+	child := markerImageSubmission(t, h, author, replyPath, "Attached reply", cid, pngOf(t, 75, 48), pngOf(t, 64, 52))
 	if child.status != 200 {
 		t.Fatalf("reply: %s", child.body)
 	}
@@ -243,6 +245,25 @@ func TestPrivateMarkerSubmissionLifecycle(t *testing.T) {
 				t.Fatalf("reply image: %d", img.status)
 			}
 		}
+	}
+	childReads(200)
+	pending := markerImageSubmission(t, h, author, replyPath, "Awaiting parent review", cid, pngOf(t, 85, 64), pngOf(t, 64, 85))
+	if pending.status != 200 {
+		t.Fatal(pending.status)
+	}
+	var oldUnit, oldFile string
+	if err := h.pool.QueryRow(t.Context(), `SELECT u.id,f.id FROM core.content_units u JOIN core.community_private_media f ON f.unit_id=u.id WHERE u.source_id=$1 LIMIT 1`, pending.data(t)["comment"].(map[string]any)["id"]).Scan(&oldUnit, &oldFile); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(t.Context(), `UPDATE core.marker_comments SET body='New published parent' WHERE id=$1`, cid); err != nil {
+		t.Fatal(err)
+	}
+	u = map[string]any{"id": oldUnit}
+	if late := approve(); late.status != 409 {
+		t.Fatalf("late reply approval: %d %s", late.status, late.body)
+	}
+	if h.do("GET", "/community/media/"+oldFile, nil).status != 404 {
+		t.Fatal("stale reply image visible")
 	}
 	childReads(200)
 	hidden := "/map-markers/comments/" + cid + "/hidden"

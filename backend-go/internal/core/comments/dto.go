@@ -47,8 +47,9 @@ const MaxBody = 2000
 
 // CommentRead is a comment as the API returns it.
 type MarkerCommentRead struct {
-	Attachments []PublishedAttachment `json:"attachments,omitempty" doc:"Published images of the currently public managed revision."`
-	ID          uuid.UUID             `json:"id" doc:"Identifier, used to edit, delete, like or report this comment"`
+	PublicRevision int64                 `json:"publicRevision" doc:"Version of the visible source to which a new reply refers."`
+	Attachments    []PublishedAttachment `json:"attachments,omitempty" doc:"Published images of the currently public managed revision."`
+	ID             uuid.UUID             `json:"id" doc:"Identifier, used to edit, delete, like or report this comment"`
 
 	// nullable:"true" is required and is not decoration: huma infers nullability
 	// from a pointer for *time.Time but a *uuid.UUID takes the TextUnmarshaler
@@ -80,11 +81,12 @@ type PublishedAttachment struct {
 // ParentID is optional; when it is set the comment is a reply, and the parent must be
 // a top-level comment on the same marker.
 type CreateInput struct {
-	GameKey  string
-	MapID    string
-	MarkerID string
-	Body     string
-	ParentID *uuid.UUID
+	ParentRevision int64
+	GameKey        string
+	MapID          string
+	MarkerID       string
+	Body           string
+	ParentID       *uuid.UUID
 }
 
 // Target identifies one marker's thread.

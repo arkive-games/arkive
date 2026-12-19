@@ -199,6 +199,10 @@ export type CreateMarkerCommentBody = {
      * Reply to this comment; omit for a top-level comment
      */
     parentId?: string;
+    /**
+     * Public version of the parent seen by the author
+     */
+    parentRevision?: number;
 };
 
 export type CreateModerationAppealInputBody = {
@@ -1440,6 +1444,10 @@ export type MarkerCommentRead = {
      * The comment this replies to, or null for a top-level comment
      */
     parentId: string | null;
+    /**
+     * Version of the visible source to which a new reply refers.
+     */
+    publicRevision: number;
     /**
      * How many visible replies it has
      */
@@ -4160,6 +4168,10 @@ export type CreateMarkerCommentWithImagesData = {
     };
     path?: never;
     query: {
+        /**
+         * Public version of the reply target seen by the author
+         */
+        parentRevision?: number;
         /**
          * Final attachment count. Required during private intake.
          */

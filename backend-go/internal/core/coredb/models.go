@@ -171,6 +171,7 @@ type CoreMarkerComment struct {
 	HiddenReason      *string
 	DeletedAt         pgtype.Timestamptz
 	PublicationStatus string
+	PublicRevision    int64
 }
 
 type CoreMarkerCommentLike struct {

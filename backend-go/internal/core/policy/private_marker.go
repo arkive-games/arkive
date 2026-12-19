@@ -12,7 +12,8 @@ import (
 
 func (s *Service) activatePrivateMarker(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev int64, fields []byte) error {
 	var f struct {
-		Count *int `json:"privateAttachmentCount"`
+		Count          *int   `json:"privateAttachmentCount"`
+		ParentRevision *int64 `json:"parentRevision"`
 	}
 	if err := json.Unmarshal(fields, &f); err != nil {
 		return err
@@ -22,7 +23,7 @@ func (s *Service) activatePrivateMarker(ctx context.Context, tx pgx.Tx, unit uui
 	}
 	var current bool
 	var parent *uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT u.body=c.body AND u.title='' AND u.scope_game=c.game_key AND u.fields=jsonb_build_object('privateAttachmentCount',$3::int,'game',c.game_key,'map',c.map_id,'marker',c.marker_id,'parentId',c.parent_id)
+	err := tx.QueryRow(ctx, `SELECT u.body=c.body AND u.title='' AND u.scope_game=c.game_key AND (u.fields-'parentRevision')=jsonb_build_object('privateAttachmentCount',$3::int,'game',c.game_key,'map',c.map_id,'marker',c.marker_id,'parentId',c.parent_id)
    AND jsonb_array_length(u.media)=$3 AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=u.source_table AND n.source_id=u.source_id AND n.revision>u.revision)
    AND (SELECT count(*) FROM core.community_private_media i WHERE i.unit_id=u.id AND i.revision=u.revision)=$3
    AND NOT EXISTS(SELECT 1 FROM core.community_private_media i WHERE i.unit_id=u.id AND i.revision=u.revision AND u.media->(i.position::int)->>'id' IS DISTINCT FROM i.id::text)
@@ -33,7 +34,7 @@ func (s *Service) activatePrivateMarker(ctx context.Context, tx pgx.Tx, unit uui
 		return err
 	}
 	if current && parent != nil {
-		err = tx.QueryRow(ctx, `SELECT true FROM core.marker_comments WHERE id=$1 AND publication_status='published' AND hidden_at IS NULL AND deleted_at IS NULL FOR SHARE`, *parent).Scan(&current)
+		err = tx.QueryRow(ctx, `SELECT true FROM core.marker_comments WHERE id=$1 AND public_revision=$2 AND publication_status='published' AND hidden_at IS NULL AND deleted_at IS NULL FOR SHARE`, *parent, f.ParentRevision).Scan(&current)
 		if errors.Is(err, pgx.ErrNoRows) {
 			current = false
 		} else if err != nil {
