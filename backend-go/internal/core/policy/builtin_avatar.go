@@ -36,7 +36,7 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 		return false, err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "users:"+id.String()); err != nil {
+	if err = lockProfile(ctx, tx, id); err != nil {
 		return false, err
 	}
 	elig, err := readEligibility(ctx, tx, id)
@@ -48,17 +48,11 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 	}
 	// Preserve unrelated pending profile edits. A mixed legacy unit must be reviewed
 	// intact; publishing any part of it here would lose the other requested changes.
-	var mixed bool
-	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.content_units WHERE source_table='users' AND source_id=$1 AND state='pending' AND fields ? 'avatarKey'
-		AND NOT (author_id=$1 AND content_type='profile' AND title IN ('Public avatar update','Preset avatar update','Reset avatar')
-		AND body='' AND media='[]'::jsonb AND fields-'avatarKey'='{}'::jsonb))`, id).Scan(&mixed); err != nil {
+	ids, err := profilePending(ctx, tx, id, "avatarKey")
+	if err != nil {
 		return false, err
 	}
-	if mixed {
-		return false, apierr.New(apierr.Integrity, "a pending profile edit must be reviewed first")
-	}
-	tag, err := tx.Exec(ctx, `UPDATE core.content_units SET state='withdrawn',updated_at=now() WHERE source_table='users' AND source_id=$1 AND state='pending' AND fields ? 'avatarKey'`, id)
-	if err != nil {
+	if err = withdrawProfile(ctx, tx, ids); err != nil {
 		return false, err
 	}
 	var previous *string
@@ -72,7 +66,7 @@ func (s *Service) PublishBuiltinAvatar(ctx context.Context, id uuid.UUID, preset
 		return *k
 	}
 	restricted := elig.Tier == TierRestricted
-	if tag.RowsAffected() == 0 && value(key) == value(previous) {
+	if len(ids) == 0 && value(key) == value(previous) {
 		if restricted {
 			return true, tx.Commit(ctx)
 		}

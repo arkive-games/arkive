@@ -3,8 +3,33 @@ package users
 import (
 	"context"
 
+	"github.com/arkive-games/arkive/backend-go/internal/core/coredb"
 	"github.com/google/uuid"
 )
+
+func (s *Service) setDirectAvatar(ctx context.Context, id uuid.UUID, key *string, title string) (coredb.CoreUser, error) {
+	params := coredb.SetUserAvatarParams{ID: id, AvatarKey: key}
+	if s.policy == nil {
+		return s.q.SetUserAvatar(ctx, params)
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return coredb.CoreUser{}, err
+	}
+	defer tx.Rollback(ctx)
+	value := ""
+	if key != nil {
+		value = *key
+	}
+	if err = s.policy.TrackTrustedProfileTx(ctx, tx, id, title, "avatarKey", value); err != nil {
+		return coredb.CoreUser{}, err
+	}
+	user, err := s.q.WithTx(tx).SetUserAvatar(ctx, params)
+	if err != nil {
+		return coredb.CoreUser{}, err
+	}
+	return user, tx.Commit(ctx)
+}
 
 func (s *Service) WithBuiltinAvatars(enabled bool) *Service {
 	s.builtinAvatarPublication = enabled

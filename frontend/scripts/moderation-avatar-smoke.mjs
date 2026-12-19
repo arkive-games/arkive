@@ -6,7 +6,10 @@ import { chromium } from 'playwright'
 const origin = 'http://127.0.0.1:55484'
 const browser = await chromium.launch()
 try {
-  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', viewport: { width: 1440, height: 960 } })
+  const scenario = process.argv[2]
+  const viewport = scenario === 'ready' ? { width: 2096, height: 1214 } :
+    scenario === 'custom-approve' ? { width: 1498, height: 1053 } : { width: 1440, height: 960 }
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', viewport })
   await context.route('**/*', route => {
     const url = new URL(route.request().url())
     return url.origin === origin ? route.continue() : route.abort()
@@ -20,7 +23,6 @@ try {
   page.on('request', request => { if (request.url().endsWith('/decision')) writes.push(request.method()) })
   await page.goto(origin + '/#moderation')
   const row = page.getByTestId('content-review-row').filter({ hasText: 'uploader' }).getByRole('button')
-  const scenario = process.argv[2]
   const legacy = scenario.startsWith('legacy-')
   const step = scenario.replace(/^legacy-/, '')
   const [kind, decision] = step.split('-')
@@ -106,6 +108,10 @@ try {
     const img = detail.locator('img[src^="blob:"]').first()
     await img.waitFor()
     assert.equal(await img.evaluate(image => image.decode().then(() => image.naturalWidth)), 256)
+    if (scenario === 'ready') {
+      assert.ok(await detail.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+    }
     assert.equal(await detail.locator('a[href^="blob:"]').count(), 0)
     await img.locator('..').click()
     await page.getByRole('dialog').locator('img[src^="blob:"]').waitFor()

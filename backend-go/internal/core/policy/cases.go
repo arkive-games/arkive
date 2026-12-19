@@ -376,6 +376,9 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 	}
 
 	var authorID uuid.UUID
+	if err = lockUnitProfile(ctx, tx, unitID); err != nil {
+		return Case{}, err
+	}
 	var unitState, sourceTable, scopeGame, title, body string
 	var sourceID *uuid.UUID
 	var unitRevision int64
@@ -412,12 +415,7 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 		}
 		superseded := false
 		if sourceID != nil && sourceTable == "users" && unitState != "published" {
-			// Lock the public profile before checking history so a later built-in
-			// choice wins regardless of which transaction reaches the row first.
-			if _, err = tx.Exec(ctx, `SELECT id FROM core.users WHERE id=$1 FOR UPDATE`, *sourceID); err != nil {
-				return Case{}, err
-			}
-			if err = tx.QueryRow(ctx, `SELECT ($3::jsonb ? 'avatarKey') AND EXISTS(SELECT 1 FROM core.content_units WHERE source_table='users' AND source_id=$1 AND revision>$2 AND review_reason='builtin_avatar')`, *sourceID, unitRevision, fields).Scan(&superseded); err != nil {
+			if superseded, err = profileSuperseded(ctx, tx, *sourceID, unitID, unitRevision); err != nil {
 				return Case{}, err
 			}
 		}

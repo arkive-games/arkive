@@ -203,6 +203,12 @@ func newHarnessWith(t *testing.T, tweak func(*config.Config), store blob.Store, 
 
 	api.InstallErrorModel()
 
+	router := mountHarnessRouter(t, mod, cfg, pool)
+	return &harness{t: t, router: router, mailer: mailer, pool: pool, mod: mod, blobs: store}
+}
+
+func mountHarnessRouter(t *testing.T, mod *core.Module, cfg config.Config, pool *pgxpool.Pool) chi.Router {
+	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	router := chi.NewRouter()
 	var mountErr error
@@ -215,7 +221,7 @@ func newHarnessWith(t *testing.T, tweak func(*config.Config), store blob.Store, 
 		t.Fatalf("mount core module: %v", mountErr)
 	}
 
-	return &harness{t: t, router: router, mailer: mailer, pool: pool, mod: mod, blobs: store}
+	return router
 }
 
 // maxPreexistingAccounts is the largest core.users population these tests will

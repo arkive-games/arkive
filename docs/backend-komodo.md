@@ -114,8 +114,11 @@ To stop direct built-in publication, disable the switch and recreate the API.
 This restores the previous profile tier policy, including trusted publication;
 it is not a global manual-review switch. Retain the upgraded API's stale-appeal
 guard and the additive constraint migration when rolling back the flag. Do not
-downgrade the binary after using the feature without validating legacy appeal
-handling. Published selections, prior reviews and withdrawn revisions remain
+downgrade the binary or database after using the feature. Keep both reason
+constraint migrations. The upgraded backend fences older revisions of the same
+field even when a trusted account resumes direct publication. Ambiguous mixed
+pending records return a conflict without partial changes; leave them intact for
+explicit reconciliation. Published selections, prior reviews and withdrawn revisions remain
 in history. No queue backfill, prefix-wide object collection, score change,
 classifier or outbound notification is part of this rollout.
 

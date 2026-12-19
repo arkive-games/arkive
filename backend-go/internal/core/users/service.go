@@ -347,7 +347,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 		}
 	}
 
-	u, err := s.q.SetUserAvatar(ctx, coredb.SetUserAvatarParams{ID: id, AvatarKey: &avatar.Key})
+	u, err := s.setDirectAvatar(ctx, id, &avatar.Key, "Public avatar update")
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
@@ -401,7 +401,7 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, err := s.q.SetUserAvatar(ctx, coredb.SetUserAvatarParams{ID: id, AvatarKey: &key})
+	u, err := s.setDirectAvatar(ctx, id, &key, "Preset avatar update")
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
@@ -450,7 +450,7 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, err := s.q.SetUserAvatar(ctx, coredb.SetUserAvatarParams{ID: id, AvatarKey: nil})
+	u, err := s.setDirectAvatar(ctx, id, nil, "Reset avatar")
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserRead{}, apierr.New(apierr.UserNotFound, "no such user")
@@ -504,7 +504,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 				return toUserRead(current, s.avatarResolver()), nil
 			}
 		}
-		params.Name = &name
+		if name != current.Name {
+			params.Name = &name
+		}
 	}
 
 	if in.Email != nil {
@@ -600,7 +602,12 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 	// before either write landed.
 	if losesAdmin {
 		var u coredb.CoreUser
-		if err := s.inAdminGuard(ctx, func(q *coredb.Queries) error {
+		if err := s.inAdminGuard(ctx, func(q *coredb.Queries, tx pgx.Tx) error {
+			if params.Name != nil && s.policy != nil {
+				if err := s.policy.TrackTrustedProfileTx(ctx, tx, id, "Public profile update", "name", *params.Name); err != nil {
+					return err
+				}
+			}
 			fresh, err := q.GetUserByID(ctx, id)
 			if err != nil {
 				return fmt.Errorf("re-read user under the administrator lock: %w", err)
@@ -619,9 +626,27 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 		return toUserRead(u, s.avatarResolver()), nil
 	}
 
-	u, err := s.q.UpdateUser(ctx, params)
+	q := s.q
+	var tx pgx.Tx
+	if params.Name != nil && s.policy != nil {
+		tx, err = s.pool.Begin(ctx)
+		if err != nil {
+			return UserRead{}, err
+		}
+		defer tx.Rollback(ctx)
+		if err = s.policy.TrackTrustedProfileTx(ctx, tx, id, "Public profile update", "name", *params.Name); err != nil {
+			return UserRead{}, err
+		}
+		q = q.WithTx(tx)
+	}
+	u, err := q.UpdateUser(ctx, params)
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
+	}
+	if tx != nil {
+		if err = tx.Commit(ctx); err != nil {
+			return UserRead{}, err
+		}
 	}
 	return toUserRead(u, s.avatarResolver()), nil
 }
@@ -673,7 +698,7 @@ func (s *Service) ensureAnotherAdminRemains(ctx context.Context, q *coredb.Queri
 func (s *Service) setActive(ctx context.Context, id uuid.UUID, active bool) (UserRead, error) {
 	var updated coredb.CoreUser
 
-	err := s.inAdminGuard(ctx, func(q *coredb.Queries) error {
+	err := s.inAdminGuard(ctx, func(q *coredb.Queries, _ pgx.Tx) error {
 		current, err := q.GetUserByID(ctx, id)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -712,7 +737,7 @@ func (s *Service) setActive(ctx context.Context, id uuid.UUID, active bool) (Use
 // The lock is taken even for reads inside fn, because the point is mutual
 // exclusion between check/update sequences, not row protection: locking only the
 // target row would not help when two requests target different administrators.
-func (s *Service) inAdminGuard(ctx context.Context, fn func(*coredb.Queries) error) error {
+func (s *Service) inAdminGuard(ctx context.Context, fn func(*coredb.Queries, pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin admin guard: %w", err)
@@ -723,7 +748,7 @@ func (s *Service) inAdminGuard(ctx context.Context, fn func(*coredb.Queries) err
 	if err := q.LockAdminMembership(ctx); err != nil {
 		return fmt.Errorf("lock administrator set: %w", err)
 	}
-	if err := fn(q); err != nil {
+	if err := fn(q, tx); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

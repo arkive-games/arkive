@@ -282,7 +282,29 @@ func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, sourceTable+":"+sourceID.String()); err != nil {
 		return uuid.Nil, fmt.Errorf("lock publication slot: %w", err)
 	}
-	err = tx.QueryRow(ctx, `SELECT id FROM core.content_units WHERE source_table=$1 AND source_id=$2 AND state='pending' ORDER BY revision DESC LIMIT 1 FOR UPDATE`, sourceTable, sourceID).Scan(&id)
+	if sourceTable == "users" {
+		field, e := candidateField(candidate)
+		if e != nil || contentType != "profile" || sourceID != authorID || game != "" {
+			return uuid.Nil, profileConflict()
+		}
+		ids, e := profilePending(ctx, tx, sourceID, field)
+		if e != nil {
+			return uuid.Nil, e
+		}
+		previousPublic, e = profileSnapshot(ctx, tx, sourceID, field)
+		if e != nil {
+			return uuid.Nil, e
+		}
+		err = pgx.ErrNoRows
+		if len(ids) > 0 {
+			if err = withdrawProfile(ctx, tx, ids[1:]); err != nil {
+				return uuid.Nil, err
+			}
+			id = ids[0]
+		}
+	} else {
+		err = tx.QueryRow(ctx, `SELECT id FROM core.content_units WHERE source_table=$1 AND source_id=$2 AND state='pending' ORDER BY revision DESC LIMIT 1 FOR UPDATE`, sourceTable, sourceID).Scan(&id)
+	}
 	create := errors.Is(err, pgx.ErrNoRows)
 	if err != nil && !create {
 		return uuid.Nil, fmt.Errorf("find pending moderation unit: %w", err)
@@ -672,6 +694,9 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	defer tx.Rollback(ctx)
 	var author uuid.UUID
+	if err = lockUnitProfile(ctx, tx, id); err != nil {
+		return err
+	}
 	var contentType, state, sourceTable, scopeGame string
 	var sourceID *uuid.UUID
 	var fields, media []byte
@@ -687,6 +712,32 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	if state != "pending" {
 		return apierr.New(apierr.Integrity, "the content is no longer pending")
+	}
+	if sourceTable == "users" {
+		if sourceID == nil {
+			return profileConflict()
+		}
+		stale, e := profileSuperseded(ctx, tx, *sourceID, id, revision)
+		if e != nil {
+			return e
+		}
+		if stale {
+			return profileConflict()
+		}
+		field, e := candidateField(Candidate{Title: title, Fields: fields, Body: body, Media: media})
+		if e != nil {
+			return e
+		}
+		ids, e := profilePending(ctx, tx, *sourceID, field)
+		if e != nil {
+			return e
+		}
+		if len(ids) == 0 || ids[0] != id {
+			return profileConflict()
+		}
+		if e = withdrawProfile(ctx, tx, ids[1:]); e != nil {
+			return e
+		}
 	}
 	if credit && decision == "approve" {
 		if actor.ID == author {

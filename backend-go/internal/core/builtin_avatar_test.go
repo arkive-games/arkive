@@ -98,6 +98,12 @@ func TestBuiltinAvatarPreservesOtherProfileFields(t *testing.T) {
 	if r = preset(); r.status != 409 {
 		t.Fatalf("mixed candidate returned %d", r.status)
 	}
+	if r = h.do("PATCH", "/users/me", map[string]any{"name": "new nickname"}, withBearer(token)); r.status != 409 {
+		t.Fatalf("mixed nickname candidate returned %d", r.status)
+	}
+	if tag, err := h.pool.Exec(ctx, `UPDATE core.content_units SET fields=fields-'name' WHERE state='pending' AND fields->>'name'='mixed' AND fields ? 'avatarKey'`); err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("mixed profile history was not preserved: %v", err)
+	}
 	r = h.do("PATCH", "/users/me", map[string]any{"name": "new nickname"}, withBearer(token))
 	if r.status != 200 || r.data(t)["name"] != "trusted" {
 		t.Fatal("trusted nickname edit changed public profile")
