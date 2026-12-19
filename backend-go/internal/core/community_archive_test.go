@@ -136,8 +136,8 @@ func TestCommunityArchive(t *testing.T) {
 			if _, err = h.pool.Exec(ctx, `UPDATE core.community_media_manifests SET state='retired',expires_at=now() WHERE unit_id=$1`, unit); err != nil {
 				t.Fatal(err)
 			}
-			if ok, e := a.ExpireOne(ctx); e != nil || !ok || len(store) != 0 {
-				t.Fatalf("expire: %v %v, %d objects", ok, e, len(store))
+			if ok, e := a.ExpireOne(ctx); e != nil || ok || len(store) != 2 {
+				t.Fatalf("early retirement erased a protected object: %v %v, %d objects", ok, e, len(store))
 			}
 			if ok, e := a.ExpireOne(ctx); e != nil || ok {
 				t.Fatalf("repeat expiry: %v %v", ok, e)

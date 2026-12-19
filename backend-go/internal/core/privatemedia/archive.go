@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"time"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/uploads"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/apierr"
@@ -38,6 +39,13 @@ func (a *Archive) Available() bool { return a != nil && a.Store != nil && a.Stor
 // Reserve runs with the source and unit inserts. All references are durable
 // before the first private write, including when the writer later crashes.
 func (a *Archive) Reserve(ctx context.Context, tx pgx.Tx, author, unit uuid.UUID, rev int64, ids []uuid.UUID, images []uploads.Prepared) ([]Entry, error) {
+	return a.ReserveWithOrigins(ctx, tx, author, unit, rev, ids, images, nil)
+}
+
+func (a *Archive) ReserveWithOrigins(ctx context.Context, tx pgx.Tx, author, unit uuid.UUID, rev int64, ids []uuid.UUID, images []uploads.Prepared, origins []*time.Time) ([]Entry, error) {
+	if origins != nil && len(origins) != len(ids) {
+		return nil, ErrMismatch
+	}
 	if len(images) == 0 || len(images) > 9 || len(ids) != len(images) {
 		return nil, ErrMismatch
 	}
@@ -59,9 +67,18 @@ func (a *Archive) Reserve(ctx context.Context, tx pgx.Tx, author, unit uuid.UUID
 			return nil, ErrMismatch
 		}
 		ref := Ref{author, unit, rev, i, sha256.Sum256(im.Bytes)}
-		_, err = tx.Exec(ctx, `INSERT INTO core.community_private_media (id,unit_id,revision,position,digest,mime) VALUES ($1,$2,$3,$4,$5,$6)`, ids[i], unit, rev, i, ref.Digest[:], im.MIME)
+		var origin *time.Time
+		if origins != nil {
+			origin = origins[i]
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO core.community_private_media (id,unit_id,revision,position,digest,mime,first_uploaded_at,collect_at)
+		SELECT $1,$2,$3,$4,$5,$6,t,t+interval '168 hours' FROM (SELECT coalesce($7::timestamptz,transaction_timestamp()) t) v
+		WHERE t<=clock_timestamp() AND t+interval '168 hours'>clock_timestamp()`, ids[i], unit, rev, i, ref.Digest[:], im.MIME, origin)
 		if err != nil {
 			return nil, err
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrMismatch
 		}
 		entries[i] = Entry{ids[i], ref, im.MIME}
 	}
@@ -143,7 +160,9 @@ func (a *Archive) Staged(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev int
 	}
 	var count int
 	err := tx.QueryRow(ctx, `SELECT m.expected_count FROM core.community_media_manifests m JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.author_id=m.author_id AND u.source_id=m.source_id AND u.source_table=m.source_table
-		WHERE m.unit_id=$1 AND m.revision=$2 AND m.state='staged' AND u.state IN ('pending','rejected') AND m.expires_at>now() FOR UPDATE OF m,u`, unit, rev).Scan(&count)
+		WHERE m.unit_id=$1 AND m.revision=$2 AND m.state='staged' AND u.state IN ('pending','rejected') AND m.expires_at>clock_timestamp()
+		AND NOT EXISTS(SELECT 1 FROM core.community_private_media f WHERE f.unit_id=m.unit_id AND f.revision=m.revision AND
+		(f.first_uploaded_at IS NULL OR f.removed_at IS NOT NULL OR f.first_uploaded_at+interval '168 hours'<=clock_timestamp())) FOR UPDATE OF m,u`, unit, rev).Scan(&count)
 	if err != nil {
 		return nil, err
 	}
@@ -171,12 +190,19 @@ func (a *Archive) Staged(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev int
 // Activate runs only inside the moderation decision transaction. No copying
 // to public storage: the published head and source are committed together.
 func (a *Archive) Activate(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev int64) error {
+	// An appeal can commit a penalty correction despite a failed restoration.
+	// Roll back the previous head's retirement on any activation failure.
+	tx, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 	if _, err := a.Staged(ctx, tx, unit, rev); err != nil {
 		return err
 	}
 	var table string
 	var source uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT m.source_table,m.source_id FROM core.community_media_manifests m WHERE m.unit_id=$1 AND m.revision=$2 AND NOT EXISTS
+	err = tx.QueryRow(ctx, `SELECT m.source_table,m.source_id FROM core.community_media_manifests m WHERE m.unit_id=$1 AND m.revision=$2 AND NOT EXISTS
 	(SELECT 1 FROM core.content_units u WHERE u.source_table=m.source_table AND u.source_id=m.source_id AND u.revision>m.revision)`, unit, rev).Scan(&table, &source)
 	if err != nil {
 		return err
@@ -184,8 +210,15 @@ func (a *Archive) Activate(ctx context.Context, tx pgx.Tx, unit uuid.UUID, rev i
 	if _, err = tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='retired',expires_at=now() WHERE source_table=$1 AND source_id=$2 AND state='published'`, table, source); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='published' WHERE unit_id=$1 AND revision=$2`, unit, rev)
-	return err
+	tag, err := tx.Exec(ctx, `UPDATE core.community_media_manifests m SET state='published' WHERE unit_id=$1 AND revision=$2 AND expires_at>clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM core.community_private_media f WHERE f.unit_id=m.unit_id AND f.revision=m.revision AND (f.first_uploaded_at IS NULL OR f.removed_at IS NOT NULL OR f.first_uploaded_at+interval '168 hours'<=clock_timestamp()))`, unit, rev)
+	if err == nil && tag.RowsAffected() != 1 {
+		return ErrMismatch
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // Public is also used when screening is off. A URL is an identifier, not
@@ -227,7 +260,7 @@ func (a *Archive) Review(ctx context.Context, unit uuid.UUID, rev int64, id uuid
 	 JOIN core.community_media_manifests m USING(unit_id,revision)
 	 JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.source_table=m.source_table AND u.source_id=m.source_id AND u.author_id=m.author_id
 	 WHERE f.id=$1 AND m.unit_id=$2 AND m.revision=$3 AND u.state IN ('pending','rejected')
-	 AND m.state='staged' AND m.expires_at>now() AND u.media->(f.position::int)->>'id'=f.id::text
+	 AND m.state='staged' AND m.expires_at>clock_timestamp() AND f.removed_at IS NULL AND f.first_uploaded_at+interval '168 hours'>clock_timestamp() AND u.media->(f.position::int)->>'id'=f.id::text
 	 AND NOT EXISTS(SELECT 1 FROM core.content_units newer WHERE newer.source_table=u.source_table AND newer.source_id=u.source_id AND newer.revision>u.revision)
 	 AND ((m.source_table='forum_posts' AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=m.source_id AND p.author_id=m.author_id AND p.hidden_at IS NULL))
 	 OR (m.source_table='marker_comments' AND EXISTS(SELECT 1 FROM core.marker_comments c WHERE c.id=m.source_id AND c.author_id=m.author_id AND c.game_key=u.scope_game AND c.hidden_at IS NULL AND c.deleted_at IS NULL
@@ -247,43 +280,14 @@ func (a *Archive) Review(ctx context.Context, unit uuid.UUID, rev int64, id uuid
 	if err != nil || sha256.Sum256(b) != ref.Digest {
 		return nil, "", apierr.New(apierr.StorageUnavailable, "private image is unavailable")
 	}
+	// The bounded file read can still cross the deadline. Recheck against
+	// the database clock before returning any bytes to the HTTP handler.
+	var current bool
+	if err = a.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.community_private_media f
+	JOIN core.community_media_manifests m USING(unit_id,revision) WHERE f.id=$1 AND m.unit_id=$2 AND m.revision=$3
+	AND m.state='staged' AND m.expires_at>clock_timestamp() AND f.first_uploaded_at+interval '168 hours'>clock_timestamp()
+	AND f.removed_at IS NULL)`, id, unit, rev).Scan(&current); err != nil || !current {
+		return nil, "", apierr.New(apierr.NotFound, "attachment unavailable")
+	}
 	return b, mime, nil
-}
-
-// ExpireOne performs bounded maintenance, not a scan for publishable work.
-func (a *Archive) ExpireOne(ctx context.Context) (bool, error) {
-	if !a.Available() {
-		return false, ErrUnavailable
-	}
-	tx, err := a.Pool.Begin(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer tx.Rollback(ctx)
-	var id uuid.UUID
-	var rev int64
-	err = tx.QueryRow(ctx, `SELECT unit_id,revision FROM core.community_media_manifests WHERE state IN ('writing','staged','retired') AND expires_at<=now() ORDER BY expires_at LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id, &rev)
-	if errors.Is(err, pgx.ErrNoRows) {
-		handled, err := a.expireWriteLease(ctx, tx)
-		if err != nil || !handled {
-			return false, err
-		}
-		return true, tx.Commit(ctx)
-	}
-	if err != nil {
-		return false, err
-	}
-	entries, err := a.load(ctx, tx, id, rev)
-	if err != nil {
-		return false, err
-	}
-	for _, e := range entries {
-		if err = a.Store.Discard(ctx, e.Ref); err != nil {
-			return false, err
-		}
-	}
-	if _, err = tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='expired' WHERE unit_id=$1 AND revision=$2`, id, rev); err != nil {
-		return false, err
-	}
-	return true, tx.Commit(ctx)
 }

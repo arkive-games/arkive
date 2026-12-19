@@ -20,24 +20,32 @@ type CoreCommunityMediaManifest struct {
 	ExpectedCount int16
 	State         string
 	ExpiresAt     time.Time
+	RetiredAt     pgtype.Timestamptz
 }
 
 type CoreCommunityMediaWriteLease struct {
-	UnitID    uuid.UUID
-	Revision  int64
-	AuthorID  uuid.UUID
-	Position  int16
-	Digest    []byte
-	ExpiresAt time.Time
+	UnitID          uuid.UUID
+	Revision        int64
+	AuthorID        uuid.UUID
+	Position        int16
+	Digest          []byte
+	ExpiresAt       time.Time
+	FirstUploadedAt pgtype.Timestamptz
+	CollectAt       pgtype.Timestamptz
+	CleanupFailures int16
 }
 
 type CoreCommunityPrivateMedium struct {
-	ID       uuid.UUID
-	UnitID   uuid.UUID
-	Revision int64
-	Position int16
-	Digest   []byte
-	Mime     string
+	ID              uuid.UUID
+	UnitID          uuid.UUID
+	Revision        int64
+	Position        int16
+	Digest          []byte
+	Mime            string
+	FirstUploadedAt pgtype.Timestamptz
+	CollectAt       pgtype.Timestamptz
+	RemovedAt       pgtype.Timestamptz
+	CleanupFailures int16
 }
 
 type CoreCommunityScreening struct {
@@ -46,6 +54,11 @@ type CoreCommunityScreening struct {
 	PolicyVersion string
 	Outcome       string
 	CreatedAt     time.Time
+}
+
+type CoreCommunityVolumeBinding struct {
+	Singleton bool
+	VolumeID  uuid.UUID
 }
 
 type CoreContentUnit struct {

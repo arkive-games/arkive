@@ -91,7 +91,9 @@ func (v *Volume) Put(ctx context.Context, r Ref, data []byte) error {
 		return err
 	}
 	// Install only a complete file; a second writer cannot replace it.
-	tmp := "part-" + uuid.NewString()
+	// A crash must not strand a random temporary name that only a directory
+	// scan could discover. The admission transaction serializes this ref.
+	tmp := "part-" + k
 	f, err := v.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return ErrUnavailable
@@ -155,8 +157,25 @@ func (v *Volume) Discard(ctx context.Context, r Ref) error {
 	if err = ctx.Err(); err != nil {
 		return err
 	}
-	if err = v.root.Remove(k); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if s, e := v.root.Lstat(k); e == nil {
+		if !s.Mode().IsRegular() {
+			return ErrMismatch
+		}
+		if _, e = v.Read(ctx, r); e != nil {
+			return e
+		}
+	} else if !errors.Is(e, fs.ErrNotExist) {
 		return ErrUnavailable
 	}
-	return nil
+	for _, name := range []string{"part-" + k, k} {
+		if err = v.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return ErrUnavailable
+		}
+	}
+	d, e := v.root.Open(".")
+	if e != nil {
+		return ErrUnavailable
+	}
+	defer d.Close()
+	return d.Sync()
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
+	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
 	"github.com/arkive-games/arkive/backend-go/internal/gmzz"
 	"github.com/arkive-games/arkive/backend-go/internal/module"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/api"
@@ -138,6 +139,27 @@ func serve() error {
 		logger.Info("migrated", slog.String("module", m.Name()), slog.String("schema", m.Schema()))
 	}
 
+	for _, mod := range modules {
+		if cm, ok := mod.(*core.Module); ok {
+			root := os.Getenv("ARKIVE_COMMUNITY_PRIVATE_ROOT")
+			if root == "" {
+				logger.Info("private media maintenance inactive", "reason", "no registered volume configured")
+				continue
+			}
+			v, e := privatemedia.OpenRegistered(ctx, root, pool)
+			if e != nil {
+				logger.Error("private media maintenance inactive", "reason", "volume unavailable or not registered")
+				continue
+			}
+			defer v.Close()
+			core.WithPrivateMedia(v)(cm)
+			archive := &privatemedia.Archive{Pool: pool, Store: v}
+			job, stopJob := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() { defer close(done); archive.RunMaintenance(job, logger) }()
+			defer func() { stopJob(); <-done }()
+		}
+	}
 	router, err := buildRouter(cfg, pool, logger, modules)
 	if err != nil {
 		return err

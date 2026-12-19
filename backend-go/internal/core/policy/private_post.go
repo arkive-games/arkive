@@ -45,7 +45,10 @@ func (s *Service) preparePrivateAppeal(ctx context.Context, tx pgx.Tx, unit uuid
 		return appealStale, nil
 	}
 	var active bool
-	err = tx.QueryRow(ctx, `SELECT state='staged' AND expires_at>clock_timestamp() FROM core.community_media_manifests WHERE unit_id=$1 AND revision=$2 FOR UPDATE`, unit, rev).Scan(&active)
+	err = tx.QueryRow(ctx, `SELECT state='staged' AND expires_at>clock_timestamp() AND NOT EXISTS(
+	SELECT 1 FROM core.community_private_media f WHERE f.unit_id=$1 AND f.revision=$2 AND
+	(f.first_uploaded_at IS NULL OR f.removed_at IS NOT NULL OR f.first_uploaded_at+interval '168 hours'<=clock_timestamp()))
+	FROM core.community_media_manifests WHERE unit_id=$1 AND revision=$2 FOR UPDATE`, unit, rev).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !active {
 		return appealMissing, nil
 	}

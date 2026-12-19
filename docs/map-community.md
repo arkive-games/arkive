@@ -154,4 +154,5 @@ both files. The test also exercises a late safe reply, stale approval and
 appeal, expired-image resubmission, historical image removal and withdrawal.
 The checker is a loopback fixture; the test does not measure real recognition.
 Deploy the compatible backend before clients. Disabling intake is not authority
-to publish pending edits. Physical expiry scheduling and recovery are separate.
+to publish pending edits. See [private retention operations](community-screening.md#private-retention-operations)
+for expiry scheduling, restart recovery and rollout requirements.

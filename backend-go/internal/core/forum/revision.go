@@ -166,7 +166,7 @@ func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, i
 		return out, editConflict()
 	}
 	rev := max(int64(1), in.Revision) + 1
-	var deadline *time.Time
+	origins := make([]*time.Time, len(in.Order))
 	ids := make([]uuid.UUID, len(in.Order))
 	media := make([]EditAttachment, len(ids))
 	for i, key := range in.Order {
@@ -176,9 +176,7 @@ func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, i
 				return out, apierr.New(apierr.Integrity, "the selected image is unavailable; keep your draft and select a replacement")
 			}
 			prepared[i] = v.Image
-			if v.Deadline != nil && (deadline == nil || v.Deadline.Before(*deadline)) {
-				deadline = v.Deadline
-			}
+			origins[i] = v.FirstUpload
 		}
 		ids[i] = uuid.New()
 		media[i] = EditAttachment{ids[i], prepared[i].Width, prepared[i].Height}
@@ -211,16 +209,11 @@ func (s *Service) ReplacePost(ctx context.Context, p auth.Principal, no int64, i
 		return out, err
 	}
 	if len(ids) > 0 {
-		entries, err := s.archive.Reserve(ctx, tx, p.ID, unit, rev, ids, prepared)
+		entries, err := s.archive.ReserveWithOrigins(ctx, tx, p.ID, unit, rev, ids, prepared, origins)
 		if err != nil {
 			return out, err
 		}
-		if deadline != nil {
-			if _, err = tx.Exec(ctx, `UPDATE core.community_media_manifests SET expires_at=least(expires_at,$2) WHERE unit_id=$1`, unit, *deadline); err != nil {
-				return out, err
-			}
-		}
-		refs, err := s.archive.LeaseReplacement(ctx, p.ID, unit, rev, prepared)
+		refs, err := s.archive.LeaseWithOrigins(ctx, p.ID, unit, rev, prepared, origins)
 		if err != nil {
 			return out, err
 		}

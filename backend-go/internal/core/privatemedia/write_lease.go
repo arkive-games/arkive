@@ -3,7 +3,6 @@ package privatemedia
 import (
 	"context"
 	"crypto/sha256"
-	"errors"
 	"time"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/uploads"
@@ -14,6 +13,13 @@ import (
 // LeaseReplacement journals opaque references independently of the source
 // transaction. No content unit changes if a subsequent disk write fails.
 func (a *Archive) LeaseReplacement(ctx context.Context, owner, unit uuid.UUID, rev int64, images []uploads.Prepared) ([]Ref, error) {
+	return a.LeaseWithOrigins(ctx, owner, unit, rev, images, nil)
+}
+
+func (a *Archive) LeaseWithOrigins(ctx context.Context, owner, unit uuid.UUID, rev int64, images []uploads.Prepared, origins []*time.Time) ([]Ref, error) {
+	if origins != nil && len(origins) != len(images) {
+		return nil, ErrMismatch
+	}
 	if !a.Available() {
 		return nil, ErrUnavailable
 	}
@@ -35,7 +41,12 @@ func (a *Archive) LeaseReplacement(ctx context.Context, owner, unit uuid.UUID, r
 			return nil, ErrMismatch
 		}
 		r := Ref{owner, unit, rev, i, sha256.Sum256(im.Bytes)}
-		if _, err = tx.Exec(ctx, `INSERT INTO core.community_media_write_leases(unit_id,revision,author_id,position,digest) VALUES($1,$2,$3,$4,$5)`, unit, rev, owner, i, r.Digest[:]); err != nil {
+		var origin *time.Time
+		if origins != nil {
+			origin = origins[i]
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO core.community_media_write_leases(unit_id,revision,author_id,position,digest,first_uploaded_at,collect_at)
+		SELECT $1,$2,$3,$4,$5,t,greatest(t+interval '168 hours',now()+interval '5 minutes') FROM (SELECT coalesce($6::timestamptz,now()) t) v`, unit, rev, owner, i, r.Digest[:], origin); err != nil {
 			return nil, err
 		}
 		refs[i] = r
@@ -69,7 +80,9 @@ func (a *Archive) SealReplacement(ctx context.Context, tx pgx.Tx, entries []Entr
 		}
 	}
 	r := refs[0]
-	tag, err := tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='staged' WHERE unit_id=$1 AND revision=$2 AND author_id=$3 AND state='writing' AND expected_count=$4 AND expires_at>clock_timestamp()`, r.Unit, r.Revision, r.Owner, len(images))
+	tag, err := tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='staged' WHERE unit_id=$1 AND revision=$2 AND author_id=$3 AND state='writing' AND expected_count=$4 AND expires_at>clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM core.community_private_media WHERE unit_id=$1 AND revision=$2 AND
+	(first_uploaded_at IS NULL OR first_uploaded_at+interval '168 hours'<=clock_timestamp()))`, r.Unit, r.Revision, r.Owner, len(images))
 	if err != nil {
 		return err
 	}
@@ -77,34 +90,4 @@ func (a *Archive) SealReplacement(ctx context.Context, tx pgx.Tx, entries []Entr
 		return ErrMismatch
 	}
 	return nil
-}
-
-func (a *Archive) expireWriteLease(ctx context.Context, tx pgx.Tx) (bool, error) {
-	var r Ref
-	var d []byte
-	err := tx.QueryRow(ctx, `SELECT unit_id,revision,author_id,position,digest FROM core.community_media_write_leases WHERE expires_at<=clock_timestamp() ORDER BY expires_at LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&r.Unit, &r.Revision, &r.Owner, &r.Position, &d)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if len(d) != len(r.Digest) {
-		return false, ErrMismatch
-	}
-	copy(r.Digest[:], d)
-	// Never remove an object claimed by a committed manifest, even if a
-	// future importer accidentally leaves a redundant lease behind.
-	var claimed bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.community_private_media f JOIN core.community_media_manifests m USING(unit_id,revision) WHERE f.unit_id=$1 AND f.revision=$2 AND f.position=$3 AND f.digest=$4 AND m.author_id=$5)`, r.Unit, r.Revision, r.Position, d, r.Owner).Scan(&claimed)
-	if err != nil {
-		return false, err
-	}
-	if !claimed {
-		if err = a.Store.Discard(ctx, r); err != nil {
-			return false, err
-		}
-	}
-	_, err = tx.Exec(ctx, `DELETE FROM core.community_media_write_leases WHERE unit_id=$1 AND revision=$2 AND position=$3`, r.Unit, r.Revision, r.Position)
-	return true, err
 }
