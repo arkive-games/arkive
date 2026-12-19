@@ -2918,6 +2918,12 @@
             "maxLength": 4000,
             "minLength": 1,
             "type": "string"
+          },
+          "reviewedContentRevision": {
+            "description": "Exact private content revision whose complete attachments the reviewer inspected. Omitting this never restores private content.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [

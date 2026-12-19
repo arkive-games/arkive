@@ -28,9 +28,15 @@ at a disposable database, and set `ARKIVE_FORUM_POST_BROWSER=1`. The Windows
 tests use an isolated store double, not a provisioned private volume. No test
 requires a production account, bucket or model service.
 
+Pending private images expire seven days after upload. Rejection, filing an
+appeal and processing an open appeal do not extend retention. An author
+has fourteen days after rejection to file; a timely appeal can be decided
+later. Overturning the original penalty corrects the trust record even when
+files have expired. Only the current, complete revision inspected by the
+reviewer can be restored. Without it the original stays unpublished and the
+author must submit the images again as a new revision.
+
 Open work includes whole-post automated screening, complete replacement
-revisions, intake and decisions for map comments, a real-volume integration
-run and retention through appeals. The current manifest expires seven days
-after submission; the existing appeal window runs for fourteen days from
-the decision. Expiry must not be interpreted as an approval or authorization
-to retain the private files indefinitely. No production storage was provisioned.
+revisions, private intake and decisions for map comments, and the operational
+expiry job. Do not enable intake without verified physical expiry and a
+provisioned private volume. No production storage was provisioned.

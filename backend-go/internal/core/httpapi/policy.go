@@ -63,9 +63,10 @@ type createModerationAppealInput struct {
 type moderationCaseDecisionInput struct {
 	ID   uuid.UUID `path:"id"`
 	Body struct {
-		ExpectedRevision int64  `json:"expectedRevision" minimum:"1"`
-		Outcome          string `json:"outcome" enum:"upheld,dismissed,overturned"`
-		Reason           string `json:"reason" minLength:"1" maxLength:"4000"`
+		ExpectedRevision        int64  `json:"expectedRevision" minimum:"1"`
+		Outcome                 string `json:"outcome" enum:"upheld,dismissed,overturned"`
+		Reason                  string `json:"reason" minLength:"1" maxLength:"4000"`
+		ReviewedContentRevision *int64 `json:"reviewedContentRevision,omitempty" minimum:"1" doc:"Exact private content revision whose complete attachments the reviewer inspected. Omitting this never restores private content."`
 	}
 }
 
@@ -310,7 +311,7 @@ func (h *Handlers) RegisterPolicyRoutes(a huma.API) {
 				return nil, apierr.New(apierr.Forbidden, "you do not moderate this case")
 			}
 		}
-		c, err := h.policy.DecideCase(ctx, p, in.ID, in.Body.ExpectedRevision, in.Body.Outcome, in.Body.Reason)
+		c, err := h.policy.DecideCase(ctx, p, in.ID, in.Body.ExpectedRevision, in.Body.Outcome, in.Body.Reason, in.Body.ReviewedContentRevision)
 		if err != nil {
 			return nil, err
 		}

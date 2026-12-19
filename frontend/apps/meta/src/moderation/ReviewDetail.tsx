@@ -839,7 +839,8 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
   const [reason, setReason] = useState('')
   const [validation, setValidation] = useState(false)
   const { onMediaReady, previewsReady } = useRequiredPreviewState(item.content)
-  const requiresPreviews = item.kind === 'appeals' && outcome === 'overturned'
+  const privateFiles = item.content.candidate.media.some(media => media.privateFile)
+  const requiresPreviews = !privateFiles && item.kind === 'appeals' && outcome === 'overturned'
 
   return (
     <article className="min-w-0 space-y-5" data-testid="case-review-detail">
@@ -903,7 +904,9 @@ function CaseReview({ item, gateway, disabled, busy, onSave, onZoom, now }: { it
             <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || (requiresPreviews && !previewsReady)} onClick={event => {
               if (event.detail > 1 || disabled || (requiresPreviews && !previewsReady)) return
               if (!reason.trim()) { setValidation(true); return }
-              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim() }))
+              void onSave(() => gateway.decideCase({ id: item.id, expectedRevision: item.revision, outcome, reason: reason.trim(),
+                ...(privateFiles && previewsReady && outcome === 'overturned' ? {reviewedContentRevision: item.content.revision} : {}),
+              }))
             }}>
               {m(busy ? 'saving' : 'confirmDecision')}
             </Button>

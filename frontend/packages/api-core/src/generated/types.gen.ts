@@ -1479,6 +1479,10 @@ export type ModerationCaseDecisionInputBody = {
     expectedRevision: number;
     outcome: 'upheld' | 'dismissed' | 'overturned';
     reason: string;
+    /**
+     * Exact private content revision whose complete attachments the reviewer inspected. Omitting this never restores private content.
+     */
+    reviewedContentRevision?: number;
 };
 
 export type ModerationDecisionInputBody = {

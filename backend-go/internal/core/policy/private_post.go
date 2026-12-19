@@ -20,6 +20,52 @@ func (s *Service) ReviewAttachment(ctx context.Context, unit uuid.UUID, rev int6
 	return s.archive.Review(ctx, unit, rev, id)
 }
 
+const (
+	appealMissing = "Appeal granted. The penalty was reversed. The original images expired or are missing. Submit the images with a new revision for review; the original was not restored."
+	appealStale   = "Appeal granted. The penalty was reversed. The original revision is no longer current and was not restored."
+	appealUnseen  = "Appeal granted. The penalty was reversed. The complete original images could not be verified. Submit a new revision for review; the original was not restored."
+)
+
+func (s *Service) preparePrivateAppeal(ctx context.Context, tx pgx.Tx, unit uuid.UUID, decision *uuid.UUID, rev int64, table string, fields []byte, reviewed *int64) (string, error) {
+	var current bool
+	err := tx.QueryRow(ctx, `SELECT d.expected_revision=u.revision AND u.state='rejected'
+		AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=u.source_table AND n.source_id=u.source_id AND n.revision>u.revision)
+		AND NOT EXISTS(SELECT 1 FROM core.moderation_decisions n WHERE n.unit_id=u.id AND n.created_at>d.created_at)
+		FROM core.content_units u JOIN core.moderation_decisions d ON d.unit_id=u.id AND d.id=$2
+		WHERE u.id=$1 AND u.revision=$3`, unit, decision, rev).Scan(&current)
+	if err != nil {
+		return "", err
+	}
+	if !current {
+		return appealStale, nil
+	}
+	var active bool
+	err = tx.QueryRow(ctx, `SELECT state='staged' AND expires_at>clock_timestamp() FROM core.community_media_manifests WHERE unit_id=$1 AND revision=$2 FOR UPDATE`, unit, rev).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !active {
+		return appealMissing, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if reviewed == nil || *reviewed != rev {
+		return appealUnseen, nil
+	}
+	if table != "forum_posts" {
+		return appealUnseen, nil
+	} // No other private intake adapter has shipped.
+	err = s.activatePrivatePost(ctx, tx, unit, rev, fields)
+	var e *apierr.Error
+	if errors.As(err, &e) {
+		switch e.ErrorCode {
+		case apierr.Integrity:
+			return appealStale, nil
+		case apierr.StorageUnavailable:
+			return appealUnseen, nil
+		}
+	}
+	return "", err
+}
+
 // Private intake is a property of the stored revision, not of the current
 // process configuration. A rollback must not weaken a pending decision.
 func (s *Service) activatePrivatePost(ctx context.Context, tx pgx.Tx, id uuid.UUID, rev int64, fields []byte) error {

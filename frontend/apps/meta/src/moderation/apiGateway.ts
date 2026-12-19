@@ -326,6 +326,7 @@ export function createModerationGateway(client: Client, games: string[] = [], si
         body: {
           expectedRevision: Number(decision.expectedRevision),
           outcome: decision.outcome,
+          ...(decision.reviewedContentRevision ? { reviewedContentRevision: Number(decision.reviewedContentRevision) } : {}),
           reason: decision.reason,
         },
       }))

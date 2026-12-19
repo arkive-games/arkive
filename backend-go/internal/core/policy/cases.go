@@ -2,6 +2,7 @@ package policy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -329,7 +330,7 @@ func (s *Service) loadCase(ctx context.Context, id uuid.UUID, viewerID uuid.UUID
 // Overturning an appeal atomically restores content visibility, overturns the
 // unit's confirmed violations, re-evaluates trust eligibility, records the
 // audit decision, and delivers a single private notification to the affected user.
-func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID uuid.UUID, expectedRevision int64, outcome, reason string) (Case, error) {
+func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID uuid.UUID, expectedRevision int64, outcome, reason string, reviewedRevision *int64) (Case, error) {
 	trimmedReason := strings.TrimSpace(reason)
 	if trimmedReason == "" {
 		return Case{}, apierr.New(apierr.Validation, "decision reason is required")
@@ -406,14 +407,32 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 		return Case{}, fmt.Errorf("update moderation case: %w", err)
 	}
 
+	privateNotice := ""
 	if kind == "appeals" && outcome == "overturned" {
+		managed := false
+		if sourceTable == "forum_posts" || sourceTable == "marker_comments" {
+			var f struct {
+				Count *int `json:"privateAttachmentCount"`
+			}
+			if err = json.Unmarshal(fields, &f); err != nil {
+				return Case{}, err
+			}
+			managed = f.Count != nil && *f.Count > 0
+		}
 		if _, err = tx.Exec(ctx, `
-			UPDATE core.moderation_violations
-			SET overturned_at = now()
-			WHERE unit_id = $1 AND overturned_at IS NULL`, unitID); err != nil {
+			UPDATE core.moderation_violations v SET overturned_at = now()
+			WHERE v.unit_id = $1 AND v.overturned_at IS NULL AND (NOT $2 OR EXISTS
+			(SELECT 1 FROM core.moderation_decisions d WHERE d.id=$3 AND d.unit_id=v.unit_id AND d.classification=v.severity
+			AND d.created_at=v.created_at AND d.evidence=v.evidence))`, unitID, managed, origDecisionID); err != nil {
 			return Case{}, fmt.Errorf("overturn unit violations: %w", err)
 		}
 		superseded := false
+		if managed && unitState != "published" {
+			privateNotice, err = s.preparePrivateAppeal(ctx, tx, unitID, origDecisionID, unitRevision, sourceTable, fields, reviewedRevision)
+			if err != nil {
+				return Case{}, err
+			}
+		}
 		if sourceID != nil && sourceTable == "users" && unitState != "published" {
 			if superseded, err = profileSuperseded(ctx, tx, *sourceID, unitID, unitRevision); err != nil {
 				return Case{}, err
@@ -423,8 +442,8 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 			if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state='withdrawn',updated_at=now() WHERE id=$1`, unitID); err != nil {
 				return Case{}, err
 			}
-		} else if unitState != "published" {
-			if sourceTable == "forum_posts" {
+		} else if unitState != "published" && privateNotice == "" {
+			if sourceTable == "forum_posts" && !managed {
 				if err := s.activatePrivatePost(ctx, tx, unitID, unitRevision, fields); err != nil {
 					return Case{}, err
 				}
@@ -436,11 +455,13 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 				return Case{}, fmt.Errorf("restore content unit: %w", err)
 			}
 		}
-		if _, err = tx.Exec(ctx, `
+		if privateNotice == "" {
+			if _, err = tx.Exec(ctx, `
 			INSERT INTO core.moderation_decisions (id, unit_id, expected_revision, actor_id, decision, classification, qualification_credit, reason, evidence)
 			VALUES ($1, $2, $3, $4, 'restore', 'quality', false, $5, '')`,
-			uuid.New(), unitID, unitRevision, actor.ID, trimmedReason); err != nil {
-			return Case{}, fmt.Errorf("record appeal restoration audit: %w", err)
+				uuid.New(), unitID, unitRevision, actor.ID, trimmedReason); err != nil {
+				return Case{}, fmt.Errorf("record appeal restoration audit: %w", err)
+			}
 		}
 		if err := reevaluateTrustTx(ctx, tx, authorID); err != nil {
 			return Case{}, err
@@ -451,6 +472,9 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 	// both the content unit and the case without duplicating notifications.
 	if kind == "appeals" || outcome == "upheld" {
 		notice := fmt.Sprintf("Moderation %s outcome (%s): %s", kind, outcome, trimmedReason)
+		if privateNotice != "" {
+			notice = privateNotice
+		}
 		uRef := unitID
 		cRef := caseID
 		if err := sendModerationNotificationTx(ctx, tx, authorID, &uRef, &cRef, notice); err != nil {

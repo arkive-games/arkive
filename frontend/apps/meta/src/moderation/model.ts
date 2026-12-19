@@ -96,7 +96,7 @@ export interface ContentDecision {
   reason: string
   evidence: string
 }
-export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string }
+export interface CaseDecision { id: string; expectedRevision: string; outcome: 'upheld' | 'dismissed' | 'overturned'; reason: string; reviewedContentRevision?: string }
 export interface TrustDecision { id: string; expectedRevision: string; action: 'grant' | 'restrict' | 'restore'; reason: string }
 
 /**
