@@ -55,10 +55,18 @@ func (s *Service) allowLegacyRevision(ctx context.Context, id uuid.UUID) error {
 
 func (s *Service) createPrivatePost(ctx context.Context, p auth.Principal, params coredb.CreateForumPostParams, reason string, files []io.Reader) (PostRead, error) {
 	var out PostRead
+	intakeHeld := false
+	releaseIntake := func() {
+		if intakeHeld {
+			<-s.intakeSlots
+			intakeHeld = false
+		}
+	}
 	if len(files) > 0 {
 		select {
 		case s.intakeSlots <- struct{}{}:
-			defer func() { <-s.intakeSlots }()
+			intakeHeld = true
+			defer releaseIntake()
 		default:
 			return out, apierr.New(apierr.RateLimitExceeded, "image intake is busy; keep your draft")
 		}
@@ -107,7 +115,8 @@ func (s *Service) createPrivatePost(ctx context.Context, p auth.Principal, param
 	if err != nil {
 		return out, err
 	}
-	unit, err := s.policy.CreateUnitTx(ctx, tx, p.ID, "forum", "forum_posts", firstGame(post.GameIDs), &post.ID, reason, policy.Candidate{Title: post.Title, Body: post.Body, Fields: fields, Media: m})
+	candidate := policy.Candidate{Title: post.Title, Body: post.Body, Fields: fields, Media: m}
+	unit, err := s.policy.CreateUnitTx(ctx, tx, p.ID, "forum", "forum_posts", firstGame(post.GameIDs), &post.ID, reason, candidate)
 	if err != nil {
 		return out, err
 	}
@@ -137,6 +146,10 @@ func (s *Service) createPrivatePost(ctx context.Context, p auth.Principal, param
 			}
 			return out, apierr.New(apierr.StorageUnavailable, "private image storage did not accept the complete post; keep your draft")
 		}
+	}
+	releaseIntake()
+	if err = s.policy.ScreenNewPost(ctx, p.ID, post.ID, unit, 1, candidate, images); err != nil {
+		s.logger.Warn("post screening did not complete; the admitted post must not be resubmitted automatically")
 	}
 	return toPostRead(post, author, Reactions{}), nil
 }

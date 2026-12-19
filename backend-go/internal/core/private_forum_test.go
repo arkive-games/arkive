@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"runtime"
 	"strconv"
@@ -13,6 +16,7 @@ import (
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
 	"github.com/arkive-games/arkive/backend-go/internal/core/privatemedia"
+	"github.com/arkive-games/arkive/backend-go/internal/core/screening"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
 )
 
@@ -55,9 +59,14 @@ func newIntakeTestStore(t *testing.T) *intakeTestStore {
 
 func completePostRequest(t *testing.T, h *harness, token string, count int, files ...[]byte) response {
 	t.Helper()
+	return submitPostForm(t, h, token, simplePost(), count, files...)
+}
+
+func submitPostForm(t *testing.T, h *harness, token string, fields map[string]any, count int, files ...[]byte) response {
+	t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
-	post, _ := json.Marshal(simplePost())
+	post, _ := json.Marshal(fields)
 	if err := w.WriteField("post", string(post)); err != nil {
 		t.Fatal(err)
 	}
@@ -164,8 +173,34 @@ func TestForumPostBrowser(t *testing.T) {
 		t.Skip("requires an isolated local portal build and browser")
 	}
 	store := newIntakeTestStore(t)
-	h := newHarnessWith(t, func(c *config.Config) { c.ForumPostIntake = true }, nil, core.WithPrivateMedia(store))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Request, Policy string
+			Items           []screening.Item
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Items) < 4 {
+			t.Error("invalid browser screening manifest")
+			return
+		}
+		var results []map[string]any
+		for i := range req.Items {
+			verdict := "safe"
+			if req.Items[0].Text != "All clear" && i == len(req.Items)-1 {
+				verdict = "review"
+			}
+			results = append(results, map[string]any{"index": i, "verdict": verdict})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"request": req.Request, "policy": req.Policy, "results": results})
+	}))
+	defer server.Close()
+	h := newHarnessWith(t, func(c *config.Config) {
+		c.ForumPostIntake = true
+		c.ForumPostScreeningPort = server.Listener.Addr().(*net.TCPAddr).Port
+	}, nil, core.WithPrivateMedia(store))
 	admin := promoteToAdmin(t, h, "reviewer", "reviewer@example.test")
 	player := h.registerAndLogin("poster", "poster@example.test", "synthetic-password")
+	if _, err := h.pool.Exec(t.Context(), `UPDATE core.users SET is_verified=true,created_at=now()-interval '8 days' WHERE name='poster'`); err != nil {
+		t.Fatal(err)
+	}
 	runPortalBrowser(t, h, admin, player, "moderation-post-smoke.mjs", "")
 }

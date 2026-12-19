@@ -61,7 +61,27 @@ try {
   const decision = reviewer.waitForResponse(r => r.url().endsWith('/decision'))
   await btn('confirmApprove').click()
   assert.equal((await decision).status(), 200)
-  console.log('Verified player file picker, retained draft, complete submission, two decoded reviewer images and explicit approval.')
+  await page.goto(origin + '/#forum/new')
+  await page.locator('#forum-post-title').fill('All clear')
+  await page.locator('#forum-post-content').fill('All synthetic samples are accounted for')
+  const selectSafe = page.waitForEvent('filechooser')
+  await page.locator('.forum-rich-toolbar button:has(svg.tabler-icon-photo)').click()
+  await (await selectSafe).setFiles(bytes.map((b, i) => ({ name: `safe-${i}.png`, mimeType: 'image/png', buffer: Buffer.from(b, 'base64') })))
+  const safe = page.waitForResponse(r => r.url().endsWith('/forum/posts/submit'))
+  await send.click()
+  const submittedResponse = await safe
+  const submitted = await submittedResponse.json()
+  assert.ok(Number.isSafeInteger(submitted.data.postNo))
+  const anonDetail = new URL('./' + submitted.data.postNo, submittedResponse.url()).href
+  const visible = await page.evaluate(async url => {
+    const post = await fetch(url, { credentials: 'omit', cache: 'no-store' })
+    if (!post.ok) return { status: post.status }
+    const { data } = await post.json()
+    const images = await Promise.all(data.images.map(i => fetch(i.url, { credentials: 'omit', cache: 'no-store' }).then(r => r.status)))
+    return { status: post.status, title: data.title, images }
+  }, anonDetail)
+  assert.deepEqual(visible, { status: 200, title: 'All clear', images: [200, 200] })
+  console.log('Verified retained draft, two reviewed images, explicit approval and automatic publication of a second complete player submission.')
 } finally {
   await browser.close()
 }

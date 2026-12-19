@@ -55,7 +55,9 @@ type postIntakeRead struct {
 // RegisterPostImageRoutes mounts the post-image surface.
 func (h *Handlers) RegisterPostImageRoutes(a huma.API) {
 	const maxCompletePostBytes = forum.MaxPostImages*uploads.MaxPostImageBytes + (1 << 20)
-	readers := make(chan struct{}, 2)
+	// Two requests may be waiting on screening after intake. Leave room
+	// for two bounded uploads to stage and record a manual overload.
+	readers := make(chan struct{}, 4)
 	huma.Register(a, huma.Operation{OperationID: "getForumPostIntake", Method: http.MethodGet, Path: "/forum/post-intake", Summary: "Read the forum post submission mode", Tags: []string{"forum"}}, func(_ context.Context, _ *struct{}) (*api.Response[postIntakeRead], error) {
 		return api.OK(postIntakeRead{Enabled: h.forum.PrivatePostIntakeEnabled()}), nil
 	})

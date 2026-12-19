@@ -138,6 +138,7 @@ type ListResult struct {
 type Service struct {
 	archive       *privatemedia.Archive
 	forumComments *forumCommentScreen
+	forumPosts    *forumCommentScreen
 	screen        *profileScreen
 	pool          *pgxpool.Pool
 	checkAvatar   func(context.Context, pgx.Tx, uuid.UUID, int64) error
