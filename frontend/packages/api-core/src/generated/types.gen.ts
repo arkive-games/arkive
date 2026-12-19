@@ -256,6 +256,21 @@ export type CredentialsBody = {
     password: string;
 };
 
+export type EditAttachment = {
+    height: number;
+    id: string;
+    width: number;
+};
+
+export type EditState = {
+    body: string;
+    images: Array<EditAttachment> | null;
+    legacyImages: boolean;
+    revision: number;
+    sourceStamp: string;
+    title: string;
+};
+
 export type EmailBody = {
     /**
      * Email address
@@ -348,6 +363,25 @@ export type EnvelopeCounts = {
      * The payload
      */
     data: Counts;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
+export type EnvelopeEditState = {
+    /**
+     * The payload
+     */
+    data: EditState;
     /**
      * Always "Success" on a 2xx response
      */
@@ -3450,6 +3484,98 @@ export type CreateForumCommentResponses = {
 };
 
 export type CreateForumCommentResponse = CreateForumCommentResponses[keyof CreateForumCommentResponses];
+
+export type GetForumEditRevisionData = {
+    body?: never;
+    path: {
+        postNo: number;
+    };
+    query?: never;
+    url: '/forum/posts/{postNo}/edit-revision';
+};
+
+export type GetForumEditRevisionErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetForumEditRevisionError = GetForumEditRevisionErrors[keyof GetForumEditRevisionErrors];
+
+export type GetForumEditRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEditState;
+};
+
+export type GetForumEditRevisionResponse = GetForumEditRevisionResponses[keyof GetForumEditRevisionResponses];
+
+export type ReplaceForumPostRevisionData = {
+    body?: {
+        /**
+         * Final number of ordered image files, including zero.
+         */
+        count: string;
+        files?: Array<Blob | File>;
+        /**
+         * JSON-encoded post fields, excluding attachments.
+         */
+        post: string;
+    };
+    path: {
+        postNo: number;
+    };
+    query?: never;
+    url: '/forum/posts/{postNo}/edit-revision';
+};
+
+export type ReplaceForumPostRevisionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Conflict
+     */
+    409: Error;
+    /**
+     * Request Entity Too Large
+     */
+    413: Error;
+    /**
+     * Unprocessable Entity
+     */
+    422: Error;
+    /**
+     * Too Many Requests
+     */
+    429: Error;
+    /**
+     * Internal Server Error
+     */
+    500: Error;
+    /**
+     * Service Unavailable
+     */
+    503: Error;
+};
+
+export type ReplaceForumPostRevisionError = ReplaceForumPostRevisionErrors[keyof ReplaceForumPostRevisionErrors];
+
+export type ReplaceForumPostRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeEditState;
+};
+
+export type ReplaceForumPostRevisionResponse = ReplaceForumPostRevisionResponses[keyof ReplaceForumPostRevisionResponses];
 
 export type UnfeatureForumPostData = {
     body?: never;

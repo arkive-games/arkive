@@ -575,6 +575,17 @@ func applySourceStateTx(ctx context.Context, tx pgx.Tx, actorID uuid.UUID, sourc
 		return nil
 	}
 	sourceStatus := unitState
+	if sourceTable == "forum_posts" && revision > 1 && decision == "reject" {
+		var f struct {
+			Stamp *string `json:"sourceStamp"`
+		}
+		if err := json.Unmarshal(fields, &f); err != nil {
+			return err
+		}
+		if f.Stamp != nil {
+			return nil
+		} // Reject only the candidate, never the snapshot it sought to replace.
+	}
 	if decision == "reject" && revision > 1 && sourceTable != "marker_images" {
 		// A rejected replacement leaves the last public snapshot in place.
 		sourceStatus = "published"
@@ -753,6 +764,9 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	defer tx.Rollback(ctx)
 	var author uuid.UUID
+	if err = lockForumPostUnit(ctx, tx, id); err != nil {
+		return err
+	}
 	if err = lockUnitProfile(ctx, tx, id); err != nil {
 		return err
 	}

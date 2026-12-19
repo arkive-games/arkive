@@ -184,6 +184,9 @@ func TestForumPostBrowser(t *testing.T) {
 		}
 		var results []map[string]any
 		for i := range req.Items {
+			if req.Items[0].Text == "Missing result" && i == len(req.Items)-1 {
+				continue
+			}
 			verdict := "safe"
 			if req.Items[0].Text != "All clear" && i == len(req.Items)-1 {
 				verdict = "review"

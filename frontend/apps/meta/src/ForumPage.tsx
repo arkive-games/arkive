@@ -72,6 +72,9 @@ import {
   POSTS_PER_PAGE,
   publishPost,
   completeIntakeEnabled,
+  readEditablePost,
+  replaceEditablePost,
+  type PostEditHead,
   removePost,
   setCommentLiked,
   setFollowing,
@@ -827,6 +830,7 @@ export function ForumPage({
           )}
           {selectedPost ? (
             <ForumPostDetail
+              key={`${viewerUid}:${selectedPost.postNo}`}
               reportClient={client}
               reportViewer={viewerUid}
               post={selectedPost}
@@ -2279,6 +2283,26 @@ function ForumPostDetail({
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(post.title)
   const [editBody, setEditBody] = useState(post.body)
+  const [editHead, setEditHead] = useState<PostEditHead | null>(null)
+  const [editSlots, setEditSlots] = useState<(File | string)[]>([])
+  const [removeAll, setRemoveAll] = useState(false)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editMessage, setEditMessage] = useState('')
+  const openEdit = async () => {
+    if (editing) { setEditing(false); return }
+    if (!reportClient || editBusy) return
+    if (editHead) { setEditing(true); return }
+    setEditBusy(true)
+    try {
+      if (await completeIntakeEnabled(reportClient)) {
+        const head = await readEditablePost(reportClient, post.postNo)
+        setEditHead(head); setEditTitle(head.title); setEditBody(head.body)
+        setEditSlots((head.images ?? []).map(im => im.id)); setRemoveAll(false)
+      }
+      setEditing(true); setEditMessage('')
+    } catch { setEditMessage(t('forum.errors.action')) }
+    finally { setEditBusy(false) }
+  }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const numberFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   const formatCount = (count: number) => numberFormatter.format(count)
@@ -2310,7 +2334,16 @@ function ForumPostDetail({
   const saveEdit = async () => {
     const title = editTitle.trim()
     const body = editBody.trim()
-    if (!title || !body) return
+    if (!title || !body || editBusy) return
+    if (editHead && reportClient) {
+      setEditBusy(true)
+      try {
+        await replaceEditablePost(reportClient, post.postNo, editHead, title, body, editSlots, removeAll)
+        setEditing(false); setEditHead(null); setEditSlots([]); setEditMessage(t('forum.editRevision.sent'))
+      } catch { setEditMessage(t('forum.editRevision.failed')) }
+      finally { setEditBusy(false) }
+      return
+    }
     if (await onSavePost(title, body)) setEditing(false)
   }
 
@@ -2358,7 +2391,7 @@ function ForumPostDetail({
             // The overflow button was a dead affordance: rendered, styled, and
             // wired to nothing. These are the two things it was standing in for.
             <div className="forum-detail-owner-actions">
-              <button type="button" onClick={() => { setEditTitle(post.title); setEditBody(post.body); setEditing(!editing) }}>
+              <button type="button" disabled={editBusy} onClick={() => void openEdit()}>
                 <IconPencil className="size-4" stroke={1.8} aria-hidden="true" />
                 {t(editing ? 'forum.detailExtra.cancelEdit' : 'forum.detailExtra.edit')}
               </button>
@@ -2376,6 +2409,7 @@ function ForumPostDetail({
         </header>
 
         <div className="forum-detail-body">
+          {editMessage && <p role="status">{editMessage}</p>}
           {editing ? (
             <>
               <textarea
@@ -2387,7 +2421,20 @@ function ForumPostDetail({
                 onChange={(event) => setEditBody(event.target.value)}
               />
               <div className="forum-detail-edit-actions">
-                <button type="button" onClick={() => void saveEdit()} disabled={!editTitle.trim() || !editBody.trim()}>
+                {editHead && <fieldset disabled={editBusy}>
+                  <legend>{t('forum.editRevision.images')}</legend>
+                  {editHead.legacyImages && <p>{t('forum.editRevision.legacy')}</p>}
+                  {editSlots.map((slot, i) => <div key={i}>
+                    <span>{typeof slot === 'string' ? t('forum.editRevision.slot', {index:i+1}) : slot.name}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={t('forum.editRevision.replace',{index:i+1})}
+                      onChange={e=>{const file=e.target.files?.[0];if(file)setEditSlots(prev=>prev.map((v,n)=>n===i?file:v));e.target.value=''}} />
+                    <button type="button" aria-label={t('forum.editRevision.remove',{index:i+1})} onClick={()=>setEditSlots(prev=>prev.filter((_,n)=>n!==i))}><IconX className="size-4" /></button>
+                  </div>)}
+                  <input type="file" multiple disabled={editSlots.length>=9} aria-label={t('forum.editRevision.add')} accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={e=>{const files=Array.from(e.target.files??[]);if(editSlots.length+files.length<=9){setEditSlots(prev=>[...prev,...files]);setRemoveAll(false)}else setEditMessage(t('forum.editRevision.limit'));e.target.value=''}} />
+                  {!editSlots.length && (editHead.legacyImages || !!editHead.images?.length) && <label><input type="checkbox" checked={removeAll} onChange={e=>setRemoveAll(e.target.checked)}/>{t('forum.editRevision.removeAll')}</label>}
+                </fieldset>}
+                <button type="button" onClick={() => void saveEdit()} disabled={editBusy || !editTitle.trim() || !editBody.trim() || (!!editHead && !editSlots.length && !removeAll && (editHead.legacyImages || !!editHead.images?.length))}>
                   <IconCheck className="size-4" stroke={1.8} aria-hidden="true" />
                   {t('forum.detailExtra.saveEdit')}
                 </button>

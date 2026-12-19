@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
+	"github.com/arkive-games/arkive/backend-go/internal/core/forum"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
 )
 
@@ -76,6 +77,32 @@ func TestPrivateForumAppeal(t *testing.T) {
 			}
 			if r := h.do("GET", fmt.Sprintf("/forum/posts/%d", no), nil); r.status != want {
 				t.Fatalf("public post %d, want %d", r.status, want)
+			}
+			if scenario == "expired" {
+				path := fmt.Sprintf("/forum/posts/%d", no)
+				editable := h.do("GET", path+"/edit-revision", nil, withBearer(player)).data(t)
+				replacement := forum.ReplaceInput{Revision: 1, SourceStamp: editable["sourceStamp"].(string), Title: "Replacement", Body: "New text", Order: []string{""}}
+				r := replaceForm(t, h, player, path+"/edit-revision", replacement, pngFixture(t, 64, 64, 3))
+				if r.status != 200 || r.data(t)["revision"] != float64(2) {
+					t.Fatalf("re-upload: %d %s", r.status, r.body)
+				}
+				if r = h.do("GET", path, nil); r.status != 404 {
+					t.Fatalf("re-upload exposed: %d", r.status)
+				}
+				var next string
+				if err := h.pool.QueryRow(t.Context(), `SELECT n.id::text FROM core.content_units n JOIN core.content_units p ON p.source_id=n.source_id AND p.source_table=n.source_table WHERE p.id=$1 AND n.revision=2`, unit).Scan(&next); err != nil {
+					t.Fatal(err)
+				}
+				r = h.do("POST", "/moderation/units/"+next+"/decision", map[string]any{"expectedRevision": 2, "decision": "approve", "classification": "quality", "reason": "Reviewed new upload", "qualificationCredit": false, "evidence": ""}, withBearer(admin))
+				if r.status != 200 {
+					t.Fatalf("re-upload approval: %d %s", r.status, r.body)
+				}
+				if r = h.do("GET", path, nil); r.status != 200 || r.data(t)["title"] != "Replacement" {
+					t.Fatalf("approved revision: %d", r.status)
+				}
+				if err := h.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM core.moderation_violations WHERE overturned_at IS NULL),(SELECT count(*) FROM core.moderation_credits)`).Scan(&active, &credits); err != nil || active != 0 || credits != 0 {
+					t.Fatalf("duplicate penalty or credit: %d %d %v", active, credits, err)
+				}
 			}
 		})
 	}

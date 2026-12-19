@@ -60,11 +60,14 @@ func (s *Service) ScreenNewPost(ctx context.Context, owner, source, unit uuid.UU
 	}
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
-	tx, err := s.pool.BeginTx(finish, pgx.TxOptions{IsoLevel: pgx.Serializable})
+	tx, err := s.pool.BeginTx(finish, pgx.TxOptions{})
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(finish)
+	if err = lockForumPostUnit(finish, tx, unit); err != nil {
+		return err
+	}
 	var current bool
 	err = tx.QueryRow(finish, `SELECT true FROM core.content_units u WHERE u.id=$1 AND u.revision=$2 AND u.author_id=$3 AND u.source_id=$4
 		AND u.source_table='forum_posts' AND u.state='pending' AND u.title=$5 AND u.body=$6 AND u.fields=$7::jsonb AND u.media=$8::jsonb

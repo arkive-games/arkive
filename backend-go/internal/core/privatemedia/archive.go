@@ -261,7 +261,11 @@ func (a *Archive) ExpireOne(ctx context.Context) (bool, error) {
 	var rev int64
 	err = tx.QueryRow(ctx, `SELECT unit_id,revision FROM core.community_media_manifests WHERE state IN ('writing','staged','retired') AND expires_at<=now() ORDER BY expires_at LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id, &rev)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		handled, err := a.expireWriteLease(ctx, tx)
+		if err != nil || !handled {
+			return false, err
+		}
+		return true, tx.Commit(ctx)
 	}
 	if err != nil {
 		return false, err

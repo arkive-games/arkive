@@ -13,6 +13,11 @@ import (
 
 func (s *Service) SetCommunityArchive(a *privatemedia.Archive) { s.archive = a }
 
+func lockForumPostUnit(ctx context.Context, tx pgx.Tx, unit uuid.UUID) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('forum_posts:'||source_id::text,0)) FROM core.content_units WHERE id=$1 AND source_table='forum_posts' AND source_id IS NOT NULL`, unit)
+	return err
+}
+
 func (s *Service) ReviewAttachment(ctx context.Context, unit uuid.UUID, rev int64, id uuid.UUID) ([]byte, string, error) {
 	if s.archive == nil {
 		return nil, "", apierr.New(apierr.StorageUnavailable, "private images are unavailable")
@@ -80,17 +85,18 @@ func (s *Service) activatePrivatePost(ctx context.Context, tx pgx.Tx, id uuid.UU
 	}
 	var current bool
 	err := tx.QueryRow(ctx, `SELECT jsonb_array_length(u.media)=$3
-		AND u.title=p.title AND u.body=p.body AND u.fields=jsonb_build_object('privateAttachmentCount',$3::integer,
+		AND (CASE WHEN u.fields ? 'sourceStamp' THEN u.revision>1 AND u.fields->>'sourceStamp'=p.xmin::text AND u.fields->>'channel'=p.channel
+		ELSE u.title=p.title AND u.body=p.body AND u.fields=jsonb_build_object('privateAttachmentCount',$3::integer,
 		 'channel',p.channel,'gameIds',p.game_ids,'tags',p.tags,'topic',p.topic,'videoUrl',p.video_url)
+		 AND p.publication_status IN ('pending','rejected') AND NOT EXISTS(SELECT 1 FROM core.forum_post_images i WHERE i.post_id=p.id) END)
 		AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=u.source_table AND n.source_id=u.source_id AND n.revision>u.revision)
-		AND NOT EXISTS(SELECT 1 FROM core.forum_post_images i WHERE i.post_id=p.id)
 		AND (SELECT count(*) FROM core.community_private_media i WHERE i.unit_id=u.id AND i.revision=u.revision)=$3
 		AND NOT EXISTS(SELECT 1 FROM core.community_private_media i WHERE i.unit_id=u.id AND i.revision=u.revision
 		 AND (u.media->(i.position::integer)->>'id') IS DISTINCT FROM i.id::text)
 		FROM core.content_units u JOIN core.forum_posts p ON p.id=u.source_id AND p.author_id=u.author_id
 		JOIN core.users a ON a.id=u.author_id AND a.is_active
 		WHERE u.source_table='forum_posts' AND u.id=$1 AND u.revision=$2 AND u.state IN ('pending','rejected')
-		AND p.publication_status IN ('pending','rejected') AND p.hidden_at IS NULL FOR UPDATE OF u,p,a`, id, rev, *f.Count).Scan(&current)
+		AND p.publication_status IN ('published','pending','rejected') AND p.hidden_at IS NULL FOR UPDATE OF u,p,a`, id, rev, *f.Count).Scan(&current)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -100,6 +106,18 @@ func (s *Service) activatePrivatePost(ctx context.Context, tx pgx.Tx, id uuid.UU
 	if *f.Count > 0 {
 		if s.archive == nil || s.archive.Activate(ctx, tx, id, rev) != nil {
 			return apierr.New(apierr.StorageUnavailable, "the complete private image revision is unavailable")
+		}
+	}
+	if rev > 1 {
+		// The references switch atomically with the approved text. Never
+		// reclaim legacy CDN objects, which may have other readers.
+		if _, err = tx.Exec(ctx, `DELETE FROM core.forum_post_images WHERE post_id=(SELECT source_id FROM core.content_units WHERE id=$1)`, id); err != nil {
+			return err
+		}
+		if *f.Count == 0 {
+			if _, err = tx.Exec(ctx, `UPDATE core.community_media_manifests SET state='retired',expires_at=now() WHERE source_table='forum_posts' AND source_id=(SELECT source_id FROM core.content_units WHERE id=$1) AND state='published'`, id); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -22,6 +22,15 @@ type CoreCommunityMediaManifest struct {
 	ExpiresAt     time.Time
 }
 
+type CoreCommunityMediaWriteLease struct {
+	UnitID    uuid.UUID
+	Revision  int64
+	AuthorID  uuid.UUID
+	Position  int16
+	Digest    []byte
+	ExpiresAt time.Time
+}
+
 type CoreCommunityPrivateMedium struct {
 	ID       uuid.UUID
 	UnitID   uuid.UUID

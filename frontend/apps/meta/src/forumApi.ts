@@ -20,6 +20,8 @@ import {
   followUser,
   getForumPost,
   getForumPostIntake,
+  getForumEditRevision,
+  replaceForumPostRevision,
   submitCompleteForumPost,
   likeForumComment,
   likeForumPost,
@@ -48,6 +50,24 @@ type Client = ApiClient['client']
 export async function completeIntakeEnabled(client: Client): Promise<boolean> {
   const mode = await result(getForumPostIntake({ client, throwOnError: true }))
   return mode.enabled === true
+}
+
+export async function readEditablePost(client: Client, postNo: number) {
+  return result(getForumEditRevision({client, path: {postNo}, throwOnError: true}))
+}
+
+export type PostEditHead = Awaited<ReturnType<typeof readEditablePost>>
+
+export async function replaceEditablePost(client: Client, postNo: number, head: PostEditHead, title: string, body: string, slots: (File|string)[], removeAll: boolean) {
+  const order = slots.map(v => typeof v === 'string' ? v : '')
+  const files = slots.filter((v): v is File => typeof v !== 'string')
+  const receipt = await result(replaceForumPostRevision({client, path: {postNo}, throwOnError: true, body: {
+    post: JSON.stringify({revision: head.revision, sourceStamp: head.sourceStamp, title, body, order, removeAll}),
+    count: String(order.length), files,
+  }}))
+  if (receipt.revision !== Math.max(1, head.revision)+1 || receipt.title !== title || receipt.body !== body || receipt.images?.length !== order.length) {
+    throw new Error('Unconfirmed revision receipt')
+  }
 }
 
 /** How many posts one feed page holds. Server-side now, not a client slice. */

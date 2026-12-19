@@ -5,6 +5,7 @@ import petitPlanetLocale from './petitPlanetSiteLocale.json'
 import glimmithSiteLocale from './glimmithSiteLocale.json'
 import moderationLocale from './moderationLocale.json'
 import contentModerationLocale from './contentModerationLocale.json'
+import forumEditLocale from './forumEditLocale.json'
 import catalogLocale from './catalogLocale.json'
 import { initReactI18next } from 'react-i18next'
 import { detectLanguagePreference, saveLanguagePreference } from '@gamemap/state-memory'
@@ -1198,6 +1199,7 @@ i18n.use(initReactI18next).init({
 for (const code of LANGUAGES) {
   i18n.addResourceBundle(code, 'translation', { moderation: moderationLocale[code] }, true, true)
   i18n.addResourceBundle(code, 'translation', { contentModeration: contentModerationLocale[code] }, true, true)
+  i18n.addResourceBundle(code, 'translation', {forum: {editRevision: forumEditLocale[code as keyof typeof forumEditLocale] ?? forumEditLocale['en-US']}}, true, true)
   i18n.addResourceBundle(code, 'translation', { catalogStatus: catalogLocale[code] }, true, true)
   const copy = ossLocale[code as keyof typeof ossLocale] ?? ossLocale['en-US']
   const glimmith = glimmithSiteLocale[code as keyof typeof glimmithSiteLocale] ?? glimmithSiteLocale['en-US']
