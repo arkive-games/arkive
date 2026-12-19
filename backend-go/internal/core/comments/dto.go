@@ -47,6 +47,7 @@ const MaxBody = 2000
 
 // CommentRead is a comment as the API returns it.
 type MarkerCommentRead struct {
+	ManagedImages  bool                  `json:"managedImages,omitempty" doc:"The visible revision owns its entire attachment list, including an empty one."`
 	PublicRevision int64                 `json:"publicRevision" doc:"Version of the visible source to which a new reply refers."`
 	Attachments    []PublishedAttachment `json:"attachments,omitempty" doc:"Published images of the currently public managed revision."`
 	ID             uuid.UUID             `json:"id" doc:"Identifier, used to edit, delete, like or report this comment"`

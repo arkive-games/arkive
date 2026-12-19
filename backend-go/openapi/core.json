@@ -1686,6 +1686,38 @@
         ],
         "type": "object"
       },
+      "EnvelopeMarkerEditState": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MarkerEditState",
+            "description": "The payload"
+          },
+          "errorCode": {
+            "description": "Always \"Success\" on a 2xx response",
+            "examples": [
+              "Success"
+            ],
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "Always empty on a 2xx response",
+            "type": "string"
+          },
+          "showType": {
+            "description": "How the client should surface this result",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errorCode",
+          "errorMessage",
+          "showType",
+          "data"
+        ],
+        "type": "object"
+      },
       "EnvelopeMarkerImageRead": {
         "additionalProperties": false,
         "properties": {
@@ -2785,6 +2817,10 @@
             "description": "Whether the current reader has liked it",
             "type": "boolean"
           },
+          "managedImages": {
+            "description": "The visible revision owns its entire attachment list, including an empty one.",
+            "type": "boolean"
+          },
           "map": {
             "description": "The map the marker is on",
             "type": "string"
@@ -2877,6 +2913,71 @@
         "required": [
           "comment",
           "images"
+        ],
+        "type": "object"
+      },
+      "MarkerEditAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "width": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "MarkerEditState": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/MarkerEditAttachment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "legacyImages": {
+            "type": "boolean"
+          },
+          "parentChanged": {
+            "type": "boolean"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sourceStamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "complete",
+          "revision",
+          "sourceStamp",
+          "body",
+          "images",
+          "legacyImages",
+          "parentChanged"
         ],
         "type": "object"
       },
@@ -8668,6 +8769,123 @@
           }
         },
         "summary": "Edit your comment",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
+    "/map-markers/comments/{id}/edit-revision": {
+      "get": {
+        "operationId": "getMarkerEditRevision",
+        "parameters": [
+          {
+            "description": "Comment identifier",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Comment identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeMarkerEditState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the author's current map comment draft",
+        "tags": [
+          "comments"
+        ]
+      },
+      "put": {
+        "operationId": "replaceMarkerEditRevision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "files": {
+                  "contentType": "application/octet-stream"
+                },
+                "revision": {
+                  "contentType": "text/plain"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "files": {
+                    "items": {
+                      "contentEncoding": "binary",
+                      "contentMediaType": "application/octet-stream",
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "revision": {
+                    "maxLength": 16384,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "revision"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeMarkerEditState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Submit a complete replacement map comment and ordered attachments",
         "tags": [
           "comments"
         ]

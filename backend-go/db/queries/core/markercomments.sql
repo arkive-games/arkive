@@ -99,14 +99,15 @@ SELECT
     ) AS liked
 FROM core.marker_comments c
 WHERE c.parent_id = sqlc.arg('parent_id') AND c.hidden_at IS NULL AND c.deleted_at IS NULL
-  AND c.publication_status = 'published'
+  AND (c.publication_status = 'published' OR c.author_id = sqlc.narg('viewer_id')::uuid)
+  AND EXISTS (SELECT 1 FROM core.marker_comments p WHERE p.id=c.parent_id AND p.publication_status='published' AND p.hidden_at IS NULL AND p.deleted_at IS NULL)
 ORDER BY c.created_at, c.id
 LIMIT sqlc.arg('result_limit') OFFSET sqlc.arg('result_offset');
 
 -- name: CountMarkerCommentReplies :one
 SELECT count(*) FROM core.marker_comments
 WHERE parent_id = sqlc.arg('parent_id') AND hidden_at IS NULL AND deleted_at IS NULL
-  AND publication_status = 'published';
+  AND (publication_status = 'published' OR author_id = sqlc.narg('viewer_id')::uuid);
 
 -- One comment's like state, for the responses that return a single comment rather
 -- than a page of them.

@@ -32,27 +32,44 @@ func (s *Service) attachPublished(ctx context.Context, comments []MarkerCommentR
 		ids[i] = c.ID
 		index[c.ID] = i
 	}
-	rows, err := s.pool.Query(ctx, `SELECT c.id,f.id FROM core.marker_comments c
-	JOIN core.community_media_manifests m ON m.source_id=c.id AND m.source_table='marker_comments' AND m.author_id=c.author_id AND m.state='published'
-	JOIN core.content_units u ON u.id=m.unit_id AND u.revision=m.revision AND u.source_id=m.source_id AND u.source_table=m.source_table AND u.author_id=m.author_id AND u.state='published'
-	JOIN core.community_private_media f ON f.unit_id=u.id AND f.revision=u.revision
-	WHERE c.id=ANY($1) AND c.publication_status='published' AND c.deleted_at IS NULL AND c.hidden_at IS NULL
+	rows, err := s.pool.Query(ctx, `SELECT c.id,c.public_revision,COALESCE(u.fields ? 'privateAttachmentCount', false),f.id FROM core.marker_comments c
+	LEFT JOIN LATERAL (SELECT id,revision,fields,media FROM core.content_units WHERE source_id=c.id AND source_table='marker_comments' AND author_id=c.author_id
+	AND state='published' AND c.publication_status='published' ORDER BY revision DESC LIMIT 1) u ON true
+	LEFT JOIN core.community_media_manifests m ON m.unit_id=u.id AND m.revision=u.revision AND m.source_id=c.id AND m.source_table='marker_comments' AND m.author_id=c.author_id AND m.state='published'
+	LEFT JOIN core.community_private_media f ON f.unit_id=m.unit_id AND f.revision=m.revision AND u.media->f.position::int->>'id'=f.id::text
+	WHERE c.id=ANY($1) AND c.deleted_at IS NULL AND c.hidden_at IS NULL
 	AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM core.marker_comments p WHERE p.id=c.parent_id AND p.publication_status='published' AND p.hidden_at IS NULL AND p.deleted_at IS NULL))
-	AND u.media->f.position::int->>'id'=f.id::text AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=u.source_table AND n.source_id=u.source_id AND n.revision>u.revision AND n.state='published')
 	ORDER BY c.id,f.position`, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
+	seen := map[uuid.UUID]bool{}
 	for rows.Next() {
-		var cid, fid uuid.UUID
-		if err = rows.Scan(&cid, &fid); err != nil {
+		var cid uuid.UUID
+		var fid *uuid.UUID
+		var rev int64
+		var managed bool
+		if err = rows.Scan(&cid, &rev, &managed, &fid); err != nil {
 			return err
 		}
 		i := index[cid]
-		comments[i].Attachments = append(comments[i].Attachments, PublishedAttachment{fid, s.mediaRoute + fid.String()})
+		if rev != comments[i].PublicRevision {
+			return editConflict()
+		}
+		seen[cid] = true
+		comments[i].ManagedImages = managed
+		if fid != nil {
+			comments[i].Attachments = append(comments[i].Attachments, PublishedAttachment{*fid, s.mediaRoute + fid.String()})
+		}
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(seen) != len(ids) {
+		return editConflict()
+	}
+	return nil
 }
 
 func (s *Service) createPrivate(ctx context.Context, p auth.Principal, in CreateInput, files []io.Reader) (out MarkerCommentWithImagesRead, err error) {

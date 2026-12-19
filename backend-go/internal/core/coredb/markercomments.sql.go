@@ -29,11 +29,16 @@ func (q *Queries) CountHiddenMarkerComments(ctx context.Context, games []string)
 const countMarkerCommentReplies = `-- name: CountMarkerCommentReplies :one
 SELECT count(*) FROM core.marker_comments
 WHERE parent_id = $1 AND hidden_at IS NULL AND deleted_at IS NULL
-  AND publication_status = 'published'
+  AND (publication_status = 'published' OR author_id = $2::uuid)
 `
 
-func (q *Queries) CountMarkerCommentReplies(ctx context.Context, parentID *uuid.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countMarkerCommentReplies, parentID)
+type CountMarkerCommentRepliesParams struct {
+	ParentID *uuid.UUID
+	ViewerID *uuid.UUID
+}
+
+func (q *Queries) CountMarkerCommentReplies(ctx context.Context, arg CountMarkerCommentRepliesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countMarkerCommentReplies, arg.ParentID, arg.ViewerID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -351,7 +356,8 @@ SELECT
     ) AS liked
 FROM core.marker_comments c
 WHERE c.parent_id = $2 AND c.hidden_at IS NULL AND c.deleted_at IS NULL
-  AND c.publication_status = 'published'
+  AND (c.publication_status = 'published' OR c.author_id = $1::uuid)
+  AND EXISTS (SELECT 1 FROM core.marker_comments p WHERE p.id=c.parent_id AND p.publication_status='published' AND p.hidden_at IS NULL AND p.deleted_at IS NULL)
 ORDER BY c.created_at, c.id
 LIMIT $4 OFFSET $3
 `

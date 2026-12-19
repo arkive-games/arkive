@@ -111,6 +111,9 @@ export type MarkerDetailLabels = {
   attachImages: string
   attachmentLimit: string
   removeImage?: string
+  reselectImages?: string
+  confirmRemoveImages?: string
+  reviewChangedParent?: string
   publish: string
   /** Rewrite one of your own comments. */
   edit: string
@@ -173,6 +176,24 @@ export type MarkerGalleryConfig = {
   loading?: boolean
 }
 
+type EditRevision = {
+  revision: number
+  sourceStamp: string
+  parentRevision?: number
+  body: string
+  legacyImages: boolean
+  parentChanged: boolean
+  images: { id: string }[]
+}
+
+type EditDraft = {
+  id: string
+  body: string
+  head?: EditRevision
+  slots: (string | File)[]
+  removeAll: boolean
+}
+
 export type MarkerCommentsConfig = {
   markerId: string
   items: MarkerComment[]
@@ -196,7 +217,8 @@ export type MarkerCommentsConfig = {
   // delete only on one the reader wrote, report only on one they did not — and each
   // closes over the id itself, so the host does not have to track which row is open.
   // A rejected promise is shown by the drawer beside the control that failed.
-  onEdit?: (commentId: string, body: string) => Promise<void>
+  onReadEdit?: (commentId: string) => Promise<EditRevision | undefined>
+  onEdit?: (commentId: string, body: string, draft?: EditDraft) => Promise<void>
   onDelete?: (commentId: string) => Promise<void>
   onReport?: (commentId: string, reason: MarkerCommentReportReason) => Promise<void>
 
@@ -463,7 +485,7 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
   // One row is being edited or reported at a time, which is why the state is here
   // rather than per article: two open editors is never what a reader meant, and a
   // single id makes "is this the row I am acting on" a comparison rather than a map.
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
+  const [editing, setEditing] = useState<EditDraft | null>(null)
   const [reporting, setReporting] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -490,7 +512,8 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
       return
     }
     void run(id, async () => {
-      await config.onEdit?.(id, trimmed)
+      if (editing?.head) await config.onEdit?.(id, trimmed, editing)
+      else await config.onEdit?.(id, trimmed)
       setEditing(null)
     })
   }
@@ -545,12 +568,35 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
                   data-testid="marker-comment-edit-body"
                   rows={3}
                   value={editing.body}
-                  onChange={(event) => setEditing({ id: comment.id, body: event.currentTarget.value })}
+                  disabled={busy !== null}
+                  onChange={(event) => setEditing({ ...editing, body: event.currentTarget.value })}
                   aria-label={labels.edit}
                   className="block min-h-20 w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
+                {editing.head && <fieldset disabled={busy !== null} className="mt-2 space-y-1 text-xs">
+                  {editing.head.parentChanged && <p>{labels.reviewChangedParent}</p>}
+                  {editing.head.legacyImages && <p>{labels.reselectImages}</p>}
+                  {editing.slots.map((slot, i) => <div key={i} className="flex items-center gap-2">
+                    <span>{typeof slot === "string" ? `${labels.gallery} ${i + 1}` : slot.name}</span>
+                    <button type="button" data-testid="marker-edit-remove" onClick={() => setEditing({...editing, slots: editing.slots.filter((_, j) => j !== i), removeAll: false})}>{labels.removeImage ?? labels.delete}</button>
+                  </div>)}
+                  <label className="inline-flex min-h-9 cursor-pointer items-center gap-1">
+                    <IconPhoto className="size-4" />{labels.attachImages}
+                    <input type="file" accept="image/*" multiple className="sr-only" data-testid="marker-edit-files" onChange={event => {
+                      const files = Array.from(event.currentTarget.files ?? [])
+                      event.currentTarget.value = ""
+                      if (editing.slots.length + files.length > 3) { setError(labels.attachmentLimit); return }
+                      if (files.some(f => f.size > 4 * 1024 * 1024)) { setError(labels.imageTooLarge); return }
+                      setError(null)
+                      setEditing({...editing, slots: [...editing.slots, ...files], removeAll: false})
+                    }}/>
+                  </label>
+                  {!editing.slots.length && (editing.head.legacyImages || !!editing.head.images.length) && <label className="block">
+                    <input type="checkbox" checked={editing.removeAll} onChange={e => setEditing({...editing, removeAll:e.target.checked})}/> {labels.confirmRemoveImages}
+                  </label>}
+                </fieldset>}
                 <div className="mt-2 flex items-center gap-2">
-                  <Button size="sm" disabled={busy === comment.id || !editing.body.trim()} onClick={() => saveEdit(comment.id)}>{labels.publish}</Button>
+                  <Button size="sm" data-testid="marker-edit-submit" disabled={busy !== null || !editing.body.trim() || (!!editing.head && !editing.slots.length && !editing.removeAll && (editing.head.legacyImages || !!editing.head.images.length))} onClick={() => saveEdit(comment.id)}>{labels.publish}</Button>
                   <button type="button" onClick={() => { setEditing(null); setError(null) }} className="min-h-9 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:bg-accent">{labels.cancel}</button>
                 </div>
               </div>
@@ -593,7 +639,17 @@ function CommentList({ config, labels }: { config: MarkerCommentsConfig; labels:
                 <button
                   type="button"
                   data-testid="marker-comment-edit"
-                  onClick={() => { setEditing({ id: comment.id, body: comment.body }); setReporting(null); setError(null) }}
+                  disabled={busy !== null}
+                  onClick={() => {
+                    const open = (head?: EditRevision) => {
+                      setEditing({ id: comment.id, body: head?.body ?? comment.body, head, slots: head?.images.map(im => im.id) ?? [], removeAll: false })
+                      setReporting(null)
+                      setError(null)
+                    }
+                    const read = config.onReadEdit
+                    if (read) void run(comment.id, async () => open(await read(comment.id)))
+                    else open()
+                  }}
                   className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <IconPencil className="size-4" stroke={1.8} />{labels.edit}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/arkive-games/arkive/backend-go/internal/core"
 	"github.com/arkive-games/arkive/backend-go/internal/core/screening"
+	"github.com/arkive-games/arkive/backend-go/internal/platform/blob"
 	"github.com/arkive-games/arkive/backend-go/internal/platform/config"
 )
 
@@ -81,10 +82,89 @@ func TestPrivateMarkerBrowser(t *testing.T) {
 	if os.Getenv("ARKIVE_FORUM_POST_BROWSER") != "1" {
 		t.Skip("requires an isolated built portal")
 	}
-	h := newHarnessWith(t, func(c *config.Config) { c.MarkerCommentIntake = true }, nil, core.WithPrivateMedia(newIntakeTestStore(t)))
+	started, release := make(chan struct{}), make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Request, Policy string
+			Items           []screening.Item
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Items) == 0 {
+			t.Error("invalid test check")
+			return
+		}
+		body := req.Items[0].Text
+		if body == "Late reply" {
+			close(started)
+			select {
+			case <-release:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		results := []map[string]any{}
+		for i := range req.Items {
+			if body == "Replacement parent" && i == 2 {
+				continue
+			}
+			verdict := "review"
+			if body == "Published reply" || body == "Reconfirmed reply" || body == "Late reply" || body == "Replacement after appeal" {
+				verdict = "safe"
+			}
+			results = append(results, map[string]any{"index": i, "verdict": verdict})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"request": req.Request, "policy": req.Policy, "results": results})
+	}))
+	defer server.Close()
+	h := newHarnessWith(t, func(c *config.Config) {
+		c.MarkerCommentIntake = true
+		c.MarkerCommentScreeningPort = server.Listener.Addr().(*net.TCPAddr).Port
+	}, nil, core.WithPrivateMedia(newIntakeTestStore(t)))
 	author := h.registerAndLogin("mapplayer", "mapplayer@example.test", "synthetic-password")
 	admin := promoteToAdmin(t, h, "mapreviewer", "mapreviewer@example.test")
+	if _, err := h.pool.Exec(t.Context(), `UPDATE core.users SET is_verified=true,created_at=now()-interval '8 days' WHERE name='mapplayer'`); err != nil {
+		t.Fatal(err)
+	}
+	h.router.Get("/api/fixture/check-started", func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-started:
+		case <-r.Context().Done():
+		}
+	})
+	h.router.Post("/api/fixture/release", func(w http.ResponseWriter, r *http.Request) { close(release) })
+	h.router.Post("/api/fixture/expire", func(w http.ResponseWriter, r *http.Request) {
+		tag, err := h.pool.Exec(r.Context(), `UPDATE core.community_media_manifests m SET expires_at=now()-interval '1 second' FROM core.content_units u WHERE m.unit_id=u.id AND u.body='Expired reply' AND u.state='rejected' AND m.state='staged'`)
+		if err != nil || tag.RowsAffected() != 1 {
+			http.Error(w, "fixture expiration failed", 500)
+		}
+	})
+	// Only the historical (pre-intake) row is seeded. All replacement
+	// manifests, including the empty one, must originate in the player UI.
+	const legacyKey = "markers/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002.png"
+	legacy := pngOf(t, 48, 64)
+	if err := h.blobs.Put(t.Context(), legacyKey, bytes.NewReader(legacy), int64(len(legacy)), blob.PutOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.router.Post("/api/fixture/historical", func(w http.ResponseWriter, r *http.Request) {
+		tag, err := h.pool.Exec(r.Context(), `WITH c AS (INSERT INTO core.marker_comments(id,author_id,game_key,map_id,marker_id,body,publication_status)
+		SELECT gen_random_uuid(),author_id,game_key,map_id,marker_id,'Historical comment','published' FROM core.marker_comments WHERE body='Replacement parent' RETURNING *)
+		INSERT INTO core.marker_images(id,author_id,comment_id,game_key,map_id,marker_id,object_key,width,height,status,reviewed_by,reviewed_at)
+		SELECT gen_random_uuid(),author_id,id,game_key,map_id,marker_id,$1,48,64,'published',author_id,now() FROM c`, legacyKey)
+		if err != nil || tag.RowsAffected() != 1 {
+			http.Error(w, "historical fixture failed", 500)
+		}
+	})
 	runPortalBrowser(t, h, admin, author, "moderation-marker-smoke.mjs", "")
+	if keys, err := h.blobs.List(t.Context(), legacyKey); err != nil || len(keys) != 1 || keys[0] != legacyKey {
+		t.Fatal("historical blob was changed")
+	}
+	var published, penalties, overturned, credits int
+	if err := h.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM core.content_units WHERE body IN ('Late reply','Stale appeal','Expired reply') AND state='published'),(SELECT count(*) FROM core.moderation_violations WHERE overturned_at IS NULL),(SELECT count(*) FROM core.moderation_violations WHERE overturned_at IS NOT NULL),(SELECT count(*) FROM core.moderation_credits c JOIN core.content_units u ON u.id=c.unit_id WHERE u.body!='Two synthetic marker attachments')`).Scan(&published, &penalties, &overturned, &credits); err != nil || published+penalties+credits != 0 || overturned != 2 {
+		t.Fatalf("publication/penalty/corrections/credit=%d/%d/%d/%d: %v", published, penalties, overturned, credits, err)
+	}
+	var outcomes int
+	if err := h.pool.QueryRow(t.Context(), `SELECT count(*) FROM core.content_units u JOIN core.community_screenings s ON s.unit_id=u.id WHERE (u.body IN ('Late reply','Replacement parent') AND s.outcome='incomplete') OR (u.body IN ('Replacement after appeal','Reconfirmed reply') AND s.outcome='safe')`).Scan(&outcomes); err != nil || outcomes != 4 {
+		t.Fatalf("expected four final screening outcomes: %d %v", outcomes, err)
+	}
 }
 
 func TestExpiredMarkerAppealCorrectsOnlyPenalty(t *testing.T) {

@@ -856,6 +856,25 @@ export type EnvelopeMarkerCommentWithImagesRead = {
     showType: number;
 };
 
+export type EnvelopeMarkerEditState = {
+    /**
+     * The payload
+     */
+    data: MarkerEditState;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopeMarkerImageRead = {
     /**
      * The payload
@@ -1433,6 +1452,10 @@ export type MarkerCommentRead = {
      */
     liked: boolean;
     /**
+     * The visible revision owns its entire attachment list, including an empty one.
+     */
+    managedImages?: boolean;
+    /**
      * The map the marker is on
      */
     map: string;
@@ -1472,6 +1495,22 @@ export type MarkerCommentWithImagesRead = {
     acceptedImages?: number;
     comment: MarkerCommentRead;
     images: Array<MarkerImageRead> | null;
+};
+
+export type MarkerEditAttachment = {
+    height: number;
+    id: string;
+    width: number;
+};
+
+export type MarkerEditState = {
+    body: string;
+    complete: boolean;
+    images: Array<MarkerEditAttachment> | null;
+    legacyImages: boolean;
+    parentChanged: boolean;
+    revision: number;
+    sourceStamp: string;
 };
 
 export type MarkerHiddenRead = {
@@ -4315,6 +4354,66 @@ export type UpdateMarkerCommentResponses = {
 };
 
 export type UpdateMarkerCommentResponse = UpdateMarkerCommentResponses[keyof UpdateMarkerCommentResponses];
+
+export type GetMarkerEditRevisionData = {
+    body?: never;
+    path: {
+        /**
+         * Comment identifier
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/map-markers/comments/{id}/edit-revision';
+};
+
+export type GetMarkerEditRevisionErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type GetMarkerEditRevisionError = GetMarkerEditRevisionErrors[keyof GetMarkerEditRevisionErrors];
+
+export type GetMarkerEditRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeMarkerEditState;
+};
+
+export type GetMarkerEditRevisionResponse = GetMarkerEditRevisionResponses[keyof GetMarkerEditRevisionResponses];
+
+export type ReplaceMarkerEditRevisionData = {
+    body?: {
+        files?: Array<Blob | File>;
+        revision: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/map-markers/comments/{id}/edit-revision';
+};
+
+export type ReplaceMarkerEditRevisionErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type ReplaceMarkerEditRevisionError = ReplaceMarkerEditRevisionErrors[keyof ReplaceMarkerEditRevisionErrors];
+
+export type ReplaceMarkerEditRevisionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeMarkerEditState;
+};
+
+export type ReplaceMarkerEditRevisionResponse = ReplaceMarkerEditRevisionResponses[keyof ReplaceMarkerEditRevisionResponses];
 
 export type UnhideMarkerCommentData = {
     body?: never;

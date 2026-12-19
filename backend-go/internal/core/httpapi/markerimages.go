@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 
@@ -50,6 +51,56 @@ type reviewMarkerImageInput struct {
 // RegisterMarkerImageRoutes persists contributions in the existing object store.
 // Uploads stay pending until a game moderator or site administrator approves them.
 func (h *Handlers) RegisterMarkerImageRoutes(a huma.API) {
+	cacheGuard := huma.Middlewares{func(c huma.Context, next func(huma.Context)) {
+		c.SetHeader("Cache-Control", "private, no-store")
+		next(c)
+	}}
+	huma.Register(a, huma.Operation{OperationID: "getMarkerEditRevision", Method: http.MethodGet, Path: "/map-markers/comments/{id}/edit-revision", Tags: []string{"comments"}, Summary: "Read the author's current map comment draft", Middlewares: cacheGuard}, func(ctx context.Context, in *markerCommentIDInput) (*api.Response[comments.MarkerEditState], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		state, err := h.markerComments.MarkerEditState(ctx, p, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(state), nil
+	})
+	type replacementForm struct {
+		Revision string          `form:"revision" required:"true" maxLength:"16384"`
+		Files    []huma.FormFile `form:"files" required:"false" maxItems:"3"`
+	}
+	type replacementInput struct {
+		ID      uuid.UUID `path:"id"`
+		RawBody huma.MultipartFormFiles[replacementForm]
+	}
+	huma.Register(a, huma.Operation{OperationID: "replaceMarkerEditRevision", Method: http.MethodPut, Path: "/map-markers/comments/{id}/edit-revision", Tags: []string{"comments"}, Summary: "Submit a complete replacement map comment and ordered attachments", MaxBodyBytes: 3*uploads.MaxPostImageBytes + (1 << 20), Middlewares: cacheGuard}, func(ctx context.Context, in *replacementInput) (*api.Response[comments.MarkerEditState], error) {
+		p, err := auth.RequireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !h.commentLimiter.AllowKey(p.ID.String()) {
+			return nil, apierr.New(apierr.RateLimitExceeded, "too many comment revisions; keep your draft")
+		}
+		f, d := in.RawBody.Form, in.RawBody.Data()
+		var draft comments.MarkerReplaceInput
+		if len(f.Value) != 1 || len(f.Value["revision"]) != 1 || len(f.File) > 1 || len(f.File["files"]) != len(d.Files) || json.Unmarshal([]byte(d.Revision), &draft) != nil {
+			return nil, apierr.New(apierr.Validation, "invalid complete revision")
+		}
+		if len(d.Files) > 0 && !h.avatarLimiter.AllowKey(p.ID.String()) {
+			return nil, apierr.New(apierr.RateLimitExceeded, "too many image uploads; keep your draft")
+		}
+		var files []io.Reader
+		for _, file := range d.Files {
+			defer file.Close()
+			files = append(files, file)
+		}
+		state, err := h.markerComments.ReplaceMarker(ctx, p, in.ID, draft, files)
+		if err != nil {
+			return nil, err
+		}
+		return api.OK(state), nil
+	})
 	huma.Register(a, huma.Operation{OperationID: "listMarkerImages", Method: http.MethodGet, Path: "/map-markers/images", Summary: "Read a marker's images", Tags: []string{"comments"}},
 		func(ctx context.Context, in *listMarkerCommentsInput) (*api.Response[api.List[comments.MarkerImageRead]], error) {
 			var viewer *auth.Principal

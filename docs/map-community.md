@@ -127,3 +127,31 @@ page before the unified backend adapter and every public channel are ready.
 The development-only real-component preview at
 `http://localhost:15172/ui-review.html?moderation` contains sample records and
 cannot change production publication, trust or moderation decisions.
+
+## Complete map comment edits (draft, disabled by default)
+
+The shared map detail editor reads the author's latest draft before editing a
+comment or reply. With private intake enabled it submits the entire body and
+ordered image selection together. A retained attachment is checked again; an
+unavailable file cannot silently become a text-only submission. Historical
+public files must be selected again or explicitly removed. A failed save keeps
+the in-page draft. It does not promise persistence after closing the page.
+
+The previous public revision remains visible until publication commits. A
+reply to an earlier parent revision cannot be published after that parent
+changes; already published replies stay visible unless the parent is withdrawn
+or hidden. An accepted appeal can correct a penalty without publishing stale
+or missing images. Replacing expired files starts a new review, not an extension
+of the original retention deadline. Historical object storage is not modified.
+
+Reproduce the built-portal test with a disposable PostgreSQL database only:
+build the meta app with `VITE_API_BASE_URL=.`, set `ARKIVE_FORUM_POST_BROWSER=1`
+and `ARKIVE_TEST_POSTGRES_URL`, then run `go test ./internal/core -run
+^TestPrivateMarkerBrowser$ -count=1 -v` from `backend-go`. The player opens
+`/#glimmith/tutorial`, searches for `0479`, opens comments, publishes two
+synthetic images and edits one. A reviewer opens `/#moderation` to inspect
+both files. The test also exercises a late safe reply, stale approval and
+appeal, expired-image resubmission, historical image removal and withdrawal.
+The checker is a loopback fixture; the test does not measure real recognition.
+Deploy the compatible backend before clients. Disabling intake is not authority
+to publish pending edits. Physical expiry scheduling and recovery are separate.

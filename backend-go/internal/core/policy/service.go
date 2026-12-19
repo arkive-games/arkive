@@ -576,7 +576,7 @@ func applySourceStateTx(ctx context.Context, tx pgx.Tx, actorID uuid.UUID, sourc
 		return nil
 	}
 	sourceStatus := unitState
-	if sourceTable == "forum_posts" && revision > 1 && decision == "reject" {
+	if (sourceTable == "forum_posts" || sourceTable == "marker_comments") && revision > 1 && decision == "reject" {
 		var f struct {
 			Stamp *string `json:"sourceStamp"`
 		}
@@ -765,7 +765,7 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	}
 	defer tx.Rollback(ctx)
 	var author uuid.UUID
-	if err = lockForumPostUnit(ctx, tx, id); err != nil {
+	if err = lockCommunitySource(ctx, tx, id); err != nil {
 		return err
 	}
 	if err = lockUnitProfile(ctx, tx, id); err != nil {

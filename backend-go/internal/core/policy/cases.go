@@ -377,7 +377,7 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 	}
 
 	var authorID uuid.UUID
-	if err = lockForumPostUnit(ctx, tx, unitID); err != nil {
+	if err = lockCommunitySource(ctx, tx, unitID); err != nil {
 		return Case{}, err
 	}
 	if err = lockUnitProfile(ctx, tx, unitID); err != nil {
@@ -430,9 +430,9 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 			return Case{}, fmt.Errorf("overturn unit violations: %w", err)
 		}
 		superseded := false
-		if sourceTable == "forum_posts" && sourceID != nil {
+		if (sourceTable == "forum_posts" || sourceTable == "marker_comments") && sourceID != nil {
 			var stale bool
-			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.content_units WHERE source_table='forum_posts' AND source_id=$1 AND revision>$2 AND fields ? 'privateAttachmentCount')`, *sourceID, unitRevision).Scan(&stale); err != nil {
+			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.content_units WHERE source_table=$3 AND source_id=$1 AND revision>$2 AND fields ? 'privateAttachmentCount')`, *sourceID, unitRevision, sourceTable).Scan(&stale); err != nil {
 				return Case{}, err
 			}
 			if stale {

@@ -166,7 +166,7 @@ func (s *Service) createReply(ctx context.Context, principal auth.Principal, tar
 	}
 	// A hidden parent is gone as far as a reader is concerned, so it cannot be
 	// replied to either — otherwise a thread grows under content nobody can see.
-	if withdrawn(parent) {
+	if withdrawn(parent) || parent.PublicationStatus != "published" {
 		return MarkerCommentRead{}, apierr.New(apierr.NotFound, "no such comment to reply to")
 	}
 	if parent.ParentID != nil {
@@ -264,6 +264,9 @@ func (s *Service) Replies(ctx context.Context, parentID uuid.UUID, page, pageSiz
 	if withdrawn(parent) {
 		return nil, 0, apierr.New(apierr.NotFound, "no such comment")
 	}
+	if parent.PublicationStatus != "published" {
+		return nil, 0, apierr.New(apierr.NotFound, "no such public parent")
+	}
 
 	limit, offset := api.ClampPaging(page, pageSize, DefaultPageSize, MaxPageSize)
 	rows, err := s.q.ListMarkerCommentReplies(ctx, coredb.ListMarkerCommentRepliesParams{
@@ -275,7 +278,7 @@ func (s *Service) Replies(ctx context.Context, parentID uuid.UUID, page, pageSiz
 	if err != nil {
 		return nil, 0, fmt.Errorf("list marker comment replies: %w", err)
 	}
-	total, err := s.q.CountMarkerCommentReplies(ctx, &parentID)
+	total, err := s.q.CountMarkerCommentReplies(ctx, coredb.CountMarkerCommentRepliesParams{ParentID: &parentID, ViewerID: viewer})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count marker comment replies: %w", err)
 	}

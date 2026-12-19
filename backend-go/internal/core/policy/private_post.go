@@ -13,8 +13,8 @@ import (
 
 func (s *Service) SetCommunityArchive(a *privatemedia.Archive) { s.archive = a }
 
-func lockForumPostUnit(ctx context.Context, tx pgx.Tx, unit uuid.UUID) error {
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('forum_posts:'||source_id::text,0)) FROM core.content_units WHERE id=$1 AND source_table='forum_posts' AND source_id IS NOT NULL`, unit)
+func lockCommunitySource(ctx context.Context, tx pgx.Tx, unit uuid.UUID) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(source_table||':'||source_id::text,0)) FROM core.content_units WHERE id=$1 AND source_table IN ('forum_posts','marker_comments') AND source_id IS NOT NULL`, unit)
 	return err
 }
 

@@ -80,7 +80,7 @@ func (s *Service) screenPrivateSubmission(ctx context.Context, table string, scr
 		return err
 	}
 	defer tx.Rollback(finish)
-	if err = lockForumPostUnit(finish, tx, unit); err != nil {
+	if err = lockCommunitySource(finish, tx, unit); err != nil {
 		return err
 	}
 	var current bool
