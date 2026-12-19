@@ -8,7 +8,7 @@ export type PublicationTier = 'new' | 'trusted' | 'restricted'
 export type ContentType = 'map' | 'forum' | 'profile' | 'build'
 export type ContentState = 'pending' | 'published' | 'rejected' | 'hidden'
 export type ReviewSection = 'pending' | 'history' | 'reports' | 'appeals' | 'trust' | 'rules' | 'legacy'
-export type ReviewReason = 'new' | 'restricted' | 'unverified' | 'queued' | 'restoration'
+export type ReviewReason = 'new' | 'restricted' | 'unverified' | 'queued' | 'restoration' | 'builtin_avatar'
 export type Classification = 'quality' | 'ordinary' | 'serious'
 
 export interface ReviewAuthor {

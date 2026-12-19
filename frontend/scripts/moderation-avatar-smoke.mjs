@@ -60,10 +60,22 @@ try {
       await button('cancel').click()
       await button(decision).click()
       const confirm = button(decision === 'approve' ? 'confirmApprove' : 'confirmReject')
-      await confirm.click()
       assert.deepEqual(writes, [])
-      const reason = 'Reviewer inspected ' + step
-      await detail.locator(decision === 'approve' ? '#approval-reason' : '#rejection-reason').fill(reason)
+      let reason = 'Reviewer inspected ' + step
+      const reasonInput = detail.locator(decision === 'approve' ? '#approval-reason' : '#rejection-reason')
+      if (decision === 'approve') {
+        const expected = kind === 'reset' ? 'avatarResetApprovalReason' : kind === 'preset' ? 'avatarPresetApprovalReason' : 'avatarApprovalReason'
+        assert.equal(await reasonInput.inputValue(), copy['en-US'][expected])
+        if (kind === 'custom' || kind === 'reset') reason = copy['en-US'][expected]
+      } else {
+        assert.equal(await reasonInput.inputValue(), '')
+      }
+      if (decision !== 'approve' || kind === 'preset') {
+        await reasonInput.fill('')
+        await confirm.click()
+        assert.deepEqual(writes, [])
+        await reasonInput.fill(reason)
+      }
       const receipt = page.waitForResponse(res => res.url().endsWith('/decision') && res.request().method() === 'POST')
       await confirm.click()
       const result = await receipt

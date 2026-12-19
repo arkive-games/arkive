@@ -151,6 +151,12 @@ type executor interface {
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
 func (s *Service) Eligibility(ctx context.Context, userID uuid.UUID) (Eligibility, error) {
+	return readEligibility(ctx, s.pool, userID)
+}
+
+func readEligibility(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, userID uuid.UUID) (Eligibility, error) {
 	var e Eligibility
 	var created time.Time
 	var approvals, ordinary, serious int
@@ -158,7 +164,7 @@ func (s *Service) Eligibility(ctx context.Context, userID uuid.UUID) (Eligibilit
 	var verified, active bool
 	var holdReason *string
 	var restrictedUntil *time.Time
-	err := s.pool.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT u.created_at, u.is_verified, u.is_active,
 		       COALESCE(t.tier, 'new'), COALESCE(t.qualifying_approvals, 0),
 		       t.administrator_hold, t.restricted_until,

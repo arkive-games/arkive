@@ -123,7 +123,14 @@ func TestAvatarDecisionCycles(t *testing.T) {
 		if legacy {
 			wantPast = 1
 		}
-		if past != wantPast || reason != "Reviewer inspected "+step {
+		wantReason := "Reviewer inspected " + step
+		if browser && step == "custom-approve" {
+			wantReason = "The avatar meets the guidelines. Profile changes do not earn contribution credit."
+		}
+		if browser && step == "reset-approve" {
+			wantReason = "Restoring the default avatar is appropriate. Profile changes do not earn contribution credit."
+		}
+		if past != wantPast || reason != wantReason {
 			t.Fatalf("%s audit history count %d, reason %q", step, past, reason)
 		}
 		after := readPublic()

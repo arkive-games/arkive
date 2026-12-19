@@ -40,8 +40,9 @@ type Service struct {
 	// blobs is nil when object storage is unconfigured, which is allowed in
 	// development. Avatar routes then fail with a clear service error while
 	// everything else works; see config.S3.Configured.
-	blobs  blob.Store
-	policy *policy.Service
+	blobs                    blob.Store
+	policy                   *policy.Service
+	builtinAvatarPublication bool
 
 	// dispatch runs work that must outlive the request. Injectable so a test can
 	// substitute a synchronous runner and still assert on the mail that was sent;
@@ -326,6 +327,9 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 	}
 	if s.policy != nil {
 		status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
+		if s.builtinAvatarPublication && status == "published" {
+			status, reason = "pending", "queued"
+		}
 		if policyErr != nil {
 			return UserRead{}, policyErr
 		}
@@ -363,6 +367,11 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID string) (UserRead, error) {
 	if err := uploads.ValidatePreset(presetID); err != nil {
 		return UserRead{}, err
+	}
+	if s.builtinAvatarPublication {
+		if u, done, err := s.tryBuiltinAvatar(ctx, id, presetID); done || err != nil {
+			return u, err
+		}
 	}
 
 	current, err := s.q.GetUserByID(ctx, id)
@@ -480,6 +489,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput, priv
 		}
 		if s.policy != nil && name != current.Name {
 			status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
+			if s.builtinAvatarPublication && status == "published" {
+				status, reason = "pending", "queued"
+			}
 			if policyErr != nil {
 				return UserRead{}, policyErr
 			}

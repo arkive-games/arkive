@@ -22,8 +22,14 @@ export function isAvatarRelease(before, commonAncestor, afterFeature) {
 }
 
 export function classify(paths, installation = false) {
+  // These paths are not inputs to any game bundle. A shared package, build
+  // workflow or unrecognized path still selects the full matrix.
+  const companion = path => path.startsWith('backend-go/') || path.startsWith('docs/') ||
+    ['frontend/apps/meta/src/dev/moderation-fixture.ts','frontend/apps/meta/src/dev/moderation-review.tsx',
+     'frontend/scripts/moderation-avatar-smoke.mjs','.github/scripts/moderation-deploy-scope.mjs',
+     'frontend/scripts/moderation-deploy-scope.test.mjs'].includes(path)
   return paths.some(path => portal.test(path)) &&
-    paths.every(path => portal.test(path) || (installation && install.has(path))) ? 'meta' : 'all'
+    paths.every(path => portal.test(path) || companion(path) || (installation && install.has(path))) ? 'meta' : 'all'
 }
 
 export function deploymentScope(event, before, head) {

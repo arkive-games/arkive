@@ -5,7 +5,7 @@ import sampleBackdrop from '../assets/aion2-bg.jpg'
 import sampleBanner from '../assets/aion2-banner.webp'
 
 /** A development-only in-memory gateway; it imports no authentication or HTTP client. */
-export function createModerationFixture(language: string, administrator: boolean, generation = 0): ModerationGateway {
+export function createModerationFixture(language: string, administrator: boolean, generation = 0, avatars = false): ModerationGateway {
   const text = copy[language as keyof typeof copy] ?? copy['en-US']
   const ago = (hours: number) => new Date(Date.now() - hours * 3600000).toISOString()
   const author = (id: string, name: string, changes: Partial<ReviewAuthor> = {}): ReviewAuthor => ({ id, name, tier: 'new', emailVerified: true, accountAgeHours: 96, qualifyingApprovals: 2, cleanHistory: true, ...changes })
@@ -16,7 +16,13 @@ export function createModerationFixture(language: string, administrator: boolean
   const replacement: ContentUnit = { ...map, id: 'map-edit', revision: 'candidate-4', author: author('three', text.editAuthor, { tier: 'trusted', qualifyingApprovals: 3 }), submittedAt: ago(8), reviewReason: 'queued', candidate: { title: text.editTitle, body: text.editBody, media: [second] }, previousPublic: { title: text.editTitle, body: text.oldBody, media: [] }, canAwardCredit: false, creditExclusion: 'revision' }
   const profile: ContentUnit = { ...map, id: 'profile-one', revision: 'profile-1', type: 'profile', games: [], context: 'Arkive', author: author('four', text.profileAuthor, { emailVerified: false }), submittedAt: ago(6), reviewReason: 'unverified', candidate: { title: text.profileTitle, body: text.profileBody, media: [image] }, canAwardCredit: false, creditExclusion: 'profile' }
   const build: ContentUnit = { ...map, id: 'build-one', revision: 'build-1', type: 'build', games: ['ro3'], author: author('five', text.buildAuthor, { tier: 'restricted', cleanHistory: false }), context: text.buildContext, submittedAt: ago(2), reviewReason: 'restricted', candidate: { title: text.buildTitle, body: text.buildBody, fields: [{ label: text.buildField, value: text.buildValue }], media: [] } }
-  const units = [map, forum, replacement, ...(administrator ? [profile, build] : [])]
+  const avatarUnits: ContentUnit[] = ['Public avatar update', 'Preset avatar update', 'Reset avatar'].map((title, i) => ({
+    ...profile, id: 'sample-avatar-' + i, revision: '2', context: 'users', author: author('sample-' + i, 'Sample ' + (i + 1)), submittedAt: ago(100 - i),
+    previousPublic: { title: '', body: '', media: [], fields: [{ label: 'avatarKey', value: i === 2 ? 'male-map-scholar' : '' }] },
+    candidate: { title, body: '', media: [], fields: [i === 0 ? { label: 'privateAvatar', value: 'true' } : { label: 'avatarKey', value: i === 1 ? 'male-sunlit-scout' : '' }] },
+  }))
+  const units = [map, forum, replacement, ...(administrator ? [profile, build, ...(avatars ? avatarUnits : [])] : [])]
+  for (const unit of units) unit.audit = [...unit.audit]
   const caseBase = { revision: 'case-1', state: 'open' as const, createdAt: ago(4), canDecide: true }
   const cases: ReviewCase[] = [
     { ...caseBase, id: 'report-one', kind: 'reports', reason: text.reportReason, evidence: text.reportEvidence, content: { ...forum, state: 'published', canReview: false } },
@@ -28,6 +34,12 @@ export function createModerationFixture(language: string, administrator: boolean
   ]
   return {
     policyVersion: '1.0.0', scope: { siteAdministrator: administrator, games: administrator ? ['aion2', 'palworld', 'ro3'] : ['aion2', 'palworld'] },
+    readAvatar: async (unit, signal) => {
+      if (!avatars || !administrator || unit.id !== avatarUnits[0].id || unit.revision !== avatarUnits[0].revision || avatarUnits[0].state !== 'pending') throw new Error('Sample unavailable')
+      const response = await fetch('/images/avatars/01-water-spirit-explorer.png', { signal })
+      if (!response.ok) throw new Error('Sample image unavailable')
+      return response.blob()
+    },
     list: async query => {
       let entries: QueueEntry[] = query.section === 'trust' ? (administrator ? people.map(value => ({ kind: 'trust', value })) : [])
         : query.section === 'reports' || query.section === 'appeals' ? cases.filter(item => item.kind === query.section && (query.caseState === 'open' ? item.state === 'open' : item.state !== 'open')).map(value => ({ kind: 'case', value }))

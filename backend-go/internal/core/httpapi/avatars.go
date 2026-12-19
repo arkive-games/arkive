@@ -124,6 +124,9 @@ func (h *Handlers) registerAvatarRoutes(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		if !h.avatarLimiter.AllowKey(principal.ID.String()) {
+			return nil, apierr.New(apierr.RateLimitExceeded, "too many avatar changes; please wait a moment")
+		}
 		user, err := h.users.SetAvatarPreset(ctx, principal.ID, in.Body.PresetID)
 		if err != nil {
 			return nil, err
@@ -146,7 +149,10 @@ func (h *Handlers) registerAvatarRoutes(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		user, err := h.users.ClearAvatar(ctx, principal.ID)
+		if !h.avatarLimiter.AllowKey(principal.ID.String()) {
+			return nil, apierr.New(apierr.RateLimitExceeded, "too many avatar changes; please wait a moment")
+		}
+		user, err := h.users.ClearOwnAvatar(ctx, principal.ID)
 		if err != nil {
 			return nil, err
 		}

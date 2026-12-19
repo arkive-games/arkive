@@ -23,7 +23,7 @@ function ModerationReview() {
   const [dark, setDark] = useState(false)
   const [administrator, setAdministrator] = useState(true)
   const [version, setVersion] = useState(0)
-  const gateway = useMemo(() => createModerationFixture(language, administrator, version), [language, administrator, version])
+  const gateway = useMemo(() => createModerationFixture(language, administrator, version, new URLSearchParams(location.search).has('avatars')), [language, administrator, version])
   return <div className="flex min-h-dvh flex-col bg-background text-foreground" data-review-ready>
     <ArkiveMapTopBar homeUrl="/" homeLabel="Arkive" variant="docked" nav={{ items: [{ key: 'moderation', label: i18n.t('contentModeration.title'), active: true }], renderItem: (item, className) => <a href="#moderation" className={className}>{item.label}</a> }} languageSwitcher={{ current: language, languages: [{ code: 'zh-CN', label: LANGUAGE_LABELS['zh-CN'] }, { code: 'en-US', label: LANGUAGE_LABELS['en-US'] }], onChange: value => void i18n.changeLanguage(value), menuLabel: 'Language' }} themeSwitcher={{ current: dark ? 'dark' : 'light', onChange: value => { setDark(value === 'dark'); document.documentElement.classList.toggle('dark', value === 'dark') }, labels: { auto: 'Auto', light: text.light, dark: text.dark }, menuLabel: 'Theme' }} loginLabel="Preview" />
     <ContentModerationWorkspace key={`${language}:${administrator}:${version}`} gateway={gateway} siteAdministrator={administrator}

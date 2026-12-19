@@ -410,7 +410,22 @@ func (s *Service) DecideCase(ctx context.Context, actor auth.Principal, caseID u
 			WHERE unit_id = $1 AND overturned_at IS NULL`, unitID); err != nil {
 			return Case{}, fmt.Errorf("overturn unit violations: %w", err)
 		}
-		if unitState != "published" {
+		superseded := false
+		if sourceID != nil && sourceTable == "users" && unitState != "published" {
+			// Lock the public profile before checking history so a later built-in
+			// choice wins regardless of which transaction reaches the row first.
+			if _, err = tx.Exec(ctx, `SELECT id FROM core.users WHERE id=$1 FOR UPDATE`, *sourceID); err != nil {
+				return Case{}, err
+			}
+			if err = tx.QueryRow(ctx, `SELECT ($3::jsonb ? 'avatarKey') AND EXISTS(SELECT 1 FROM core.content_units WHERE source_table='users' AND source_id=$1 AND revision>$2 AND review_reason='builtin_avatar')`, *sourceID, unitRevision, fields).Scan(&superseded); err != nil {
+				return Case{}, err
+			}
+		}
+		if superseded {
+			if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state='withdrawn',updated_at=now() WHERE id=$1`, unitID); err != nil {
+				return Case{}, err
+			}
+		} else if unitState != "published" {
 			if err := applySourceStateTx(ctx, tx, actor.ID, sourceTable, scopeGame, sourceID, unitRevision, "restore", "published", title, body, fields); err != nil {
 				return Case{}, err
 			}

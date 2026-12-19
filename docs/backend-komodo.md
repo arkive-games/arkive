@@ -98,3 +98,49 @@ does not roll back goose migrations. Use backward-compatible schema changes for
 routine releases, and require a manual rollout and a recovery plan for
 incompatible ones. Do not run destructive down migrations as part of automatic
 rollback.
+
+## Built-in avatar rollout
+
+Deploy the compatible API and migration first, with `MODERATION_BUILTIN_AVATARS`
+unset (default false). Stage the reviewed production Compose file: polling an
+image alone does not install the environment mapping. Confirm the running
+digest and health on the deployment host; registry promotion is not runtime
+evidence. In an isolated project, verify a synthetic unrestricted preset/reset,
+a restricted pending choice, and a custom upload that stays pending until a
+reviewer actually confirms. Only then enable the switch on an approved rollout.
+The portal confirmation changes work independently of the switch.
+
+To stop direct built-in publication, disable the switch and recreate the API.
+This restores the previous profile tier policy, including trusted publication;
+it is not a global manual-review switch. Retain the upgraded API's stale-appeal
+guard and the additive constraint migration when rolling back the flag. Do not
+downgrade the binary after using the feature without validating legacy appeal
+handling. Published selections, prior reviews and withdrawn revisions remain
+in history. No queue backfill, prefix-wide object collection, score change,
+classifier or outbound notification is part of this rollout.
+
+## Internal classifier feasibility (not enabled)
+
+The documented platform can run a separately owned Docker service. It does not
+establish available RAM, GPU/VRAM, disk, inference throughput or an approved
+regional model endpoint. Neither a simulated response nor the following model
+cards demonstrate suitability on this host:
+
+- [Qwen3Guard](https://github.com/QwenLM/Qwen3Guard) evaluates text, with
+  multilingual coverage including Chinese. The
+  [0.6B model listing](https://modelscope.cn/models/Qwen/Qwen3Guard-Gen-0.6B)
+  declares Apache-2.0. It is a prompt/response guard, not a validated classifier
+  for nicknames, community slang, linked destinations or images.
+- [ShieldGemma 2 4B](https://modelscope.cn/models/google/shieldgemma-2-4b-it)
+  declares the Gemma terms and scores image policies for explicit sexual
+  content, violence/gore and dangerous content. Coverage of embedded Chinese
+  text, identity, fraud and other community risks is not established.
+
+Before a separate rollout: verify the exact weights and terms, obtain measured
+resource limits, and test representative synthetic Chinese/English text and
+images on a same-region private endpoint without egress. Prohibit content,
+object keys and identities in model logs, persistent caches and training.
+Require versioned responses for every input, bounded time and retry budgets,
+and manual review for missing, unsupported or ambiguous results. No external
+costs, model downloads, new credentials or production calls are required by
+the built-in avatar feature.

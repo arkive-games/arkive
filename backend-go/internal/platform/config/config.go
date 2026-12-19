@@ -18,7 +18,8 @@ import (
 
 // Config is the fully resolved service configuration.
 type Config struct {
-	Debug bool
+	Debug                    bool
+	BuiltinAvatarPublication bool
 
 	// Modules names the modules this process serves. Empty means all
 	// registered modules. Splitting the service into one process per game is
@@ -235,8 +236,9 @@ type CORS struct {
 // Load reads configuration from the environment and validates it.
 func Load() (Config, error) {
 	c := Config{
-		Debug:   envBool("DEBUG", false),
-		Modules: envList("ARKIVE_MODULES", nil),
+		Debug:                    envBool("DEBUG", false),
+		BuiltinAvatarPublication: envBool("MODERATION_BUILTIN_AVATARS", false),
+		Modules:                  envList("ARKIVE_MODULES", nil),
 		Server: Server{
 			Host:      envString("SERVER_HOST", "0.0.0.0"),
 			Port:      envInt("SERVER_PORT", 9000),

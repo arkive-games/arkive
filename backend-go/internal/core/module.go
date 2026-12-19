@@ -186,7 +186,7 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 		}
 	}
 	policyService := policy.NewService(d.Pool)
-	service := users.NewService(queries, d.Pool, hasher, tokens, mailer, blobs, d.Logger).WithPolicy(policyService)
+	service := users.NewService(queries, d.Pool, hasher, tokens, mailer, blobs, d.Logger).WithPolicy(policyService).WithBuiltinAvatars(d.Config.BuiltinAvatarPublication)
 	notifyService := notify.NewService(queries, service, d.Logger)
 	rolesService := roles.NewService(queries, service, d.Logger)
 	socialService := social.NewService(queries, service, notifyService, d.Logger)

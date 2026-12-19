@@ -3,7 +3,7 @@ spec_id: "arkive.content-moderation"
 
 title: "Arkive Unified Content Moderation Specification"
 status: "canonical"
-last_reviewed: "2026-11-23"
+last_reviewed: "2026-12-19"
 
 references:
   parent: "docs/ARKIVE_SITE_SPEC.yaml"
@@ -40,7 +40,15 @@ scope:
     - "A user has one publication tier across the portal and all games."
     - "Neither the game, page, text-versus-image format nor browser/API client changes the publication decision."
     - "Authentication, technical validation, rate limits and permission to use a channel are required independently of publication tier."
-    - "This version introduces no automatic content classifier or image-only review exception. Future risk triggers need a revision here and must apply across surfaces."
+    - "This version introduces no automatic content classifier. The optional built-in avatar path below selects repository-reviewed artwork; it does not inspect user-generated images."
+
+builtin_avatar_rollout:
+  control: "MODERATION_BUILTIN_AVATARS (off by default). No existing queue entries are processed at rollout."
+  direct: "An active, unrestricted account may select one server-listed preset or reset to its assigned default. Other public fields and attachments are not part of this operation."
+  conflicts: "A new choice supersedes only the same user's pending pure avatar edits. Preserve unrelated profile fields and reject a conflicting mixed candidate."
+  manual: "Restricted accounts remain subject to human review. With the flag enabled, custom uploads and public display name edits require review even for trusted accounts."
+  audit: "Record the built-in selection as a publication revision without an approval or qualification credit. A stale approval or appeal cannot replace a newer built-in choice."
+  boundaries: "No external service, model, content export or automatic change to community submissions. See docs/backend-komodo.md for enablement and rollback."
 
 defaults:
   qualifying_approvals: 3

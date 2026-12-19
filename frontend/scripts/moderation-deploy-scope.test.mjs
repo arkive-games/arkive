@@ -26,11 +26,13 @@ describe('protected moderation release scope', () => {
   })
   it.each(['frontend/apps/meta/public/fonts/file', 'frontend/apps/meta/src/assets/oss-launcher.png',
     'frontend/apps/oss/src/App.tsx', 'frontend/packages/ui/src/dialog.tsx', 'frontend/pnpm-lock.yaml',
-    'frontend/apps/meta/src/moderationish.ts', 'backend-go/internal/core/policy/service.go',
+    'frontend/apps/meta/src/moderationish.ts', 'frontend/packages/api-core/src/generated/sdk.gen.ts',
   ])('does not narrow shared, unknown or mixed changes: %s', path => {
     expect(classify([page, path], true)).toBe('all')
   })
   it('preserves the manual matrix and stops on incomplete push metadata', () => {
+    expect(classify([page, 'backend-go/internal/core/policy/service.go', 'docs/backend-komodo.md'])).toBe('meta')
+    expect(classify(['backend-go/internal/core/policy/service.go'])).toBe('all')
     expect(deploymentScope('workflow_dispatch')).toBe('all')
     expect(() => deploymentScope('push', '', '')).toThrow()
   })

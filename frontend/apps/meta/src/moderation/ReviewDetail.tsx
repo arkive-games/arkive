@@ -438,6 +438,11 @@ function AuditTrail({ records }: { records: ReviewAudit[] }) {
   )
 }
 
+function isAvatarUpdate(unit: ContentUnit) {
+  return unit.type === 'profile' && unit.context === 'users' &&
+    ['Public avatar update', 'Preset avatar update', 'Reset avatar'].includes(unit.candidate.title)
+}
+
 function ContentBody({
   unit,
   privatePreviewStatus,
@@ -492,7 +497,7 @@ function ContentBody({
         <time className="tabular-nums" dateTime={unit.submittedAt}>{date(unit.submittedAt)}</time>
       </div>
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className={cn('grid min-w-0 gap-5', !isAvatarUpdate(unit) && 'lg:grid-cols-[minmax(0,1fr)_13rem]')}>
         <div className="min-w-0 space-y-4">
           {hasSeparateAvatarCard ? (
             <div className="space-y-3">
@@ -522,7 +527,7 @@ function ContentBody({
                       </button>
                     ) : null}
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
                     <AvatarImageCard avatar={previousAvatar} label={m('currentAvatar')} onZoom={onZoom} />
                     {privatePreviewStatus ?? <AvatarImageCard
                       avatar={pendingAvatar}
@@ -697,10 +702,23 @@ function ContentReview({
   const [evidence, setEvidence] = useState('')
   const [validation, setValidation] = useState<string | null>(null)
   const canDecide = unit.canReview && unit.state === 'pending'
+  const avatar = isAvatarUpdate(unit)
+  const [avatarReason, setAvatarReason] = useState<string | null>(null)
+  const approvalReason = avatar ? avatarReason ?? '' : reason
+  const openApproval = () => {
+    const onlyAvatar = !unit.candidate.body.trim() && unit.candidate.media.length === 0 &&
+      unit.candidate.fields?.every(f => ['avatarKey', 'avatarUrl', 'privateAvatar'].includes(f.label))
+    if (avatar && onlyAvatar && !unit.canAwardCredit && avatarReason === null) {
+      setAvatarReason(m(unit.candidate.title === 'Reset avatar' ? 'avatarResetApprovalReason'
+        : unit.candidate.title === 'Preset avatar update' ? 'avatarPresetApprovalReason' : 'avatarApprovalReason'))
+    }
+    setAction('approve')
+  }
 
   const confirm = () => {
     if (!canDecide || !action || disabled || (action === 'approve' && !previewsReady)) return
-    if ((action === 'reject' || !(unit.canAwardCredit && credit)) && !reason.trim()) {
+    const decisionReason = action === 'approve' ? approvalReason : reason
+    if ((action === 'reject' || !(unit.canAwardCredit && credit)) && !decisionReason.trim()) {
       setValidation(action === 'approve' ? 'noCreditReason' : 'reasonRequired')
       return
     }
@@ -715,7 +733,7 @@ function ContentReview({
       decision: action,
       qualificationCredit: action === 'approve' && unit.canAwardCredit && credit,
       classification: action === 'reject' ? classification : 'quality',
-      reason: reason.trim(),
+      reason: decisionReason.trim(),
       evidence: action === 'reject' && classification !== 'quality' ? evidence.trim() : '',
     }))
   }
@@ -729,8 +747,8 @@ function ContentReview({
       {!canDecide ? (
         <p className="text-xs text-muted-foreground">{m('readOnly')}</p>
       ) : (
-        <div className="space-y-4 border-t border-border pt-4">
-          <p className="text-xs text-muted-foreground">{m('wholeUnit')}</p>
+        <div className={cn('space-y-4 border-t border-border pt-4', avatar && 'pb-4')}>
+          {!avatar ? <p className="text-xs text-muted-foreground">{m('wholeUnit')}</p> : null}
           {!previewsReady ? (
             <p className="flex items-start gap-2 rounded-[var(--arkive-radius-standard)] border border-[color:var(--arkive-nav-accent)]/40 bg-background px-3 py-2 text-xs text-[color:var(--arkive-nav-accent)]">
               <IconAlertTriangle className="mt-0.5 size-4 shrink-0" stroke={1.8} aria-hidden="true" />
@@ -756,7 +774,7 @@ function ContentReview({
                 </p>
               )}
               {!(unit.canAwardCredit && credit) ? (
-                <ReasonField id="approval-reason" value={reason} onChange={setReason} disabled={disabled} />
+                <ReasonField id="approval-reason" value={approvalReason} onChange={avatar ? setAvatarReason : setReason} disabled={disabled} />
               ) : null}
             </div>
           ) : null}
@@ -801,7 +819,7 @@ function ContentReview({
                   <IconX className="size-4" aria-hidden="true" />
                   {m('reject')}
                 </Button>
-                <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || !previewsReady} onClick={() => setAction('approve')}>
+                <Button type="button" className="arkive-dialog-primary min-h-11 rounded-full" disabled={disabled || !previewsReady} onClick={openApproval}>
                   <IconCheck className="size-4" aria-hidden="true" />
                   {m('approve')}
                 </Button>
