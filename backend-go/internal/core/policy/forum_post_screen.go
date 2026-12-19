@@ -71,6 +71,8 @@ func (s *Service) ScreenNewPost(ctx context.Context, owner, source, unit uuid.UU
 	var current bool
 	err = tx.QueryRow(finish, `SELECT true FROM core.content_units u WHERE u.id=$1 AND u.revision=$2 AND u.author_id=$3 AND u.source_id=$4
 		AND u.source_table='forum_posts' AND u.state='pending' AND u.title=$5 AND u.body=$6 AND u.fields=$7::jsonb AND u.media=$8::jsonb
+		AND EXISTS(SELECT 1 FROM core.forum_posts p WHERE p.id=u.source_id AND p.author_id=u.author_id AND p.hidden_at IS NULL
+			AND (NOT (u.fields ? 'sourceStamp') OR u.fields->>'sourceStamp'=p.xmin::text))
 		AND NOT EXISTS(SELECT 1 FROM core.content_units n WHERE n.source_table=u.source_table AND n.source_id=u.source_id AND n.revision>u.revision) FOR UPDATE`,
 		unit, rev, owner, source, candidate.Title, candidate.Body, candidate.Fields, candidate.Media).Scan(&current)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
