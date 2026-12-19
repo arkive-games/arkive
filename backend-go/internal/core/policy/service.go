@@ -135,9 +135,10 @@ type ListResult struct {
 }
 
 type Service struct {
-	screen      *profileScreen
-	pool        *pgxpool.Pool
-	checkAvatar func(context.Context, pgx.Tx, uuid.UUID, int64) error
+	forumComments *forumCommentScreen
+	screen        *profileScreen
+	pool          *pgxpool.Pool
+	checkAvatar   func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
 
 // SetAvatarApprovalCheck wires the bounded storage check without coupling policy to object storage.

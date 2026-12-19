@@ -606,6 +606,7 @@ func (s *Service) CreateComment(ctx context.Context, principal auth.Principal, p
 	var parentAuthor *uuid.UUID
 
 	var comment coredb.CoreForumComment
+	screened := s.policy != nil && s.policy.ForumCommentScreeningEnabled()
 	publicationStatus, reviewReason := "published", ""
 	if s.policy != nil {
 		publicationStatus, reviewReason, err = s.policy.PublicationStatus(ctx, principal.ID)
@@ -613,15 +614,15 @@ func (s *Service) CreateComment(ctx context.Context, principal auth.Principal, p
 			return CommentRead{}, err
 		}
 	}
-	if parentID == nil {
-		comment, err = s.q.CreateForumComment(ctx, coredb.CreateForumCommentParams{
-			ID:                uuid.New(),
-			PostID:            post.ID,
-			AuthorID:          principal.ID,
-			Body:              trimmed(body),
-			PublicationStatus: publicationStatus,
-		})
-	} else {
+	create := func(q *coredb.Queries, id uuid.UUID, status string) error {
+		if parentID == nil {
+			comment, err = q.CreateForumComment(ctx, coredb.CreateForumCommentParams{ID: id, PostID: post.ID, AuthorID: principal.ID, Body: trimmed(body), PublicationStatus: status})
+		} else {
+			comment, err = q.CreateForumReply(ctx, coredb.CreateForumReplyParams{ID: id, PostID: post.ID, ParentID: parentID, AuthorID: principal.ID, Body: trimmed(body), PublicationStatus: status})
+		}
+		return err
+	}
+	if parentID != nil {
 		parent, parentErr := s.q.GetForumCommentByID(ctx, *parentID)
 		if parentErr != nil {
 			if errors.Is(parentErr, pgx.ErrNoRows) {
@@ -647,14 +648,15 @@ func (s *Service) CreateComment(ctx context.Context, principal auth.Principal, p
 
 		parentAuthor = &parent.AuthorID
 
-		comment, err = s.q.CreateForumReply(ctx, coredb.CreateForumReplyParams{
-			ID:                uuid.New(),
-			PostID:            post.ID,
-			ParentID:          parentID,
-			AuthorID:          principal.ID,
-			Body:              trimmed(body),
-			PublicationStatus: publicationStatus,
-		})
+	}
+	id := uuid.New()
+	if screened {
+		err = s.policy.QueueForumComment(ctx, principal.ID, id, trimmed(body), func(tx pgx.Tx) error { return create(s.q.WithTx(tx), id, "pending") })
+		if err == nil {
+			comment, err = s.q.GetForumCommentByID(ctx, id)
+		}
+	} else {
+		err = create(s.q, id, publicationStatus)
 	}
 	if err != nil {
 		return CommentRead{}, mapConstraintError(err)
@@ -672,6 +674,9 @@ func (s *Service) CreateComment(ctx context.Context, principal auth.Principal, p
 	recipient := post.AuthorID
 	if parentAuthor != nil {
 		recipient = *parentAuthor
+	}
+	if screened && comment.PublicationStatus != "published" {
+		return toCommentRead(comment, author, 0, false), nil
 	}
 	if err := s.notifier.Notify(ctx, notify.Event{
 		Recipient: recipient,
@@ -692,7 +697,7 @@ func (s *Service) CreateComment(ctx context.Context, principal auth.Principal, p
 
 	// A comment that has just been written has no likes, so the zero value is the
 	// truth rather than a stand-in.
-	if s.policy != nil && publicationStatus == "pending" {
+	if !screened && s.policy != nil && publicationStatus == "pending" {
 		game := ""
 		if len(post.GameIDs) > 0 {
 			game = post.GameIDs[0]
@@ -780,6 +785,28 @@ func (s *Service) UpdateComment(ctx context.Context, principal auth.Principal, i
 	}
 	if _, err := s.ownedComment(ctx, principal, id); err != nil {
 		return CommentRead{}, err
+	}
+	if s.policy != nil && s.policy.ForumCommentScreeningEnabled() {
+		current, err := s.q.GetForumCommentByID(ctx, id)
+		if err != nil {
+			return CommentRead{}, err
+		}
+		// Moderator-authored edits are not the author's own submission.
+		if principal.ID != current.AuthorID {
+			return CommentRead{}, apierr.New(apierr.Integrity, "edit requires manual review")
+		}
+		if err = s.policy.QueueForumComment(ctx, principal.ID, id, trimmed(body), nil); err != nil {
+			return CommentRead{}, err
+		}
+		current, err = s.q.GetForumCommentByID(ctx, id)
+		if err != nil {
+			return CommentRead{}, err
+		}
+		author, err := s.author(ctx, current.AuthorID)
+		if err != nil {
+			return CommentRead{}, err
+		}
+		return toCommentRead(current, author, 0, false), nil
 	}
 	if s.policy != nil {
 		current, loadErr := s.q.GetForumCommentByID(ctx, id)
