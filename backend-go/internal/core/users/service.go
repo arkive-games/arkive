@@ -43,6 +43,7 @@ type Service struct {
 	blobs                    blob.Store
 	policy                   *policy.Service
 	builtinAvatarPublication bool
+	directAvatars            bool
 
 	// dispatch runs work that must outlive the request. Injectable so a test can
 	// substitute a synchronous runner and still assert on the mail that was sent;
@@ -322,9 +323,13 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 		return UserRead{}, fmt.Errorf("load user: %w", err)
 	}
 
-	avatar, err := uploads.StoreAvatar(ctx, s.blobs, current.UID, image)
+	avatar, put, err := uploads.PrepareAvatar(current.UID, image)
 	if err != nil {
 		return UserRead{}, err
+	}
+	write := func() error { return put(ctx, s.blobs) }
+	if s.directAvatars {
+		return s.publishAvatar(ctx, id, "Public avatar update", avatar.Key, write)
 	}
 	if s.policy != nil {
 		status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
@@ -335,13 +340,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 			return UserRead{}, policyErr
 		}
 		if status == "pending" {
-			fields, _ := json.Marshal(map[string]string{"avatarKey": avatar.Key})
-			previousAvatar := ""
-			if current.AvatarKey != nil {
-				previousAvatar = *current.AvatarKey
-			}
-			previous, _ := json.Marshal(map[string]string{"avatarKey": previousAvatar})
-			if _, policyErr = s.policy.ReplacePendingUnit(ctx, id, "profile", "users", "", id, reason, policy.Candidate{Title: "Public avatar update", Fields: fields}, previous); policyErr != nil {
+			if policyErr = s.policy.QueueAvatar(ctx, id, reason, avatar.Key, write); policyErr != nil {
 				return UserRead{}, policyErr
 			}
 			if s.policy.AvatarScreeningEnabled() {
@@ -351,7 +350,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 		}
 	}
 
-	u, changed, err := s.setDirectAvatar(ctx, id, &avatar.Key, "Public avatar update")
+	u, changed, err := s.setDirectAvatar(ctx, id, &avatar.Key, "Public avatar update", write)
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
@@ -359,7 +358,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 	if !changed {
 		return toUserRead(u, s.avatarResolver()), nil
 	}
-	if err := uploads.RemoveSupersededUploads(ctx, s.blobs, current.UID, avatar.Key); err != nil {
+	if err := s.cleanAvatarObjects(ctx, id, current.UID); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
 	}
@@ -374,6 +373,9 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID string) (UserRead, error) {
 	if err := uploads.ValidatePreset(presetID); err != nil {
 		return UserRead{}, err
+	}
+	if s.directAvatars {
+		return s.publishAvatar(ctx, id, "Preset avatar update", uploads.PresetKey(presetID), nil)
 	}
 	if s.builtinAvatarPublication {
 		if u, done, err := s.tryBuiltinAvatar(ctx, id, presetID); done || err != nil {
@@ -408,7 +410,7 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, changed, err := s.setDirectAvatar(ctx, id, &key, "Preset avatar update")
+	u, changed, err := s.setDirectAvatar(ctx, id, &key, "Preset avatar update", nil)
 	if err != nil {
 		return UserRead{}, mapConstraintError(err)
 	}
@@ -416,7 +418,7 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 	if !changed {
 		return toUserRead(u, s.avatarResolver()), nil
 	}
-	if err := uploads.RemoveAllUploads(ctx, s.blobs, current.UID); err != nil {
+	if err := s.cleanAvatarObjects(ctx, id, current.UID); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
 	}
@@ -424,7 +426,7 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 }
 
 // TakeDownAvatar is the privileged removal path, not a player selection.
-func (s *Service) TakeDownAvatar(ctx context.Context, admin, id uuid.UUID) (UserRead, error) {
+func (s *Service) TakeDownAvatar(ctx context.Context, admin, id uuid.UUID, confirmedImage string) (UserRead, error) {
 	if s.policy == nil {
 		return UserRead{}, apierr.New(apierr.Integrity, "avatar moderation unavailable")
 	}
@@ -433,7 +435,10 @@ func (s *Service) TakeDownAvatar(ctx context.Context, admin, id uuid.UUID) (User
 		return UserRead{}, err
 	}
 	defer tx.Rollback(ctx)
-	key, rev, err := s.policy.TakeDownAvatarTx(ctx, tx, admin, id)
+	key, rev, err := s.policy.TakeDownAvatarTx(ctx, tx, admin, id, confirmedImage, func(uid int64, key string) bool {
+		_, _, e := s.readAvatarObject(ctx, uid, key)
+		return e == nil
+	})
 	var u coredb.CoreUser
 	if err == nil {
 		u, err = s.q.WithTx(tx).GetUserByID(ctx, id)
@@ -491,7 +496,7 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 			return toUserRead(current, s.avatarResolver()), nil
 		}
 	}
-	u, changed, err := s.setDirectAvatar(ctx, id, nil, "Reset avatar")
+	u, changed, err := s.setDirectAvatar(ctx, id, nil, "Reset avatar", nil)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserRead{}, apierr.New(apierr.UserNotFound, "no such user")
@@ -502,7 +507,7 @@ func (s *Service) ClearAvatar(ctx context.Context, id uuid.UUID) (UserRead, erro
 	if !changed {
 		return toUserRead(u, s.avatarResolver()), nil
 	}
-	if err := uploads.RemoveAllUploads(ctx, s.blobs, u.UID); err != nil {
+	if err := s.cleanAvatarObjects(ctx, id, u.UID); err != nil {
 		s.logger.WarnContext(ctx, "could not remove superseded avatars",
 			slog.String("user_id", id.String()), slog.Any("error", err))
 	}

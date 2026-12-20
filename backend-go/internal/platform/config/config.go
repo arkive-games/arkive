@@ -20,6 +20,7 @@ import (
 type Config struct {
 	Debug                      bool
 	BuiltinAvatarPublication   bool
+	AvatarPublicationMode      string
 	ProfileScreening           bool
 	ProfileScreeningPort       int
 	AvatarTriage               bool
@@ -250,6 +251,7 @@ func Load() (Config, error) {
 	c := Config{
 		Debug:                     envBool("DEBUG", false),
 		BuiltinAvatarPublication:  envBool("MODERATION_BUILTIN_AVATARS", false),
+		AvatarPublicationMode:     envString("AVATAR_PUBLICATION_MODE", "direct"),
 		ProfileScreening:          envBool("MODERATION_PROFILE_SCREENING", false),
 		ProfileScreeningPort:      envInt("MODERATION_PROFILE_SCREENING_PORT", 0),
 		AvatarTriage:              envBool("MODERATION_AVATAR_TRIAGE", false),
@@ -356,6 +358,9 @@ func Load() (Config, error) {
 
 	if err := loadCommunityIntake(&c); err != nil {
 		return Config{}, err
+	}
+	if c.AvatarPublicationMode != "direct" && c.AvatarPublicationMode != "legacy" {
+		return Config{}, errors.New("AVATAR_PUBLICATION_MODE must be direct or legacy")
 	}
 	if err := c.validate(); err != nil {
 		return Config{}, err

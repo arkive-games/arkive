@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"strings"
 	"time"
@@ -43,6 +44,23 @@ func (s *Service) reviewAvatar(ctx context.Context, db interface {
 	if err != nil {
 		return nil, "", err
 	}
+	b, mime, err := s.readAvatarObject(ctx, uid, key)
+	if err != nil {
+		return nil, "", err
+	}
+	// A slow object read can overlap a resubmission or a moderation decision.
+	var stillCurrent bool
+	if err := db.QueryRow(ctx, "SELECT EXISTS ("+query+" AND c.fields->>'avatarKey'=$3)", unit, revision, key).Scan(&stillCurrent); err != nil {
+		return nil, "", err
+	}
+	if !stillCurrent {
+		return nil, "", missing
+	}
+	return b, mime, nil
+}
+
+func (s *Service) readAvatarObject(ctx context.Context, uid int64, key string) ([]byte, string, error) {
+	missing := apierr.New(apierr.NotFound, "avatar object unavailable")
 	name, ok := strings.CutPrefix(key, uploads.UserUploadPrefix(uid))
 	digest, ext, okExt := strings.Cut(name, ".")
 	hash, err := base64.RawURLEncoding.Strict().DecodeString(digest)
@@ -61,21 +79,19 @@ func (s *Service) reviewAvatar(ctx context.Context, db interface {
 	}
 	r, err := reader.OpenObject(ctx, key)
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return nil, "", apierr.New(apierr.StorageUnavailable, "avatar object temporarily unavailable")
+		}
 		return nil, "", missing
 	}
 	defer r.Close()
 	const limit = 2 * uploads.MaxUploadBytes
 	b, err := io.ReadAll(io.LimitReader(r, limit+1))
 	sum := sha256.Sum256(b)
-	if err != nil || len(b) > limit || http.DetectContentType(b) != mime || base64.RawURLEncoding.EncodeToString(sum[:]) != digest {
-		return nil, "", missing
+	if err != nil {
+		return nil, "", apierr.New(apierr.StorageUnavailable, "avatar object read failed")
 	}
-	// A slow object read can overlap a resubmission or a moderation decision.
-	var stillCurrent bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS ("+query+" AND c.fields->>'avatarKey'=$3)", unit, revision, key).Scan(&stillCurrent); err != nil {
-		return nil, "", err
-	}
-	if !stillCurrent {
+	if len(b) > limit || http.DetectContentType(b) != mime || base64.RawURLEncoding.EncodeToString(sum[:]) != digest {
 		return nil, "", missing
 	}
 	return b, mime, nil

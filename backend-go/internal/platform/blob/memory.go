@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"sort"
 	"strings"
 	"sync"
@@ -90,7 +91,7 @@ func (m *Memory) PublicURL(key string) string {
 func (m *Memory) OpenObject(_ context.Context, key string) (io.ReadCloser, error) {
 	o, ok := m.Get(key)
 	if !ok {
-		return nil, fmt.Errorf("object unavailable")
+		return nil, fs.ErrNotExist
 	}
 	return io.NopCloser(bytes.NewReader(o.Body)), nil
 }

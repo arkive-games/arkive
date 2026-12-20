@@ -21,6 +21,41 @@ type CoreAvatarApproval struct {
 	CaseEpoch    int64
 }
 
+type CoreAvatarDisposition struct {
+	ID          uuid.UUID
+	OwnerID     uuid.UUID
+	ObjectName  *string
+	ContentWide bool
+	DecisionID  *uuid.UUID
+}
+
+type CoreAvatarDispositionRelease struct {
+	DispositionID uuid.UUID
+	ActorID       uuid.UUID
+	Reason        string
+	ReleasedAt    time.Time
+}
+
+type CoreAvatarReviewHold struct {
+	ID            uuid.UUID
+	OwnerID       uuid.UUID
+	ObjectKey     interface{}
+	Revision      int64
+	NeedsOriginal bool
+}
+
+type CoreAvatarRulingEpoch struct {
+	Singleton bool
+	Version   int64
+}
+
+type CoreAvatarTakedownEvidence struct {
+	ResetID     uuid.UUID
+	DecisionID  *uuid.UUID
+	ObjectName  *string
+	ContentWide bool
+}
+
 type CoreCommunityMediaManifest struct {
 	UnitID        uuid.UUID
 	Revision      int64

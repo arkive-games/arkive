@@ -139,6 +139,17 @@ func runPortalBrowser(t *testing.T, h *harness, admin, author, script, scenario 
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", h.router)
+	if images, ok := h.blobs.(*directTestImages); ok {
+		mux.HandleFunc("/test-images/avatars/u/", func(w http.ResponseWriter, r *http.Request) {
+			obj, found := images.Get(strings.TrimPrefix(r.URL.Path, "/test-images/"))
+			if !found {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", obj.ContentType)
+			w.Write(obj.Body)
+		})
+	}
 	mux.Handle("/", http.FileServer(http.Dir(dist)))
 	server := &http.Server{Handler: mux}
 	go server.Serve(listener)

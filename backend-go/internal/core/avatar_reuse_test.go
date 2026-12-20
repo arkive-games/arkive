@@ -260,6 +260,21 @@ func TestAvatarApprovalReuse(t *testing.T) {
 			t.Fatal("voluntary reset failed")
 		}
 	}
+	releaseAfterRemoval := func(image []byte) {
+		t.Helper()
+		blocked := h.uploadFileAs("/users/me/avatar", "removed.png", "", image, withBearer(author))
+		if blocked.status != 403 || !isPreset(public()) {
+			t.Fatalf("active takedown allowed resubmission: %d", blocked.status)
+		}
+		var disposition string
+		if err := h.pool.QueryRow(ctx, `SELECT id FROM core.content_units WHERE source_id=$1 AND review_reason='admin_takedown' ORDER BY revision DESC LIMIT 1`, idOf(t, h, author)).Scan(&disposition); err != nil {
+			t.Fatal(err)
+		}
+		r := h.do("POST", "/moderation/avatar-dispositions/"+disposition+"/release", map[string]string{"reason": "Independent reassessment of the exact image."}, withBearer(admin))
+		if r.status != 200 {
+			t.Fatalf("release: %d %s", r.status, r.body)
+		}
+	}
 	grant := func(unit string, revoked, spent bool) {
 		t.Helper()
 		var matches bool
@@ -286,8 +301,9 @@ func TestAvatarApprovalReuse(t *testing.T) {
 	if avatarURLOf(t, h.do("GET", "/users/me", nil, withBearer(peer))) != peerPublic {
 		t.Fatal("another account was affected")
 	}
+	releaseAfterRemoval(pic)
 	if upload(author, pic) == a {
-		t.Fatal("administratively removed image needs fresh review")
+		t.Fatal("release did not recreate the old approval")
 	}
 	fresh := approve()
 	grant(direct, true, false)
@@ -300,6 +316,7 @@ func TestAvatarApprovalReuse(t *testing.T) {
 	grant(fresh, false, true)
 	takedown()
 	grant(fresh, true, true)
+	releaseAfterRemoval(pic)
 	if upload(author, pic) == a {
 		t.Fatal("removed reused image did not stay manual")
 	}
@@ -332,6 +349,7 @@ func TestAvatarApprovalReuse(t *testing.T) {
 	}
 	grant(oldA, false, false)
 	grant(newB, true, false)
+	releaseAfterRemoval(alt)
 	// Order the independent review ahead of a takedown that has already
 	// taken its serializable snapshot. It must conflict, not remove new work.
 	if upload(author, alt) == a || !isPreset(public()) {

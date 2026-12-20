@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"github.com/google/uuid"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -45,6 +46,11 @@ type setPresetBody struct {
 
 type setPresetInput struct {
 	Body setPresetBody
+}
+
+type avatarRemovalInput struct {
+	ID             uuid.UUID `path:"id"`
+	ConfirmedImage string    `query:"confirmedImage" maxLength:"128" doc:"Only to affirm a content-wide violation: the exact reviewed normalized upload filename. Omit for account-only removal."`
 }
 
 // registerAvatarRoutes mounts the avatar surface.
@@ -168,15 +174,30 @@ func (h *Handlers) registerAvatarRoutes(a huma.API) {
 			"without disabling the account.",
 		Tags:   []string{"users"},
 		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
-	}, func(ctx context.Context, in *userIDInput) (*api.Response[users.UserRead], error) {
+	}, func(ctx context.Context, in *avatarRemovalInput) (*api.Response[users.UserRead], error) {
 		admin, err := auth.RequireSuperuser(ctx)
 		if err != nil {
 			return nil, err
 		}
-		user, err := h.users.TakeDownAvatar(ctx, admin.ID, in.ID)
+		user, err := h.users.TakeDownAvatar(ctx, admin.ID, in.ID, in.ConfirmedImage)
 		if err != nil {
 			return nil, err
 		}
 		return api.OK(user), nil
+	})
+	huma.Register(a, huma.Operation{OperationID: "releaseAvatarDisposition", Method: http.MethodPost, Path: "/moderation/avatar-dispositions/{id}/release", Summary: "Revoke one specific avatar disposition", Tags: []string{"moderation"}}, func(ctx context.Context, in *struct {
+		ID   uuid.UUID `path:"id"`
+		Body struct {
+			Reason string `json:"reason" minLength:"1" maxLength:"512"`
+		}
+	}) (*api.Response[bool], error) {
+		p, e := auth.RequireSuperuser(ctx)
+		if e != nil {
+			return nil, e
+		}
+		if e = h.policy.ReleaseAvatarDisposition(ctx, p.ID, in.ID, in.Body.Reason); e != nil {
+			return nil, e
+		}
+		return api.OK(true), nil
 	})
 }

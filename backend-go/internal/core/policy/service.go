@@ -270,17 +270,28 @@ func (s *Service) NextRevision(ctx context.Context, sourceTable string, sourceID
 // source. This prevents a user editing a queued item from creating two review
 // cards for the same publication slot.
 func (s *Service) ReplacePendingUnit(ctx context.Context, authorID uuid.UUID, contentType, sourceTable, game string, sourceID uuid.UUID, reviewReason string, candidate Candidate, previousPublic json.RawMessage) (uuid.UUID, error) {
-	return s.replacePendingUnit(ctx, authorID, contentType, sourceTable, game, sourceID, reviewReason, candidate, previousPublic, false)
+	return s.replacePendingUnit(ctx, authorID, contentType, sourceTable, game, sourceID, reviewReason, candidate, previousPublic, false, nil)
+}
+
+func (s *Service) QueueAvatar(ctx context.Context, owner uuid.UUID, reason, key string, write func() error) error {
+	fields, _ := json.Marshal(map[string]string{"avatarKey": key})
+	_, err := s.replacePendingUnit(ctx, owner, "profile", "users", "", owner, reason, Candidate{Title: "Public avatar update", Fields: fields}, nil, false, func(tx pgx.Tx) error {
+		if err := CheckAvatarTx(ctx, tx, owner, key); err != nil {
+			return err
+		}
+		return write()
+	})
+	return err
 }
 
 // A multi-field account request may repeat the public name without altering a
 // pending moderation intent as a side effect of another, possibly invalid edit.
 func (s *Service) CheckNameReplay(ctx context.Context, id uuid.UUID, reason string, candidate Candidate) error {
-	_, err := s.replacePendingUnit(ctx, id, "profile", "users", "", id, reason, candidate, nil, true)
+	_, err := s.replacePendingUnit(ctx, id, "profile", "users", "", id, reason, candidate, nil, true, nil)
 	return err
 }
 
-func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, contentType, sourceTable, game string, sourceID uuid.UUID, reviewReason string, candidate Candidate, previousPublic json.RawMessage, replayOnly bool) (uuid.UUID, error) {
+func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, contentType, sourceTable, game string, sourceID uuid.UUID, reviewReason string, candidate Candidate, previousPublic json.RawMessage, replayOnly bool, stage func(pgx.Tx) error) (uuid.UUID, error) {
 	fields := candidate.Fields
 	if len(fields) == 0 {
 		fields = json.RawMessage(`{}`)
@@ -321,6 +332,11 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 		}
 		if !elig.Active {
 			return uuid.Nil, apierr.New(apierr.Forbidden, "inactive account")
+		}
+		if stage != nil {
+			if e = stage(tx); e != nil {
+				return uuid.Nil, e
+			}
 		}
 		switch {
 		case elig.Tier == TierRestricted:
@@ -664,6 +680,9 @@ func applySourceStateTx(ctx context.Context, tx pgx.Tx, actorID uuid.UUID, sourc
 			}
 		}
 		if avatarKey, ok := profile["avatarKey"].(string); ok {
+			if err := CheckAvatarTx(ctx, tx, *sourceID, avatarKey); err != nil {
+				return err
+			}
 			var key *string
 			if avatarKey != "" {
 				key = &avatarKey

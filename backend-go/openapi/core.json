@@ -769,6 +769,41 @@
         ],
         "type": "object"
       },
+      "EnvelopeBool": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The payload",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "errorCode": {
+            "description": "Always \"Success\" on a 2xx response",
+            "examples": [
+              "Success"
+            ],
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "Always empty on a 2xx response",
+            "type": "string"
+          },
+          "showType": {
+            "description": "How the client should surface this result",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errorCode",
+          "errorMessage",
+          "showType",
+          "data"
+        ],
+        "type": "object"
+      },
       "EnvelopeCase": {
         "additionalProperties": false,
         "properties": {
@@ -3731,6 +3766,20 @@
           "name",
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "ReleaseAvatarDispositionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -10155,6 +10204,57 @@
         ]
       }
     },
+    "/moderation/avatar-dispositions/{id}/release": {
+      "post": {
+        "operationId": "releaseAvatarDisposition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseAvatarDispositionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeBool"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Revoke one specific avatar disposition",
+        "tags": [
+          "moderation"
+        ]
+      }
+    },
     "/moderation/cases": {
       "get": {
         "operationId": "listModerationCases",
@@ -12913,12 +13013,21 @@
         "operationId": "deleteUserAvatar",
         "parameters": [
           {
-            "description": "Account identifier",
             "in": "path",
             "name": "id",
             "required": true,
             "schema": {
-              "description": "Account identifier",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only to affirm a content-wide violation: the exact reviewed normalized upload filename. Omit for account-only removal.",
+            "explode": false,
+            "in": "query",
+            "name": "confirmedImage",
+            "schema": {
+              "description": "Only to affirm a content-wide violation: the exact reviewed normalized upload filename. Omit for account-only removal.",
+              "maxLength": 128,
               "type": "string"
             }
           }

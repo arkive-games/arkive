@@ -124,41 +124,56 @@ func StoreAvatar(ctx context.Context, store blob.Store, uid int64, r io.Reader) 
 			"avatar storage is not configured on this server")
 	}
 
+	avatar, write, err := PrepareAvatar(uid, r)
+	if err != nil {
+		return Avatar{}, err
+	}
+	return avatar, write(ctx, store)
+}
+
+// PrepareAvatar derives the immutable object from actual normalized bytes before storage.
+func PrepareAvatar(uid int64, r io.Reader) (Avatar, func(context.Context, blob.Store) error, error) {
 	// One extra byte distinguishes "exactly at the limit" from "over it".
 	raw, err := io.ReadAll(io.LimitReader(r, MaxUploadBytes+1))
 	if err != nil {
-		return Avatar{}, fmt.Errorf("read upload: %w", err)
+		return Avatar{}, nil, fmt.Errorf("read upload: %w", err)
 	}
 	if len(raw) > MaxUploadBytes {
-		return Avatar{}, apierr.New(apierr.RequestEntityTooBig,
+		return Avatar{}, nil, apierr.New(apierr.RequestEntityTooBig,
 			fmt.Sprintf("an avatar must be at most %d MB", MaxUploadBytes>>20))
 	}
 	if len(raw) == 0 {
-		return Avatar{}, apierr.New(apierr.UploadInvalidImage, "no image was supplied")
+		return Avatar{}, nil, apierr.New(apierr.UploadInvalidImage, "no image was supplied")
 	}
 
 	encoded, format, err := renderAvatar(raw)
 	if err != nil {
-		return Avatar{}, err
+		return Avatar{}, nil, err
 	}
 
 	key := UserUploadPrefix(uid) + digest(encoded) + format.Extension
 	// Not mutable: the key carries the digest of these very bytes.
 	putOpts := blob.PutOptions{ContentType: format.ContentType}
-	if err := store.Put(ctx, key, bytes.NewReader(encoded), int64(len(encoded)), putOpts); err != nil {
-		if errors.Is(err, blob.ErrNotConfigured) {
-			return Avatar{}, apierr.New(apierr.StorageUnavailable,
-				"avatar storage is not configured on this server")
+	write := func(ctx context.Context, store blob.Store) error {
+		if store == nil {
+			return apierr.New(apierr.StorageUnavailable, "avatar storage unavailable")
 		}
-		return Avatar{}, fmt.Errorf("store avatar: %w", err)
-	}
+		if err := store.Put(ctx, key, bytes.NewReader(encoded), int64(len(encoded)), putOpts); err != nil {
+			if errors.Is(err, blob.ErrNotConfigured) {
+				return apierr.New(apierr.StorageUnavailable,
+					"avatar storage is not configured on this server")
+			}
+			return fmt.Errorf("store avatar: %w", err)
+		}
 
+		return nil
+	}
 	return Avatar{
 		Key:         key,
 		ContentType: format.ContentType,
 		Size:        int64(len(encoded)),
 		Format:      format.Name,
-	}, nil
+	}, write, nil
 }
 
 // RemoveSupersededUploads deletes every object under the account's prefix except

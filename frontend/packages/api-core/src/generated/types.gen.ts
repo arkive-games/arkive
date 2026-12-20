@@ -307,6 +307,25 @@ export type EnvelopeAvatarPresetList = {
     showType: number;
 };
 
+export type EnvelopeBool = {
+    /**
+     * The payload
+     */
+    data: boolean | null;
+    /**
+     * Always "Success" on a 2xx response
+     */
+    errorCode: string;
+    /**
+     * Always empty on a 2xx response
+     */
+    errorMessage: string;
+    /**
+     * How the client should surface this result
+     */
+    showType: number;
+};
+
 export type EnvelopeCase = {
     /**
      * The payload
@@ -1843,6 +1862,10 @@ export type RegisterBody = {
      * Password
      */
     password: string;
+};
+
+export type ReleaseAvatarDispositionRequest = {
+    reason: string;
 };
 
 export type ReportBody = {
@@ -5007,6 +5030,33 @@ export type SetMapMarkerProgressResponses = {
 
 export type SetMapMarkerProgressResponse = SetMapMarkerProgressResponses[keyof SetMapMarkerProgressResponses];
 
+export type ReleaseAvatarDispositionData = {
+    body: ReleaseAvatarDispositionRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/moderation/avatar-dispositions/{id}/release';
+};
+
+export type ReleaseAvatarDispositionErrors = {
+    /**
+     * Error
+     */
+    default: Error;
+};
+
+export type ReleaseAvatarDispositionError = ReleaseAvatarDispositionErrors[keyof ReleaseAvatarDispositionErrors];
+
+export type ReleaseAvatarDispositionResponses = {
+    /**
+     * OK
+     */
+    200: EnvelopeBool;
+};
+
+export type ReleaseAvatarDispositionResponse = ReleaseAvatarDispositionResponses[keyof ReleaseAvatarDispositionResponses];
+
 export type ListModerationCasesData = {
     body?: never;
     path?: never;
@@ -6359,12 +6409,14 @@ export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses];
 export type DeleteUserAvatarData = {
     body?: never;
     path: {
-        /**
-         * Account identifier
-         */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Only to affirm a content-wide violation: the exact reviewed normalized upload filename. Omit for account-only removal.
+         */
+        confirmedImage?: string;
+    };
     url: '/users/{id}/avatar';
 };
 

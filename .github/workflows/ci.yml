@@ -409,6 +409,7 @@ jobs:
       - name: Test
         working-directory: backend-go
         env:
+          ARKIVE_DIRECT_AVATAR_BROWSER: "1"
           ARKIVE_FORUM_POST_BROWSER: "1"
           ARKIVE_TEST_POSTGRES_URL: postgres://postgres:pass@localhost:5432/postgres?sslmode=disable
           ARKIVE_TEST_S3_ENDPOINT: http://127.0.0.1:9000

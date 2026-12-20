@@ -2,8 +2,10 @@ package blob
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 // S3Config describes one S3-compatible endpoint.
@@ -180,6 +183,10 @@ func (s *S3Store) PublicURL(key string) string {
 func (s *S3Store) OpenObject(ctx context.Context, key string) (io.ReadCloser, error) {
 	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
 	if err != nil {
+		var absent *types.NoSuchKey
+		if errors.As(err, &absent) {
+			return nil, fs.ErrNotExist
+		}
 		return nil, err
 	}
 	return out.Body, nil
