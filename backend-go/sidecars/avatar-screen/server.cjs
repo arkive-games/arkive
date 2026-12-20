@@ -1,7 +1,7 @@
 'use strict'
 const http = require('node:http')
 const { Worker, parentPort, isMainThread } = require('node:worker_threads')
-const POLICY = 'arkive-avatar-mobilenet-ocr7-qr-triage-v2'
+const POLICY = 'arkive-avatar-mobilenet-ocr7-qr-triage-v3'
 const LIMIT = 512 * 1024
 
 async function runWorker() {
@@ -67,7 +67,7 @@ async function serve(port) {
       })
       tail = job.catch(() => null)
       const result = await job
-      if (result !== 'unsafe' && result !== 'review') return end(422)
+      if (!['unsafe','review','match_only'].includes(result)) return end(422)
       end(200, JSON.stringify({ request:body.request, policy:POLICY, results:[{ index:0, verdict:result }] }))
     } catch { end(400) }
     finally { clearTimeout(timer); admitted-- }

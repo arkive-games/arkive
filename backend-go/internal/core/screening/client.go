@@ -15,7 +15,7 @@ import (
 )
 
 const Policy = "arkive-public-content-v1"
-const AvatarTriagePolicy = "arkive-avatar-mobilenet-ocr7-qr-triage-v2"
+const AvatarTriagePolicy = "arkive-avatar-mobilenet-ocr7-qr-triage-v3"
 
 type Item struct {
 	Type  string `json:"type"`
@@ -126,6 +126,9 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 			// a misconfigured sidecar says safe. Only escalate a signal.
 			if len(items) == 1 && r.Verdict == "unsafe" {
 				return "review"
+			}
+			if len(items) == 1 && (items[0].Type == "image/png" || items[0].Type == "image/jpeg") && r.Verdict == "match_only" {
+				return "check_approval"
 			}
 			return "incomplete"
 		}

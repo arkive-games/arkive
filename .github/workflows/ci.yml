@@ -404,7 +404,7 @@ jobs:
           done
           curl -fsS --noproxy '*' http://127.0.0.1:25892/readyz
           cd ../..
-          go test ./internal/core -run '^TestAvatarOnlyTriage$' -count=1 -v
+          go test ./internal/core -run '^TestAvatar(OnlyTriage|ApprovalReuse)$' -count=1 -v
 
       - name: Test
         working-directory: backend-go

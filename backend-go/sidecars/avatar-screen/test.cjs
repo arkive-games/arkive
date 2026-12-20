@@ -79,7 +79,7 @@ test('local model on synthetic inputs, bounded loopback service and explicit han
     for(const name of ['gem','cartoon','cat','sale']){
       samples[name]=await send(image(fixture(name)))
       assert.equal(samples[name].status,200)
-      assert.ok(['review','unsafe'].includes(samples[name].verdict))
+      assert.ok(['review','unsafe','match_only'].includes(samples[name].verdict))
     }
     // CC BY 4.0 Font Awesome Free 6.7.2. Upstream names label subjects,
     // not safety; do not report these as independently adjudicated users.

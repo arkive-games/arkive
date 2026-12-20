@@ -67,7 +67,7 @@ func plainName(name string) bool {
 // Only a request that just committed a new revision calls this function. No
 // queue scan, background replay, external calls while holding a source lock,
 // or retries after an outage. A full worker set leaves the unit pending.
-func (s *Service) screenSubmittedProfile(parent context.Context, screen *profileScreen, author, id uuid.UUID, rev int64, c Candidate) {
+func (s *Service) screenSubmittedProfile(parent context.Context, screen *profileScreen, author, id uuid.UUID, rev int64, c Candidate, fresh bool) {
 	ctx, cancel := context.WithTimeout(parent, 4*time.Second)
 	defer cancel()
 	field, err := candidateField(c)
@@ -124,15 +124,30 @@ func (s *Service) screenSubmittedProfile(parent context.Context, screen *profile
 	if outcome == "safe" && field == "avatarKey" && (s.checkAvatar == nil || s.checkAvatar(ctx, tx, id, rev) != nil) {
 		outcome = "incomplete"
 	}
+	var reused uuid.UUID
+	if outcome == "check_approval" {
+		outcome = "incomplete"
+		if fresh && s.avatarReuse && screen == s.avatarTriage && field == "avatarKey" && screenEligible(ctx, tx, author) && s.checkAvatar != nil && s.checkAvatar(ctx, tx, id, rev) == nil {
+			reused, err = consumeAvatarApproval(ctx, tx, author, id, rev, fields[field])
+			if err != nil {
+				return
+			}
+		}
+	}
 	tag, err := tx.Exec(ctx, `INSERT INTO core.profile_screenings(unit_id,revision,policy_version,outcome) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, id, rev, screen.policy, outcome)
 	if err != nil || tag.RowsAffected() != 1 {
 		return
 	}
-	if outcome == "safe" {
+	// Keep the partial model outcome incomplete. The separate grant ledger
+	// records the authorizing human decision, never a fabricated safe verdict.
+	if outcome == "safe" || reused != uuid.Nil {
 		if err := applySourceStateTx(ctx, tx, uuid.Nil, "users", "", &author, rev, "approve", "published", title, "", c.Fields); err != nil {
 			return
 		}
 		if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state='published',published_at=now(),updated_at=now() WHERE id=$1`, id); err != nil {
+			return
+		}
+		if reused != uuid.Nil && bindCurrentAvatar(ctx, tx, author, reused) != nil {
 			return
 		}
 	} else if outcome == "review" {

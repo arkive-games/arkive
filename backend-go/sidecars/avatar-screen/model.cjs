@@ -50,7 +50,11 @@ async function score(model, bytes, mime) {
         Math.abs(labels.reduce((n,k) => n + byName[k],0)-1) > 0.001) throw Error('Incomplete prediction')
     // Triage only: neither drawing style nor absence of nudity proves safety.
     const cue=await inspect(model.ocr,pixels,bytes)
-    return { verdict: byName.Porn + byName.Hentai >= 0.8 || ['qr','link','solicitation'].includes(cue) ? 'unsafe' : 'review', cue }
+    if (byName.Porn + byName.Hentai >= 0.8 || ['qr','link','solicitation'].includes(cue)) return { verdict:'unsafe', cue }
+    // A conservative non-signal can request an exact human decision lookup,
+    // never publication. Visible text and ambiguous scores remain manual.
+    const lookup = cue === 'unread' && byName.Porn + byName.Hentai + byName.Sexy < 0.2
+    return { verdict: lookup ? 'match_only' : 'review', cue }
   } finally { tensor.dispose() }
 }
 module.exports = { loadModel, score }

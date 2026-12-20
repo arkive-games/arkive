@@ -23,6 +23,7 @@ type Config struct {
 	ProfileScreening           bool
 	ProfileScreeningPort       int
 	AvatarTriage               bool
+	AvatarApprovalReuse        bool
 	AvatarTriagePort           int
 	ForumCommentScreening      bool
 	ForumCommentScreeningPort  int
@@ -252,6 +253,7 @@ func Load() (Config, error) {
 		ProfileScreening:          envBool("MODERATION_PROFILE_SCREENING", false),
 		ProfileScreeningPort:      envInt("MODERATION_PROFILE_SCREENING_PORT", 0),
 		AvatarTriage:              envBool("MODERATION_AVATAR_TRIAGE", false),
+		AvatarApprovalReuse:       envBool("MODERATION_AVATAR_APPROVAL_REUSE", false),
 		AvatarTriagePort:          envInt("MODERATION_AVATAR_TRIAGE_PORT", 0),
 		ForumCommentScreening:     envBool("MODERATION_FORUM_COMMENT_SCREENING", false),
 		ForumCommentScreeningPort: envInt("MODERATION_FORUM_COMMENT_SCREENING_PORT", 0),

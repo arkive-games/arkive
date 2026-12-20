@@ -1,13 +1,14 @@
 # Local CPU avatar triage
 
 This worker provides optional local risk signals for human reviewers, not a comprehensive
-classifier. Both switches below default off. No frontend or publisher changes
+classifier. All switches below default off. No frontend or publisher changes
 are required. Do not enable broad profile or community screening for this rollout.
 
 | Core option | Effect |
 | --- | --- |
 | `MODERATION_BUILTIN_AVATARS=true` | Existing, independent publication of allowed system presets and reset for unrestricted active users. |
 | `MODERATION_AVATAR_TRIAGE=true`, `MODERATION_AVATAR_TRIAGE_PORT=25892` | Hold custom uploads, even for trusted users. Check eligible, normalized PNG/JPEG avatars only. Preserve the old public avatar until a human approves the revision. |
+| `MODERATION_AVATAR_APPROVAL_REUSE=true` (requires triage) | Allow one explicit switch back to the same account's exact human-approved normalized bytes within the original 24 hours. No backfill from legacy decisions. |
 
 The vision model is the original MobileNetV2, not MobileNetV2Mid or Inception:
 [NSFWJS 4.4.0](https://www.npmjs.com/package/nsfwjs/v/4.4.0), by Infinite Red,
@@ -37,6 +38,20 @@ languages, scams, gore, violence or sexual content. The backend enforces this bo
 a false safe result. No custom avatar is automatically approved by this model.
 This mode takes precedence for custom avatars if broad profile screening is
 also enabled. It does not send names or community content to the worker.
+
+**One-time switch back.** Only a fresh, byte-verified site administrator decision
+for an eligible owner mints a grant. A complete local check with no recognized
+text or QR and a combined Porn/Hentai/Sexy score below 0.2 can request a
+lookup, never approve new content. Core re-reads and verifies the immutable
+bytes, owner, current revision, latest matching decision, account eligibility,
+report holds, remaining use and original deadline in the publication transaction.
+The model audit stays incomplete; the grant ledger links the published unit to
+its original human decision. There is no new human decision or reviewer credit.
+Selecting the already-public avatar is not a saving and does not spend a use.
+An open report freezes the grant without hiding the avatar. An upheld report
+on either unit or a revoked decision clears only a current avatar still
+dependent on that grant. Dismissal of all open reports allows an explicit
+reselection only within the original unused window; nothing replays automatically.
 
 One active inference and one bounded waiting request; further arrivals fail closed. The worker checks input size and
 dimensions, returns 503 on overload and ends timed-out inferences; run it under
@@ -74,11 +89,13 @@ storage, human review, reporting and appeal policies are unchanged.
 4. Use the reviewed core binary and Compose environment mapping. With a fresh
    disposable PostgreSQL and the local sidecar, set only
    `ARKIVE_TEST_AVATAR_TRIAGE_PORT` and `ARKIVE_TEST_POSTGRES_URL` for
-   `go test ./internal/core -run '^TestAvatarOnlyTriage$' -count=1 -v`
+   `go test ./internal/core -run '^TestAvatar(OnlyTriage|ApprovalReuse)$' -count=1 -v`
    under backend-go. This test resets the test schema. Check pending state,
    unchanged public avatar, versioned audit and eventual human approval. Verify
    a restricted user, built-in preset/reset and an outage independently.
-5. **Stop/rollback:** stop the worker first and keep avatar triage enabled
+5. **Stop/rollback:** turn off approval reuse and recreate core to disable new
+   grants and consumption without disabling report/revocation enforcement. Keep
+   the grant tables and triggers. Stop the worker and keep avatar triage enabled
    for fail-closed manual handling (including when both built-in and broad
    profile switches are off). Disabling the triage flag requires recreating
    core; with neither other policy enabled, pre-existing trusted-tier direct

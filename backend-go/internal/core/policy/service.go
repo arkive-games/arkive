@@ -142,6 +142,7 @@ type Service struct {
 	markerComments *forumCommentScreen
 	screen         *profileScreen
 	avatarTriage   *profileScreen
+	avatarReuse    bool
 	pool           *pgxpool.Pool
 	checkAvatar    func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
@@ -300,6 +301,7 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, sourceTable+":"+sourceID.String()); err != nil {
 		return uuid.Nil, fmt.Errorf("lock publication slot: %w", err)
 	}
+	var retryClearedReport bool
 	if sourceTable == "users" {
 		field, e := candidateField(candidate)
 		if e != nil || contentType != "profile" || sourceID != authorID || game != "" {
@@ -334,7 +336,20 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 		if e != nil {
 			return uuid.Nil, e
 		}
-		if replay {
+		if replay && s.avatarReuse && candidate.Title == "Public avatar update" && len(ids) == 1 && screenEligible(ctx, tx, authorID) {
+			// A submission made during a report hold stayed manual. After the
+			// hold clears, an explicit selection may obtain a new revision.
+			e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM core.content_units c
+			 JOIN core.avatar_approvals g ON g.owner_id=c.author_id AND g.avatar_key=c.fields->>'avatarKey'
+			 JOIN core.moderation_decisions d ON d.id=g.decision_id
+			 WHERE c.id=$1 AND g.revoked_at IS NULL AND g.reused_unit IS NULL
+			 AND d.created_at>clock_timestamp()-interval '24 hours'
+			 AND EXISTS(SELECT 1 FROM core.moderation_cases r WHERE r.kind='reports' AND r.unit_id=g.original_unit AND r.state='dismissed' AND r.resolved_at>=c.updated_at))`, ids[0]).Scan(&retryClearedReport)
+			if e != nil {
+				return uuid.Nil, e
+			}
+		}
+		if replay && !retryClearedReport {
 			return uuid.Nil, tx.Commit(ctx)
 		}
 		if replayOnly {
@@ -386,7 +401,7 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 		return uuid.Nil, err
 	}
 	if reserved {
-		s.screenSubmittedProfile(ctx, screen, sourceID, id, revision, candidate)
+		s.screenSubmittedProfile(ctx, screen, sourceID, id, revision, candidate, create || retryClearedReport)
 	}
 	return id, nil
 }
@@ -860,8 +875,17 @@ func (s *Service) DecideUnit(ctx context.Context, actor auth.Principal, id uuid.
 	if _, err = tx.Exec(ctx, `UPDATE core.content_units SET state=$2, published_at=CASE WHEN $2='published' THEN now() ELSE published_at END, updated_at=now() WHERE id=$1`, id, unitState); err != nil {
 		return fmt.Errorf("update moderation unit: %w", err)
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_decisions (id,unit_id,expected_revision,actor_id,decision,classification,qualification_credit,reason,evidence) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, uuid.New(), id, expectedRevision, actor.ID, decision, classification, credit && decision == "approve", trimmedReason, trimmedEvidence); err != nil {
+	decisionID := uuid.New()
+	if _, err = tx.Exec(ctx, `INSERT INTO core.moderation_decisions (id,unit_id,expected_revision,actor_id,decision,classification,qualification_credit,reason,evidence) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, decisionID, id, expectedRevision, actor.ID, decision, classification, credit && decision == "approve", trimmedReason, trimmedEvidence); err != nil {
 		return fmt.Errorf("record moderation decision: %w", err)
+	}
+	if s.avatarReuse && decision == "approve" && sourceTable == "users" && title == "Public avatar update" && contentType == "profile" && actor.IsSuperuser && actor.ID != author && sourceID != nil && *sourceID == author && screenEligible(ctx, tx, author) {
+		if _, err = tx.Exec(ctx, `INSERT INTO core.avatar_approvals(decision_id,original_unit,owner_id,avatar_key) SELECT $1,id,author_id,fields->>'avatarKey' FROM core.content_units WHERE id=$2 AND revision=$3 AND state='published'`, decisionID, id, expectedRevision); err != nil {
+			return err
+		}
+		if err = bindCurrentAvatar(ctx, tx, author, decisionID); err != nil {
+			return err
+		}
 	}
 	if classification != "quality" && decision == "reject" {
 		severity := classification

@@ -195,6 +195,9 @@ func (m *Module) Mount(r chi.Router, d module.Deps) error {
 	policyService := policy.NewService(d.Pool)
 	if d.Config.AvatarTriage {
 		policyService.EnableAvatarTriage(d.Config.AvatarTriagePort)
+		if d.Config.AvatarApprovalReuse {
+			policyService.EnableAvatarApprovalReuse()
+		}
 	}
 	if d.Config.ProfileScreening {
 		policyService.EnableProfileScreening(d.Config.ProfileScreeningPort)
