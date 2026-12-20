@@ -53,6 +53,14 @@ on either unit or a revoked decision clears only a current avatar still
 dependent on that grant. Dismissal of all open reports allows an explicit
 reselection only within the original unused window; nothing replays automatically.
 
+An administrator removing a current avatar through the account management route
+also revokes its specific approval and records the actor on the hide decision.
+This still applies when grants are no longer being issued. Removal supersedes
+pending avatar revisions; a concurrent independent approval may return a conflict
+to the administrator, who must reload the profile before choosing to remove it.
+A player's voluntary reset does not revoke an otherwise valid grant. Keep the
+moderation ledger and the administrator reset revisions on rollback.
+
 One active inference and one bounded waiting request; further arrivals fail closed. The worker checks input size and
 dimensions, returns 503 on overload and ends timed-out inferences; run it under
 a supervisor. The core has its own two-slot limit and deadline. Its existing

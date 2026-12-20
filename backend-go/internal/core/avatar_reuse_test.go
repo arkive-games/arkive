@@ -8,8 +8,11 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -35,9 +38,26 @@ func TestAvatarApprovalReuse(t *testing.T) {
 	} else if err != nil || port < 1 || port > 65535 {
 		t.Fatal("invalid test port")
 	}
+	// Delay one actual receipt without changing its body, policy or verdict.
+	target, _ := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", port))
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	var delay atomic.Bool
+	arrived, release := make(chan struct{}), make(chan struct{})
+	proxy.ModifyResponse = func(r *http.Response) error {
+		if delay.Swap(false) {
+			close(arrived)
+			select {
+			case <-release:
+			case <-r.Request.Context().Done():
+			}
+		}
+		return nil
+	}
+	gate := httptest.NewServer(proxy)
+	defer gate.Close()
 	h := newHarnessWith(t, func(c *config.Config) {
 		c.AvatarTriage = true
-		c.AvatarTriagePort = port
+		c.AvatarTriagePort = gate.Listener.Addr().(*net.TCPAddr).Port
 		c.AvatarApprovalReuse = true
 		c.BuiltinAvatarPublication = true
 	}, nil)
@@ -224,5 +244,152 @@ func TestAvatarApprovalReuse(t *testing.T) {
 	resolve(report(latest, peer), "upheld")
 	if public() == a {
 		t.Fatal("upheld original report did not clear its own avatar")
+	}
+
+	takedown := func() {
+		t.Helper()
+		r := h.do("DELETE", "/users/"+idOf(t, h, author)+"/avatar", nil, withBearer(admin))
+		if r.status != 200 || !isPreset(avatarURLOf(t, r)) || !isPreset(public()) {
+			t.Fatalf("administrator removal: %d %s", r.status, r.body)
+		}
+	}
+	reset := func() {
+		t.Helper()
+		r := h.do("DELETE", "/users/me/avatar", nil, withBearer(author))
+		if r.status != 200 || !isPreset(avatarURLOf(t, r)) {
+			t.Fatal("voluntary reset failed")
+		}
+	}
+	grant := func(unit string, revoked, spent bool) {
+		t.Helper()
+		var matches bool
+		if err := h.pool.QueryRow(ctx, `SELECT (revoked_at IS NOT NULL)=$2 AND (reused_unit IS NOT NULL)=$3 FROM core.avatar_approvals WHERE original_unit=$1`, unit, revoked, spent).Scan(&matches); err != nil || !matches {
+			t.Fatalf("grant revoked=%v spent=%v: %v", revoked, spent, err)
+		}
+	}
+	if upload(author, pic) == a {
+		t.Fatal("new decision needed after revocation")
+	}
+	var peerUnit string
+	var peerRev int
+	if err := h.pool.QueryRow(ctx, `SELECT id,revision FROM core.content_units WHERE source_id=$1 AND state='pending' AND title='Public avatar update'`, idOf(t, h, peer)).Scan(&peerUnit, &peerRev); err != nil {
+		t.Fatal(err)
+	}
+	if p := h.do("POST", "/moderation/units/"+peerUnit+"/decision", map[string]any{"expectedRevision": peerRev, "decision": "approve", "classification": "quality", "reason": "Independent peer review", "qualificationCredit": false, "evidence": ""}, withBearer(admin)); p.status != 200 {
+		t.Fatal(p.status)
+	}
+	peerPublic := avatarURLOf(t, h.do("GET", "/users/me", nil, withBearer(peer)))
+	direct := approve()
+	takedown()
+	grant(direct, true, false)
+	grant(peerUnit, false, false)
+	if avatarURLOf(t, h.do("GET", "/users/me", nil, withBearer(peer))) != peerPublic {
+		t.Fatal("another account was affected")
+	}
+	if upload(author, pic) == a {
+		t.Fatal("administratively removed image needs fresh review")
+	}
+	fresh := approve()
+	grant(direct, true, false)
+	grant(fresh, false, false)
+	reset()
+	grant(fresh, false, false)
+	if upload(author, pic) != a {
+		t.Fatal("voluntary reset revoked the independent grant")
+	}
+	grant(fresh, false, true)
+	takedown()
+	grant(fresh, true, true)
+	if upload(author, pic) == a {
+		t.Fatal("removed reused image did not stay manual")
+	}
+	count(`SELECT count(*) FROM core.moderation_decisions d JOIN core.users u ON u.id=d.actor_id
+	WHERE d.decision='hide' AND u.name='reviewer' AND d.reason='Administrator removed the current avatar.'`, 2)
+
+	// The older A grant is still valid when independently approved B is
+	// removed. An already-running A selection must not overwrite that reset.
+	oldA := approve()
+	alt := pngFixture(t, 64, 64, 18)
+	if upload(author, alt) != a {
+		t.Fatal("new B must wait for human approval")
+	}
+	newB := approve()
+	if public() == a {
+		t.Fatal("B did not replace A")
+	}
+	delay.Store(true)
+	late := make(chan response, 1)
+	go func() { late <- h.uploadFileAs("/users/me/avatar", "late.png", "", pic, withBearer(author)) }()
+	select {
+	case <-arrived:
+	case <-time.After(2 * time.Second):
+		t.Fatal("receipt did not arrive")
+	}
+	takedown()
+	close(release)
+	if r := <-late; r.status != 200 || !isPreset(public()) {
+		t.Fatal("late receipt changed the administrator reset")
+	}
+	grant(oldA, false, false)
+	grant(newB, true, false)
+	// Order the independent review ahead of a takedown that has already
+	// taken its serializable snapshot. It must conflict, not remove new work.
+	if upload(author, alt) == a || !isPreset(public()) {
+		t.Fatal("revoked B did not stay pending")
+	}
+	ownerID := idOf(t, h, author)
+	var pending string
+	var revision int
+	if err := h.pool.QueryRow(ctx, `SELECT id,revision FROM core.content_units WHERE source_id=$1 AND state='pending' AND title='Public avatar update'`, ownerID).Scan(&pending, &revision); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := h.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer queue.Rollback(ctx)
+	if _, err = queue.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('users:'||$1::text,0))`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	var holder int
+	if err = queue.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holder); err != nil {
+		t.Fatal(err)
+	}
+	waiters := func(n int) {
+		t.Helper()
+		end := time.Now().Add(3 * time.Second)
+		for {
+			var blocked int
+			if err := h.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND $1::int=ANY(pg_blocking_pids(pid))`, holder).Scan(&blocked); err != nil {
+				t.Fatal(err)
+			}
+			if blocked >= n {
+				return
+			}
+			if time.Now().After(end) {
+				t.Fatalf("only %d of %d requests queued", blocked, n)
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+	decision, removal := make(chan response, 1), make(chan response, 1)
+	go func() {
+		decision <- h.do("POST", "/moderation/units/"+pending+"/decision", map[string]any{"expectedRevision": revision, "decision": "approve", "classification": "quality", "reason": "Independent review", "qualificationCredit": false, "evidence": ""}, withBearer(admin))
+	}()
+	waiters(1)
+	go func() { removal <- h.do("DELETE", "/users/"+ownerID+"/avatar", nil, withBearer(admin)) }()
+	waiters(2)
+	if err = queue.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r := <-decision; r.status != 200 {
+		t.Fatalf("independent decision: %d", r.status)
+	}
+	if r := <-removal; r.status != 409 {
+		t.Fatalf("stale removal: %d %s", r.status, r.body)
+	}
+	grant(pending, false, false)
+	if isPreset(public()) {
+		t.Fatal("stale takedown cleared fresh approval")
 	}
 }

@@ -423,6 +423,40 @@ func (s *Service) SetAvatarPreset(ctx context.Context, id uuid.UUID, presetID st
 	return toUserRead(u, s.avatarResolver()), nil
 }
 
+// TakeDownAvatar is the privileged removal path, not a player selection.
+func (s *Service) TakeDownAvatar(ctx context.Context, admin, id uuid.UUID) (UserRead, error) {
+	if s.policy == nil {
+		return UserRead{}, apierr.New(apierr.Integrity, "avatar moderation unavailable")
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
+	if err != nil {
+		return UserRead{}, err
+	}
+	defer tx.Rollback(ctx)
+	key, rev, err := s.policy.TakeDownAvatarTx(ctx, tx, admin, id)
+	var u coredb.CoreUser
+	if err == nil {
+		u, err = s.q.WithTx(tx).GetUserByID(ctx, id)
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err != nil {
+		var e *pgconn.PgError
+		if errors.As(err, &e) && (e.Code == "40001" || e.Code == "40P01") {
+			return UserRead{}, apierr.New(apierr.Integrity, "the avatar changed; reload before removing it")
+		}
+		return UserRead{}, err
+	}
+	if s.blobs != nil && strings.HasPrefix(key, uploads.UserUploadPrefix(u.UID)) {
+		err = s.policy.CleanupTakenDownAvatar(ctx, id, rev, func() error { return s.blobs.Delete(ctx, key) })
+		if err != nil {
+			s.logger.WarnContext(ctx, "could not remove taken-down avatar object", slog.String("user_id", id.String()))
+		}
+	}
+	return toUserRead(u, s.avatarResolver()), nil
+}
+
 // ClearAvatar returns an account to its default preset.
 //
 // The uploaded objects are removed as well. Unlike the content-addressed scheme

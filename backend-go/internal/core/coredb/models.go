@@ -11,6 +11,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CoreAvatarApproval struct {
+	DecisionID   uuid.UUID
+	OriginalUnit uuid.UUID
+	OwnerID      uuid.UUID
+	AvatarKey    string
+	ReusedUnit   *uuid.UUID
+	RevokedAt    pgtype.Timestamptz
+	CaseEpoch    int64
+}
+
 type CoreCommunityMediaManifest struct {
 	UnitID        uuid.UUID
 	Revision      int64
@@ -81,6 +91,11 @@ type CoreContentUnit struct {
 	PublishedAt    pgtype.Timestamptz
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type CoreCurrentAvatarApproval struct {
+	OwnerID    uuid.UUID
+	DecisionID uuid.UUID
 }
 
 type CoreForumComment struct {

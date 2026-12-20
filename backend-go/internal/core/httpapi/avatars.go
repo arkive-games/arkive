@@ -169,10 +169,11 @@ func (h *Handlers) registerAvatarRoutes(a huma.API) {
 		Tags:   []string{"users"},
 		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
 	}, func(ctx context.Context, in *userIDInput) (*api.Response[users.UserRead], error) {
-		if _, err := auth.RequireSuperuser(ctx); err != nil {
+		admin, err := auth.RequireSuperuser(ctx)
+		if err != nil {
 			return nil, err
 		}
-		user, err := h.users.ClearAvatar(ctx, in.ID)
+		user, err := h.users.TakeDownAvatar(ctx, admin.ID, in.ID)
 		if err != nil {
 			return nil, err
 		}
