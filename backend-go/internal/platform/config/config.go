@@ -22,6 +22,8 @@ type Config struct {
 	BuiltinAvatarPublication   bool
 	ProfileScreening           bool
 	ProfileScreeningPort       int
+	AvatarTriage               bool
+	AvatarTriagePort           int
 	ForumCommentScreening      bool
 	ForumCommentScreeningPort  int
 	ForumPostIntake            bool
@@ -249,6 +251,8 @@ func Load() (Config, error) {
 		BuiltinAvatarPublication:  envBool("MODERATION_BUILTIN_AVATARS", false),
 		ProfileScreening:          envBool("MODERATION_PROFILE_SCREENING", false),
 		ProfileScreeningPort:      envInt("MODERATION_PROFILE_SCREENING_PORT", 0),
+		AvatarTriage:              envBool("MODERATION_AVATAR_TRIAGE", false),
+		AvatarTriagePort:          envInt("MODERATION_AVATAR_TRIAGE_PORT", 0),
 		ForumCommentScreening:     envBool("MODERATION_FORUM_COMMENT_SCREENING", false),
 		ForumCommentScreeningPort: envInt("MODERATION_FORUM_COMMENT_SCREENING_PORT", 0),
 		Modules:                   envList("ARKIVE_MODULES", nil),

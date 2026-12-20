@@ -1,0 +1,16 @@
+{
+  "name": "arkive-local-avatar-screen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline CPU inference for manual avatar triage",
+  "engines": {"node": ">=22.13 <25"},
+  "scripts": {"start": "node server.cjs", "test": "node --test test.cjs"},
+  "dependencies": {
+    "@tensorflow/tfjs": "4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "buffer": "6.0.3",
+    "jpeg-js": "0.4.4",
+    "nsfwjs": "4.4.0",
+    "pngjs": "7.0.0"
+  }
+}

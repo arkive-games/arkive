@@ -3,4 +3,5 @@
 *.dump
 *.sql.gz
 openapi/
+sidecars/
 README.md

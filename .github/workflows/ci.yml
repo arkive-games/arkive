@@ -385,6 +385,26 @@ jobs:
       # in repository secrets, and it shares this code path with MinIO; the one
       # behavioural difference between them is request addressing, which has unit
       # tests that need no credential.
+      - name: Local CPU avatar triage with a synthetic upload
+        working-directory: backend-go/sidecars/avatar-screen
+        env:
+          ARKIVE_TEST_POSTGRES_URL: postgres://postgres:pass@127.0.0.1:5432/postgres?sslmode=disable
+          MODERATION_AVATAR_TRIAGE_PORT: '25892'
+          ARKIVE_TEST_AVATAR_TRIAGE_PORT: '25892'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          node server.cjs &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true; wait "$worker" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            curl -fsS --noproxy '*' http://127.0.0.1:25892/readyz && break
+            sleep 1
+          done
+          curl -fsS --noproxy '*' http://127.0.0.1:25892/readyz
+          cd ../..
+          go test ./internal/core -run '^TestAvatarOnlyTriage$' -count=1 -v
+
       - name: Test
         working-directory: backend-go
         env:

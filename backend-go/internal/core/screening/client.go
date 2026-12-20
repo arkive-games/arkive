@@ -15,6 +15,7 @@ import (
 )
 
 const Policy = "arkive-public-content-v1"
+const AvatarTriagePolicy = "arkive-avatar-nsfwjs-4.4.0-mobilenet-v2-triage-v1"
 
 type Item struct {
 	Type  string `json:"type"`
@@ -38,17 +39,24 @@ type receipt struct {
 }
 
 type Client struct {
-	port int
-	http *http.Client
+	policy string
+	port   int
+	http   *http.Client
 }
 
 func New(port int) *Client {
 	// Only the core network namespace: no DNS, ambient proxy, redirects, TLS
 	// interception settings or remote origin selected by submitted data.
-	return &Client{port: port, http: &http.Client{
+	return &Client{policy: Policy, port: port, http: &http.Client{
 		Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		Transport: &http.Transport{DialContext: (&net.Dialer{Timeout: 300 * time.Millisecond}).DialContext, DisableCompression: true, DisableKeepAlives: true, MaxResponseHeaderBytes: 8192},
 	}}
+}
+
+func NewAvatarTriage(port int) *Client {
+	c := New(port)
+	c.policy = AvatarTriagePolicy
+	return c
 }
 
 // Check returns fixed audit codes. Never retain the response or propagate an
@@ -78,7 +86,7 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 		return "incomplete"
 	}
 	nonce := uuid.NewString()
-	body, err := json.Marshal(request{nonce, Policy, items})
+	body, err := json.Marshal(request{nonce, c.policy, items})
 	if err != nil {
 		return "unavailable"
 	}
@@ -103,7 +111,7 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	var out receipt
-	if dec.Decode(&out) != nil || out.Request != nonce || out.Policy != Policy || len(out.Results) != len(items) {
+	if dec.Decode(&out) != nil || out.Request != nonce || out.Policy != c.policy || len(out.Results) != len(items) {
 		return "incomplete"
 	}
 	seen := make([]bool, len(items))
@@ -113,6 +121,14 @@ func (c *Client) Check(ctx context.Context, items []Item) string {
 			return "incomplete"
 		}
 		seen[*r.Index] = true
+		if c.policy == AvatarTriagePolicy {
+			// Partial risk coverage cannot authorize publication, even if
+			// a misconfigured sidecar says safe. Only escalate a signal.
+			if len(items) == 1 && r.Verdict == "unsafe" {
+				return "review"
+			}
+			return "incomplete"
+		}
 		switch r.Verdict {
 		case "safe":
 		case "review", "unsafe":

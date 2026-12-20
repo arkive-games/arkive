@@ -1,0 +1,30 @@
+[Unit]
+Description=Arkive local CPU avatar triage
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=true
+WorkingDirectory=/opt/arkive/avatar-screen
+ExecStart=/usr/bin/node /opt/arkive/avatar-screen/server.cjs
+Environment=MODERATION_AVATAR_TRIAGE_PORT=25892
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+SystemCallFilter=~connect
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+CapabilityBoundingSet=
+MemoryMax=512M
+MemorySwapMax=0
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

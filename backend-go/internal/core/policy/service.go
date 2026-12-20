@@ -141,6 +141,7 @@ type Service struct {
 	forumPosts     *forumCommentScreen
 	markerComments *forumCommentScreen
 	screen         *profileScreen
+	avatarTriage   *profileScreen
 	pool           *pgxpool.Pool
 	checkAvatar    func(context.Context, pgx.Tx, uuid.UUID, int64) error
 }
@@ -368,20 +369,24 @@ func (s *Service) replacePendingUnit(ctx context.Context, authorID uuid.UUID, co
 		return uuid.Nil, fmt.Errorf("replace pending moderation unit: %w", err)
 	}
 	var reserved bool
-	if s.screen != nil && sourceTable == "users" && (candidate.Title == "Public profile update" || candidate.Title == "Public avatar update") {
-		reserved, err = s.reserveProfileScreen(ctx, tx, id, revision)
+	screen := s.screen
+	if candidate.Title == "Public avatar update" && s.avatarTriage != nil {
+		screen = s.avatarTriage
+	}
+	if screen != nil && sourceTable == "users" && (candidate.Title == "Public profile update" || candidate.Title == "Public avatar update") {
+		reserved, err = screen.reserveProfileScreen(ctx, tx, id, revision)
 		if err != nil {
 			return uuid.Nil, err
 		}
 		if reserved {
-			defer func() { <-s.screen.slots }()
+			defer func() { <-screen.slots }()
 		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return uuid.Nil, err
 	}
 	if reserved {
-		s.screenSubmittedProfile(ctx, sourceID, id, revision, candidate)
+		s.screenSubmittedProfile(ctx, screen, sourceID, id, revision, candidate)
 	}
 	return id, nil
 }

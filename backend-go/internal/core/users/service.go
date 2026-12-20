@@ -328,7 +328,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 	}
 	if s.policy != nil {
 		status, reason, policyErr := s.policy.PublicationStatus(ctx, id)
-		if (s.builtinAvatarPublication || s.policy.ProfileScreeningEnabled()) && status == "published" {
+		if (s.builtinAvatarPublication || s.policy.AvatarScreeningEnabled()) && status == "published" {
 			status, reason = "pending", "queued"
 		}
 		if policyErr != nil {
@@ -344,7 +344,7 @@ func (s *Service) SetAvatar(ctx context.Context, id uuid.UUID, image io.Reader) 
 			if _, policyErr = s.policy.ReplacePendingUnit(ctx, id, "profile", "users", "", id, reason, policy.Candidate{Title: "Public avatar update", Fields: fields}, previous); policyErr != nil {
 				return UserRead{}, policyErr
 			}
-			if s.policy.ProfileScreeningEnabled() {
+			if s.policy.AvatarScreeningEnabled() {
 				return s.freshProfile(ctx, id)
 			}
 			return toUserRead(current, s.avatarResolver()), nil
