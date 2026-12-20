@@ -8,6 +8,23 @@ const { performance } = require('node:perf_hooks')
 const os = require('node:os')
 const fs = require('node:fs')
 const { POLICY } = require('./server.cjs')
+const {Resvg} = require('@resvg/resvg-js')
+const {category} = require('./text-risk.cjs')
+const icons = require('@fortawesome/free-solid-svg-icons')
+const qr = require('qrcode-generator')
+
+function render(body) {
+  return Buffer.from(new Resvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><rect width="256" height="256" fill="white"/>'+body+'</svg>').render().asPng())
+}
+function words(...lines) {
+  return render(lines.map((s,i)=>'<text x="8" y="'+(85+i*50)+'" font-family="DejaVu Sans,Arial,sans-serif" font-weight="bold" font-size="30">'+s+'</text>').join(''))
+}
+function code() {
+  const q=qr(0,'M');q.addData('https://example.invalid/');q.make()
+  let cells=''
+  for(let y=0;y<q.getModuleCount();y++)for(let x=0;x<q.getModuleCount();x++)if(q.isDark(y,x))cells+='M'+x+' '+y+'h1v1h-1z'
+  return render('<g transform="translate(20 20) scale(8)"><path d="'+cells+'"/></g>')
+}
 
 // Geometry only; no downloaded images or accounts. Four fixtures are
 // functional controls, not a validation set for the model's accuracy.
@@ -64,12 +81,31 @@ test('local model on synthetic inputs, bounded loopback service and explicit han
       assert.equal(samples[name].status,200)
       assert.ok(['review','unsafe'].includes(samples[name].verdict))
     }
+    // CC BY 4.0 Font Awesome Free 6.7.2. Upstream names label subjects,
+    // not safety; do not report these as independently adjudicated users.
+    const external={}
+    for(const name of ['faDog','faCat','faGamepad','faChessKnight','faDragon','faFaceGrinWink','faCommentDots','faDiceD20']){
+      const [w,h,,,d]=icons[name].icon
+      external[name]=await send(image(render('<svg x="15" y="15" width="226" height="226" viewBox="0 0 '+w+' '+h+'"><path d="'+d+'"/></svg>')))
+      assert.equal(external[name].status,200)
+    }
+    const controls={}
+    for(const [name,bytes] of Object.entries({qr:code(),solicitation:words('FREE BONUS','CLICK NOW'),redirect:words('PLAY.INVALID'),refund:words('REFUND','SEND CODE'),oneWord:words('SALE')})){
+      controls[name]=await send(image(bytes))
+      assert.equal(controls[name].status,200)
+    }
+    assert.equal(category('SALE'),'text')
+    for(const name of ['qr','solicitation','redirect','refund']) assert.equal(controls[name].verdict,'unsafe',name)
+    assert.equal(controls.oneWord.verdict,'review')
+    console.log(JSON.stringify({external,controls}))
     const item=image(fixture('gem'))
     const pair=await Promise.all([send(item),send(item)])
-    assert.deepEqual(pair.map(x=>x.status).sort(),[200,503])
+    assert.deepEqual(pair.map(x=>x.status),[200,200])
+    const burst=await Promise.all([send(item),send(item),send(item)])
+    assert.deepEqual(burst.map(x=>x.status).sort(),[200,200,503])
     assert.equal((await send({type:'text',text:'synthetic'})).status,400)
     assert.equal((await send(image(Buffer.from('invalid image')))).status,422)
     const peak=process.platform==='linux'?fs.readFileSync('/proc/'+child.pid+'/status','utf8').match(/^VmHWM:\s*(.+)$/m)?.[1]:null
-    console.log(JSON.stringify({node:process.version,cpu:os.cpus()[0].model,loadMs,peak,samples,pair}))
+    console.log(JSON.stringify({node:process.version,cpu:os.cpus()[0].model,loadMs,peak,samples,pair,burst}))
   } finally { child.kill(); await exit }
 })

@@ -3,14 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "description": "Offline CPU inference for manual avatar triage",
-  "engines": {"node": ">=22.13 <25"},
-  "scripts": {"start": "node server.cjs", "test": "node --test test.cjs"},
+  "engines": {
+    "node": ">=22.13 <25"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test test.cjs"
+  },
   "dependencies": {
     "@tensorflow/tfjs": "4.22.0",
     "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "buffer": "6.0.3",
     "jpeg-js": "0.4.4",
+    "jsqr": "1.4.0",
     "nsfwjs": "4.4.0",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "@fortawesome/free-solid-svg-icons": "6.7.2",
+    "@resvg/resvg-js": "2.6.2",
+    "qrcode-generator": "2.0.4"
   }
 }

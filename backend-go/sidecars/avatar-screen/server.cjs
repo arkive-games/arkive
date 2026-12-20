@@ -1,7 +1,7 @@
 'use strict'
 const http = require('node:http')
 const { Worker, parentPort, isMainThread } = require('node:worker_threads')
-const POLICY = 'arkive-avatar-nsfwjs-4.4.0-mobilenet-v2-triage-v1'
+const POLICY = 'arkive-avatar-mobilenet-ocr7-qr-triage-v2'
 const LIMIT = 512 * 1024
 
 async function runWorker() {
@@ -16,31 +16,31 @@ async function runWorker() {
 
 async function serve(port) {
   const worker = new Worker(__filename)
-  let ready = false, busy = false, finish
+  let ready = false, admitted = 0, tail = Promise.resolve(), finish
   worker.on('message', result => {
     if (result === 'ready') { ready = true; return }
     const done = finish
     finish = undefined
     done?.(result)
-    busy = false
   })
   worker.on('error', () => { ready = false })
-  worker.on('exit', () => { ready = false; finish?.(null); finish = undefined; busy = false; server.close(); process.exitCode = 1 })
+  worker.on('exit', () => { ready = false; finish?.(null); finish = undefined; server.close(); process.exitCode = 1 })
   const server = http.createServer({ maxHeaderSize: 2048, requestTimeout: 2000, headersTimeout: 2000 }, async (req,res) => {
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Connection','close')
     const end = (code,body) => { if (!res.destroyed && !res.writableEnded) { res.writeHead(code,{'Content-Type':'application/json'}); res.end(body) } }
     if (req.method === 'GET' && req.url === '/readyz') return end(ready ? 200 : 503)
     if (req.method !== 'POST' || req.url !== '/v1/screen') return end(404)
-    if (!ready || busy) return end(503)
+    if (!ready || admitted >= 2) return end(503)
     if (req.headers['content-type'] !== 'application/json' || !/^[1-9]\d*$/.test(req.headers['content-length'] || '') ||
         Number(req.headers['content-length']) > LIMIT) return end(400)
-    busy = true
-    let handedOff = false
+    admitted++
+    let expired = false, running = false
     const timer = setTimeout(() => {
+      expired = true
       end(503)
       req.destroy()
-      if (handedOff) void worker.terminate() // Supervisor reloads a stuck model.
+      if (running) void worker.terminate() // Supervisor reloads a stuck model.
     }, 1700)
     try {
       const chunks = []
@@ -58,12 +58,19 @@ async function serve(port) {
       if (Object.keys(item).sort().join() !== 'image,type' || !['image/jpeg','image/png'].includes(item.type) ||
           typeof item.image !== 'string' || !item.image.length || item.image.length % 4 ||
           !/^[a-zA-Z0-9+/]+={0,2}$/.test(item.image)) throw Error()
-      handedOff = true
-      const result = await new Promise(resolve => { finish = resolve; worker.postMessage({ data:item.image, type:item.type }) })
+      const job = tail.then(async () => {
+        if (expired || res.destroyed || !ready) return null
+        running = true
+        try {
+          return await new Promise(resolve => { finish = resolve; worker.postMessage({ data:item.image, type:item.type }) })
+        } finally { running = false }
+      })
+      tail = job.catch(() => null)
+      const result = await job
       if (result !== 'unsafe' && result !== 'review') return end(422)
       end(200, JSON.stringify({ request:body.request, policy:POLICY, results:[{ index:0, verdict:result }] }))
     } catch { end(400) }
-    finally { clearTimeout(timer); if (!handedOff) busy = false }
+    finally { clearTimeout(timer); admitted-- }
   })
   server.maxConnections = 8
   server.listen(port,'127.0.0.1')

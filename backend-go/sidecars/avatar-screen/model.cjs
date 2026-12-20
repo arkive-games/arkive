@@ -6,6 +6,7 @@ const { createHash } = require('node:crypto')
 const { PNG } = require('pngjs')
 const jpeg = require('jpeg-js')
 const { load } = require('nsfwjs/core')
+const { loadText,inspect }=require('./text-risk.cjs')
 
 async function loadModel() {
   // Load the package's WASM binary from disk, never from a CDN.
@@ -23,7 +24,7 @@ async function loadModel() {
   const definition = { name:'MobileNetV2',numOfWeightBundles:1,
     modelJson:async () => ({default:require(path.join(root,'model.min.js'))}),
     weightBundles:[async () => ({default:weight})] }
-  return load('MobileNetV2', { modelDefinitions: [definition] })
+  return {vision:await load('MobileNetV2', { modelDefinitions: [definition] }),ocr:await loadText()}
 }
 
 async function score(model, bytes, mime) {
@@ -42,13 +43,14 @@ async function score(model, bytes, mime) {
   }
   const tensor = tf.tensor3d(rgb, [256,256,3], 'int32')
   try {
-    const scores = await model.classify(tensor, 5)
+    const scores = await model.vision.classify(tensor, 5)
     const byName = Object.fromEntries(scores.map(s => [s.className, s.probability]))
     const labels = ['Drawing','Hentai','Neutral','Porn','Sexy']
     if (scores.length !== 5 || !labels.every(k => Number.isFinite(byName[k]) && byName[k] >= 0 && byName[k] <= 1) ||
         Math.abs(labels.reduce((n,k) => n + byName[k],0)-1) > 0.001) throw Error('Incomplete prediction')
     // Triage only: neither drawing style nor absence of nudity proves safety.
-    return { verdict: byName.Porn + byName.Hentai >= 0.8 ? 'unsafe' : 'review', scores: byName }
+    const cue=await inspect(model.ocr,pixels,bytes)
+    return { verdict: byName.Porn + byName.Hentai >= 0.8 || ['qr','link','solicitation'].includes(cue) ? 'unsafe' : 'review', cue }
   } finally { tensor.dispose() }
 }
 module.exports = { loadModel, score }

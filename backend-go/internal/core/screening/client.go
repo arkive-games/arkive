@@ -15,7 +15,7 @@ import (
 )
 
 const Policy = "arkive-public-content-v1"
-const AvatarTriagePolicy = "arkive-avatar-nsfwjs-4.4.0-mobilenet-v2-triage-v1"
+const AvatarTriagePolicy = "arkive-avatar-mobilenet-ocr7-qr-triage-v2"
 
 type Item struct {
 	Type  string `json:"type"`

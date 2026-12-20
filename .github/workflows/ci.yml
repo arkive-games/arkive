@@ -393,6 +393,7 @@ jobs:
           ARKIVE_TEST_AVATAR_TRIAGE_PORT: '25892'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          node prepare-ocr.cjs
           npm test
           node server.cjs &
           worker=$!
