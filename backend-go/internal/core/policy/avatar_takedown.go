@@ -13,7 +13,7 @@ import (
 // Called only by the site administrator route, independent of intake flags.
 // The caller uses a serializable transaction; a stale snapshot must fail,
 // never retry against a later independently approved copy of the same bytes.
-func (s *Service) TakeDownAvatarTx(ctx context.Context, tx pgx.Tx, admin, owner uuid.UUID, confirmed string, verify func(int64, string) bool) (string, int64, error) {
+func (s *Service) TakeDownAvatarTx(ctx context.Context, tx pgx.Tx, admin, owner uuid.UUID, confirmed string, verify func(int64, string) (bool, error)) (string, int64, error) {
 	if err := lockProfile(ctx, tx, owner); err != nil {
 		return "", 0, err
 	}
@@ -32,8 +32,14 @@ func (s *Service) TakeDownAvatarTx(ctx context.Context, tx pgx.Tx, admin, owner 
 	}
 	var name *string
 	base := key[strings.LastIndexByte(key, '/')+1:]
-	if key != "" && verify(uid, key) {
-		name = &base
+	if key != "" {
+		ok, err := verify(uid, key)
+		if err != nil {
+			return "", 0, err
+		}
+		if ok {
+			name = &base
+		}
 	}
 	if confirmed != "" && (name == nil || *name != confirmed) {
 		return "", 0, profileConflict()

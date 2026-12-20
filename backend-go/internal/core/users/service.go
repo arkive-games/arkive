@@ -435,9 +435,8 @@ func (s *Service) TakeDownAvatar(ctx context.Context, admin, id uuid.UUID, confi
 		return UserRead{}, err
 	}
 	defer tx.Rollback(ctx)
-	key, rev, err := s.policy.TakeDownAvatarTx(ctx, tx, admin, id, confirmedImage, func(uid int64, key string) bool {
-		_, _, e := s.readAvatarObject(ctx, uid, key)
-		return e == nil
+	key, rev, err := s.policy.TakeDownAvatarTx(ctx, tx, admin, id, confirmedImage, func(uid int64, key string) (bool, error) {
+		return s.verifyAvatarObject(ctx, uid, key)
 	})
 	var u coredb.CoreUser
 	if err == nil {

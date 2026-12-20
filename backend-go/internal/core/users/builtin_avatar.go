@@ -2,10 +2,8 @@ package users
 
 import (
 	"context"
-	"errors"
 	"github.com/arkive-games/arkive/backend-go/internal/core/policy"
 	"github.com/arkive-games/arkive/backend-go/internal/core/uploads"
-	"github.com/arkive-games/arkive/backend-go/internal/platform/apierr"
 	"strings"
 
 	"github.com/arkive-games/arkive/backend-go/internal/core/coredb"
@@ -88,12 +86,7 @@ func (s *Service) WithDirectAvatars(enabled bool) *Service { s.directAvatars = e
 func (s *Service) publishAvatar(ctx context.Context, id uuid.UUID, title, key string, store func() error) (UserRead, error) {
 	verifyOriginal := func(uid int64) (bool, error) {
 		// Never write the submission to manufacture a witness for an old ruling.
-		_, _, e := s.readAvatarObject(ctx, uid, key)
-		var unavailable *apierr.Error
-		if errors.As(e, &unavailable) && unavailable.ErrorCode == apierr.NotFound {
-			return false, nil
-		}
-		return e == nil, e
+		return s.verifyAvatarObject(ctx, uid, key)
 	}
 	if err := s.policy.PublishAvatar(ctx, id, title, key, store, verifyOriginal); err != nil {
 		return UserRead{}, err

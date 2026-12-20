@@ -59,6 +59,17 @@ func (s *Service) reviewAvatar(ctx context.Context, db interface {
 	return b, mime, nil
 }
 
+// An absent witness is not a ruling. A failed read is not absence either:
+// callers must abort before changing the profile or its moderation history.
+func (s *Service) verifyAvatarObject(ctx context.Context, uid int64, key string) (bool, error) {
+	_, _, err := s.readAvatarObject(ctx, uid, key)
+	var unavailable *apierr.Error
+	if errors.As(err, &unavailable) && unavailable.ErrorCode == apierr.NotFound {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func (s *Service) readAvatarObject(ctx context.Context, uid int64, key string) ([]byte, string, error) {
 	missing := apierr.New(apierr.NotFound, "avatar object unavailable")
 	name, ok := strings.CutPrefix(key, uploads.UserUploadPrefix(uid))
@@ -92,7 +103,7 @@ func (s *Service) readAvatarObject(ctx context.Context, uid int64, key string) (
 		return nil, "", apierr.New(apierr.StorageUnavailable, "avatar object read failed")
 	}
 	if len(b) > limit || http.DetectContentType(b) != mime || base64.RawURLEncoding.EncodeToString(sum[:]) != digest {
-		return nil, "", missing
+		return nil, "", apierr.New(apierr.StorageUnavailable, "stored avatar could not be verified")
 	}
 	return b, mime, nil
 }
