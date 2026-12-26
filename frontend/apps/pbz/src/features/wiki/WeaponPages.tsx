@@ -4,9 +4,10 @@ import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import { RARITIES } from '../../lib/wiki'
+import { patchGuide } from './patchGuides'
 import {
   Cost, DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
-  useItemNames, useWiki,
+  PatchGuide, useItemNames, useWiki,
 } from './shared'
 
 type Kind = 'weapons' | 'phantomEdges'
@@ -14,7 +15,8 @@ const ROUTE = { weapons: '/weapons', phantomEdges: '/phantom-edges' } as const
 const TYPE_LABELS = { weapons: 'weaponType', phantomEdges: 'edgeType' } as const
 
 export function WeaponListPage({ kind }: { kind: Kind }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage
   const { data, labels, error } = useWiki(kind)
   const [query, setQuery] = useWikiQuery(kind)
   const [types, setTypes] = useWikiFilters(kind, 'types')
@@ -27,8 +29,11 @@ export function WeaponListPage({ kind }: { kind: Kind }) {
     )
     return filterByQuery(scoped, query, (w) => [
       { text: data?.text[w.id]?.name ?? w.id, weight: 1 },
+      { text: patchGuide(`${kind}:${w.id}`, locale)?.title, weight: 0.7 },
+      ...(data?.text[w.id]?.moves ?? []).map(([text]) => ({ text, weight: 0.7 })),
+      ...(data?.text[w.id]?.soul ?? []).map(([text]) => ({ text, weight: 0.7 })),
     ])
-  }, [data, types, rarities, query])
+  }, [data, types, rarities, query, kind, locale])
 
   const title = labels?.section[kind] ?? t(`nav.${kind}`)
   return (
@@ -37,6 +42,7 @@ export function WeaponListPage({ kind }: { kind: Kind }) {
       {data && labels ? (
         <>
           <ListControls
+            placeholder={t('wiki.moveSearch')}
             query={query}
             onQuery={setQuery}
             count={rows.length}
@@ -93,6 +99,7 @@ export function WeaponDetailPage({ kind }: { kind: Kind }) {
           >
             <Prose text={text?.flavor} muted />
           </DetailHeader>
+          <PatchGuide entry={`${kind}:${weapon.id}`} prompts={labels.prompt} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <Section title={t('wiki.description')}>
