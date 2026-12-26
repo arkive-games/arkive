@@ -3,7 +3,7 @@
     {
       "version": "1.33.23",
       "date": "2026-12-27",
-      "commit": "9bcf1b73b7b95faf8e862f49e19948717ecd9f12",
+      "commit": "f23e5f76df000bbecac1eff0b5b4e2a7e99d106e",
       "changes": [
         {
           "kind": "data",
@@ -11,6 +11,14 @@
             "en-US": "The Ancient Workbench, Ancient Material Synthesizer and Ancient Furnace now show that they must be built within your base in v1.1.1.",
             "zh-CN": "补充 v1.1.1 建造限制：古代文明工作台、古代文明物质生成器和古代文明炉只能建在据点范围内。",
             "zh-TW": "補充 v1.1.1 建造限制：古代文明工作台、古代文明物質生成器和古代文明熔爐只能建在據點範圍內。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "On touchscreens, tap a building or material to open its details, or press and hold to preview it.",
+            "zh-CN": "轻触建筑或材料可进入详情，长按可预览，松手后会留在当前页面。",
+            "zh-TW": "輕觸建築或材料可進入詳情，長按可預覽，放開後會留在目前頁面。"
           }
         }
       ]
