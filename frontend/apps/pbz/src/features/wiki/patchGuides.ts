@@ -24,7 +24,7 @@ export const guides: Partial<Record<string, Guide>> = {
   'phantomEdges:NiTouChe': {
     version: '1.0304629',
     'zh-CN': { title: '力荡四方', text: '每次施展只结算一次伤害，重复命中不会叠加。' },
-    'zh-TW': { title: '力盪四方', text: '每次施展只結算一次傷害，重複命中不會疊加。' },
+    'zh-TW': { title: '力蕩四方', text: '每次施展只結算一次傷害，重複命中不會疊加。' },
     'en-US': { title: 'Earthshaking Slam', text: 'Each use deals damage once. Repeated hits during the same slam do not stack.' },
   },
   'phantomEdges:ZhuoBiDun': {
