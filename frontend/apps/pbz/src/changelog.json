@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.10.0",
+      "date": "2026-12-27",
+      "commit": "0fe7f7b37bc4960bf31e8c54c7d9cecb50625093",
+      "changes": [
+        {
+          "kind": "data",
+          "text": {
+            "en-US": "Search weapons and Phantom Edges by move name. The November patch tips cover holding Execute for Sword Blossom Shield, longer sidestep invulnerability in Guard Stance, accessory effects and controls.",
+            "zh-CN": "武器和影之武装可按招式名搜索。补充灵蛇软剑长按处决施展剑花如盾、架势闪身无敌时间延长等 11 月补丁变化，以及饰品生效条件和操作设置。",
+            "zh-TW": "武器和影之武裝可依招式名稱搜尋。補充靈蛇軟劍長按處決施展劍花如盾、架勢閃身無敵時間延長等 11 月更新內容，以及飾品生效條件和操作設定。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "English polishing labels for Dance Fan and Nuo Mask now show the accessory name and level.",
+            "zh-CN": "英文版的舞扇和百相傩面强化标题现显示英文饰品名和等级。",
+            "zh-TW": "英文版的舞扇和百相儺面強化標題現顯示英文飾品名和等級。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.9.3",
       "date": "2026-12-13",
       "commit": "c2e66a2105c167b0d98a6b4c03d9ab821fbcf8ca",

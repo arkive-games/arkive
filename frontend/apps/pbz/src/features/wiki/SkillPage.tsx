@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@gamemap/ui'
 import { ContentPage } from '../../components/ContentPage'
 import type { SkillNode } from '../../lib/wiki'
-import { Cost, PageState, Prose, WikiImage, useItemNames, useWiki } from './shared'
+import { Cost, PageState, PatchGuide, Prose, WikiImage, useItemNames, useWiki } from './shared'
 
 /** The three branches, top to bottom as the game's ability screen lays them out. */
 const BRANCHES = ['HeiShi', 'ShaChiHupo', 'MemoryFlower'] as const
@@ -39,6 +39,10 @@ export default function SkillPage() {
       <PageState error={error} loading={!data || !labels} />
       {data && labels ? (
         <div className="flex flex-col gap-6">
+          <div className="grid gap-2 md:grid-cols-2">
+            <PatchGuide entry="skills:controls" prompts={labels.prompt} />
+            <PatchGuide entry="skills:interaction" prompts={labels.prompt} />
+          </div>
           {rows.map(({ key, nodes }) => (
             <section key={key}>
               <h2 className="mb-2 text-base font-semibold text-muted-foreground">

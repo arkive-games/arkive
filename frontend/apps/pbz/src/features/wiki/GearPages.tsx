@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import {
   Cost, DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
-  useItemNames, useWiki,
+  PatchGuide, useItemNames, useWiki,
 } from './shared'
 
 export function AccessoryListPage() {
@@ -44,13 +44,24 @@ export function AccessoryListPage() {
 }
 
 export function AccessoryDetailPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { id } = useParams({ strict: false }) as { id: string }
   const { data, labels, error } = useWiki('accessories')
   const names = useItemNames()
   const acc = data?.byId.get(id)
   const text = acc ? data?.text[acc.id] : undefined
   const name = text?.name ?? id
+
+  function refinementTitle(index: number) {
+    const title = text?.refine?.[index]?.[0]
+    const level = `+${index + 1}`
+    // These English records still carry the source-language refinement titles.
+    if (i18n.resolvedLanguage === 'en-US' && (id === 'AC_AnimMovement' || id === 'AC_MagicWeapon')
+      && text?.name && title && /\p{Script=Han}/u.test(title)) {
+      return `${text.name} ${level}`
+    }
+    return title || level
+  }
 
   return (
     <ContentPage active="/accessories" title={name} browsing={{ scope: `accessories:${id}`, ready: !!acc && !!labels }}>
@@ -60,6 +71,7 @@ export function AccessoryDetailPage() {
           <DetailHeader image={acc.picture || acc.icon} name={name} tags={<Tag>{labels.accessoryType[acc.type]}</Tag>}>
             <Prose text={text?.intro} muted />
           </DetailHeader>
+          <PatchGuide entry={`accessories:${acc.id}`} prompts={labels.prompt} />
           <div className="grid gap-4 md:grid-cols-2">
             <Section title={t('wiki.effect')}>
               <Prose text={text?.base || text?.desc} prompts={labels.prompt} />
@@ -73,7 +85,7 @@ export function AccessoryDetailPage() {
               <div className="flex flex-col gap-3">
                 {acc.refine.map(([dust, materials], i) => (
                   <div key={i} className="border-b border-border pb-3 last:border-b-0 last:pb-0">
-                    <div className="mb-1 text-sm font-semibold">{text?.refine?.[i]?.[0] || `+${i + 1}`}</div>
+                    <div className="mb-1 text-sm font-semibold">{refinementTitle(i)}</div>
                     <Prose text={text?.refine?.[i]?.[1]} prompts={labels.prompt} />
                     <Row label={t('wiki.cost')}><Cost dust={dust} materials={materials} names={names} /></Row>
                   </div>
