@@ -32,6 +32,14 @@ export function classify(paths, installation = false) {
     paths.every(path => portal.test(path) || companion(path) || (installation && install.has(path))) ? 'meta' : 'all'
 }
 
+// Only this portal-publisher installation changes the shared workflow without
+// changing any other site's steps. Mixed pushes still use the full matrix.
+export function isPortalPublisherInstall(paths, oldBlob, newBlob) {
+  return oldBlob === '26ab466729a2030ce0dffdbd06e09bf3ab0aa95e' &&
+    newBlob === 'd6113e89ca082a101cf44f647b0d44fbb9fa30e0' &&
+    paths.includes(workflow) && paths.every(path => install.has(path))
+}
+
 export function deploymentScope(event, before, head) {
   if (event !== 'push' || /^0{40}$/.test(before)) return 'all'
   if (![before, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) throw new Error('Missing push revision')
@@ -40,6 +48,8 @@ export function deploymentScope(event, before, head) {
     git('diff', '--name-only', '--no-renames', '-z', avatarFeature, head).split('\0').filter(Boolean))) return 'meta'
   // Do not truncate large pushes or lose the source side of a rename.
   const paths = git('diff', '--name-only', '--no-renames', '-z', before, head).split('\0').filter(Boolean)
+  if (paths.includes(workflow) && isPortalPublisherInstall(paths,
+    git('rev-parse', before + ':' + workflow).trim(), git('rev-parse', head + ':' + workflow).trim())) return 'meta'
   // This first release installs its selector too. Only the reviewed workflow
   // transition is exempt; a future workflow or mixed change retains all sites.
   const installation = paths.includes(workflow) &&
