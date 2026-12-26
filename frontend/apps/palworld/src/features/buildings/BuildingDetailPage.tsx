@@ -231,11 +231,11 @@ export default function BuildingDetailPage() {
                   ) : null}
                   {bld.baseOnly || bld.hubOnly || bld.noRaidArea ? (
                     <StatRow
-                      label={t('building.placement', { defaultValue: 'Placement' })}
+                      label={t('building.placement')}
                       value={[
-                        bld.baseOnly ? t('building.baseOnly', { defaultValue: 'Base camp only' }) : null,
-                        bld.hubOnly ? t('building.hubOnly', { defaultValue: 'Near Palbox only' }) : null,
-                        bld.noRaidArea ? t('building.noRaidArea', { defaultValue: 'Not in raid arenas' }) : null,
+                        bld.baseOnly ? t('building.baseOnly') : null,
+                        bld.hubOnly ? t('building.hubOnly') : null,
+                        bld.noRaidArea ? t('building.noRaidArea') : null,
                       ]
                         .filter(Boolean)
                         .join(' · ')}

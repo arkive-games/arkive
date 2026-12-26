@@ -67,6 +67,10 @@ export interface CatalogStrings {
     type: string
     level: string
     energy: string
+    placement?: string
+    baseOnly?: string
+    hubOnly?: string
+    noRaidArea?: string
     work: string
     fromTech: string
   }
@@ -139,6 +143,10 @@ export const CATALOG_STRINGS: Record<Language, CatalogStrings> = {
       type: 'Type',
       level: 'Level',
       energy: 'Energy',
+      placement: 'Placement',
+      baseOnly: 'Base camp only',
+      hubOnly: 'Within base boundaries only',
+      noRaidArea: 'Not in raid arenas',
       work: 'Work',
       fromTech: 'Unlocked by technology',
     },
@@ -1189,6 +1197,10 @@ export const CATALOG_STRINGS: Record<Language, CatalogStrings> = {
       type: '类型',
       level: '等级',
       energy: '能源',
+      placement: '建造限制',
+      baseOnly: '仅限据点内',
+      hubOnly: '仅限据点范围内',
+      noRaidArea: '不可在团战区域建造',
       work: '工作',
       fromTech: '通过科技解锁',
     },
@@ -1259,6 +1271,10 @@ export const CATALOG_STRINGS: Record<Language, CatalogStrings> = {
       type: '類型',
       level: '等級',
       energy: '能源',
+      placement: '建造限制',
+      baseOnly: '僅限據點內',
+      hubOnly: '僅限據點範圍內',
+      noRaidArea: '不可在團戰區域建造',
       work: '工作',
       fromTech: '透過科技解鎖',
     },
