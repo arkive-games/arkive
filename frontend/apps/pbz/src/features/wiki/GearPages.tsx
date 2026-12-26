@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import {
   Cost, DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Row, Section, Tag, Tile, TileGrid,
-  useItemNames, useWiki,
+  PatchGuide, useItemNames, useWiki,
 } from './shared'
 
 export function AccessoryListPage() {
@@ -60,6 +60,7 @@ export function AccessoryDetailPage() {
           <DetailHeader image={acc.picture || acc.icon} name={name} tags={<Tag>{labels.accessoryType[acc.type]}</Tag>}>
             <Prose text={text?.intro} muted />
           </DetailHeader>
+          <PatchGuide entry={`accessories:${acc.id}`} prompts={labels.prompt} />
           <div className="grid gap-4 md:grid-cols-2">
             <Section title={t('wiki.effect')}>
               <Prose text={text?.base || text?.desc} prompts={labels.prompt} />

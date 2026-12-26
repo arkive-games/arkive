@@ -4,7 +4,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ContentPage } from '../../components/ContentPage'
 import type { Labels } from '../../lib/wiki'
-import { DetailHeader, ListControls, filterByQuery, optionsOf, PageState, Prose, Section, Tag, WikiImage, useWiki } from './shared'
+import { DetailHeader, ListControls, filterByQuery, optionsOf, PageState, PatchGuide, Prose, Section, Tag, WikiImage, useWiki } from './shared'
 
 /**
  * Area display names. The gallery files enemies under area keys that differ in case from
@@ -116,6 +116,7 @@ export function EnemyDetailPage() {
                 {enemy.map ? <Tag>{areaOf(enemy.map)}</Tag> : null}
               </>}
             />
+            <PatchGuide entry={`enemies:${enemy.id}`} prompts={labels.prompt} />
             <Section title={t('wiki.description')}><Prose text={text?.desc} /></Section>
             {enemy.boss ? (
               <Link to="/" search={{ q: name }} className="text-sm text-primary hover:underline">{t('wiki.findOnMap')}</Link>

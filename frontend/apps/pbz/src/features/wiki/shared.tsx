@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { cn, FilterChip, FilterRow, CatalogSearchInput, NotFoundMessage, fuzzyFilter, matchesFuzzy, toggleValue, type SearchFieldInput } from '@gamemap/ui'
 import { loadDataset, loadLabels, wikiImage, type Dataset, type DatasetName, type Labels, type Materials } from '../../lib/wiki'
 import { RichText } from '../../lib/richText'
+import { patchGuide } from './patchGuides'
 
 /** One dataset plus the labels, reloaded on language change. */
 export function useWiki<N extends DatasetName>(name: N) {
@@ -105,7 +106,8 @@ export interface ChipGroup {
 }
 
 /** Search box plus chip filters; every page's list header. */
-export function ListControls({ query, onQuery, groups, count }: {
+export function ListControls({ query, onQuery, groups, count, placeholder }: {
+  placeholder?: string
   query: string
   onQuery: (q: string) => void
   groups: ChipGroup[]
@@ -115,7 +117,7 @@ export function ListControls({ query, onQuery, groups, count }: {
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <CatalogSearchInput value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t('wiki.search')} className="" data-testid="wiki-search" />
+        <CatalogSearchInput value={query} onChange={(e) => onQuery(e.target.value)} placeholder={placeholder ?? t('wiki.search')} className="" data-testid="wiki-search" />
       </div>
       {groups.some((g) => g.options.length > (g.toggle ? 0 : 1)) ? (
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
@@ -207,4 +209,20 @@ export function DetailHeader({ image, name, tags, children }: { image?: string; 
 
 export function Prose({ text, prompts, muted }: { text?: string; prompts?: Record<string, string>; muted?: boolean }) {
   return <RichText text={text} prompts={prompts} className={cn('whitespace-pre-line text-sm leading-relaxed', muted && 'text-muted-foreground')} />
+}
+
+export function PatchGuide({ entry, prompts }: { entry: string; prompts: Labels['prompt'] }) {
+  const { i18n } = useTranslation()
+  const guide = patchGuide(entry, i18n.resolvedLanguage)
+  if (!guide) return null
+  return (
+    <Section title={<span className="flex flex-wrap items-baseline justify-between gap-2">
+      {guide.title}
+      <a className="text-xs font-normal text-primary hover:underline" href={guide.source} target="_blank" rel="noopener noreferrer">
+        Steam · {guide.version}
+      </a>
+    </span>}>
+      <Prose text={guide.text} prompts={prompts} />
+    </Section>
+  )
 }
