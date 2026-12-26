@@ -2,7 +2,8 @@ import { useCatalogState } from '../catalog/catalogMemory'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { CatalogFacetOption, CatalogFacetTrack, HoverCard, HoverCardTrigger, CatalogSearchInput, fuzzyFilter, toggleValue } from '@gamemap/ui'
+import { CatalogFacetOption, CatalogFacetTrack, HoverCard, CatalogSearchInput, fuzzyFilter, toggleValue } from '@gamemap/ui'
+import { CatalogHoverTrigger } from '../catalog/components/CatalogHoverTrigger'
 import { EncyclopediaToolbar, ContentPage, ContentPageFilters } from '../../components/ContentPage'
 import { MobilePagination, useMobilePagination } from '../../components/MobilePagination'
 import {
@@ -175,7 +176,7 @@ export default function ItemListPage() {
               <div className="grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 sm:grid-cols-6 md:grid-cols-8">
                 {displayed.map((i) => (
                   <HoverCard key={i.id} openDelay={120} closeDelay={120}>
-                    <HoverCardTrigger asChild>
+                    <CatalogHoverTrigger>
                       <Link
                         to="/items/$id"
                         params={{ id: i.id }}
@@ -202,7 +203,7 @@ export default function ItemListPage() {
                           {bundle.text[i.id]?.name ?? i.id}
                         </span>
                       </Link>
-                    </HoverCardTrigger>
+                    </CatalogHoverTrigger>
                     <HoverCardBody className="w-72">
                       <ItemSummary item={i} />
                     </HoverCardBody>

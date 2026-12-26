@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import {
   cn,
   HoverCard,
-  HoverCardTrigger,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   useIsMobile,
 } from '@gamemap/ui'
+import { CatalogHoverTrigger } from '../../catalog/components/CatalogHoverTrigger'
 import { ItemGlyph, BuildingGlyph, HoverCardBody } from '../../catalog/components'
 import type { TechEntry } from '../../../lib/catalog'
 import { techType, type TechResolvers } from '../techModel'
@@ -133,7 +133,7 @@ export function TechTile({ tech, resolvers, highlighted = false }: TechTileProps
 
   return (
     <HoverCard openDelay={120} closeDelay={120}>
-      <HoverCardTrigger asChild>{tile}</HoverCardTrigger>
+      <CatalogHoverTrigger>{tile}</CatalogHoverTrigger>
 
       <HoverCardBody side="right" className="w-80">
         <TechDetails tech={tech} resolvers={resolvers} />

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { HoverCard, HoverCardTrigger } from '@gamemap/ui'
+import { HoverCard } from '@gamemap/ui'
+import { CatalogHoverTrigger } from '../../catalog/components/CatalogHoverTrigger'
 import type { BuildingEntry, BuildingsBundle, TechBundle } from '../../../lib/catalog'
 import { buildingTypeLabel } from '../../catalog/labels'
 import { BuildingGlyph, HoverCardBody } from '../../catalog/components'
@@ -31,7 +32,7 @@ export function BuildingTile({
 }: BuildingTileProps) {
   return (
     <HoverCard openDelay={120} closeDelay={120}>
-      <HoverCardTrigger asChild>
+      <CatalogHoverTrigger>
         <Link
           to="/buildings/$id"
           params={{ id: building.id }}
@@ -56,7 +57,7 @@ export function BuildingTile({
           </span>
           <span className="block truncate px-2 pb-1.5 text-center text-xs font-medium leading-tight">{name}</span>
         </Link>
-      </HoverCardTrigger>
+      </CatalogHoverTrigger>
 
       <HoverCardBody className="w-72">
         <BuildingDetails

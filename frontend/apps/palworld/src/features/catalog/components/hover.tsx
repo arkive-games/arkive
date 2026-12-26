@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { cn, HoverCard, HoverCardTrigger, HoverCardContent, useIsMobile } from '@gamemap/ui'
+import { cn, HoverCard, HoverCardContent, useIsMobile } from '@gamemap/ui'
+import { CatalogHoverTrigger } from './CatalogHoverTrigger'
 import type {
   ItemsBundle,
   BuildingsBundle,
@@ -387,7 +388,7 @@ function ChipHover({
   if (!body) return <>{children}</>
   return (
     <HoverCard openDelay={120} closeDelay={120}>
-      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      <CatalogHoverTrigger>{children}</CatalogHoverTrigger>
       <HoverCardBody side={side} align={align} className="w-72">{body}</HoverCardBody>
     </HoverCard>
   )

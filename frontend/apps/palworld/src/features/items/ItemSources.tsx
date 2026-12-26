@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { HoverCard, HoverCardTrigger } from '@gamemap/ui'
+import { HoverCard } from '@gamemap/ui'
+import { CatalogHoverTrigger } from '../catalog/components/CatalogHoverTrigger'
 import { formatChance } from '../../lib/dungeons'
 import { loadAreas, type AreaInfo } from '../../lib/areas'
 import type { ItemSource, ItemEntry, ItemsBundle } from '../../lib/catalog'
@@ -132,7 +133,7 @@ function RegionChip({
   if (nested) return link
   return (
     <HoverCard openDelay={120} closeDelay={120}>
-      <HoverCardTrigger asChild>{link}</HoverCardTrigger>
+      <CatalogHoverTrigger>{link}</CatalogHoverTrigger>
       <HoverCardBody className="w-60">
         <RegionSummary area={s.area!} info={info} label={label} />
       </HoverCardBody>

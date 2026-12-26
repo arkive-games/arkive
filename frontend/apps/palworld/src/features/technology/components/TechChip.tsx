@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { HoverCard, HoverCardTrigger } from '@gamemap/ui'
+import { HoverCard } from '@gamemap/ui'
+import { CatalogHoverTrigger } from '../../catalog/components/CatalogHoverTrigger'
 import { CHIP, ItemGlyph, BuildingGlyph, HoverCardBody, useNested } from '../../catalog/components'
 import type { TechEntry } from '../../../lib/catalog'
 import type { TechResolvers } from '../techModel'
@@ -43,7 +44,7 @@ export function TechChip({ tech, resolvers }: TechChipProps) {
 
   return (
     <HoverCard openDelay={120} closeDelay={120}>
-      <HoverCardTrigger asChild>{chip}</HoverCardTrigger>
+      <CatalogHoverTrigger>{chip}</CatalogHoverTrigger>
       <HoverCardBody className="w-80">
         <TechDetails tech={tech} resolvers={resolvers} />
       </HoverCardBody>
