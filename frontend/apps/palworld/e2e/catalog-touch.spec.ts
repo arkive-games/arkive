@@ -18,9 +18,16 @@ test('holding previews a building; taps follow building and material links witho
   if (!box) throw new Error('The furnace tile has no hit area')
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
-  await expect(page.locator('[data-slot="hover-card-content"]')).toBeVisible()
+  // A small drift while holding must not turn the release into a tap.
+  await page.waitForTimeout(110)
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchMove', touchPoints: [{ ...point, x: point.x + 2 }],
+  })
+  await page.waitForTimeout(750)
+  const previewVisible = await page.locator('[data-slot="hover-card-content"]').isVisible()
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect(tile).toBeVisible()
+  expect.soft(previewVisible).toBe(true)
+  await expect(tile).toBeVisible({ timeout: 1500 })
 
   await tile.tap()
   await expect(page.getByRole('heading', { name: 'Ancient Furnace', exact: true })).toBeVisible()

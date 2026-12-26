@@ -2,15 +2,17 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { HoverCardTrigger } from '@gamemap/ui'
 
+const HOLD_SLOP = 8 // CSS pixels from the initial contact, not the previous move.
+
 // Radix injects a touchstart preventDefault into its trigger. React delegates
 // touchstart passively, so leave that handler off the actual link. Slot keeps
 // the link's own handlers, ref and desktop hover/focus behavior intact.
 function CatalogTarget(props: ComponentProps<typeof Slot>) {
-  const timer = useRef<number | undefined>(undefined)
-  const held = useRef(false)
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null)
+  const suppressClick = useRef(false)
   const cancel = () => {
-    window.clearTimeout(timer.current)
-    timer.current = undefined
+    window.clearTimeout(press.current?.timer)
+    press.current = null
   }
   useEffect(() => cancel, [])
 
@@ -20,24 +22,39 @@ function CatalogTarget(props: ComponentProps<typeof Slot>) {
       onTouchStart={undefined}
       onPointerDown={event => {
         cancel()
-        held.current = false
+        suppressClick.current = false
         if (event.pointerType !== 'touch' || !event.isPrimary) return
         const target = event.currentTarget
-        timer.current = window.setTimeout(() => {
-          held.current = true
+        const timer = window.setTimeout(() => {
+          suppressClick.current = true
           target.focus({ preventScroll: true })
         }, 450)
+        press.current = { timer, x: event.clientX, y: event.clientY }
       }}
       onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onPointerMove={cancel}
+      onPointerCancel={() => {
+        if (press.current) suppressClick.current = true
+        cancel()
+      }}
+      onPointerMove={event => {
+        const start = press.current
+        if (!start || event.pointerType !== 'touch' || !event.isPrimary) return
+        const { clientX: x, clientY: y } = event
+        // Touch implicitly captures the pointer even after it leaves the link.
+        const rect = event.currentTarget.getBoundingClientRect()
+        const outside = x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom
+        if (outside || Math.hypot(x - start.x, y - start.y) > HOLD_SLOP) {
+          suppressClick.current = true
+          cancel()
+        }
+      }}
       onContextMenu={event => {
-        if (timer.current !== undefined || held.current) event.preventDefault()
+        if (press.current) event.preventDefault()
       }}
       onClickCapture={event => {
-        // A long press can still synthesize a click on release.
-        if (held.current && event.detail > 0) event.preventDefault()
-        held.current = false
+        // A hold or a short drag can still synthesize a click on release.
+        if (suppressClick.current && event.detail > 0) event.preventDefault()
+        suppressClick.current = false
       }}
     />
   )
