@@ -123,6 +123,38 @@ pub struct SearchLabels {
     pub field: &'static str,
     pub clear: &'static str,
     pub submit: &'static str,
+    pub empty_title: &'static str,
+    pub empty_hint: &'static str,
+}
+
+pub fn empty_results(labels: SearchLabels) -> nsh_core::element::View {
+    view()
+        .test_id("catalog-empty")
+        .role(AccessibilityRole::Summary)
+        .py(px(4.0 * REM))
+        .px(px(REM))
+        .child(
+            view().items_center().child(
+                image(|| platform::EMPTY_SEARCH[usize::from(dark())].uri).size(px(2.0 * REM)),
+            ),
+        )
+        .child(
+            text(labels.empty_title)
+                .mt(px(REM))
+                .text_center()
+                .text_color(foreground)
+                .font_weight(FontWeight::BOLD)
+                .text_size(px(REM))
+                .line_height(px(1.5 * REM)),
+        )
+        .child(
+            text(labels.empty_hint)
+                .mt(px(0.5 * REM))
+                .text_center()
+                .text_color(muted)
+                .text_size(px(0.875 * REM))
+                .line_height(px(1.3125 * REM)),
+        )
 }
 
 pub fn categories(

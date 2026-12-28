@@ -16,6 +16,7 @@ fn native(registry: &mut Registry) {
     registry.assets(platform::ARTWORK);
     registry.assets(platform::HEADER);
     registry.assets(platform::ACCOUNT);
+    registry.assets(platform::EMPTY_SEARCH);
     registry.assets(platform::DESKTOP);
     registry.assets(platform::CARDS);
     registry.register::<App>();

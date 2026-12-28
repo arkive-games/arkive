@@ -5,6 +5,15 @@
   "timezone": "Asia/Shanghai",
   "atlas": "1.1.0.106683",
   "query": "Palworld",
+  "empty": {
+    "version": 1,
+    "expectations": "c36e470452ad744155578568313fc76633657134aa8c0b116838112b2d763111",
+    "query": "zzz-no-match",
+    "steps": [
+      { "host": "arkive.games", "route": "/#games", "state": "empty", "records": [] },
+      { "host": "arkive.games", "route": "/#games", "state": "cleared", "records": ["palworld"] }
+    ]
+  },
   "catalog": {
     "version": 1,
     "expectations": "64394a9c8c2f4f43bbbff5c7172547d1f7669181c77ddad990154741fd4e15d5",

@@ -107,7 +107,7 @@ for (const [id, base64] of Object.entries(fonts.data)) {
 console.log('WASM bytes (compressed, raw):', compressed.length, bytes.length)
 
 for (const language of ['zh-CN', 'en-US']) {
-  const [placeholder] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const [placeholder, , , , emptyTitle] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
   const records = readFileSync(join(root, 'locales', `${language}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1)
   const title = records.find(row => row.startsWith('palworld\t')).split('\t')[2]
   const requests = []
@@ -179,8 +179,13 @@ for (const language of ['zh-CN', 'en-US']) {
       assert.ok(catalogRequests.some(request => request.desc.weight === weight))
     }
     app.event(input.id, 'onFocus')
+    app.text(input.id, 'onChangeText', 'zzz-no-match')
+    const empty = () => nodes().some(node => node.t?.runs.some(([text]) => text === emptyTitle))
+    await waitFor(empty)
+    assert.ok(nodes().some(node => node.im?.src.includes('/empty-search')))
+    assert.ok(!visible())
     app.text(input.id, 'onChangeText', 'AION2')
-    await waitFor(() => !visible())
+    await waitFor(() => !empty() && !visible())
     app.text(input.id, 'onChangeText', 'Palworld')
     await waitFor(visible)
     const categories = nodes().filter(node => node.p && node.c.length === 2 && node.c.every(child => child.t))

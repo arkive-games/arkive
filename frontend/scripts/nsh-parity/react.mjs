@@ -12,12 +12,14 @@ const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 const routes = inventory()
 const root = resolve(import.meta.dirname, '../../..')
 const args = process.argv.slice(2)
-assert.ok(args.every(arg => ['--catalog', '--record-react'].includes(arg)))
+assert.ok(args.every(arg => ['--catalog', '--empty', '--record-react'].includes(arg)))
 const catalog = args.includes('--catalog')
-const suite = catalog ? cases.catalog : cases
-const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profiles
-const steps = catalog ? [...cases.steps.filter(step => !step.camera), ...suite.steps] : cases.steps
-const directory = join(root, 'output/playwright/nsh-parity', coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`)
+const empty = args.includes('--empty')
+assert.ok(!(empty && catalog))
+const suite = empty ? cases.empty : catalog ? cases.catalog : cases
+const profiles = catalog || empty ? [...cases.profiles, ...cases.catalog.profiles] : cases.profiles
+const steps = catalog ? [...cases.steps.filter(step => !step.camera), ...suite.steps] : suite.steps
+const directory = join(root, 'output/playwright/nsh-parity', coverage.react, `${empty ? 'empty-' : catalog ? 'catalog-' : ''}v${suite.version}`)
 const recording = args.includes('--record-react')
 const mode = recording ? 'react' : 'replay'
 const folder = join(directory, mode)
@@ -54,6 +56,14 @@ try {
       const name = `${id}-${step.state}`
       console.log(mode, name)
       if (step.state === 'focus') await activate(search)
+      if (step.state === 'empty') {
+        await search.fill(suite.query)
+        await page.locator('.catalog-empty[role=status]').waitFor()
+      }
+      if (step.state === 'cleared') {
+        await activate(page.locator('.catalog-search-clear'))
+        await card.waitFor()
+      }
       if (step.state === 'filtered') {
         await search.fill(cases.query)
         await page.waitForFunction(() => document.querySelectorAll('.catalog-game-link').length === 1 &&
@@ -99,7 +109,11 @@ try {
       assert.equal(state.dark, theme === 'dark')
       assert.deepEqual(state.viewport, viewport)
       assert.equal(state.scale, scale)
-      assert.equal(state.focus, ['focus', 'filtered'].includes(step.state))
+      assert.equal(state.focus, ['focus', 'filtered', 'empty', 'cleared'].includes(step.state))
+      if (empty) {
+        assert.equal(state.cards.length, step.state === 'empty' ? 0 : 10)
+        assert.equal(state.value, step.state === 'empty' ? suite.query : '')
+      }
       if (step.state === 'filtered') assert.deepEqual(state.cards, ['http://localhost:15174/'])
       if (step.camera) {
         assert.deepEqual(layout.camera, step.camera)

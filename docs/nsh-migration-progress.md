@@ -157,6 +157,13 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Chromium returned the same ordered guest results for 41 queries in each of English and Simplified Chinese, including `palwrold`, `plwrld`, `huanshoupalu`, `maps`, `of`, full-width text, a homophone, comparison operators and clearing. This sample does not establish parity for arbitrary queries. Six Rust tests and 29 focused frontend checks passed. The 248 catalog comparisons still meet limits with 51 exact matches. Both packaged Mini Program simulations passed; engine size is now 998,379 bytes before compilation.
 - Inspected both [Windows captures for dc9c2003](https://github.com/arkive-games/arkive/actions/runs/52334282163). The desktop header is present and neither grid has an unintended hover. The 1280 x 900 window has four columns; the 1440 x 1000 window has five. Both are 96 DPI, English light, idle only and predate ranked search. Windows comparisons against React and interaction checks are outstanding.
 
+### Empty results and clearing the query
+
+- The shared catalog displays the localized search icon, heading and recovery hint in a status region when no records match. Clearing restores all ten games and retains keyboard focus. The browser centers each line within its full text box to preserve subpixel placement.
+- Added a separate React `empty-v1` suite for empty and cleared states at all eight sizes. All 16 images reproduced exactly on replay. From the repository root run `node frontend/scripts/nsh-parity/react.mjs --empty` and `node frontend/scripts/nsh-parity/web-smoke.mjs --empty --compare` with their respective packages available. The original catalog and map expectations remain pinned separately.
+- All 16 NSH screens and eight status crops meet limits. The eight regions, icon rectangles, line positions, sizes and weights align. Seven crops match exactly. The 844 landscape crop has 1,232 differing pixels, none above tolerance. The original 248 comparisons retain 51 exact matches and no rejection-limit failures. Both NSH comparison commands still report exact differences.
+- Six Rust tests and 2,515 frontend tests passed. Both Mini Program locale simulations show the empty state and recover on a new query. Uncompiled bytes: main 1,634,412, typefaces 1,387,317, engine 999,230. [Windows run 52350566529](https://github.com/arkive-games/arkive/actions/runs/52350566529) built and launched the earlier search change; its idle captures do not verify search interaction.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

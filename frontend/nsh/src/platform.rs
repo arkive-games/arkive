@@ -229,6 +229,7 @@ themed_icons!(
     "menu"
 );
 themed_icons!(ACCOUNT, "close", "mail", "lock", "eye", "eye-off");
+themed_icons!(EMPTY_SEARCH, "empty-search");
 macro_rules! generated_icon {
     ($name:literal) => {
         AssetFile {

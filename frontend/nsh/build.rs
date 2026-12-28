@@ -37,6 +37,7 @@ fn main() {
         "lock",
         "eye",
         "eye-off",
+        "empty-search",
     ] {
         let icon = format!("icons/{name}.svg");
         println!("cargo:rerun-if-changed={icon}");

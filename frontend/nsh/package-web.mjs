@@ -125,6 +125,11 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   ['.nsh-root * { box-sizing: border-box; }', `$&
 .nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }
 [data-testid="catalog-search-control"] input.nsh-field { height: auto !important; }
+[data-testid="catalog-empty"] .nsh-run {
+  left: 0 !important;
+  width: 100% !important;
+  text-align: center;
+}
 [data-testid="voyage-ship"] { translate: -50% -100%; }
 [data-testid="catalog-categories"] [role="button"], [data-testid="catalog-submit"] {
   border-radius: 999rem !important;

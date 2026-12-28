@@ -2,6 +2,8 @@ Countless guides, one Arkive.
 Search game names
 Clear search
 Search
+No matching games
+Try another game name or clear the current game type.
 Close
 Welcome aboard Arkive~
 A new ship loaded with guides, ready to set sail with you.

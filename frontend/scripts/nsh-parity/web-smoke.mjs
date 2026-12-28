@@ -10,11 +10,72 @@ const root = resolve(import.meta.dirname, '../../nsh')
 const output = resolve(root, '../../output/playwright/nsh-parity')
 const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 const catalog = process.argv.includes('--catalog')
-const suite = catalog ? cases.catalog : cases
-const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profiles
-const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
+const empty = process.argv.includes('--empty')
+assert.ok(!(empty && catalog))
+const suite = empty ? cases.empty : catalog ? cases.catalog : cases
+const profiles = catalog || empty ? [...cases.profiles, ...cases.catalog.profiles] : cases.profiles
+const suiteName = empty ? 'empty-' : catalog ? 'catalog-' : ''
+const references = join(output, coverage.react, `${suiteName}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseEmpty(page, input, method, clearName, emptyTitle, emptyHint, id) {
+  const status = page.getByTestId('catalog-empty')
+  for (const { state } of suite.steps) {
+    if (state === 'empty') {
+      await input.fill(suite.query)
+      await status.waitFor({ timeout: 3000 })
+      assert.equal(await status.getAttribute('role'), 'status')
+      assert.equal(await page.getByTestId('catalog-grid').count(), 0)
+    } else {
+      const clear = page.getByRole('button', { name: clearName, exact: true })
+      if (method === 'touch') await clear.tap()
+      else await clear.click()
+      await status.waitFor({ state: 'detached', timeout: 3000 })
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="catalog-grid"] img').length === 20)
+      assert.equal(await input.inputValue(), '')
+    }
+    await page.mouse.move(0, 0)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map(image => image.decode()))
+    })
+    assert.ok(await input.evaluate(node => node === document.activeElement))
+    if (!compare) continue
+    const key = `${id}-${state}`
+    const { geometry, text, key: { viewport, scale } } = expected[key]
+    const reference = readFileSync(join(references, `${key}.png`))
+    assert.equal(digest(reference), expected[key].image)
+    const screen = await page.screenshot({ path: join(output, `web-${key}.png`), animations: 'disabled' })
+    report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `web-${key}-diff.png`))
+    if (state !== 'empty') continue
+    const region = geometry.findIndex(([tag]) => tag === 'DIV')
+    assert.ok(region >= 0 && geometry[region + 1][0] === 'svg')
+    const bounds = [geometry[region][2], geometry[region + 1][2]]
+    const actual = await status.evaluate(node => {
+      const bounds = [node, node.querySelector('svg')].map(element => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return [x, y, width, height]
+      })
+      const lines = [...node.querySelectorAll('.nsh-run')].map(element => {
+        const range = new Range()
+        range.selectNodeContents(element)
+        const style = getComputedStyle(element)
+        return [element.textContent.trimEnd(), range.getBoundingClientRect().top, style.fontSize, style.fontWeight, style.lineHeight]
+      })
+      return { bounds, lines }
+    })
+    const lines = [emptyTitle, emptyHint].flatMap(label => {
+      const row = text.find(record => record[4].map(line => line.content).join('') === label)
+      assert.ok(row, `missing reference text: ${label}`)
+      return row[4].map(line => [line.content.trimEnd(), line.top, row[1], row[2], row[3]])
+    })
+    const [left, top, width, height] = bounds[0]
+    const crop = [left, top, width, Math.min(height, viewport.height - top)]
+    const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `web-${key}-status-diff.png`), crop)
+    const target = { bounds, lines }
+    report[`${key}-status`] = { ...pixels, actual, target, aligned: JSON.stringify(actual) === JSON.stringify(target) }
+  }
+}
 async function exerciseResize(page, input) {
   const selected = page.getByTestId('catalog-categories').getByRole('button').nth(3)
   await selected.click()
@@ -392,7 +453,7 @@ try {
     await page.clock.setFixedTime(new Date(cases.clock))
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    const [placeholder, fieldName, clearName, submitName, ...account] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    const [placeholder, fieldName, clearName, submitName, emptyTitle, emptyHint, ...account] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
     const records = readFileSync(join(root, 'locales', `${locale}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1).map(row => row.split('\t'))
     const [, , name, , , summary, saveLabel] = records.find(([id]) => id === 'palworld')
     account.unshift(saveLabel)
@@ -407,6 +468,12 @@ try {
     await description.waitFor()
     if (catalog) await checkGrid(page, records, { locale, theme, viewport, scale }, prefix)
     assert.equal(await input.getAttribute('aria-label'), fieldName)
+    if (empty) {
+      await exerciseEmpty(page, input, method, clearName, emptyTitle, emptyHint, `${locale}-${theme}-${viewport.width}`)
+      assert.deepEqual(errors, [])
+      await page.close()
+      continue
+    }
     await exerciseSearch(page, input, method, clearName, submitName, async () => {
       if (!catalog || !compare) return
       const key = `${locale}-${theme}-${viewport.width}-focus`
@@ -552,7 +619,7 @@ try {
     await page.close()
   }
   if (compare) {
-    writeFileSync(join(output, catalog ? 'web-catalog-report.json' : 'web-report.json'), JSON.stringify(report, null, 2))
+    writeFileSync(join(output, `web-${suiteName}report.json`), JSON.stringify(report, null, 2))
     console.log(report)
     assert.ok(Object.values(report).every(result => !result.exact && result.aligned !== false), 'filtered catalog differs from React')
   }

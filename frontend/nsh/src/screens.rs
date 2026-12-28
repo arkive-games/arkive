@@ -39,6 +39,8 @@ fn localized_catalog(
         field: lines.next().unwrap(),
         clear: lines.next().unwrap(),
         submit: lines.next().unwrap(),
+        empty_title: lines.next().unwrap(),
+        empty_hint: lines.next().unwrap(),
     };
     let account = ui::account::Labels::from_lines(&mut lines);
     let footer = ui::footer::Labels::from_lines(&mut lines);
@@ -115,17 +117,19 @@ fn catalog_layout(
                 .child(ui::search(grid, query, field, search))
                 .child(ui::categories(grid, catalog, selected, results)),
         )
-        .child(
+        .child(dynamic(move || {
+            let order = results.get().order;
+            if order[0].is_none() {
+                return ui::empty_results(search);
+            }
+            let games = catalog.games().collect::<Vec<_>>();
             view()
                 .test_id("catalog-grid")
                 .flex_row()
                 .flex_wrap()
                 .gap(px(grid.gap))
-                .child(dynamic(move || {
-                    let games = catalog.games().collect::<Vec<_>>();
-                    results
-                        .get()
-                        .order
+                .children(
+                    order
                         .into_iter()
                         .flatten()
                         .map(|index| games[index])
@@ -138,10 +142,9 @@ fn catalog_layout(
                                 field.blur();
                                 signing_in.set(true);
                             })
-                        })
-                        .collect::<Vec<_>>()
-                })),
-        );
+                        }),
+                )
+        }));
     view()
         .flex_1()
         .pt(px(header_height))
