@@ -413,6 +413,46 @@ pub fn search(
         )
 }
 
+#[cfg(target_os = "macos")]
+fn cover_glass(width: f32, height: f32) -> impl IntoElement {
+    view()
+        .absolute()
+        .pointer_events(PointerEvents::None)
+        .inset_0()
+        .opacity(0.0)
+        .transition_opacity()
+        .duration(200.0)
+        .ease_bezier(0.25, 0.1, 0.25, 1.0)
+        .group_hover(|style| style.opacity(1.0))
+        .child(
+            view()
+                .absolute()
+                .left(px(-1.5 * width))
+                .top(px(-1.5 * height))
+                .w(px(4.0 * width))
+                .h(px(4.0 * height))
+                .bg_linear(deg(150.0))
+                .gradient_from(rgba(0xffffff2b))
+                .gradient_to(rgba(0xffffff06))
+                .gradient_to_position(percentage(0.75))
+                .backdrop_brightness(1.06)
+                .backdrop_contrast(0.98)
+                .mask_linear(
+                    deg(height.atan2(width).to_degrees()),
+                    [
+                        (Hsla::from(rgba(0)), percentage(0.49)),
+                        (Hsla::from(rgb(0)), percentage(0.51)),
+                    ],
+                )
+                .translate_x(px(1.12 * width))
+                .translate_y(px(-1.12 * height))
+                .transition_transform()
+                .duration(750.0)
+                .ease_bezier(0.22, 1.0, 0.36, 1.0)
+                .group_hover(|style| style.translate_x(px(0.0)).translate_y(px(0.0))),
+        )
+}
+
 pub fn game_card(
     grid: Grid,
     game: Game,
@@ -429,30 +469,35 @@ pub fn game_card(
     let media = grid.width - 2.0 * (padding + 1.0);
     let title_size = responsive(0.875, 1.0);
     let art = platform::card_art(game.id, grid.mobile);
+    let media_height = if grid.mobile {
+        media
+    } else {
+        css_length(media * 0.75)
+    };
     let cover = image(art.cover)
         .object_position(ObjectPosition::parse(art.position).unwrap())
         .w(px(media))
-        .h(px(if grid.mobile {
-            media
-        } else {
-            css_length(media * 0.75)
-        }));
-    let cover = if art.zoom == 1.0 {
+        .h(px(media_height));
+    let cover = if art.zoom == 1.0 && !cfg!(target_os = "macos") {
         cover
             .test_id("catalog-cover")
             .rounded(px(responsive(0.7, 0.9)))
             .into_element()
     } else {
-        view()
+        let frame = view()
             .test_id("catalog-cover")
             .overflow_hidden()
             .rounded(px(responsive(0.7, 0.9)))
-            .child(
+            .child(if art.zoom == 1.0 {
+                cover
+            } else {
                 cover
                     .transform_origin(nsh_core::TransformOrigin::parse(art.position).unwrap())
-                    .scale(art.zoom),
-            )
-            .into_element()
+                    .scale(art.zoom)
+            });
+        #[cfg(target_os = "macos")]
+        let frame = frame.child(cover_glass(media, media_height));
+        frame.into_element()
     };
     view()
         .test_id(&format!("catalog-{}", game.id))

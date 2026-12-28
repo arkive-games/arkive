@@ -186,6 +186,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Six system cursor checks passed. Search, submit and the first category showed visible blue rings. The navigation indicator moved from x=535 through x=764 to x=761, settling at 474 ms in this sample. The submit button grew from 42 to 44 rendered pixels. At 1x this does not resolve its subpixel overshoot. The replay checks movement, not exact frame timing against React. Native reduced motion and other display profiles remain open.
 - Local signing verification, six Rust tests, four Chromium motion profiles and both simulated Mini Program locales with fallback passed. Main, font and engine packages measured 1,634,838, 1,387,317 and 1,004,082 uncompiled bytes. The extension still skips layout direction, keymap and view properties.
 
+### Native cover reflection — 2026-12-29
+
+- Mac cards now clip the moving reflection to the rounded cover with separate 200 ms opacity and 750 ms transform transitions. The Mac interaction replay checks three 16 x 16 patches across the first cover, verifies that the right side brightens before the center and that the left stays clear, then checks restoration on pointer exit.
+- At 1200 x 800, English light 1x, Chromium React and NSH web both went from mean RGB intensities `[110, 130, 79]` to `[110, 139, 95]` at client y=278 and x=65, 150, 240. Native went from `[110, 132, 79]` to `[110, 138, 91]`. The pinned `nsh-platform-macos/src/visual.rs` only uses blur from the backdrop filter list, leaving brightness and contrast unresolved. The sweep is present; these samples do not establish full pixel or timing parity.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

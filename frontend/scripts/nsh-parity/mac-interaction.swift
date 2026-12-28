@@ -95,6 +95,39 @@ func exercise() async throws {
         }
     }
     try move(10, 100)
+    func coverSamples() async throws -> [Int] {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        return [65, 150, 240].map { column in
+            var intensity = 0
+            for row in 310..<326 {
+                for pixel in column..<(column + 16) {
+                    let offset = row * image.bytesPerRow + pixel * 4
+                    intensity += Int(bytes[offset]) + Int(bytes[offset + 1]) + Int(bytes[offset + 2])
+                }
+            }
+            return intensity / (16 * 16 * 3)
+        }
+    }
+    let idle = try await coverSamples()
+    try move(142, 310)
+    let start = CACurrentMediaTime()
+    var sweep: [[Int]] = []
+    repeat {
+        let sample = try await coverSamples()
+        if sample != sweep.last { sweep.append(sample) }
+    } while CACurrentMediaTime() - start < 0.85
+    print("Cover brightness from left to right", idle, sweep)
+    guard let final = sweep.last, final[1] > idle[1], final[2] > idle[2],
+          sweep.allSatisfy({ $0[0] == idle[0] }),
+          sweep.contains(where: { $0[1] == idle[1] && $0[2] > idle[2] && $0[2] < final[2] }) else {
+        throw CheckError.failed("Missing diagonal cover sweep")
+    }
+    try move(10, 100)
+    try await Task.sleep(for: .milliseconds(850))
+    guard try await coverSamples() == idle else { throw CheckError.failed("Cover did not return to idle") }
     func key(_ code: CGKeyCode, shift: Bool = false) async throws -> AXUIElement {
         guard app.isActive else { throw CheckError.failed("Lost foreground app") }
         for down in [true, false] {
