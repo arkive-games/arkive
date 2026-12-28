@@ -13,6 +13,8 @@ use wasm_bindgen::prelude::*;
       }
     }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
+    export function localPreview() { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); }
+    export function visitSite(url) { location.assign(url); }
     export function labelWidth(font, label) {
       const span = document.createElement('span');
       Object.assign(span.style, {position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', font, fontSizeAdjust: '0.54'});
@@ -27,8 +29,43 @@ extern "C" {
     pub fn configure_catalog_text(language: &str);
     #[wasm_bindgen(js_name = releaseDialogOrigin)]
     pub fn release_dialog_origin();
+    #[wasm_bindgen(js_name = localPreview)]
+    fn local_preview() -> bool;
+    #[wasm_bindgen(js_name = visitSite)]
+    pub fn visit_site(url: &str);
     #[wasm_bindgen(js_name = labelWidth)]
     pub fn label_width(font: &str, label: &str) -> f32;
+}
+
+#[cfg(any(arkive_browser, target_os = "macos"))]
+pub fn site_href(id: &str) -> &'static str {
+    #[cfg(arkive_browser)]
+    let local = local_preview();
+    #[cfg(target_os = "macos")]
+    let local = option_env!("ARKIVE_NSH_LOCAL_SITES") == Some("1");
+    macro_rules! site {
+        ($env:literal, $port:literal, $host:literal) => {
+            option_env!($env).unwrap_or(if local {
+                concat!("http://localhost:", $port)
+            } else {
+                concat!("https://", $host, ".arkive.games")
+            })
+        };
+    }
+    match id {
+        "petit-planet" => site!("VITE_PETIT_PLANET_URL", 15182, "petit-planet"),
+        "glimmith" if local => "http://localhost:15172/#glimmith/tutorial",
+        "glimmith" => "https://arkive.games/#glimmith/tutorial",
+        "silverpalace" => site!("VITE_SILVERPALACE_URL", 15183, "silverpalace"),
+        "oss" => site!("VITE_OSS_URL", 15181, "oss"),
+        "aion2" => site!("VITE_AION2_URL", 15173, "aion2"),
+        "palworld" => site!("VITE_PAL_URL", 15174, "palworld"),
+        "gmzz" => site!("VITE_GMZZ_URL", 15179, "gmzz"),
+        "ro3" => site!("VITE_RO3_URL", 15178, "ro3"),
+        "vrising" => site!("VITE_VRISING_URL", 15176, "vrising"),
+        "pbz" => site!("VITE_PBZ_URL", 15180, "pbz"),
+        _ => unreachable!("unregistered catalog site: {id}"),
+    }
 }
 
 #[cfg(not(arkive_miniprogram))]

@@ -459,9 +459,22 @@ pub fn game_card(
     first: bool,
     on_bookmark: impl Fn() + 'static,
 ) -> impl IntoElement {
-    let bookmark = view();
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    let href = platform::site_href(game.id);
+    #[cfg(arkive_browser)]
+    let body = nsh_base::link()
+        .href(Some(href.into()))
+        .open_with(nsh_base::LinkOpenWith::App)
+        .on_press(move || platform::visit_site(href));
     #[cfg(target_os = "macos")]
-    let bookmark = focus::result(bookmark, first);
+    let body = focus::result(view(), first)
+        .role(AccessibilityRole::Link)
+        .label(game.name)
+        .focusable(true)
+        .cursor_pointer()
+        .on_press(move || drop(open_url(href)));
+    #[cfg(not(any(arkive_browser, target_os = "macos")))]
+    let body = view();
     #[cfg(not(target_os = "macos"))]
     let _ = first;
     let responsive = |small: f32, large: f32| (if grid.mobile { small } else { large }) * REM;
@@ -499,23 +512,10 @@ pub fn game_card(
         let frame = frame.child(cover_glass(media, media_height));
         frame.into_element()
     };
-    view()
-        .test_id(&format!("catalog-{}", game.id))
-        .group()
-        .cursor_pointer()
-        .transition_colors()
-        .duration(300.0)
-        .ease_bezier(0.25, 0.1, 0.25, 1.0)
-        .w(px(grid.width))
-        .p(px(padding))
-        .pb(px(css_length(responsive(0.65, 0.75))))
-        .border_1()
-        .border_color(border)
-        .rounded(px(responsive(1.0, 1.25)))
-        .bg(surface)
-        .text_color(foreground)
-        .hover(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
-        .focus_within(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
+    let body = body
+        .test_id("catalog-game-link")
+        .rounded(px(0.9 * REM))
+        .focus_visible(focus_ring)
         .child(cover)
         .child(
             view()
@@ -565,9 +565,26 @@ pub fn game_card(
                         .line_height(px(1.125 * REM))
                         .text_color(muted),
                 ),
-        )
+        );
+    view()
+        .test_id(&format!("catalog-{}", game.id))
+        .group()
+        .transition_colors()
+        .duration(300.0)
+        .ease_bezier(0.25, 0.1, 0.25, 1.0)
+        .w(px(grid.width))
+        .p(px(padding))
+        .pb(px(css_length(responsive(0.65, 0.75))))
+        .border_1()
+        .border_color(border)
+        .rounded(px(responsive(1.0, 1.25)))
+        .bg(surface)
+        .text_color(foreground)
+        .hover(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
+        .focus_within(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
+        .child(body)
         .child(
-            bookmark
+            view()
                 .test_id("catalog-bookmark")
                 .focus_visible(focus_ring)
                 .cursor_pointer()

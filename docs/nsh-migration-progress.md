@@ -196,6 +196,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Language and theme now use React's keyboard highlight and arrow cursor on the trigger. Arrow Down enters the menu. Escape on an item returns focus to the trigger; Escape again dismisses the menu. Web releases focus to the page, while macOS retains the trigger as the starting point for Tab to search.
 - `motion.mjs` compared both dropdowns with React in light and dark modes with normal and reduced motion. It checks the trigger and item cursors, focused row color, active element and menu visibility. The native replay passed the theme key sequence and subsequent Tab. Six Rust tests, formatting, signature verification, both simulated WeChat locales and fallback passed. Uncompiled main, fonts and engine now measure 1,634,838, 1,387,317 and 1,004,341 bytes.
 
+### Catalog links and bookmark focus — 2026-12-29
+
+- Web and Mac now expose the game link and bookmark as separate stops. After the last category, Tab moves to Petit Planet and then its bookmark. The native replay checked this sequence in both directions. On Mac, game links request the system browser using published destinations by default. Build with `ARKIVE_NSH_LOCAL_SITES=1` for local ports. The web preview selects local destinations on loopback hosts. Both support the portal's per-game `VITE_*_URL` build overrides. Glimmith goes to the portal's tutorial hash.
+- Chromium compared all ten local destinations, link and bookmark outlines, and reverse Tab against React in four motion profiles. Mouse click and Enter separately opened the existing Palworld React site on 15174 from NSH; Back returned to the pilot. The same route was checked from Meta. Mac browser activation, recent-game tracking, state restoration, WeChat navigation and a real NSH map are still open.
+- The catalog comparison kept 248 images within tolerance, 51 exact and all 200 geometry checks aligned. The strict comparison remains red. Six Rust tests and both simulated Mini Program locales passed; the uncompiled engine measured 1,003,725 bytes.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

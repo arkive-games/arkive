@@ -163,7 +163,7 @@ func exercise() async throws {
     try check(field, kAXTextFieldRole)
     guard read(field, kAXValueAttribute) as? String == "" else { throw CheckError.failed("Start with an empty query") }
     try await ring("Search", 775..<1185)
-    let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-bookmark"]
+    let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-game-link", "catalog-bookmark"]
     let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0", "footer-home"]
     for order in [populated, empty] {
         if order == empty {

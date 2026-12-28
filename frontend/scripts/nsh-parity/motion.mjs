@@ -85,7 +85,11 @@ async function exercise(browser, profile, reference) {
     const pick = (selector, id) => reference ? page.locator(selector).first() : page.getByTestId(id).first()
     const input = page.locator(reference ? '.catalog-search input' : '[data-testid=catalog-search-control] input')
     const submit = pick('.catalog-search button[type=submit]', 'catalog-submit')
-    const category = page.locator(reference ? '.catalog-categories button' : '[data-testid=catalog-categories] [role=button]').first()
+    const categories = page.locator(reference ? '.catalog-categories button' : '[data-testid=catalog-categories] [role=button]')
+    const category = categories.first()
+    const links = page.locator(reference ? 'a.catalog-game-link' : 'a[data-testid=catalog-game-link]')
+    const destinations = await links.evaluateAll(nodes => nodes.map(node => node.href))
+    assert.equal(destinations.length, 10)
     const cover = pick('.catalog-game-cover', 'catalog-cover')
     const bookmark = pick('.catalog-bookmark', 'catalog-bookmark')
     const forum = page.locator(reference ? 'header nav a' : '[data-testid=catalog-navigation] [role=link]').last()
@@ -99,9 +103,13 @@ async function exercise(browser, profile, reference) {
       navigation.initial.x, { timeout: 2000 })
     await input.focus()
     const focus = [await tab(page, submit), await tab(page, category)]
+    await categories.last().focus()
+    focus.push(await tab(page, links.first()), await tab(page, bookmark))
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await links.first().evaluate(node => node === document.activeElement))
     const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus }
+    return { pointers, navigation, search, focus, menus, destinations }
   } finally {
     await page.close()
   }
