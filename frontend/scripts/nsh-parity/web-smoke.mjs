@@ -41,11 +41,9 @@ try {
     await input.waitFor()
     const game = page.getByTestId('catalog-palworld')
     const title = game.getByText(name, { exact: true })
-    const description = game.locator('.nsh-run').nth(1)
+    const description = game.getByText(summary, { exact: true })
     await title.waitFor()
     await description.waitFor()
-    const rendered = await description.innerText()
-    assert.ok(rendered === summary || (catalog && rendered.endsWith('…') && summary.startsWith(rendered.slice(0, -1))), 'incorrect summary')
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
     await input.fill(cases.query)
@@ -102,7 +100,7 @@ try {
           range.selectNodeContents(element)
           const style = getComputedStyle(element)
           return { text: element.textContent, size: style.fontSize, weight: style.fontWeight, height: style.lineHeight,
-            lines: [...range.getClientRects()].map(rect => rect.top) }
+            lines: [...new Set([...range.getClientRects()].map(rect => rect.top))] }
         })
         const content = part === 'title' ? await title.innerText() : summary
         const referenceText = expected[name].text.find(row => row[4].some(line => line.content === content))

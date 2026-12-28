@@ -54,6 +54,21 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           return this.measure.measureText(text).width;`],
 ])
 adapt('crates/nsh-platform-web/src/encode.rs', [
+  ['let r = (n * 1000.0).round() / 1000.0;', 'let r = n;'],
+  ['let layout = layout.downcast::<WebLayout>();', `$&
+            let browser_ellipsis = text.max_lines == 1
+                && text.ellipsize == Default::default()
+                && text.spans.len() == 1
+                && text.links.is_empty()
+                && text.copy_texts.is_empty()
+                && !text.text.contains(['\\n', '\\r'])
+                && layout.is_some_and(|value| value.runs.len() == 1
+                    && value.runs[0].x == 0.0 && value.runs[0].text.ends_with('…'));`],
+  ['out.class(*id, Part::Text(i), &css)', `let css = if browser_ellipsis {
+                            format!("{css}width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;")
+                        } else { css };
+                        $&`],
+  ['push_str(&mut out.s, &run.text);', 'push_str(&mut out.s, if browser_ellipsis { &text.text } else { &run.text });'],
   ['s.ascent + s.descent\n                        );', 's.line().0\n                        );'],
   ['let _ = write!(out.s, "[{},{},", run.x, run.y);',
     `let leading = layout.styles[run.style as usize].line().1;

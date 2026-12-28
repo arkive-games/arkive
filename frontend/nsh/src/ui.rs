@@ -184,7 +184,7 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                             text(name)
                                 .text_size(px(title_size))
                                 .number_of_lines(1)
-                                .h(px(1.4 * title_size))
+                                .h(px(css_length(1.4 * title_size)))
                                 .line_height(px(1.4 * title_size))
                                 .font_weight(FontWeight::SEMIBOLD),
                         ),

@@ -27,8 +27,8 @@ macro_rules! catalog_fonts {
 
 #[cfg(not(arkive_miniprogram))]
 pub const CATALOG_FONTS: &[AssetFile] = catalog_fonts!(
-    "latin", "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115",
-    "116", "117", "118", "119"
+    "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115", "116",
+    "117", "118", "119", "latin"
 );
 
 macro_rules! artwork {
