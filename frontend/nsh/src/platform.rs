@@ -204,6 +204,30 @@ pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
 pub const BOOKMARK: AssetFile = artwork!("bookmark.svg", "icons/");
 pub const BOOKMARK_DARK: AssetFile = artwork!("bookmark-dark.svg", "icons/");
 pub const LOGO: AssetFile = artwork!("arkive-logo.svg", "../packages/map-shell/src/assets/");
+macro_rules! header_icons {
+    ($($name:literal),+) => {
+        pub const HEADER: &[AssetFile] = &[$(
+            AssetFile {
+                uri: concat!("asset:/@arkive-nsh/", $name, ".svg"),
+                source: concat!(env!("CARGO_MANIFEST_DIR"), "/icons/", $name, ".svg"),
+                kind: AssetKind::Image,
+            },
+            AssetFile {
+                uri: concat!("asset:/@arkive-nsh/", $name, "-inverse.svg"),
+                source: concat!(env!("OUT_DIR"), "/", $name, "-inverse.svg"),
+                kind: AssetKind::Image,
+            },
+        )+];
+    };
+}
+header_icons!(
+    "language",
+    "theme-auto",
+    "theme-light",
+    "theme-dark",
+    "menu"
+);
+pub const SELECTED: AssetFile = artwork!("selected.svg", "icons/");
 pub const WORDMARK_LIGHT: AssetFile = AssetFile {
     uri: "asset:/@arkive-nsh/wordmark-light.svg",
     source: concat!(env!("OUT_DIR"), "/wordmark-light.svg"),
@@ -225,6 +249,7 @@ pub const TITLE_FONT: AssetFile = AssetFile {
     kind: AssetKind::Font,
 };
 pub const ARTWORK: &[AssetFile] = &[
+    SELECTED,
     WORDMARK_LIGHT,
     WORDMARK_DARK,
     SEARCH,

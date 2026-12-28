@@ -13,6 +13,7 @@ fn native(registry: &mut Registry) {
     #[cfg(not(arkive_miniprogram))]
     registry.assets(&[platform::TITLE_FONT]);
     registry.assets(platform::ARTWORK);
+    registry.assets(platform::HEADER);
     registry.assets(platform::CARDS);
     registry.register::<App>();
 }

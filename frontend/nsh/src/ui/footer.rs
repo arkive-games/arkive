@@ -17,7 +17,7 @@ impl Labels {
     }
 }
 
-fn wordmark() -> &'static str {
+pub(super) fn wordmark() -> &'static str {
     if dark() {
         platform::WORDMARK_DARK.uri
     } else {

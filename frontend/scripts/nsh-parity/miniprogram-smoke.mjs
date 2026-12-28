@@ -125,17 +125,26 @@ for (const language of ['zh-CN', 'en-US']) {
     assert.equal(app.tree.typed.get(input.id), 'Palworld')
     const theme = language === 'en-US' ? 'dark' : 'light'
     const wordmark = `/assets/@arkive-nsh/wordmark-${theme}.svg`
-    assert.equal(nodes().filter(node => node.im?.src === wordmark).length, 1)
+    assert.equal(nodes().filter(node => node.im?.src === wordmark).length, 2)
     const svg = readFileSync(join(dist, wordmark), 'utf8')
     const logo = readFileSync(join(root, '../packages/map-shell/src/assets/arkive-logo.svg'), 'utf8')
     assert.ok(svg.includes(logo.slice(logo.indexOf('<path'), logo.indexOf('</svg>'))))
     assert.ok(svg.includes(theme === 'dark' ? 'fill="white"' : 'fill="url(#brand)"'))
     const images = nodes().filter(node => node.im && node.im.src !== wordmark).map(node => node.im.src)
-    assert.equal(images.length, 6)
+    assert.equal(images.length, 9)
+    for (const icon of ['language', 'theme-auto', 'menu']) {
+      assert.ok(images.includes(`/assets/@arkive-nsh/${icon}${theme === 'dark' ? '-inverse' : ''}.svg`))
+    }
     for (const url of images) {
       assert.ok(url.startsWith('/assets/@arkive-nsh/'), `invalid asset: ${url}`)
       const original = url.endsWith('.webp') ? '../apps/meta/src/assets' : 'icons'
-      assert.deepEqual(readFileSync(join(dist, url)), readFileSync(join(root, original, url.split('/').at(-1))))
+      const filename = url.split('/').at(-1)
+      if (filename.endsWith('-inverse.svg')) {
+        const markup = readFileSync(join(root, original, filename.replace('-inverse.svg', '.svg')), 'utf8')
+        assert.equal(readFileSync(join(dist, url), 'utf8'), markup.replace('#202020', '#eeeeee'))
+      } else {
+        assert.deepEqual(readFileSync(join(dist, url)), readFileSync(join(root, original, filename)))
+      }
     }
     const clearIcon = language === 'en-US' ? '/clear-dark.svg' : '/clear.svg'
     const clearButton = () => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith(clearIcon)))

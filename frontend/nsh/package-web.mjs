@@ -51,6 +51,9 @@ const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file =>
   assert.match(markup, /^<svg [^>]+>(?:<path d="[a-zA-Z0-9 .,-]+"\/>)+<\/svg>\s*$/)
   return [`asset:/@arkive-nsh/${file}`, markup]
 }))
+for (const [uri, markup] of Object.entries(icons)) {
+  if (markup.includes('#202020')) icons[uri.replace('.svg', '-inverse.svg')] = markup.replace('#202020', '#eeeeee')
+}
 adapt('crates/nsh-platform-web/web/nsh.js', [
   ['.nsh-clip { overflow: clip; }', `$&
 .nsh-clip:has(> img.nsh-fit-cover) { overflow: var(--nsh-cover-overflow, clip); }`],
@@ -82,8 +85,22 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
       el._vector.replaceWith(el._img);
       el._vector = null;
     }
-    $&`],
+    const img = el._img;
+    img.toggleAttribute('data-dark-wordmark', uri === 'asset:/@arkive-nsh/wordmark-dark.svg');
+    el._fit = mode;`],
   ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
+    root.addEventListener("keydown", event => {
+      if (event.key !== "Tab") return;
+      const sheet = root.querySelector('[data-testid="mobile-sheet"]');
+      if (!sheet) return;
+      const items = [...sheet.querySelectorAll('[role="button"]:not([aria-disabled="true"])')];
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement);
+      const next = event.shiftKey ? (index <= 0 ? items.length - 1 : index - 1) : (index + 1) % items.length;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      items[next].focus();
+    }, true);
     root.addEventListener("touchend", (event) => {
       if (event.cancelable && event.target.closest(".nsh-press[role=button]") &&
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
@@ -103,14 +120,12 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
 [data-testid="catalog-submit"] {
   background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
 }
-[data-testid="footer-home"] {
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]) {
   background: linear-gradient(90deg, #17181c, #4d3b17 48%, #8f6511 80%, #b57e0d);
   mask: url(data:image/svg+xml;base64,${wordmark}) center / contain no-repeat;
 }
-[data-testid="footer-home"] img { visibility: hidden; }
-@media (prefers-color-scheme: dark) {
-  [data-testid="footer-home"] { background: white; }
-}
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]) img { visibility: hidden; }
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]):has(img[data-dark-wordmark]) { background: white; }
 [data-testid="footer-metadata"] {
   --arkive-rem: 17px;
   display: flex;

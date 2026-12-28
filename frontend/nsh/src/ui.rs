@@ -7,6 +7,7 @@ use nsh_core::prelude::*;
 
 pub mod account;
 pub mod footer;
+pub mod mobile;
 pub mod voyage;
 
 pub const REM: f32 = 17.0;

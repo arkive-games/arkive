@@ -76,7 +76,7 @@ async function compareFooter(page, key, reference, screen, prefix) {
   report[`${key}-footer`] = { ...pixels, actual, expected: rectangles, aligned: JSON.stringify(actual) === JSON.stringify(rectangles) }
 }
 
-async function compareShip(page, key, reference, screen, prefix) {
+async function compareChrome(page, key, reference, screen, prefix) {
   const { viewport, scale } = expected[key].key
   const geometry = expected[key].geometry
   if (viewport.width >= 768) {
@@ -86,7 +86,55 @@ async function compareShip(page, key, reference, screen, prefix) {
     const actual = [x, y, width, height]
     const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-ship-diff.png`), rect)
     report[`${key}-ship`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+  } else {
+    const expectedControls = geometry.slice(0, 7).map(([, label, rect]) => [label, rect])
+    const header = page.getByTestId('arkive-mobile-header')
+    const controls = await header.locator('[role=link],[role=button],svg').evaluateAll(nodes => nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [node.getAttribute('aria-label'), [x, y, width, height]]
+    }))
+    const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-header-diff.png`), [0, 0, viewport.width, 60])
+    report[`${key}-header`] = { ...pixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
   }
+}
+
+async function exerciseMobileHeader(page, input) {
+  const triggers = page.getByTestId('arkive-mobile-header').getByRole('button')
+  const sheet = page.getByTestId('mobile-sheet')
+  const choices = sheet.getByRole('button')
+  const open = async index => {
+    await triggers.nth(index).tap()
+    await sheet.locator(':focus').waitFor({ timeout: 3000 })
+    assert.equal(await triggers.nth(index).getAttribute('aria-expanded'), 'true')
+  }
+  const restored = async index => {
+    await sheet.waitFor({ state: 'detached', timeout: 3000 })
+    await page.waitForFunction(index => document.querySelectorAll('[data-testid="arkive-mobile-header"] [role=button]')[index] === document.activeElement,
+      index, { timeout: 3000 })
+    assert.equal(await page.locator('input').inputValue(), cases.query)
+  }
+  await input.fill(cases.query)
+  await open(1)
+  await page.keyboard.press('Shift+Tab')
+  assert.ok(await choices.last().evaluate(node => document.activeElement === node))
+  await page.keyboard.press('Tab')
+  assert.ok(await choices.first().evaluate(node => document.activeElement === node))
+  await choices.nth(1).tap()
+  await restored(1)
+  assert.equal(await page.getByTestId('arkive-mobile-header').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(252, 252, 252)')
+  await open(0)
+  await choices.nth(1).tap()
+  await restored(0)
+  assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
+  await open(2)
+  await page.keyboard.press('Escape')
+  await restored(2)
+  await open(2)
+  await choices.last().tap()
+  await page.locator('[data-testid="account-close"]:focus').waitFor({ timeout: 3000 })
+  await page.getByTestId('account-close').tap({ timeout: 3000 })
+  await page.getByTestId('account-dialog').waitFor({ state: 'detached', timeout: 3000 })
+  assert.equal(await page.locator('input').inputValue(), cases.query)
 }
 
 async function compareSearch(page, key, reference, screen, prefix) {
@@ -138,7 +186,7 @@ async function checkGrid(page, records, profile, prefix) {
   const screen = await page.screenshot({ path: join(output, `${prefix}-idle.png`), animations: 'disabled' })
   report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-idle-diff.png`))
   await compareSearch(page, key, reference, screen, `${prefix}-idle`)
-  await compareShip(page, key, reference, screen, `${prefix}-idle`)
+  await compareChrome(page, key, reference, screen, `${prefix}-idle`)
   const articles = expected[key].geometry.filter(([tag]) => tag === 'ARTICLE')
   assert.equal(articles.length, visible.filter(card => card.rect[1] < viewport.height).length)
   for (const [index, [, , rect]] of articles.entries()) {
@@ -178,6 +226,7 @@ async function exerciseBookmark(page, input, method, labels, capture) {
   assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
   await activate(bookmark)
   await page.waitForFunction(() => document.activeElement.dataset.testid === 'account-close', null, { timeout: 3000 })
+  await page.mouse.move(0, 0)
   await page.evaluate(() => document.fonts.ready)
   await capture('bookmark', modal)
   if (method === 'touch') await activate(close)
@@ -186,6 +235,7 @@ async function exerciseBookmark(page, input, method, labels, capture) {
   assert.equal(await input.inputValue(), query)
   assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BODY')
+  await page.mouse.move(0, 0)
   await capture('dismissed')
   await activate(bookmark)
   const password = modal.locator('input').last()
@@ -285,7 +335,7 @@ try {
       const screen = await page.screenshot({ path: join(output, `${prefix}-focus.png`), animations: 'disabled' })
       report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-focus-diff.png`))
       await compareSearch(page, key, reference, screen, `${prefix}-focus`)
-      await compareShip(page, key, reference, screen, `${prefix}-focus`)
+      await compareChrome(page, key, reference, screen, `${prefix}-focus`)
     })
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
@@ -333,7 +383,7 @@ try {
       const geometry = expected[name].geometry
       const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
       await compareSearch(page, name, reference, current, prefix)
-      await compareShip(page, name, reference, current, prefix)
+      await compareChrome(page, name, reference, current, prefix)
       if (catalog && viewport.height > 390) await compareFooter(page, name, reference, current, prefix)
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
@@ -407,7 +457,7 @@ try {
       const screen = await page.screenshot({ path: join(output, `${prefix}-${state}.png`), animations: 'disabled' })
       report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-${state}-diff.png`))
       if (state === 'dismissed') {
-        await compareShip(page, key, reference, screen, `${prefix}-${state}`)
+        await compareChrome(page, key, reference, screen, `${prefix}-${state}`)
         const geometry = expected[key].geometry
         if (geometry.some(([tag]) => tag === 'INPUT')) {
           await compareSearch(page, key, reference, screen, `${prefix}-${state}`)
@@ -439,6 +489,7 @@ try {
       await page.mouse.wheel(0, -viewport.height * 4)
       await exerciseVoyage(page, viewport)
       if (viewport.width === 1280) await exerciseResize(page, input)
+      if (viewport.width === 390) await exerciseMobileHeader(page, input)
     }
     assert.deepEqual(errors, [])
     await page.close()

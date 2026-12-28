@@ -9,6 +9,22 @@ fn main() {
         .split_once('>')
         .unwrap();
     let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    for name in [
+        "language",
+        "theme-auto",
+        "theme-light",
+        "theme-dark",
+        "menu",
+    ] {
+        let icon = format!("icons/{name}.svg");
+        println!("cargo:rerun-if-changed={icon}");
+        let markup = std::fs::read_to_string(icon).unwrap();
+        std::fs::write(
+            output.join(format!("{name}-inverse.svg")),
+            markup.replace("#202020", "#eeeeee"),
+        )
+        .unwrap();
+    }
     for (theme, fill) in [("light", "url(#brand)"), ("dark", "white")] {
         let svg = format!(
             r##"{opening}><defs><linearGradient id="brand"><stop stop-color="#17181c"/><stop offset="48%" stop-color="#4d3b17"/><stop offset="80%" stop-color="#8f6511"/><stop offset="1" stop-color="#b57e0d"/></linearGradient><clipPath id="logo">{paths}</clipPath></defs><rect width="100%" height="100%" fill="{fill}" clip-path="url(#logo)"/></svg>"##
