@@ -6,6 +6,7 @@ use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 pub mod account;
+pub mod voyage;
 
 pub const REM: f32 = 17.0;
 pub const CONTROL_HEIGHT: f32 = css_length(3.2 * REM);

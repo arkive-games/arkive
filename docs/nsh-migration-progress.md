@@ -86,6 +86,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The 9.3 MB browser package decoded all artwork and passed the interaction checks in eight profiles. All 56 visible idle card rectangles match the frozen React captures. Of the 56 individual image crops, 46 have zero pixels over tolerance, two have one or two pixels over tolerance, and eight exceed 0.1%. All eight failures intersect the viewport bottom (1280, 768 and 844). Investigate the edge overlay and capture scrolled React controls. All ten Chinese desktop card crops have zero over-tolerance pixels. Full screens still fail.
 - Three Rust tests, 28 focused Vitest checks, `actionlint` and formatting passed. Mini Program simulation verified all 20 artwork files byte-for-byte in both locales, 49 and four font registrations, category changes, guest dialog and fallback. Generated files total 3,871,529 bytes (950,296 compressed / 3,303,286 raw WASM). The current packaging needs device qualification and likely asset partitioning before delivery.
 
+### Scroll indicator and cover clipping
+
+- The shared desktop wave follows the catalog scroll position. Chromium verified the boat at the start, middle and end in landscape and its absence below 768. The indicator resolved seven failures where the wave crossed the bottom of the visible card. The final RO3 mismatch was a 129-pixel column at the right edge of its scaled image. Removing the redundant inner browser clip preserves the rounded outer clip.
+- All 56 idle card rectangles match. All 56 visible crops are now within the per-image limit: 54 have zero pixels over tolerance, OSS at 1280 has two and Glimmith at 430 has one. All eight visible filtered card crops have zero pixels over tolerance. The landscape crop covers only the visible portion and still requires a scrolled reference. Full filtered desktop screens fail at 1.59% and 3.01%. The footer content and navigation remain open.
+- Three Rust tests, formatting, the eight-size browser smoke and both mobile Mini Program simulations passed. Generated Mini Program files total 3,873,438 bytes (952,205 compressed / 3,311,773 raw WASM). The simulated mobile width does not exercise desktop SVG rendering.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

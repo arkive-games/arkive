@@ -38,12 +38,21 @@ pub fn catalog() -> impl IntoElement {
     );
     let width = window().width.0;
     let grid = ui::Grid::new(width);
+    let content_height = signal(window().height.0);
+    let scroll_offset = signal(0.0);
+    let footer_height = if grid.mobile {
+        0.0
+    } else {
+        ui::voyage::FOOTER_HEIGHT
+    };
     let controls = if grid.mobile {
         view().flex_col().gap(px(0.75 * ui::REM))
     } else {
         view().flex_row_reverse().justify_between().gap(px(ui::REM))
     };
     let content = view()
+        .min_h(px(window().height.0 - footer_height))
+        .on_layout(move |bounds: &Bounds<Points>| content_height.set(bounds.size.height.0))
         .px(px(grid.gutter))
         .pt(px(if grid.mobile { 4.5 } else { 6.25 } * ui::REM))
         .pb(px(2.0 * ui::REM))
@@ -82,7 +91,15 @@ pub fn catalog() -> impl IntoElement {
         .flex_1()
         .bg(ui::background)
         .font_family("Noto Sans SC Thin")
-        .child(scroll().flex_1().child(content))
+        .child(
+            scroll()
+                .test_id("catalog-scroll")
+                .flex_1()
+                .on_scroll(move |event: &ScrollEvent| scroll_offset.set(event.offset.y.0))
+                .child(content)
+                .child(view().h(px(footer_height))),
+        )
+        .child((!grid.mobile).then(|| ui::voyage::indicator(content_height, scroll_offset)))
         .child(when(
             move || signing_in.get(),
             move || ui::account::sign_in(account, signing_in),

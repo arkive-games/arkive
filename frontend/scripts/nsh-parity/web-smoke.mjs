@@ -15,6 +15,30 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseVoyage(page, viewport) {
+  const ship = page.getByTestId('voyage-ship')
+  if (viewport.width < 768) {
+    assert.equal(await ship.count(), 0)
+    return
+  }
+  if (viewport.width !== 844) return
+  const position = () => ship.evaluate(node => {
+    const rect = node.getBoundingClientRect()
+    return rect.left + rect.width / 2
+  })
+  assert.equal(await position(), 14)
+  await page.mouse.move(viewport.width / 2, viewport.height / 2)
+  await page.mouse.wheel(0, viewport.height)
+  await page.waitForFunction(() => document.querySelector('[data-testid="voyage-ship"]').getBoundingClientRect().left > 14, null, { timeout: 3000 })
+  assert.ok(await position() < viewport.width - 14)
+  await page.mouse.wheel(0, viewport.height * 4)
+  await page.waitForFunction(() => {
+    const rect = document.querySelector('[data-testid="voyage-ship"]').getBoundingClientRect()
+    return rect.left + rect.width / 2 === innerWidth - 14
+  }, null, { timeout: 3000 })
+  assert.equal(await position(), viewport.width - 14)
+}
+
 async function checkGrid(page, records, profile, prefix) {
   const { locale, theme, viewport, scale } = profile
   const grid = page.getByTestId('catalog-grid')
@@ -210,7 +234,7 @@ try {
     await page.waitForFunction(() => [...document.images].some(image => image.naturalWidth === 1320))
     const images = await page.evaluate(async () => {
       await Promise.all([...document.images].map(image => image.decode()))
-      return [...document.images].filter(image => image.naturalWidth >= 128).map(image => {
+      return [...document.querySelectorAll('[data-testid="catalog-grid"] img')].map(image => {
         const { x, y, width, height } = image.getBoundingClientRect()
         return { source: image.naturalWidth, x, y, width, height }
       })
@@ -317,7 +341,12 @@ try {
         report[`${key}-dialog`] = { ...pixels, actual, expected: rect, aligned: actual.every((value, axis) => value === rect[axis]) }
       }
     })
-    if (catalog) await exerciseCategories(page, input, method)
+    if (catalog) {
+      await exerciseCategories(page, input, method)
+      await page.mouse.move(1, 1)
+      await page.mouse.wheel(0, -viewport.height * 4)
+      await exerciseVoyage(page, viewport)
+    }
     assert.deepEqual(errors, [])
     await page.close()
   }

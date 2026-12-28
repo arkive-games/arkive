@@ -51,6 +51,8 @@ const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file =>
   return [`asset:/@arkive-nsh/${file}`, markup]
 }))
 adapt('crates/nsh-platform-web/web/nsh.js', [
+  ['.nsh-clip { overflow: clip; }', `$&
+.nsh-clip:has(> img.nsh-fit-cover) { overflow: var(--nsh-cover-overflow, clip); }`],
   ['const NAVIGATED = new Set(', `const arkiveIcons = new Map(${JSON.stringify(Object.entries(icons))});\n$&`],
   ['const img = el._img;\n    el._fit = mode;', `const markup = arkiveIcons.get(uri);
     if (markup && !blur && !placeholder && !color) {
@@ -88,6 +90,10 @@ adapt('crates/nsh-platform-web/src/text.rs', [
   ['Size::new(Points(width.ceil()), Points(height.ceil()))', 'Size::new(Points(width), Points(height))'],
 ])
 adapt('crates/nsh-platform-web/src/encode.rs', [
+  ['if !s.transform.is_identity() {', `$&
+        if !s.overflow_hidden {
+            css.push_str("--nsh-cover-overflow:visible;");
+        }`],
   ['let r = (n * 1000.0).round() / 1000.0;', 'let r = n;'],
   ['let layout = layout.downcast::<WebLayout>();', `$&
             let browser_ellipsis = text.max_lines == 1
