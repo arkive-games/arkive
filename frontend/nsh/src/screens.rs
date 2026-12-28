@@ -122,11 +122,13 @@ fn catalog_layout(
                 .flex_wrap()
                 .gap(px(grid.gap))
                 .child(dynamic(move || {
-                    let filtered = results.get();
-                    catalog
-                        .games()
-                        .zip(filtered.visible)
-                        .filter_map(|(game, visible)| visible.then_some(game))
+                    let games = catalog.games().collect::<Vec<_>>();
+                    results
+                        .get()
+                        .order
+                        .into_iter()
+                        .flatten()
+                        .map(|index| games[index])
                         .enumerate()
                         .map(|(position, game)| {
                             ui::game_card(grid.at(position), game, move || {
@@ -181,9 +183,9 @@ mod tests {
             .position(|game| game.id == "palworld")
             .unwrap();
         let name = catalog.games().nth(index).unwrap().name;
-        assert!(catalog.filter("Palworld", 0).visible[index]);
-        assert!(catalog.filter(name, 0).visible[index]);
-        assert!(!catalog.filter("AION2", 0).visible[index]);
-        assert!(catalog.filter("", 0).visible[index]);
+        assert_eq!(catalog.filter("Palworld", 0).order[0], Some(index));
+        assert_eq!(catalog.filter(name, 0).order[0], Some(index));
+        assert!(!catalog.filter("AION2", 0).order.contains(&Some(index)));
+        assert_eq!(catalog.filter("", 0).order[index], Some(index));
     }
 }

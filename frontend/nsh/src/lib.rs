@@ -4,6 +4,7 @@ use nsh_core::prelude::*;
 mod catalog;
 mod platform;
 mod screens;
+mod search;
 mod ui;
 
 #[native_module("arkive/native")]

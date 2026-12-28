@@ -151,6 +151,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The simulated page handles unload during package or font loading. A failed engine download followed by a retry starts one packaged WASM instance. Both starting languages now register 69 faces, including weight 700 and the other catalog language's subsets. Switching between English and Simplified Chinese and back preserves the search query and uses the same font stack for text measurement and drawing. Timeout and rejection still trigger system fallback. Measure startup cost on devices.
 - The pinned extension reports skipped `LayoutDirection`, `Keymap` and `ViewProps` operations from its `skipped` handler. Investigate the missing behavior before parity. Real subpackage injection, compiled sizes, actual font selection, IME, drawing and device behavior remain unverified.
 
+### Ranked guest search
+
+- Shared Rust now ranks localized names, site IDs, aliases and descriptions with the portal weights. It normalizes full-width input and accents, handles phonetic readings, initials, acronyms, homophones and transpositions, and suppresses weak matches independently for the full and selected category lists. A Vitest check compares `locales/pinyin.txt` with `hanPinyinReadings` from the shared UI for all 20,992 code points from U+4E00 to U+9FFF. The table stores comma-separated readings or a dash per code point, in ascending order, 32 entries per line.
+- Chromium returned the same ordered guest results for 41 queries in each of English and Simplified Chinese, including `palwrold`, `plwrld`, `huanshoupalu`, `maps`, `of`, full-width text, a homophone, comparison operators and clearing. This sample does not establish parity for arbitrary queries. Six Rust tests and 29 focused frontend checks passed. The 248 catalog comparisons still meet limits with 51 exact matches. Both packaged Mini Program simulations passed; engine size is now 998,379 bytes before compilation.
+- Inspected both [Windows captures for dc9c2003](https://github.com/arkive-games/arkive/actions/runs/52334282163). The desktop header is present and neither grid has an unintended hover. The 1280 x 900 window has four columns; the 1440 x 1000 window has five. Both are 96 DPI, English light, idle only and predate ranked search. Windows comparisons against React and interaction checks are outstanding.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -9,6 +9,23 @@ fn main() {
         .split_once('>')
         .unwrap();
     let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed=locales/pinyin.txt");
+    let readings = std::fs::read_to_string("locales/pinyin.txt").unwrap();
+    let mut indices = Vec::new();
+    let mut dictionary = Vec::new();
+    for syllables in readings.split_ascii_whitespace() {
+        let index = dictionary
+            .iter()
+            .position(|entry| *entry == syllables)
+            .unwrap_or_else(|| {
+                dictionary.push(syllables);
+                dictionary.len() - 1
+            });
+        indices.extend_from_slice(&u16::try_from(index).unwrap().to_le_bytes());
+    }
+    assert_eq!(indices.len(), 2 * 0x5200);
+    std::fs::write(output.join("pinyin.bin"), indices).unwrap();
+    std::fs::write(output.join("readings.rs"), format!("&{dictionary:?}")).unwrap();
     for name in [
         "language",
         "theme-auto",
