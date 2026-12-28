@@ -191,6 +191,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Mac cards now clip the moving reflection to the rounded cover with separate 200 ms opacity and 750 ms transform transitions. The Mac interaction replay checks three 16 x 16 patches across the first cover, verifies that the right side brightens before the center and that the left stays clear, then checks restoration on pointer exit.
 - At 1200 x 800, English light 1x, Chromium React and NSH web both went from mean RGB intensities `[110, 130, 79]` to `[110, 139, 95]` at client y=278 and x=65, 150, 240. Native went from `[110, 132, 79]` to `[110, 138, 91]`. The pinned `nsh-platform-macos/src/visual.rs` only uses blur from the backdrop filter list, leaving brightness and contrast unresolved. The sweep is present; these samples do not establish full pixel or timing parity.
 
+### Desktop dropdown interaction — 2026-12-29
+
+- Language and theme now use React's keyboard highlight and arrow cursor on the trigger. Arrow Down enters the menu. Escape on an item returns focus to the trigger; Escape again dismisses the menu. Web releases focus to the page, while macOS retains the trigger as the starting point for Tab to search.
+- `motion.mjs` compared both dropdowns with React in light and dark modes with normal and reduced motion. It checks the trigger and item cursors, focused row color, active element and menu visibility. The native replay passed the theme key sequence and subsequent Tab. Six Rust tests, formatting, signature verification, both simulated WeChat locales and fallback passed. Uncompiled main, fonts and engine now measure 1,634,838, 1,387,317 and 1,004,341 bytes.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

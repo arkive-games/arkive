@@ -27,6 +27,29 @@ async function tab(page, target) {
   })
 }
 
+async function dropdown(page, name) {
+  const trigger = page.getByRole('button', { name, exact: true })
+  const menu = page.getByRole('menu', { name, exact: true })
+  const first = menu.getByRole('menuitem').first()
+  await trigger.focus({ timeout: 2000 })
+  await menu.waitFor({ timeout: 2000 })
+  await page.keyboard.press('ArrowDown')
+  await first.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  const highlight = await first.evaluate(async node => {
+    await new Promise(requestAnimationFrame)
+    await Promise.all(node.getAnimations().map(animation => animation.finished))
+    return getComputedStyle(node).backgroundColor
+  })
+  const cursors = [await cursor(trigger), await cursor(first)]
+  await page.keyboard.press('Escape')
+  await trigger.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  assert.ok(await menu.isVisible())
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden', timeout: 2000 })
+  assert.ok(await page.evaluate(() => document.activeElement === document.body))
+  return { highlight, cursors }
+}
+
 async function sample(trigger, target, axis, milliseconds, reduced) {
   const initial = await target.boundingBox()
   await trigger.hover({ force: true })
@@ -76,8 +99,9 @@ async function exercise(browser, profile, reference) {
       navigation.initial.x, { timeout: 2000 })
     await input.focus()
     const focus = [await tab(page, submit), await tab(page, category)]
+    const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus }
+    return { pointers, navigation, search, focus, menus }
   } finally {
     await page.close()
   }

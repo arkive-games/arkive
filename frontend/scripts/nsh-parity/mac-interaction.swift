@@ -181,6 +181,8 @@ func exercise() async throws {
     try check(await key(48, shift: true), "Switch theme")
     for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
     try check(await key(48, shift: true), "Switch theme")
+    try check(await key(125), "Follow system")
+    try check(await key(53), "Switch theme")
     try check(await key(53), "Switch theme")
     try check(await key(48), kAXTextFieldRole)
     _ = try await key(53)

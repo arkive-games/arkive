@@ -122,7 +122,7 @@ fn icon(index: usize, mobile: bool) -> &'static str {
 
 fn round_fill(active: bool) -> Rgba {
     let base = if dark() { 0xeeeeee00 } else { 0x20202000 };
-    rgba(base | if active { 31 } else { 15 })
+    rgba(base | if active { 26 } else { 15 })
 }
 
 fn desktop_bar(
@@ -300,6 +300,27 @@ fn desktop_dropdown(
         }
     };
     let focused = signal(None::<usize>);
+    let trigger_ref = preferences.triggers[action as usize];
+    effect(move || {
+        if active() {
+            on_key_with(
+                "escape",
+                KeyOptions {
+                    when: When::Always,
+                    ..Default::default()
+                },
+                move |_| {
+                    if focused.get().is_some_and(|position| position > 0) {
+                        trigger_ref.focus();
+                    } else {
+                        dismiss();
+                        #[cfg(arkive_browser)]
+                        trigger_ref.blur();
+                    }
+                },
+            );
+        }
+    });
     #[cfg(target_os = "macos")]
     if action == Panel::Theme {
         super::focus::theme_end(focused, active, labels.themes.len());
@@ -317,6 +338,7 @@ fn desktop_dropdown(
         });
     };
     let trigger = trigger
+        .cursor(Cursor::Default)
         .on_focus(move || focus(0))
         .on_blur(blur)
         .on_key_down(move |event: &KeyEvent| {
@@ -393,6 +415,9 @@ fn desktop_dropdown(
                                     .hover(|style| {
                                         style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
                                     })
+                                    .focus_visible(|style| {
+                                        style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
+                                    })
                                     .on_press(move || {
                                         dismiss();
                                         preferences.choose(action, index);
@@ -434,7 +459,7 @@ pub fn header(
         }
     };
     effect(move || {
-        if panel.get().is_some() {
+        if grid.mobile && panel.get().is_some() {
             on_key_with(
                 "escape",
                 KeyOptions {
