@@ -465,7 +465,7 @@ pub fn game_card(
     let body = nsh_base::link()
         .href(Some(href.into()))
         .open_with(nsh_base::LinkOpenWith::App)
-        .on_press(move || platform::visit_site(href));
+        .on_press(move || platform::visit_site(game.id, href));
     #[cfg(target_os = "macos")]
     let body = focus::result(view(), first)
         .role(AccessibilityRole::Link)

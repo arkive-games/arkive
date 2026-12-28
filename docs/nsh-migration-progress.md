@@ -202,6 +202,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Chromium compared all ten local destinations, link and bookmark outlines, and reverse Tab against React in four motion profiles. Mouse click and Enter separately opened the existing Palworld React site on 15174 from NSH; Back returned to the pilot. The same route was checked from Meta. Mac browser activation, recent-game tracking, state restoration, WeChat navigation and a real NSH map are still open.
 - The catalog comparison kept 248 images within tolerance, 51 exact and all 200 geometry checks aligned. The strict comparison remains red. Six Rust tests and both simulated Mini Program locales passed; the uncompiled engine measured 1,003,725 bytes.
 
+### Web catalog session and recent visits — 2026-12-29
+
+- The browser package now bundles the existing state-memory core without React. The guest catalog restores its tab's query and visible category, resets page on edits, flushes pending search writes when leaving and records game visits separately in device storage. It uses the portal's stable keys, expiry rules, deduplication and ten-entry cap.
+- With Meta, Palworld and the NSH preview running on 15172, 15174 and 15192, run `node frontend/scripts/nsh-parity/catalog-memory.mjs`. Both Chromium journeys filtered for Palworld under Survival adventure, opened it using Enter and click, returned twice and reloaded. They matched on displayed results, storage scopes and retention, duplicate visits, a fresh tab with the same recent history, and expired query and malformed category fallback. A separate check blocked both Web Storage properties: both apps still filtered and navigated. Strict adapter type checking, formatting and six Rust tests passed.
+- This covers the guest web catalog only. Scroll restoration, cross-account cases, native and Mini Program persistence and the portal's recent activity UI remain open. The Palworld destination still runs React.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

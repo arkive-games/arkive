@@ -3,8 +3,15 @@ use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 pub fn catalog() -> impl IntoElement {
-    let query = signal(String::new());
-    let selected = signal(0usize);
+    #[cfg(arkive_browser)]
+    let (query, selected) = (
+        signal(platform::catalog_query()),
+        signal(platform::catalog_category()),
+    );
+    #[cfg(not(arkive_browser))]
+    let (query, selected) = (signal(String::new()), signal(0usize));
+    #[cfg(arkive_browser)]
+    effect(move || platform::remember_catalog(&query.get(), selected.get()));
     let preferences = ui::header::Preferences::new(platform::chinese());
     let width = signal(window().width.0);
     let height = signal(window().height.0);

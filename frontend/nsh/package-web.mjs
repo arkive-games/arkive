@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { build as bundle } from 'vite'
 
 const root = import.meta.dirname
 const run = (command, args, cwd = root) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
@@ -270,4 +271,13 @@ const local = manifest.replace(/^(nsh-(?:base|core)) = \{ git = .+ \}$/gm,
   `$1 = { path = "../${revision}/crates/$1" }`)
 assert.equal(local.match(/path = /g)?.length, 2)
 writeFileSync(join(app, 'Cargo.toml'), local)
+await bundle({
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: app,
+    emptyOutDir: false,
+    lib: { entry: join(root, 'catalog-memory.ts'), formats: ['es'], fileName: () => 'catalog-memory.js' },
+  },
+})
 execFileSync('nsh', ['package', '--target', 'web', '--out', join(root, '.nsh/out')], { cwd: app, stdio: 'inherit' })

@@ -14,7 +14,6 @@ use wasm_bindgen::prelude::*;
     }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
     export function localPreview() { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); }
-    export function visitSite(url) { location.assign(url); }
     export function labelWidth(font, label) {
       const span = document.createElement('span');
       Object.assign(span.style, {position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', font, fontSizeAdjust: '0.54'});
@@ -31,10 +30,21 @@ extern "C" {
     pub fn release_dialog_origin();
     #[wasm_bindgen(js_name = localPreview)]
     fn local_preview() -> bool;
-    #[wasm_bindgen(js_name = visitSite)]
-    pub fn visit_site(url: &str);
     #[wasm_bindgen(js_name = labelWidth)]
     pub fn label_width(font: &str, label: &str) -> f32;
+}
+
+#[cfg(arkive_browser)]
+#[wasm_bindgen(module = "/catalog-memory.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = catalogQuery)]
+    pub fn catalog_query() -> String;
+    #[wasm_bindgen(js_name = catalogCategory)]
+    pub fn catalog_category() -> usize;
+    #[wasm_bindgen(js_name = rememberCatalog)]
+    pub fn remember_catalog(query: &str, category: usize);
+    #[wasm_bindgen(js_name = visitSite)]
+    pub fn visit_site(game: &str, url: &str);
 }
 
 #[cfg(any(arkive_browser, target_os = "macos"))]
