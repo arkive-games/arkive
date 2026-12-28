@@ -54,7 +54,13 @@ copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts
 writeFileSync(resolve(dist, 'nsh/subsets.js'), `module.exports = ${JSON.stringify(fonts)}\n`)
 writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
   .replace('function start(page, host = wxHost(), path = WASM_PATH) {', 'function start(page, fonts, host = wxHost(), path = WASM_PATH) {')
-  .replace('tree.add(ops)', 'fonts.apply(ops)\n    tree.add(ops)')
+  .replace('tree.add(ops)', `fonts.apply(ops)
+    for (const op of ops) {
+      if (op[0] === 'im' && op[2]?.startsWith('arkive-voyage:')) {
+        op[2] = 'data:image/svg+xml,' + encodeURIComponent(op[2].slice('arkive-voyage:'.length))
+      }
+    }
+    tree.add(ops)`)
   .replace('host.measure(read(fp, fl),', 'host.measure(fonts.measure(read(fp, fl)),')
   .replace('exports.nsh_mp_init()', 'exports.arkive_set_chinese(Number(fonts.chinese))\n    exports.nsh_mp_init()'))
 writeFileSync(resolve(dist, 'pages/index/index.js'), page

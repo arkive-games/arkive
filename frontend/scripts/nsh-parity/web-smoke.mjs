@@ -76,6 +76,19 @@ async function compareFooter(page, key, reference, screen, prefix) {
   report[`${key}-footer`] = { ...pixels, actual, expected: rectangles, aligned: JSON.stringify(actual) === JSON.stringify(rectangles) }
 }
 
+async function compareShip(page, key, reference, screen, prefix) {
+  const { viewport, scale } = expected[key].key
+  const geometry = expected[key].geometry
+  if (viewport.width >= 768) {
+    const rect = geometry.find(([tag, , bounds]) => tag === 'svg' && bounds[2] === 25.5 && bounds[3] === 27.625)?.[2]
+    assert.ok(rect, 'missing reference voyage ship')
+    const { x, y, width, height } = await page.getByTestId('voyage-ship').boundingBox()
+    const actual = [x, y, width, height]
+    const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-ship-diff.png`), rect)
+    report[`${key}-ship`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+  }
+}
+
 async function compareSearch(page, key, reference, screen, prefix) {
   const { viewport, scale } = expected[key].key
   const geometry = expected[key].geometry
@@ -125,6 +138,7 @@ async function checkGrid(page, records, profile, prefix) {
   const screen = await page.screenshot({ path: join(output, `${prefix}-idle.png`), animations: 'disabled' })
   report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-idle-diff.png`))
   await compareSearch(page, key, reference, screen, `${prefix}-idle`)
+  await compareShip(page, key, reference, screen, `${prefix}-idle`)
   const articles = expected[key].geometry.filter(([tag]) => tag === 'ARTICLE')
   assert.equal(articles.length, visible.filter(card => card.rect[1] < viewport.height).length)
   for (const [index, [, , rect]] of articles.entries()) {
@@ -271,6 +285,7 @@ try {
       const screen = await page.screenshot({ path: join(output, `${prefix}-focus.png`), animations: 'disabled' })
       report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-focus-diff.png`))
       await compareSearch(page, key, reference, screen, `${prefix}-focus`)
+      await compareShip(page, key, reference, screen, `${prefix}-focus`)
     })
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
@@ -318,6 +333,7 @@ try {
       const geometry = expected[name].geometry
       const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
       await compareSearch(page, name, reference, current, prefix)
+      await compareShip(page, name, reference, current, prefix)
       if (catalog && viewport.height > 390) await compareFooter(page, name, reference, current, prefix)
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
@@ -391,6 +407,7 @@ try {
       const screen = await page.screenshot({ path: join(output, `${prefix}-${state}.png`), animations: 'disabled' })
       report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-${state}-diff.png`))
       if (state === 'dismissed') {
+        await compareShip(page, key, reference, screen, `${prefix}-${state}`)
         const geometry = expected[key].geometry
         if (geometry.some(([tag]) => tag === 'INPUT')) {
           await compareSearch(page, key, reference, screen, `${prefix}-${state}`)

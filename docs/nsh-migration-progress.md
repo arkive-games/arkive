@@ -113,6 +113,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The Mini Program extension forwarded an internal NSH SVG key directly to the image component. The build now generates local wordmarks from the source SVG. Both simulations verified their theme and original paths plus the 20 game images. English now loads ten font registrations to cover the filing text, Chinese 49. Generated files total 3,882,652 bytes (954,063 compressed / 3,322,225 raw WASM). Dynamic inline SVG on a wider Mini Program viewport still needs support.
 - Three Rust tests, 28 focused Vitest checks, formatting and interaction checks passed. The [Windows scroll indicator capture](https://github.com/arkive-games/arkive/actions/runs/52304466704) shows the boat and wave at the beginning of the grid on a 1028 x 749 client. This is not a scale or pixel match.
 
+### Voyage rendering and Windows measurement failures
+
+- The browser now draws the route paths inline from the Rust coordinates, clips the completed stroke and anchors the ship by its bottom center. All 16 desktop and landscape ship rectangles match the frozen controls with zero pixels above tolerance. All eight footer crops meet the pixel limit: the two wide desktops each have one pixel above tolerance. Full filtered screens still fail (17,325 pixels above tolerance at 1440 and 29,074 at 1280). Navigation and all eight sign-in dialog comparisons remain open.
+- Both simulated Mini Program locales retained the query through 390, 430 and 844 landscape. The extension now forwards three SVG data URLs instead of unresolved NSH image keys. This verifies the data sent to the host only. Generated files total 3,883,522 bytes (954,727 compressed / 3,322,030 raw WASM). Three Rust tests, 28 focused Vitest checks, formatting and actionlint passed.
+- Windows [a94fa52a](https://github.com/arkive-games/arkive/actions/runs/52306771653) and [79155fbb](https://github.com/arkive-games/arkive/actions/runs/52309761692) packaged successfully but both failed capture. The client stayed at 1028 x 749 after a request for 1280 x 900. The workflow now records the desktop and maximum tracking size, restores maximized windows and retries a constrained resize without the window-position-changing notification. The exact client size and DPI checks still gate capture. Verify the next run; the cause is not yet proven.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

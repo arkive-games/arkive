@@ -20,13 +20,46 @@ fn route(width: f32, completed: bool) -> ImageSrc {
         let command = if position == 0 { 'M' } else { 'L' };
         write!(path, "{command}{position} {:.2}", wave(position as f32)).unwrap();
     }
-    let stroke = if completed {
-        "stroke-width='2'"
-    } else {
-        "stroke-opacity='.22'"
-    };
-    ImageSrc::svg_markup(&format!(
-        "<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{HEIGHT}'><path fill='none' stroke='{}' {stroke} d='{path}'/></svg>",
+    #[cfg(arkive_browser)]
+    {
+        format!(
+            "arkive-wave:{width}:{HEIGHT}:{}:{completed}:{path}",
+            accent()
+        )
+        .into()
+    }
+    #[cfg(not(arkive_browser))]
+    {
+        let stroke = if completed {
+            "stroke-width='2'"
+        } else {
+            "stroke-opacity='.22'"
+        };
+        voyage_image(&format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{HEIGHT}'><path fill='none' stroke='{}' {stroke} d='{path}'/></svg>",
+            accent()
+        ))
+    }
+}
+
+#[cfg(not(arkive_browser))]
+fn voyage_image(markup: &str) -> ImageSrc {
+    #[cfg(arkive_miniprogram)]
+    {
+        format!("arkive-voyage:{markup}").into()
+    }
+    #[cfg(not(arkive_miniprogram))]
+    ImageSrc::svg_markup(markup)
+}
+
+fn ship_image() -> ImageSrc {
+    #[cfg(arkive_browser)]
+    {
+        format!("arkive-ship:{}:{SHIP}", accent()).into()
+    }
+    #[cfg(not(arkive_browser))]
+    voyage_image(&format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' width='24' height='26'><path fill='{}' d='{SHIP}'/></svg>",
         accent()
     ))
 }
@@ -53,7 +86,11 @@ pub fn indicator(
         .top(move || px((content.get() - offset.get()).min(window().height.0 - 8.0) - 26.0))
         .w(px(width))
         .h(px(HEIGHT))
-        .child(image(move || route(width, false)).w(px(width)).h(px(HEIGHT)))
+        .child(
+            image(move || route(width, false))
+                .w(px(width))
+                .h(px(HEIGHT)),
+        )
         .child(
             view()
                 .absolute()
@@ -63,14 +100,24 @@ pub fn indicator(
                 .child(image(move || route(width, true)).w(px(width)).h(px(HEIGHT))),
         )
         .child(
-            image(|| ImageSrc::svg_markup(&format!(
-                "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' width='24' height='26'><path fill='{}' d='{SHIP}'/></svg>", accent()
-            )))
-            .test_id("voyage-ship")
-            .absolute()
-            .left(move || px(ship() - 0.75 * REM))
-            .top(move || px(wave(ship()) - 1.625 * REM))
-            .w(px(1.5 * REM))
-            .h(px(1.625 * REM)),
+            image(ship_image)
+                .test_id("voyage-ship")
+                .absolute()
+                .left(move || {
+                    px(if cfg!(arkive_browser) {
+                        ship()
+                    } else {
+                        ship() - 0.75 * REM
+                    })
+                })
+                .top(move || {
+                    px(if cfg!(arkive_browser) {
+                        wave(ship())
+                    } else {
+                        wave(ship()) - 1.625 * REM
+                    })
+                })
+                .w(px(1.5 * REM))
+                .h(px(1.625 * REM)),
         )
 }

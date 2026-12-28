@@ -18,7 +18,7 @@ permissions:
 jobs:
   catalog:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       RUST_MIN_STACK: 268435456
     defaults:
@@ -47,6 +47,9 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public static class ArkiveWindow {
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+            [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int command);
             [DllImport("user32.dll", SetLastError=true)] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
             [DllImport("user32.dll", SetLastError=true)] public static extern bool GetWindowRect(IntPtr hwnd, out System.Drawing.Rectangle bounds);
             [DllImport("user32.dll", SetLastError=true)] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
@@ -81,20 +84,34 @@ jobs:
               }
             } while ((Get-Date) -lt $deadline)
             if ($handle -eq [IntPtr]::Zero) { throw "No usable client area: handle=$candidate, rect=$rect, error=$lastError" }
+            if ([ArkiveWindow]::IsZoomed($handle)) {
+              [void][ArkiveWindow]::ShowWindow($handle, 9)
+              Start-Sleep -Milliseconds 500
+            }
             $dpi = [ArkiveWindow]::GetDpiForWindow($handle)
             if (!$dpi) { throw 'Missing window DPI' }
+            Write-Host "Desktop $([ArkiveWindow]::GetSystemMetrics(0))x$([ArkiveWindow]::GetSystemMetrics(1)), maximum tracking $([ArkiveWindow]::GetSystemMetrics(59))x$([ArkiveWindow]::GetSystemMetrics(60)), DPI $dpi"
             $bounds = [System.Drawing.Rectangle]::Empty
+            $keepPosition = 0x16
+            $noSendChanging = 0x400
             foreach ($target in @([System.Drawing.Size]::new(1280, 900), [System.Drawing.Size]::new(1440, 1000))) {
               $width = [int]($target.Width * $dpi / 96)
               $height = [int]($target.Height * $dpi / 96)
-              if (![ArkiveWindow]::GetWindowRect($handle, [ref]$bounds)) { throw 'Cannot measure window frame' }
-              $outerWidth = $width + $bounds.Width - $bounds.X - $rect.Width
-              $outerHeight = $height + $bounds.Height - $bounds.Y - $rect.Height
-              if (![ArkiveWindow]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, $outerWidth, $outerHeight, 0x16)) {
-                throw "Cannot resize window to $target"
+              foreach ($flags in @($keepPosition, ($keepPosition -bor $noSendChanging))) {
+                if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect)) { throw 'Cannot measure client' }
+                if (![ArkiveWindow]::GetWindowRect($handle, [ref]$bounds)) { throw 'Cannot measure window frame' }
+                $outerWidth = $width + $bounds.Width - $bounds.X - $rect.Width
+                $outerHeight = $height + $bounds.Height - $bounds.Y - $rect.Height
+                Write-Host "Resizing client $rect to ${width}x${height}, outer ${outerWidth}x${outerHeight}, flags $flags"
+                if (![ArkiveWindow]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, $outerWidth, $outerHeight, $flags)) {
+                  throw "Cannot resize window to $target"
+                }
+                Start-Sleep -Seconds 2
+                if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect)) { throw 'Cannot measure resized client' }
+                Write-Host "Measured client $rect"
+                if ($rect.Width -eq $width -and $rect.Height -eq $height) { break }
               }
-              Start-Sleep -Seconds 2
-              if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect) -or $rect.Width -ne $width -or $rect.Height -ne $height) {
+              if ($rect.Width -ne $width -or $rect.Height -ne $height) {
                 throw "Expected physical client ${width}x${height}, observed $rect"
               }
               if ([ArkiveWindow]::GetDpiForWindow($handle) -ne $dpi) { throw 'DPI changed during resize' }
