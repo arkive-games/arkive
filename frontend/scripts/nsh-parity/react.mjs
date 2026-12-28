@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { openCatalog, settleReference, verifyReactSource } from './catalog-reference.mjs'
 import { compareCapture, digest } from './compare.mjs'
 import { fixtures } from './fixtures.mjs'
 import { coverage, inventory } from './inventory.mjs'
@@ -26,7 +26,7 @@ const folder = join(directory, mode)
 const manifest = join(directory, 'react', 'expectations.json')
 if (recording) {
   assert.ok(!existsSync(manifest), 'reference exists; review before incrementing cases.version')
-  execFileSync('git', ['diff', '--exit-code', coverage.react, '--', 'frontend/apps', 'frontend/packages', 'frontend/vite', 'frontend/pnpm-lock.yaml'], { cwd: root, stdio: 'ignore' })
+  verifyReactSource(coverage.react)
 }
 mkdirSync(folder, { recursive: true })
 const expected = recording ? {} : JSON.parse(readFileSync(manifest, 'utf8'))
@@ -45,12 +45,7 @@ try {
     const page = await context.newPage()
     const transitions = []
     const search = page.locator('.catalog-search input')
-    const card = page.locator('.catalog-game-link[href*="localhost:15174"]')
-    await page.clock.setFixedTime(new Date(cases.clock))
-    await page.goto('http://localhost:15172')
-    await page.waitForLoadState('networkidle')
-    await activate(page.locator('a[href="#games"]:visible').first())
-    await card.waitFor()
+    const card = await openCatalog(page, cases.clock, activate)
     for (const step of steps) {
       assert.ok(routes.has(step.host + step.route))
       const name = `${id}-${step.state}`
@@ -66,8 +61,12 @@ try {
       }
       if (step.state === 'filtered') {
         await search.fill(cases.query)
-        await page.waitForFunction(() => document.querySelectorAll('.catalog-game-link').length === 1 &&
-          (innerWidth < 1024 || document.querySelector('[data-ship]')?.getBoundingClientRect().right >= innerWidth - 4))
+        await page.waitForFunction(() => {
+          const owner = document.querySelector('.catalog-game-link')?.closest('[data-content-scroll]') ?? document.scrollingElement
+          return document.querySelectorAll('.catalog-game-link').length === 1 &&
+            (innerWidth < 768 || owner.scrollHeight > owner.clientHeight + 1 ||
+              document.querySelector('[data-ship]')?.getBoundingClientRect().right >= innerWidth - 4)
+        })
       }
       if (step.state === 'bookmark') {
         await activate(page.locator('.catalog-bookmark'))
@@ -87,20 +86,7 @@ try {
         await page.waitForURL('http://localhost:15174/')
         await page.waitForFunction(() => Boolean(window.__glMap))
       }
-      await page.mouse.move(0, 0)
-      await page.evaluate(() => document.querySelectorAll('img').forEach(image => { image.loading = 'eager' }))
-      await page.waitForLoadState('networkidle')
-      await page.evaluate(async () => {
-        await document.fonts.ready
-        await Promise.all([...document.images].map(image => image.decode()))
-      })
-      if (step.state === 'idle') {
-        await page.setViewportSize({ ...viewport, width: viewport.width + 1 })
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-        await page.setViewportSize(viewport)
-      }
-      await page.waitForFunction(() => document.getAnimations().every(animation =>
-        animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity))
+      await settleReference(page, viewport, step.state === 'idle')
       const resources = assets.snapshot(step, cases.atlas, locale)
       const { state, ...layout } = await page.evaluate(measure)
       assert.equal(state.path, step.route)

@@ -164,6 +164,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - All 16 NSH screens and eight status crops meet limits. The eight regions, icon rectangles, line positions, sizes and weights align. Seven crops match exactly. The 844 landscape crop has 1,232 differing pixels, none above tolerance. The original 248 comparisons retain 51 exact matches and no rejection-limit failures. Both NSH comparison commands still report exact differences.
 - Six Rust tests and 2,515 frontend tests passed. Both Mini Program locale simulations show the empty state and recover on a new query. Uncompiled bytes: main 1,634,412, typefaces 1,387,317, engine 999,230. [Windows run 52350566529](https://github.com/arkive-games/arkive/actions/runs/52350566529) built and launched the earlier search change; its idle captures do not verify search interaction.
 
+### Windows React comparison
+
+- The Windows workflow now checks the React source against the pinned revision and opens the real portal on the capture runner. It compares the English light guest catalog at each measured DPI with the packaged client. Each viewport, header, search form and first card has its own exact and over-tolerance counts. The workflow retains the raw native captures and uploads the React images, resources, layout, report and overlays even on a pixel failure. Native control geometry and interactive states still need separate evidence.
+- A macOS dry run against the earlier Windows PNGs from `dc9c2003` generated both reports and six crops, then rejected the OS mismatch. These mixed-platform images do not qualify. The Windows run is pending.
+- All 40 frozen catalog captures replayed exactly after sharing the React setup and waiting for the voyage endpoint on non-scrolling desktop layouts starting at 768 pixels. The 29 focused parity tests and workflow lint passed. No React expectations changed.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - frontend/nsh/**
+      - frontend/scripts/nsh-parity/**
       - frontend/apps/meta/src/assets/**
       - frontend/apps/meta/public/fonts/noto-sans/**
       - frontend/apps/silverpalace/src/game.png
@@ -138,4 +139,31 @@ jobs:
         with:
           name: windows-catalog-${{ github.event.pull_request.head.sha }}
           path: frontend/nsh/catalog-*.png
+          if-no-files-found: error
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Prepare the pinned React control
+        working-directory: frontend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $revision = (Get-Content scripts/nsh-parity/coverage.json -Raw | ConvertFrom-Json).react
+          if ($revision -notmatch '^[a-f0-9]{40}$') { throw 'Missing React revision' }
+          git fetch --no-tags --depth=1 --filter=blob:none origin $revision
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install chromium
+      - name: Compare Windows client pixels with React on this runner
+        id: compare
+        working-directory: frontend
+        run: node scripts/nsh-parity/windows.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        with:
+          name: windows-comparison-${{ github.event.pull_request.head.sha }}
+          path: frontend/nsh/comparison/
           if-no-files-found: error
