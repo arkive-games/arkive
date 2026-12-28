@@ -7,13 +7,23 @@ pub fn catalog() -> impl IntoElement {
     let selected = signal(0usize);
     let preferences = ui::header::Preferences::new(platform::chinese());
     let width = signal(window().width.0);
-    effect(move || {
-        let current = window().width.0;
-        if width.get() != current {
-            width.set(current);
+    let height = signal(window().height.0);
+    let resize = move |size: Size<Points>| {
+        if size.width.0 > 0.0 && size.width.0 != width.get() {
+            width.set(size.width.0);
         }
-    });
-    dynamic(move || localized_catalog(query, selected, preferences, width))
+        if size.height.0 > 0.0 && size.height.0 != height.get() {
+            height.set(size.height.0);
+        }
+    };
+    #[cfg(not(target_os = "macos"))]
+    effect(move || resize(window()));
+    let root = view().flex_1();
+    #[cfg(target_os = "macos")]
+    let root = root.on_layout(move |bounds: &Bounds<Points>| resize(bounds.size));
+    root.child(dynamic(move || {
+        localized_catalog(query, selected, preferences, width, height)
+    }))
 }
 
 fn localized_catalog(
@@ -21,6 +31,7 @@ fn localized_catalog(
     selected: Signal<usize>,
     preferences: ui::header::Preferences,
     width: Signal<f32>,
+    height: Signal<f32>,
 ) -> impl IntoElement {
     let chinese = preferences.chinese.get();
     #[cfg(arkive_browser)]
@@ -53,6 +64,7 @@ fn localized_catalog(
         .child(dynamic(move || {
             catalog_layout(
                 ui::Grid::new(width.get()),
+                height,
                 catalog,
                 search,
                 footer,
@@ -72,6 +84,7 @@ fn localized_catalog(
 
 fn catalog_layout(
     grid: ui::Grid,
+    height: Signal<f32>,
     catalog: Catalog,
     search: ui::SearchLabels,
     footer: ui::footer::Labels,
@@ -106,7 +119,7 @@ fn catalog_layout(
         view().flex_row_reverse().justify_between().gap(px(ui::REM))
     };
     let content = view()
-        .min_h(move || px(window().height.0 - footer_height.get() - header_height))
+        .min_h(move || px(height.get() - footer_height.get() - header_height))
         .on_layout(move |bounds: &Bounds<Points>| content_height.set(bounds.size.height.0))
         .px(px(grid.gutter))
         .pt(px(if grid.mobile { 1.0 } else { 6.25 } * ui::REM))
@@ -170,7 +183,13 @@ fn catalog_layout(
             signing_in,
         ))
         .child((!grid.mobile).then(|| {
-            ui::voyage::indicator(grid.viewport, content_height, footer_height, scroll_offset)
+            ui::voyage::indicator(
+                grid.viewport,
+                height,
+                content_height,
+                footer_height,
+                scroll_offset,
+            )
         }))
 }
 

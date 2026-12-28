@@ -8,7 +8,7 @@ const kinds = ['portal', 'map', 'tool', 'wiki', 'detail', 'history', 'community'
 
 export function inventory({ hosts, targets, unpublished, progress, version } = coverage) {
   assert.equal(version, 1)
-  assert.deepEqual(targets, ['windows', 'web', 'miniprogram'])
+  assert.deepEqual(targets, ['macos', 'web', 'miniprogram'])
   assert.deepEqual(Object.keys(hosts).sort(), [...matrix.app].sort(), 'deployment coverage')
   assert.deepEqual([...Object.keys(hosts), ...unpublished].sort(), apps, 'unclassified workspace app')
   const routes = new Map()

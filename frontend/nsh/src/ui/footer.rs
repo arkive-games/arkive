@@ -78,6 +78,8 @@ pub fn site_footer(
             brand.child(
                 view()
                     .test_id("footer-home")
+                    .cursor_pointer()
+                    .focus_visible(super::focus_ring)
                     .role(AccessibilityRole::Link)
                     .label("Arkive")
                     .focusable(true)

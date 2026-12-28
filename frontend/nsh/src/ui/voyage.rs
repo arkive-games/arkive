@@ -66,12 +66,13 @@ fn ship_image() -> ImageSrc {
 
 pub fn indicator(
     width: f32,
+    height: Signal<f32>,
     content: Signal<f32>,
     footer: Signal<f32>,
     offset: Signal<f32>,
 ) -> impl IntoElement {
     let progress = move || {
-        let distance = content.get() + footer.get() - window().height.0;
+        let distance = content.get() + footer.get() - height.get();
         if distance > 1.0 {
             (offset.get() / distance).clamp(0.0, 1.0)
         } else {
@@ -83,7 +84,7 @@ pub fn indicator(
         .test_id("footer-voyage")
         .absolute()
         .pointer_events(PointerEvents::None)
-        .top(move || px((content.get() - offset.get()).min(window().height.0 - 8.0) - 26.0))
+        .top(move || px((content.get() - offset.get()).min(height.get() - 8.0) - 26.0))
         .w(px(width))
         .h(px(HEIGHT))
         .child(

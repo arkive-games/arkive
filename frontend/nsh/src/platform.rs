@@ -226,7 +226,8 @@ themed_icons!(
     "theme-auto",
     "theme-light",
     "theme-dark",
-    "menu"
+    "menu",
+    "menu-check"
 );
 themed_icons!(ACCOUNT, "close", "mail", "lock", "eye", "eye-off");
 themed_icons!(EMPTY_SEARCH, "empty-search");

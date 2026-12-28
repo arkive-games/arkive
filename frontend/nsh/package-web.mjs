@@ -115,12 +115,9 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   ['s.left = `${f[0]}px`;', `const navigation = el.dataset.testid === "catalog-navigation";
     const left = navigation ? Math.round(f[0] * 64) : Math.ceil(f[0] * 64 - 0.5);
     s.left = left / 64 + "px";
-    if (el.parentElement?.dataset.testid === "catalog-navigation") {
-      s.setProperty("--indicator-offset", Math.round(f[0]) - left / 64 + "px");
-      s.setProperty("--indicator-width", Math.round(f[2]) + "px");
-    }`],
+    if (el.dataset.testid === "nav-indicator") s.left = Math.round(f[0]) + "px";`],
   ['s.top = `${f[1]}px`;\n    s.width = `${f[2]}px`;',
-    's.top = `${f[1]}px`;\n    s.width = `${Math.round(f[2] * 64) / 64}px`;'],
+    's.top = `${f[1]}px`;\n    s.width = `${el.dataset.testid === "nav-indicator" ? Math.round(f[2]) : Math.round(f[2] * 64) / 64}px`;'],
   ['field.style.width = `${w}px`;', 'field.style.width = `${Math.round(w * 64) / 64}px`;'],
   ['.nsh-root * { box-sizing: border-box; }', `$&
 .nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }
@@ -136,6 +133,31 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
 }
 [data-testid="catalog-submit"] {
   background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-testid="catalog-cover"]::after {
+    content: "";
+    position: absolute;
+    inset: -150%;
+    pointer-events: none;
+    background: linear-gradient(150deg, #ffffff2b, #ffffff06 75%);
+    backdrop-filter: brightness(1.06) contrast(.98);
+    mask-image: linear-gradient(to top right, transparent 49%, #000 51%);
+    transform: translate(28%, -28%);
+    opacity: 0;
+  }
+  [data-testid="catalog-grid"] > :hover [data-testid="catalog-cover"]::after {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="catalog-cover"]::after {
+    transition: opacity .2s, transform .75s cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-testid="catalog-submit"] {
+    transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .35s !important;
+  }
 }
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
 [data-testid="account-dialog"] {
@@ -173,16 +195,6 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   background: linear-gradient(110deg, #ffd08a, #ffb398 60%, #ffa7be) !important;
   box-shadow: 0 6px 16px -10px #c35932;
 }
-[data-testid="catalog-navigation"] [aria-selected="true"] { background: transparent !important; }
-[data-testid="catalog-navigation"] [aria-selected="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 var(--indicator-offset);
-  width: var(--indicator-width);
-  border-radius: 999rem;
-  background: #202020;
-}
-[data-testid="catalog-topbar"]:has(img[data-dark-wordmark]) [aria-selected="true"]::before { background: #eee; }
 :is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]) {
   background: linear-gradient(90deg, #17181c, #4d3b17 48%, #8f6511 80%, #b57e0d);
   mask: url(data:image/svg+xml;base64,${wordmark}) center / contain no-repeat;

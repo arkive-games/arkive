@@ -2,6 +2,7 @@ use crate::catalog::{Catalog, Game, Results};
 use crate::platform;
 use nsh_base::{button, input};
 use nsh_core::ObjectPosition;
+use nsh_core::element::StyleRefinement;
 use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
@@ -31,6 +32,13 @@ fn foreground() -> Rgba {
 
 fn border() -> Rgba {
     rgb(if dark() { 0x3a3a3a } else { 0xd9d9d9 })
+}
+
+fn focus_ring(style: StyleRefinement) -> StyleRefinement {
+    style
+        .outline(px(2.0))
+        .outline_offset(px(3.0))
+        .outline_color(rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
 }
 
 fn muted() -> Rgba {
@@ -194,6 +202,11 @@ pub fn categories(
                     ..Default::default()
                 })
                 .on_press(move || selected.set(index))
+                .focus_visible(focus_ring)
+                .cursor_pointer()
+                .transition_colors()
+                .duration(200.0)
+                .ease_bezier(0.25, 0.1, 0.25, 1.0)
                 .flex_row()
                 .items_center()
                 .flex_shrink_0()
@@ -320,6 +333,8 @@ pub fn search(
             move || {
                 button()
                     .test_id("catalog-clear")
+                    .focus_visible(focus_ring)
+                    .cursor_pointer()
                     .accessibility_label(Some(labels.clear.into()))
                     .on_press(move || {
                         query.set(String::new());
@@ -345,6 +360,20 @@ pub fn search(
         .child(
             button()
                 .test_id("catalog-submit")
+                .focus_visible(focus_ring)
+                .cursor_pointer()
+                .group()
+                .transition()
+                .duration(350.0)
+                .ease_bezier(0.34, 1.56, 0.64, 1.0)
+                .hover(|style| {
+                    style.scale(1.06).shadow([BoxShadow {
+                        offset_y: px(0.4 * REM),
+                        blur: px(REM),
+                        color: rgba(0xec7a1c61).to_packed(),
+                        ..BoxShadow::default()
+                    }])
+                })
                 .accessibility_label(Some(labels.submit.into()))
                 .self_start()
                 .mt(px(css_length((inner_height - submit_size) / 2.0)))
@@ -362,7 +391,14 @@ pub fn search(
                     color: rgba(0xec7a1c47).to_packed(),
                     ..BoxShadow::default()
                 }])
-                .child(image(platform::SUBMIT.uri).size(px(REM))),
+                .child(
+                    image(platform::SUBMIT.uri)
+                        .size(px(REM))
+                        .transition_transform()
+                        .duration(350.0)
+                        .ease_bezier(0.34, 1.56, 0.64, 1.0)
+                        .group_hover(|style| style.translate_x(px(2.0))),
+                ),
         )
 }
 
@@ -381,9 +417,13 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
             css_length(media * 0.75)
         }));
     let cover = if art.zoom == 1.0 {
-        cover.rounded(px(responsive(0.7, 0.9))).into_element()
+        cover
+            .test_id("catalog-cover")
+            .rounded(px(responsive(0.7, 0.9)))
+            .into_element()
     } else {
         view()
+            .test_id("catalog-cover")
             .overflow_hidden()
             .rounded(px(responsive(0.7, 0.9)))
             .child(
@@ -395,6 +435,11 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
     };
     view()
         .test_id(&format!("catalog-{}", game.id))
+        .group()
+        .cursor_pointer()
+        .transition_colors()
+        .duration(300.0)
+        .ease_bezier(0.25, 0.1, 0.25, 1.0)
         .w(px(grid.width))
         .p(px(padding))
         .pb(px(css_length(responsive(0.65, 0.75))))
@@ -404,6 +449,7 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
         .bg(surface)
         .text_color(foreground)
         .hover(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
+        .focus_within(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
         .child(cover)
         .child(
             view()
@@ -439,6 +485,12 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
                 }))
                 .child(
                     text(game.summary)
+                        .group_hover(|style| {
+                            style.text_color(rgb(if dark() { 0xc5c5c5 } else { 0x505050 }))
+                        })
+                        .group_focus_within(|style| {
+                            style.text_color(rgb(if dark() { 0xc5c5c5 } else { 0x505050 }))
+                        })
                         .mt(px(0.125 * REM))
                         .mr(px(2.0 * REM))
                         .number_of_lines(1)
@@ -451,6 +503,8 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
         .child(
             view()
                 .test_id("catalog-bookmark")
+                .focus_visible(focus_ring)
+                .cursor_pointer()
                 .role(AccessibilityRole::Button)
                 .label(game.bookmark)
                 .focusable(true)

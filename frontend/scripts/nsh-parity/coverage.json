@@ -2,7 +2,8 @@
   "version": 1,
   "react": "41da73b779dfd9855ef796f043aa6478b7495ff3",
   "unpublished": ["lostark", "sts2"],
-  "targets": ["windows", "web", "miniprogram"],
+  "targets": ["macos", "web", "miniprogram"],
+  "deferred": ["windows"],
   "progress": {},
   "hosts": {
     "meta": {

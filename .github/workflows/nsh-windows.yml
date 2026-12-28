@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   catalog:
+    if: vars.NSH_WINDOWS_PILOT == 'true'
     runs-on: windows-latest
     timeout-minutes: 75
     env:
@@ -160,7 +161,7 @@ jobs:
       - name: Compare Windows client pixels with React on this runner
         id: compare
         working-directory: frontend
-        run: node scripts/nsh-parity/windows.mjs
+        run: node scripts/nsh-parity/desktop.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
         with:

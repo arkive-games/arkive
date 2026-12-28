@@ -2,13 +2,13 @@
 
 > **For agentic workers:** Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Match the current React UI 1:1 first, then build all published Arkive experiences for Windows PC, web and WeChat Mini Program from the same Native Shell (NSH) source revision.
+**Goal:** Match the current React UI 1:1 first, then build all published Arkive experiences for native macOS, web and WeChat Mini Program from the same Native Shell (NSH) source revision.
 
 **Architecture:** Keep React serving users and supplying comparison screens throughout migration. Build a Rust NSH application with shared screens and state, platform services, and interchangeable map drawing backends. Qualify one complete user journey on all three targets before expanding the port.
 
-**Tech stack:** NSH Rust API, Win32, NSH web (HTML/CSS and WebAssembly), a pinned WeChat platform extension, existing Go API and game artifacts, React/Vite and Playwright for references.
+**Tech stack:** NSH Rust API, AppKit, NSH web (HTML/CSS and WebAssembly), a pinned WeChat platform extension, existing Go API and game artifacts, React/Vite and Playwright for references.
 
-**Status:** Proposed, 2026-12-28. Planning snapshot: `41da73b779dfd9855ef796f043aa6478b7495ff3`. No NSH build or visual match is claimed. Each phase ends in a separately reviewable result. The first investment decision comes after Phase 2.
+**Status:** Phase 1 in progress, 2026-12-29. React reference: `41da73b779dfd9855ef796f043aa6478b7495ff3`. Native macOS, web and WeChat are required. Windows work is deferred until explicitly resumed. Retain its existing implementation and evidence separately.
 
 ## What counts as migrated
 
@@ -18,7 +18,7 @@
 
 ### Why Rust and why test WeChat first
 
-[NSH](https://nsh.dev/) TSX uses a different runtime from React. [Windows](https://nsh.dev/docs/windows) and [web](https://nsh.dev/docs/web) are built-in targets. The [external Mini Program platform](https://github.com/huacnlee/nsh-platform-miniprogram#status) currently runs Rust apps only. Its author describes it as a demonstration without committed long-term maintenance. It lacks app font files, drag/pinch, images on canvas and WebViews. Its example canvas replays drawings as pictures. A successful counter build says little about a map.
+[NSH](https://nsh.dev/) TSX uses a different runtime from React. macOS and [web](https://nsh.dev/docs/web) are built-in targets. The [external Mini Program platform](https://github.com/huacnlee/nsh-platform-miniprogram#status) currently runs Rust apps only. Its author describes it as a demonstration without committed long-term maintenance. It lacks app font files, drag/pinch, images on canvas and WebViews. Its example canvas replays drawings as pictures. A successful counter build says little about a map.
 
 Use Rust for the shared UI from the first pilot. Retain the Go service, HTTP contracts, source artwork and data pipelines. Use the current TypeScript code as a behavioral reference with shared test vectors; do not assume React, npm packages or Three.js run in the Mini Program engine. Budget for owning the [platform extension](https://nsh.dev/docs/platform-extensions) if upstream support is insufficient.
 
@@ -37,26 +37,26 @@ Use Rust for the shared UI from the first pilot. Retain the Go service, HTTP con
 
 | Check | Required evidence |
 | --- | --- |
-| Viewports | Desktop 1440x1000 and 1280x900; 767/768 breakpoint pair; 320x844, 390x844, 430x932 and 844x390. Use matching real device content sizes in addition. Check Windows at 100%, 125% and 150% scaling. |
+| Viewports | Desktop 1440x1000 and 1280x900; 767/768 breakpoint pair; 320x844, 390x844, 430x932 and 844x390. Use matching real device content sizes in addition. Check macOS at 1x and 2x backing scales. |
 | Content | Both themes, zh-CN and en-US where supported, long labels and CJK fallback, real shortest/longest and missing values. Check every supported locale before release. Respect language-limited routes. |
 | Pixels | Compare each stable screen and critical crop to React at matching physical dimensions. Target zero visual differences. Apply the existing per-channel tolerance of 16 and maximum 0.1% changed pixels per image as rejection limits. Also report exact changed pixels and inspect overlays. Never average failures across screens. |
 | Geometry | Require identical logical positions, dimensions, line breaks, icon alignment, artwork crops, marker anchors and stacking. Report fractional device rounding separately. Fail even below pixel limits for a displaced control, wrong font, clipped text or visible mismatch. |
-| Interaction | Capture idle, hover/focus where applicable, pressed, selected, disabled, loading, empty, error, retry and overlay states. Compare scrolling, back, keyboard, touch, reduced motion and animation endpoints. Test focus order, contrast and accessible names. |
+| Interaction | Capture idle, hover/focus where applicable, pressed, selected, disabled, loading, empty, error, retry and overlay states. Compare scrolling, back, keyboard, touch, pointer cursors, focus rings and motion. Compare timing, easing, intermediate frames, interruption and endpoints with normal motion; test reduced motion separately. Test focus order, contrast and accessible names. |
 
 Compare React on the same OS/device wherever possible. Wait for actual fonts, data, images and tile readiness. Capture raw and aligned images without scaling or masking Arkive pixels. Different text rasterizers may prevent bit-identical output. Record those differences separately; an unexplained diff or failed limit blocks parity. Any proposed change to acceptance needs an explicit product decision. Never regenerate React expectations from NSH.
 
 ## Phase 1 - Build one real screen three ways
 
-**Deliverable:** the same game catalog card, search input, focus state and detail sheet on Windows, web and WeChat, using real artwork, icons and localized labels.
+**Deliverable:** the same game catalog card, search input, focus state and detail sheet on macOS, web and WeChat, using real artwork, icons and localized labels.
 
 - [ ] Create the pilot in `frontend/nsh/`, outside automatic Vite app discovery. Pin Rust, the NSH CLI/crates and the matching extension revision in toolchain and lock files. Record the supported version pair and who will maintain the extension. Put shared composition in `src/screens/`, token mapping in `src/ui/` and device services in `src/platform/`.
-- [ ] Extract a small catalog fixture from the Phase 0 data. Render the exact sizes, type weights, corners, image crop, search behavior and transitions. Compare Windows and browser captures against React before completing the remaining components.
+- [ ] Extract a small catalog fixture from the Phase 0 data. Render the exact sizes, type weights, corners, image crop, search behavior and transitions. Compare macOS and browser captures against React before completing the remaining components.
 - [ ] In the WeChat extension, prove both measurement and drawing use the same Arkive font versions and CJK subsets. Test fallback, late font loading, scroll, safe areas, input method composition and keyboard dismissal. If missing, implement and test the necessary font and input support in a pinned extension fork before proceeding.
-- [ ] From the pilot directory, verify the pinned CLI commands below. Record commit, lock versions, package sizes, logs and runtime screenshots. Test a clean Windows install, static web server and imported WeChat DevTools project plus real Android and iOS devices. Validate request/download domains and actual package limits with checks enabled.
+- [ ] From the pilot directory, verify the pinned CLI commands below. Record commit, lock versions, package sizes, logs and runtime screenshots. Test a clean macOS install, static web server and imported WeChat DevTools project plus real Android and iOS devices. Validate request/download domains and actual package limits with checks enabled.
 
 ```text
-nsh run --target windows
-nsh package --target windows
+nsh run --target macos
+nsh package --target macos
 nsh package --target web
 nsh package --target miniprogram --out dist
 ```
@@ -68,7 +68,7 @@ nsh package --target miniprogram --out dist
 **Deliverable:** an interactive, tiled map with live input and deterministic replay, driven by the Phase 1 catalog on every target.
 
 - [ ] Export reference cases from `frontend/packages/map-engine-gl/src/core/` for camera bounds, coordinate transforms, cursor-centered zoom, pinch anchoring, tile selection, marker priority and hit testing. Include edges, fractional zoom, high DPI and resize. Port the math into `frontend/nsh/src/map/` and require identical selected IDs and projected anchors before drawing.
-- [ ] Define one frame description: camera, ordered visible tiles, marker sprites, vectors and labels. Prototype a Windows drawing surface and a web canvas inside the NSH view. For WeChat, extend the platform with an actual on-screen canvas, decoded tile images and touch start/move/end/cancel. Keep frame updates on the rendering side; measure bridge traffic instead of sending the full view tree or a new screenshot per frame.
+- [ ] Define one frame description: camera, ordered visible tiles, marker sprites, vectors and labels. Prototype a native macOS drawing surface and a web canvas inside the NSH view. For WeChat, extend the platform with an actual on-screen canvas, decoded tile images and touch start/move/end/cancel. Keep frame updates on the rendering side; measure bridge traffic instead of sending the full view tree or a new screenshot per frame.
 - [ ] Replay a fixed route: enter from the portal, search, filter, drag, wheel or pinch, select a dense marker, open and dismiss its detail, rotate or resize, return and reopen. Check late tiles, lost touches, interrupted zoom and background/resume. Compare both settled frames and intermediate gesture positions with React.
 - [ ] On matched devices and data, record cold and warm time to usable map, p95 frame time and input latency, peak memory and package growth. Compare multiple runs to React, using mobile web on the same phone for the Mini Program. Block regressions outside measured run-to-run variation, memory growth across repeated visits or any missing interaction.
 
@@ -100,7 +100,7 @@ For each wave, add a failing React-derived case first, port one route family at 
 
 ## Phase 5 - Qualify release artifacts
 
-- [ ] **Windows:** produce a signed installer on a clean Windows runner. Exercise clean install, upgrade, deep links, multiple DPI settings, keyboard and mouse, resume, update failure and downgrade with existing data.
+- [ ] **macOS:** build a signed, notarized app on a clean Mac. Exercise clean install, upgrade, deep links, standard and Retina displays, keyboard, mouse and trackpad, resume, update failure and downgrade with existing data.
 - [ ] **Web:** generate per-host outputs from the shared app. Verify direct loads, refresh, history, first response, canonical URL, title, indexable content, sitemap, snapshot rules, static asset headers and navigation analytics against the owning router, EdgeOne config and prerender scripts. Test bare, query, slash and index variants. Treat missing indexed content or a blank initial page as blocking.
 - [ ] **WeChat:** package the full registry with remote game data and images. Measure compressed code, WASM and subpackages with DevTools; verify supported splitting before relying on it. Test production domain checks, sharing to a specific record, cold restart, low memory, device back, touch and login on iOS and Android. Resolve filing, category, privacy and review requirements before publication.
 - [ ] Add a three-target CI matrix tied to one SHA and lock set. Attach a route coverage summary, diff reports, package sizes and manual device evidence. Run the existing React controls from `frontend/`: `pnpm check:ui`, `pnpm check:analytics`, `pnpm test --maxWorkers=2`, affected builds, `pnpm check:game-navigation` and `pnpm ui:verify --routes`. These controls complement the NSH checks; they cannot certify NSH.
@@ -109,8 +109,8 @@ For each wave, add a failing React-derived case first, port one route family at 
 
 ## Phase 6 - Release gradually and retain rollback
 
-- [ ] Start with internal builds, then an opt-in Windows cohort, isolated web preview and WeChat experience build. Compare crashes, failed loads, login, completed journeys, map responsiveness and lost progress with the established controls before widening any release.
-- [ ] Rehearse restoring the prior web artifact per host, reverting the Windows channel and disabling or reverting the Mini Program release through available platform controls. Preserve old data readers. Stop rollout on a visual regression, broken public link, data loss or unqualified target.
+- [ ] Start with internal builds, then an opt-in macOS cohort, isolated web preview and WeChat experience build. Compare crashes, failed loads, login, completed journeys, map responsiveness and lost progress with the established controls before widening any release.
+- [ ] Rehearse restoring the prior web artifact per host, reverting the macOS channel and disabling or reverting the Mini Program release through available platform controls. Preserve old data readers. Stop rollout on a visual regression, broken public link, data loss or unqualified target.
 - [ ] Retain React through at least one full release cycle with successful upgrades and restores. Retire a route only after its three targets pass, its recovery window closes and remaining consumers such as Toy have their own supported path.
 
 **Completion:** a clean checkout builds all three targets, every public case is verified against the approved React reference, and no user journey requires React to render an NSH screen.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -11,11 +12,20 @@ import { measure } from './measure.mjs'
 const { react } = JSON.parse(readFileSync(new URL('coverage.json', import.meta.url)))
 const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 const frontend = resolve(import.meta.dirname, '../..')
-const directory = resolve(process.argv[2] ?? join(frontend, 'nsh'))
+const mac = process.argv[2] === '--macos'
+const directory = mac ? resolve(frontend, '../output/playwright/nsh-parity/macos') : resolve(process.argv[2] ?? join(frontend, 'nsh'))
 const output = join(directory, 'comparison')
-const files = readdirSync(directory).filter(name => /^catalog-\d+x\d+-\d+dpi\.png$/.test(name))
-assert.equal(files.length, cases.profiles.length, 'expected one native capture per desktop viewport')
 verifyReactSource(react)
+const sizes = cases.profiles.map(({ viewport }) => `${viewport.width}x${viewport.height}`)
+if (mac) {
+  assert.equal(process.platform, 'darwin')
+  mkdirSync(directory, { recursive: true })
+  assert.deepEqual(readdirSync(directory), [], 'archive or remove previous Mac captures first')
+  execFileSync('swift', [join(import.meta.dirname, 'mac-capture.swift'), join(frontend, 'nsh/.nsh/out/Arkive.app'), directory, ...sizes], { stdio: 'inherit' })
+}
+const pattern = mac ? /^catalog-(\d+)x(\d+)-([12])x\.png$/ : /^catalog-(\d+)x(\d+)-(\d+)dpi\.png$/
+const files = readdirSync(directory).filter(name => pattern.test(name))
+assert.equal(files.length, sizes.length, 'expected one native capture per desktop viewport')
 mkdirSync(output)
 const report = {}
 const failures = []
@@ -23,13 +33,12 @@ const server = process.env.GITHUB_ACTIONS ? await createServer({ root: join(fron
 const browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-checker-imaging'] })
 try {
   await server?.listen()
-  for (const { viewport } of cases.profiles) {
-    const size = `${viewport.width}x${viewport.height}`
-    const file = files.find(name => name.startsWith(`catalog-${size}-`))
-    assert.ok(file, `missing ${size} native capture`)
-    const dpi = Number(file.match(/-(\d+)dpi/)[1])
-    assert.ok(dpi > 0)
-    const scale = dpi / 96
+  for (const file of files) {
+    const [, width, height, units] = file.match(pattern)
+    const viewport = { width: Number(width), height: Number(height) }
+    const size = `${width}x${height}`
+    const scale = mac ? Number(units) : Number(units) / 96
+    assert.ok(scale > 0 && !report[size])
     const locale = 'en-US'
     const context = await browser.newContext({ locale, viewport, colorScheme: 'light', deviceScaleFactor: scale,
       timezoneId: cases.timezone, reducedMotion: 'reduce', serviceWorkers: 'block' })
@@ -66,13 +75,14 @@ try {
       console.log(size, name, pixels)
       if (pixels.exact) failures.push(`${size} ${name}: ${pixels.withinLimit ? 'unreviewed differences' : 'pixel limit exceeded'}`)
     }
-    report[size] = { react, os: process.platform, chromium: browser.version(), dpi, clock: cases.clock,
+    report[size] = { react, os: process.platform, chromium: browser.version(), scale, clock: cases.clock,
       reference: digest(reference), native: digest(native), resources, layout, comparisons }
     await context.close()
   }
   writeFileSync(join(output, 'report.json'), JSON.stringify(report, null, 2))
-  assert.equal(process.platform, 'win32', 'only Windows captures on the same runner qualify')
-  assert.deepEqual(failures, [], 'Windows catalog differs from React')
+  assert.equal(process.platform, mac ? 'darwin' : 'win32', 'only desktop captures on the same OS qualify')
+  for (const size of sizes) if (!report[size]) failures.push(`missing required size ${size}`)
+  assert.deepEqual(failures, [], 'desktop catalog differs from React')
 } finally {
   await browser.close()
   await server?.close()

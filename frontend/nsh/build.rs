@@ -32,6 +32,7 @@ fn main() {
         "theme-light",
         "theme-dark",
         "menu",
+        "menu-check",
         "close",
         "mail",
         "lock",

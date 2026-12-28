@@ -4,6 +4,7 @@ use nsh_base::button;
 use nsh_core::keymap::When;
 use nsh_core::platform::Appearance;
 use nsh_core::prelude::*;
+use nsh_core::{LayoutCurve, LayoutTransition};
 
 #[derive(Clone, Copy)]
 pub struct Preferences {
@@ -14,6 +15,17 @@ pub struct Preferences {
 }
 
 impl Preferences {
+    fn choose(self, panel: Panel, index: usize) {
+        match panel {
+            Panel::Language => self.chinese.set(index == 1),
+            Panel::Theme => {
+                self.theme.set(index);
+                set_color_scheme([Appearance::System, Appearance::Light, Appearance::Dark][index]);
+            }
+            Panel::Menu => unreachable!(),
+        }
+    }
+
     pub fn new(chinese: bool) -> Self {
         let triggers = [element_ref(), element_ref(), element_ref()];
         let restore = signal(None::<Panel>);
@@ -66,6 +78,34 @@ enum Panel {
     Menu,
 }
 
+impl Panel {
+    fn rows(self, labels: Labels) -> Vec<&'static str> {
+        match self {
+            Self::Language => include_str!("../../locales/languages.txt")
+                .lines()
+                .collect(),
+            Self::Theme => labels.themes.to_vec(),
+            Self::Menu => labels.routes.to_vec(),
+        }
+    }
+
+    fn selected(self, preferences: Preferences) -> usize {
+        match self {
+            Self::Language => usize::from(preferences.chinese.get()),
+            Self::Theme => preferences.theme.get(),
+            Self::Menu => 1,
+        }
+    }
+
+    fn enabled(self, index: usize) -> bool {
+        match self {
+            Self::Language => index < 2,
+            Self::Theme => true,
+            Self::Menu => matches!(index, 1 | 5),
+        }
+    }
+}
+
 fn icon(index: usize, mobile: bool) -> &'static str {
     let icons = if mobile {
         platform::HEADER
@@ -90,14 +130,41 @@ fn desktop_bar(
     let link_padding = if wide { REM } else { 0.75 * REM };
     let action_gap = if wide { 0.5 * REM } else { 0.375 * REM };
     let [discover, games, _, forum, ..] = labels.routes;
+    let tabs: [ElementRef; 4] = std::array::from_fn(|_| element_ref());
+    let highlighted = signal(1usize);
+    let visits = signal(0usize);
     let navigation = view()
         .test_id("catalog-navigation")
+        .on_mouse_enter(move |_: &MouseEvent| visits.update(|count| *count += 1))
+        .on_mouse_leave(move |_: &MouseEvent| {
+            let visit = visits.get();
+            set_timeout(std::time::Duration::from_millis(120), move || {
+                if visits.get() == visit {
+                    highlighted.set(1);
+                }
+            });
+        })
         .flex_row()
         .items_center()
         .gap(px(0.125 * REM))
         .p(px(0.25 * REM))
         .rounded(px(2.0 * REM))
         .bg(|| round_fill(false))
+        .child(
+            view()
+                .test_id("nav-indicator")
+                .absolute()
+                .pointer_events(PointerEvents::None)
+                .top(px(0.25 * REM))
+                .h(px(2.5 * REM))
+                .rounded(px(2.0 * REM))
+                .bg(foreground)
+                .follow(move || Some(tabs[highlighted.get()]))
+                .follow_transition(Some(LayoutTransition::new(
+                    LayoutCurve::Bezier([0.3, 1.18, 0.55, 1.0]),
+                    450.0,
+                ))),
+        )
         .children(
             [discover, games, labels.tools, forum]
                 .into_iter()
@@ -110,7 +177,7 @@ fn desktop_bar(
                         .text_size(px(0.875 * REM))
                         .line_height(px(1.25 * REM))
                         .text_color(move || {
-                            if selected {
+                            if highlighted.get() == index {
                                 background()
                             } else {
                                 rgba(if dark() { 0xeeeeeeB3 } else { 0x202020B3 })
@@ -122,6 +189,11 @@ fn desktop_bar(
                         label,
                     )));
                     let item = view()
+                        .element_ref(&tabs[index])
+                        .cursor_pointer()
+                        .on_mouse_enter(move |_: &MouseEvent| highlighted.set(index))
+                        .on_focus(move || highlighted.set(index))
+                        .on_blur(move || highlighted.set(1))
                         .role(AccessibilityRole::Link)
                         .label(label)
                         .accessibility_state(move || nsh_core::AccessibilityState {
@@ -138,7 +210,6 @@ fn desktop_bar(
                     if selected {
                         item.focusable(true)
                             .on_press(move || scroll.scroll_to_offset(px(0.0), false))
-                            .bg(foreground)
                     } else {
                         item
                     }
@@ -183,6 +254,8 @@ fn desktop_bar(
                 .child(
                     view()
                         .test_id("brand-link")
+                        .cursor_pointer()
+                        .group()
                         .role(AccessibilityRole::Link)
                         .label(labels.brand)
                         .focusable(true)
@@ -193,12 +266,144 @@ fn desktop_bar(
                         .child(
                             image(footer::wordmark)
                                 .test_id("brand-wordmark")
+                                .transition_opacity()
+                                .duration(180.0)
+                                .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                                .group_hover(|style| style.opacity(0.78))
+                                .group_focus_visible(|style| style.opacity(0.78))
                                 .w(px(css_length(3.26 * 1.875 * REM)))
                                 .h(px(0.75 * 1.875 * REM)),
                         ),
                 )
                 .child(view().flex_1().items_center().child(navigation)),
         )
+}
+
+fn desktop_dropdown(
+    trigger: nsh_core::element::View,
+    action: Panel,
+    panel: Signal<Option<Panel>>,
+    labels: Labels,
+    preferences: Preferences,
+) -> nsh_core::element::View {
+    let first = element_ref();
+    let active = move || panel.get() == Some(action);
+    let open = move || panel.set(Some(action));
+    let dismiss = move || {
+        if active() {
+            panel.set(None);
+        }
+    };
+    let focused = signal(false);
+    let focus = move || {
+        focused.set(true);
+        open();
+    };
+    let blur = move || {
+        focused.set(false);
+        request_animation_frame(move |_| {
+            if !focused.get() {
+                dismiss();
+            }
+        });
+    };
+    let trigger = trigger
+        .on_focus(focus)
+        .on_blur(blur)
+        .on_key_down(move |event: &KeyEvent| {
+            if event.key.as_ref() == "ArrowDown" {
+                open();
+                request_animation_frame(move |_| first.focus());
+            }
+        });
+    view()
+        .on_mouse_enter(move |_: &MouseEvent| open())
+        .on_mouse_leave(move |_: &MouseEvent| dismiss())
+        .child(trigger)
+        .child(dynamic(move || {
+            active().then(|| {
+                let selected = action.selected(preferences);
+                let menu =
+                    view()
+                        .test_id("desktop-dropdown")
+                        .role(AccessibilityRole::Menu)
+                        .label(labels.actions[action as usize])
+                        .w(px(10.0 * REM))
+                        .p(px(0.375 * REM))
+                        .rounded(px(REM))
+                        .border_1()
+                        .border_color(border)
+                        .bg(background)
+                        .shadow([(10.0, 15.0, -3.0), (4.0, 6.0, -4.0)].map(
+                            |(offset, blur, spread)| BoxShadow {
+                                offset_y: px(offset),
+                                blur: px(blur),
+                                spread: px(spread),
+                                color: rgba(0x0000001a).to_packed(),
+                                ..BoxShadow::default()
+                            },
+                        ))
+                        .children(action.rows(labels).into_iter().enumerate().map(
+                            move |(index, label)| {
+                                let enabled = action.enabled(index);
+                                let row = view()
+                                    .role(AccessibilityRole::Menuitem)
+                                    .cursor_pointer()
+                                    .label(label)
+                                    .focusable(enabled)
+                                    .accessibility_state(move || nsh_core::AccessibilityState {
+                                        disabled: !enabled,
+                                        ..Default::default()
+                                    })
+                                    .flex_row()
+                                    .items_center()
+                                    .px(px(0.75 * REM))
+                                    .h(px(2.25 * REM))
+                                    .rounded(px(0.5 * REM))
+                                    .child(
+                                        text(label)
+                                            .flex_1()
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .text_size(px(0.875 * REM))
+                                            .line_height(px(0.875 * REM))
+                                            .text_color(foreground),
+                                    )
+                                    .child(
+                                        (selected == index)
+                                            .then(|| image(|| icon(5, true)).size(px(REM))),
+                                    );
+                                if !enabled {
+                                    return row;
+                                }
+                                let row = row
+                                    .on_focus(focus)
+                                    .on_blur(blur)
+                                    .transition_colors()
+                                    .duration(180.0)
+                                    .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                                    .hover(|style| {
+                                        style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
+                                    })
+                                    .on_press(move || {
+                                        dismiss();
+                                        preferences.choose(action, index);
+                                    });
+                                if index == 0 {
+                                    row.element_ref(&first)
+                                } else {
+                                    row
+                                }
+                            },
+                        ));
+                view()
+                    .absolute()
+                    .top(px(2.5 * REM))
+                    .right(px(0.0))
+                    .items_end()
+                    .child(view().w(px(2.5 * REM)).h(px(0.5 * REM)))
+                    .child(menu)
+            })
+        }))
 }
 
 pub fn header(
@@ -214,7 +419,9 @@ pub fn header(
     let close = move || {
         if let Some(active) = panel.get() {
             panel.set(None);
-            preferences.restore.set(Some(active));
+            if grid.mobile {
+                preferences.restore.set(Some(active));
+            }
         }
     };
     effect(move || {
@@ -267,7 +474,7 @@ pub fn header(
         move |action| {
             let index = action as usize;
             let active = move || panel.get() == Some(action);
-            view()
+            let trigger = view()
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .element_ref(&triggers[index])
@@ -282,11 +489,14 @@ pub fn header(
                     expanded: Some(active()),
                     ..Default::default()
                 })
-                .on_press(move || panel.set((!active()).then_some(action)))
+                .on_press(move || panel.set((!mobile || !active()).then_some(action)))
                 .size(px(if mobile { 2.25 } else { 2.5 } * REM))
                 .rounded(px(2.0 * REM))
                 .items_center()
                 .justify_center()
+                .transition_colors()
+                .duration(180.0)
+                .ease_bezier(0.16, 1.0, 0.3, 1.0)
                 .bg(move || round_fill(active()))
                 .child(
                     image(move || match action {
@@ -296,8 +506,24 @@ pub fn header(
                         Panel::Menu if active() => platform::CLEAR.uri,
                         Panel::Menu => icon(4, true),
                     })
-                    .size(px(if mobile { 1.125 } else { 1.25 } * REM)),
-                )
+                    .size(px(if mobile { 1.125 } else { 1.25 } * REM))
+                    .transition_transform()
+                    .duration(240.0)
+                    .ease_bezier(0.34, 1.56, 0.64, 1.0)
+                    .rotate(move || deg(if !mobile && active() { -12.0 } else { 0.0 }))
+                    .scale(move || {
+                        if !mobile && active() {
+                            1.1_f32
+                        } else {
+                            1.0_f32
+                        }
+                    }),
+                );
+            if mobile {
+                trigger
+            } else {
+                desktop_dropdown(trigger, action, panel, labels, preferences)
+            }
         },
     ));
     view()
@@ -306,20 +532,10 @@ pub fn header(
         .pointer_events(PointerEvents::BoxNone)
         .child(toolbar)
         .child(dynamic(move || {
-            panel.get().map(|active| {
+            panel.get().filter(|_| mobile).map(|active| {
                 let menu = active == Panel::Menu;
-                let rows = match active {
-                    Panel::Language => include_str!("../../locales/languages.txt")
-                        .lines()
-                        .collect::<Vec<_>>(),
-                    Panel::Theme => labels.themes.to_vec(),
-                    Panel::Menu => labels.routes.to_vec(),
-                };
-                let selected = match active {
-                    Panel::Language => usize::from(preferences.chinese.get()),
-                    Panel::Theme => preferences.theme.get(),
-                    Panel::Menu => 1,
-                };
+                let rows = active.rows(labels);
+                let selected = active.selected(preferences);
                 let target = element_ref();
                 request_animation_frame(move |_| target.focus());
                 let sheet = view()
@@ -330,12 +546,8 @@ pub fn header(
                         labels.actions[active as usize]
                     })
                     .absolute()
-                    .right(px(if mobile {
-                        REM
-                    } else {
-                        inset + 0.75 * REM + 1.0
-                    }))
-                    .top(px(if mobile { 3.59375 } else { 5.0 } * REM))
+                    .right(px(REM))
+                    .top(px(3.59375 * REM))
                     .w(px(if menu { 11.5 } else { 12.75 } * REM))
                     .p(px(0.5 * REM))
                     .rounded(px(1.375 * REM))
@@ -344,11 +556,7 @@ pub fn header(
                     .bg(background)
                     .gap(px(if menu { 0.0 } else { 0.125 * REM }))
                     .children(rows.into_iter().enumerate().map(move |(index, label)| {
-                        let enabled = match active {
-                            Panel::Language => index < 2,
-                            Panel::Theme => true,
-                            Panel::Menu => matches!(index, 1 | 5),
-                        };
+                        let enabled = active.enabled(index);
                         let chosen = index == selected;
                         let row = button()
                             .disabled(!enabled)
@@ -362,16 +570,8 @@ pub fn header(
                                 }
                                 close();
                                 match active {
-                                    Panel::Language => preferences.chinese.set(index == 1),
-                                    Panel::Theme => {
-                                        preferences.theme.set(index);
-                                        set_color_scheme(
-                                            [
-                                                Appearance::System,
-                                                Appearance::Light,
-                                                Appearance::Dark,
-                                            ][index],
-                                        );
+                                    Panel::Language | Panel::Theme => {
+                                        preferences.choose(active, index)
                                     }
                                     Panel::Menu => scroll.scroll_to_offset(px(0.0), false),
                                 }
