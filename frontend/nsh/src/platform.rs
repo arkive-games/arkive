@@ -1,6 +1,6 @@
 use nsh_core::element::{AssetFile, AssetKind};
-#[cfg(not(arkive_miniprogram))]
-use nsh_core::prelude::*;
+#[cfg(not(any(arkive_miniprogram, arkive_browser)))]
+use nsh_core::prelude::locale;
 
 #[cfg(arkive_browser)]
 use wasm_bindgen::prelude::*;
@@ -37,6 +37,14 @@ extern "C" {
 #[cfg(arkive_browser)]
 #[wasm_bindgen(module = "/catalog-memory.js")]
 extern "C" {
+    #[wasm_bindgen(js_name = catalogChinese)]
+    pub fn chinese() -> bool;
+    #[wasm_bindgen(js_name = rememberLanguage)]
+    pub fn remember_language(chinese: bool);
+    #[wasm_bindgen(js_name = catalogTheme)]
+    pub fn catalog_theme() -> usize;
+    #[wasm_bindgen(js_name = rememberTheme)]
+    pub fn remember_theme(index: usize);
     #[wasm_bindgen(js_name = catalogQuery)]
     pub fn catalog_query() -> String;
     #[wasm_bindgen(js_name = catalogCategory)]
@@ -331,7 +339,7 @@ pub const ARTWORK: &[AssetFile] = &[
     LOGO,
 ];
 
-#[cfg(not(arkive_miniprogram))]
+#[cfg(not(any(arkive_miniprogram, arkive_browser)))]
 pub fn chinese() -> bool {
     locale().language() == "zh"
 }

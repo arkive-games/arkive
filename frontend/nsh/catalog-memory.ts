@@ -1,4 +1,15 @@
 import { browserMemory, defineMemoryRecord, memoryPolicy } from '../packages/state-memory/src/core'
+import { detectLanguagePreference, saveLanguagePreference } from '../packages/state-memory/src/language'
+import { createArkiveThemeStorage } from '../packages/ui/src/arkive-theme-storage'
+
+const languages = ['en-US', 'zh-CN'] as const
+const themes = ['auto', 'light', 'dark'] as const
+const theme = createArkiveThemeStorage({ legacyKeys: ['meta.theme'], layer: 'global' })
+
+export function catalogChinese() { return detectLanguagePreference(languages, 'zh-CN') === 'zh-CN' }
+export function rememberLanguage(chinese: boolean) { saveLanguagePreference(chinese ? 'zh-CN' : 'en-US', languages) }
+export function catalogTheme() { return themes.indexOf(theme.get() ?? 'auto') }
+export function rememberTheme(index: number) { theme.set(themes[index]) }
 
 const categories = ['all', 'mmorpg', 'singlePlayer', 'survivalAdventure', 'lifeSim']
 const catalog = { namespace: 'site', surface: 'games-catalog', schemaVersion: '1.0.0' } as const

@@ -208,6 +208,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - With Meta, Palworld and the NSH preview running on 15172, 15174 and 15192, run `node frontend/scripts/nsh-parity/catalog-memory.mjs`. Both Chromium journeys filtered for Palworld under Survival adventure, opened it using Enter and click, returned twice and reloaded. They matched on displayed results, storage scopes and retention, duplicate visits, a fresh tab with the same recent history, and expired query and malformed category fallback. A separate check blocked both Web Storage properties: both apps still filtered and navigated. Strict adapter type checking, formatting and six Rust tests passed.
 - This covers the guest web catalog only. Scroll restoration, cross-account cases, native and Mini Program persistence and the portal's recent activity UI remain open. The Palworld destination still runs React.
 
+### Browser preferences — 2026-12-29
+
+- Web now restores the portal's shared theme and language using its existing storage helpers. The build resolves the theme helper's dependencies directly to state-memory core and preferences and rejects a React runtime in the adapter. The adapter measured 20.84 kB before compression.
+- `catalog-memory.mjs` switched the light English catalog to dark and Simplified Chinese, reloaded, applied a temporary `?lng=en-US` override and returned to the saved language. The card background, search prompt, page language and stored theme matched React. English and Simplified Chinese are the only enabled pilot languages. Strict TypeScript checks, six Rust tests, formatting, the packaged Mac signature and the Mac interaction replay passed. Native preference restoration is still open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -15,6 +15,8 @@ pub struct Preferences {
 }
 
 impl Preferences {
+    const APPEARANCES: [Appearance; 3] = [Appearance::System, Appearance::Light, Appearance::Dark];
+
     #[cfg(target_os = "macos")]
     pub fn theme_trigger(self) -> ElementRef {
         self.triggers[Panel::Theme as usize]
@@ -22,16 +24,29 @@ impl Preferences {
 
     fn choose(self, panel: Panel, index: usize) {
         match panel {
-            Panel::Language => self.chinese.set(index == 1),
+            Panel::Language => {
+                #[cfg(arkive_browser)]
+                platform::remember_language(index == 1);
+                self.chinese.set(index == 1);
+            }
             Panel::Theme => {
+                #[cfg(arkive_browser)]
+                platform::remember_theme(index);
                 self.theme.set(index);
-                set_color_scheme([Appearance::System, Appearance::Light, Appearance::Dark][index]);
+                set_color_scheme(Self::APPEARANCES[index]);
             }
             Panel::Menu => unreachable!(),
         }
     }
 
     pub fn new(chinese: bool) -> Self {
+        #[cfg(arkive_browser)]
+        let theme = platform::catalog_theme();
+        #[cfg(not(arkive_browser))]
+        let theme = 0;
+        if theme != 0 {
+            set_color_scheme(Self::APPEARANCES[theme]);
+        }
         let triggers = [element_ref(), element_ref(), element_ref()];
         let restore = signal(None::<Panel>);
         effect(move || {
@@ -44,7 +59,7 @@ impl Preferences {
         });
         Self {
             chinese: signal(chinese),
-            theme: signal(0),
+            theme: signal(theme),
             triggers,
             restore,
         }

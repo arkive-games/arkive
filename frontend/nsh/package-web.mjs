@@ -271,13 +271,19 @@ const local = manifest.replace(/^(nsh-(?:base|core)) = \{ git = .+ \}$/gm,
   `$1 = { path = "../${revision}/crates/$1" }`)
 assert.equal(local.match(/path = /g)?.length, 2)
 writeFileSync(join(app, 'Cargo.toml'), local)
-await bundle({
+const memory = await bundle({
   configFile: false,
   publicDir: false,
+  resolve: { alias: { '@gamemap/state-memory': join(root, 'storage-core.ts') } },
   build: {
     outDir: app,
     emptyOutDir: false,
     lib: { entry: join(root, 'catalog-memory.ts'), formats: ['es'], fileName: () => 'catalog-memory.js' },
   },
 })
+for (const chunk of [memory].flat().flatMap(result => result.output)) {
+  if (chunk.type !== 'chunk') continue
+  assert.ok(!Object.keys(chunk.modules).some(path => /\/node_modules\/react(?:-dom)?\//.test(path)),
+    'The NSH storage adapter must not include React')
+}
 execFileSync('nsh', ['package', '--target', 'web', '--out', join(root, '.nsh/out')], { cwd: app, stdio: 'inherit' })

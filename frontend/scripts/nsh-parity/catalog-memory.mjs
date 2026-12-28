@@ -84,8 +84,41 @@ async function exercise(browser, reference) {
     const rejected = await state(page)
     assert.equal(rejected.query, '')
     assert.equal(rejected.active, 0)
+    const preferenceState = async () => {
+      await page.locator(input).waitFor()
+      return link.evaluate(async (node, selector) => {
+        await document.fonts.ready
+        await new Promise(requestAnimationFrame)
+        const card = node.parentElement
+        await Promise.all(card.getAnimations().map(animation => animation.finished))
+        return {
+          language: document.documentElement.lang,
+          placeholder: document.querySelector(selector).placeholder,
+          background: getComputedStyle(card).backgroundColor,
+          theme: JSON.parse(localStorage.getItem('arkive.memory.site.interface.theme'))?.value,
+        }
+      }, input)
+    }
+    for (const [name, index] of [['Switch theme', 2], ['Language', 1]]) {
+      await page.getByRole('button', { name, exact: true }).hover()
+      await page.getByRole('menuitem').nth(index).click()
+      await page.mouse.move(0, 0)
+    }
+    await page.waitForFunction(() => document.documentElement.lang === 'zh-CN')
+    const selected = await preferenceState()
+    assert.equal(selected.theme, 'dark')
+    await page.reload()
+    assert.deepEqual(await preferenceState(), selected)
+    const saved = new URL(page.url())
+    const override = new URL(saved)
+    override.searchParams.set('lng', 'en-US')
+    await page.goto(override.href)
+    const overridden = await preferenceState()
+    assert.equal(overridden.language, 'en-US')
+    await page.goto(saved.href)
+    assert.deepEqual(await preferenceState(), selected)
     assert.deepEqual(errors, [])
-    return { restored, fresh, rejected }
+    return { restored, fresh, rejected, selected, overridden }
   } finally {
     await context.close()
   }
@@ -95,7 +128,7 @@ const browser = await chromium.launch()
 try {
   const expected = await exercise(browser, true)
   assert.deepEqual(await exercise(browser, false), expected)
-  console.log('React and NSH matched on return, reload, repeat visits, tab isolation and invalid session records')
+  console.log('React and NSH matched on return, reload, repeat visits, tab isolation, invalid records, theme and language overrides')
 } finally {
   await browser.close()
 }
