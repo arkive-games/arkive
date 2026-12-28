@@ -1,4 +1,4 @@
-use super::{Grid, REM, background, border, css_length, footer, foreground};
+use super::{Grid, REM, background, border, css_length, footer, foreground, noto_size};
 use crate::platform;
 use nsh_base::button;
 use nsh_core::keymap::When;
@@ -194,7 +194,7 @@ fn desktop_bar(
                     let title = text(label)
                         .number_of_lines(1)
                         .font_weight(FontWeight::BOLD)
-                        .text_size(px(0.875 * REM))
+                        .text_size(noto_size(0.875 * REM, FontWeight::BOLD))
                         .line_height(px(1.25 * REM))
                         .text_color(move || {
                             if highlighted.get() == index {
@@ -414,7 +414,7 @@ fn desktop_dropdown(
                                         text(label)
                                             .flex_1()
                                             .font_weight(FontWeight::MEDIUM)
-                                            .text_size(px(0.875 * REM))
+                                            .text_size(noto_size(0.875 * REM, FontWeight::MEDIUM))
                                             .line_height(px(0.875 * REM))
                                             .text_color(foreground),
                                     )
@@ -611,6 +611,11 @@ pub fn header(
                     .children(rows.into_iter().enumerate().map(move |(index, label)| {
                         let enabled = active.enabled(index);
                         let chosen = index == selected;
+                        let weight = if menu {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::BOLD
+                        };
                         let row = button()
                             .disabled(!enabled)
                             .selected(chosen && !menu)
@@ -648,12 +653,11 @@ pub fn header(
                             .child(
                                 text(label)
                                     .text_color(foreground)
-                                    .text_size(px(if menu { 0.875 } else { 0.9375 } * REM))
-                                    .font_weight(if menu {
-                                        FontWeight::SEMIBOLD
-                                    } else {
-                                        FontWeight::BOLD
-                                    }),
+                                    .text_size(noto_size(
+                                        if menu { 0.875 } else { 0.9375 } * REM,
+                                        weight,
+                                    ))
+                                    .font_weight(weight),
                             )
                             .child((chosen && !menu).then(|| {
                                 view()

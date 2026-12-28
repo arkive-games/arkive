@@ -224,6 +224,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The pinned extension rejects new WebAssembly imports outside its provided runtime. The adapted host instead calls exported Rust functions to initialize preferences and collect explicit changes after presses. The adapter still checks the upstream source hashes before patching.
 - Both simulated locales passed a cold start with opposite device defaults: the rendered search prompt, theme icon and wordmark used the saved choices. Neither startup nor unrelated interactions wrote device defaults. Retry, font rejection and timeout checks passed. Uncompiled sizes: main 1,636,022 bytes, fonts 1,387,317 and engine 1,005,712. This does not qualify DevTools or physical devices.
 
+### Mac catalog typography — 2026-12-29
+
+- Applied the portal's 0.54 font size adjustment to the bundled Noto Sans SC face on Mac. Core Text reports the same nominal x-height across weights. Chromium measurements of the same Latin sample at 1,000 CSS pixels, with and without adjustment, gave effective x-heights of 0.54338, 0.55052, 0.555144 and 0.559771 for weights 400 through 700. Keep the original line boxes. All 18 visible desktop game names were one pixel below React at 1x, so their desktop baseline moved up one point. Retina and CJK measurements remain open.
+- The same React image hashes at 1x yielded 46,015 pixels above tolerance at 1280 x 900 (3.994%, previously 52,482) and 62,949 at 1440 x 906 (4.825%, previously 71,128). Header counts fell from 4,414 and 4,574 to 3,324 and 3,484; search counts fell from 1,497 and 1,500 to 1,282 and 1,288. First-card counts rose from 5,465 and 3,887 to 5,495 and 3,916. Small text positioning and artwork sampling remain unresolved. Both screens and all six crops still fail; 1440 x 1000 was again constrained. Native interaction replay, signing verification, Rust formatting and six Rust tests passed.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

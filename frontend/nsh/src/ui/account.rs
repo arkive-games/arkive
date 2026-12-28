@@ -1,4 +1,4 @@
-use super::{REM, background, css_length, footer, foreground, muted, platform};
+use super::{REM, background, css_length, footer, foreground, muted, noto_size, platform};
 use nsh_base::{button, dialog, input};
 use nsh_core::prelude::*;
 
@@ -49,7 +49,7 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
         .child(
             text(label)
                 .h(px(1.25 * REM))
-                .text_size(px(0.875 * REM))
+                .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
                 .line_height(px(1.25 * REM))
                 .font_weight(FontWeight::SEMIBOLD),
         )
@@ -88,7 +88,10 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                         .placeholder(hint)
                         .placeholder_color(|| Hsla::from(muted()))
                         .text_color(foreground)
-                        .text_size(px(if mobile { REM } else { 0.875 * REM }))
+                        .text_size(noto_size(
+                            if mobile { REM } else { 0.875 * REM },
+                            FontWeight::NORMAL,
+                        ))
                         .flex_1(),
                 )
                 .child(password.map(|labels| {
@@ -128,7 +131,7 @@ fn secondary(label: &'static str) -> impl IntoElement {
             .number_of_lines(1)
             .h(px(1.25 * REM))
             .text_color(|| rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
-            .text_size(px(0.875 * REM))
+            .text_size(noto_size(0.875 * REM, FontWeight::MEDIUM))
             .font_weight(FontWeight::MEDIUM)
             .line_height(px(1.25 * REM)),
     )
@@ -190,7 +193,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
             text(labels.subtitle)
                 .mt(px(0.25 * REM))
                 .mb(px(0.25 * REM))
-                .text_size(px(0.875 * REM))
+                .text_size(noto_size(0.875 * REM, FontWeight::NORMAL))
                 .line_height(px(1.25 * REM))
                 .text_color(muted),
         )
@@ -213,7 +216,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
                 .child(
                     text(labels.submit)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_size(px(REM))
+                        .text_size(noto_size(REM, FontWeight::SEMIBOLD))
                         .line_height(px(1.5 * REM))
                         .text_color(rgb(0x40251c)),
                 ),

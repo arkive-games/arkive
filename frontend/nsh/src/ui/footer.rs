@@ -1,4 +1,4 @@
-use super::{Grid, REM, css_length, muted};
+use super::{Grid, REM, css_length, muted, noto_size};
 use crate::platform;
 use nsh_core::prelude::*;
 
@@ -62,7 +62,7 @@ pub fn site_footer(
             let item = text(label)
                 .flex_shrink_0()
                 .number_of_lines(1)
-                .text_size(px(0.875 * REM))
+                .text_size(noto_size(0.875 * REM, FontWeight::NORMAL))
                 .line_height(px(1.25 * REM));
             #[cfg(arkive_browser)]
             let item = item.w(px(super::platform::label_width(
@@ -98,7 +98,7 @@ pub fn site_footer(
             metadata.children(["© 2025-2026 Arkive.games", labels.filing].map(|label| {
                 let item = text(label)
                     .max_w(percentage(1.0))
-                    .text_size(px(0.75 * REM))
+                    .text_size(noto_size(0.75 * REM, FontWeight::NORMAL))
                     .line_height(px(css_length(0.75 * REM * 1.3333333)));
                 if grid.mobile { item } else { item.text_right() }
             })),

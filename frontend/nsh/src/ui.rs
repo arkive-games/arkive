@@ -20,6 +20,19 @@ const fn css_length(value: f32) -> f32 {
     (value * 64.0) as i32 as f32 / 64.0
 }
 
+fn noto_size(size: f32, weight: FontWeight) -> Points {
+    if !cfg!(target_os = "macos") {
+        return px(size);
+    }
+    let x_height = match weight {
+        FontWeight::MEDIUM => 0.55052,
+        FontWeight::SEMIBOLD => 0.555144,
+        FontWeight::BOLD => 0.559771,
+        _ => 0.54338,
+    };
+    px(size * 0.54 / x_height)
+}
+
 pub fn background() -> Rgba {
     rgb(if dark() { 0x111111 } else { 0xfcfcfc })
 }
@@ -154,7 +167,7 @@ pub fn empty_results(labels: SearchLabels) -> nsh_core::element::View {
                 .text_center()
                 .text_color(foreground)
                 .font_weight(FontWeight::BOLD)
-                .text_size(px(REM))
+                .text_size(noto_size(REM, FontWeight::BOLD))
                 .line_height(px(1.5 * REM)),
         )
         .child(
@@ -162,7 +175,7 @@ pub fn empty_results(labels: SearchLabels) -> nsh_core::element::View {
                 .mt(px(0.5 * REM))
                 .text_center()
                 .text_color(muted)
-                .text_size(px(0.875 * REM))
+                .text_size(noto_size(0.875 * REM, FontWeight::NORMAL))
                 .line_height(px(1.3125 * REM)),
         )
 }
@@ -184,7 +197,7 @@ pub fn categories(
             let active = move || selected.get() == index;
             let title = text(label)
                 .number_of_lines(1)
-                .text_size(px(0.875 * REM))
+                .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
                 .h(px(1.3125 * REM))
                 .line_height(px(1.3125 * REM));
             #[cfg(arkive_browser)]
@@ -227,7 +240,7 @@ pub fn categories(
                     text(move || results.get().counts[index].to_string())
                         .tabular_nums()
                         .number_of_lines(1)
-                        .text_size(px(0.75 * REM))
+                        .text_size(noto_size(0.75 * REM, FontWeight::SEMIBOLD))
                         .h(px(1.125 * REM))
                         .line_height(px(1.125 * REM)),
                 )
@@ -338,7 +351,7 @@ pub fn search(
                 .h(px(1.3125 * REM))
                 .line_height(px(1.3125 * REM))
                 .text_color(foreground)
-                .text_size(px(0.875 * REM)),
+                .text_size(noto_size(0.875 * REM, FontWeight::NORMAL)),
         )
         .child(when(
             move || !query.get().is_empty(),
@@ -535,7 +548,10 @@ pub fn game_card(
                         .child(
                             text(game.name)
                                 .flex_shrink(1.0)
-                                .text_size(px(title_size))
+                                .text_size(noto_size(title_size, FontWeight::SEMIBOLD))
+                                .when(cfg!(target_os = "macos") && !grid.mobile, |title| {
+                                    title.translate_y(px(-1.0))
+                                })
                                 .number_of_lines(1)
                                 .h(px(css_length(1.4 * title_size)))
                                 .line_height(px(1.4 * title_size))
@@ -545,7 +561,7 @@ pub fn game_card(
                 .child(game.note.map(|note| {
                     let line = css_length(0.75 * REM * 1.333333);
                     text(note)
-                        .text_size(px(0.75 * REM))
+                        .text_size(noto_size(0.75 * REM, FontWeight::NORMAL))
                         .line_height(px(line))
                         .text_color(muted)
                 }))
@@ -561,7 +577,7 @@ pub fn game_card(
                         .mr(px(2.0 * REM))
                         .number_of_lines(1)
                         .h(px(1.125 * REM))
-                        .text_size(px(0.75 * REM))
+                        .text_size(noto_size(0.75 * REM, FontWeight::NORMAL))
                         .line_height(px(1.125 * REM))
                         .text_color(muted),
                 ),
