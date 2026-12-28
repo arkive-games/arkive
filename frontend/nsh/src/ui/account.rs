@@ -39,8 +39,18 @@ fn icon(index: usize) -> &'static str {
     platform::ACCOUNT[index * 2 + usize::from(dark())].uri
 }
 
+fn halo(alpha: u32) -> BoxShadow {
+    let color = if dark() { 0x70b8ff00 } else { 0x0d74ce00 };
+    BoxShadow {
+        spread: px(3.0),
+        color: rgba(color | alpha).to_packed(),
+        ..BoxShadow::default()
+    }
+}
+
 fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> impl IntoElement {
     let revealed = signal(false);
+    let focused = signal(false);
     let value = signal(String::new());
     let mobile = window().width.0 < 768.0;
     view()
@@ -63,7 +73,23 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 .flex_row()
                 .items_center()
                 .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
-                .rounded(px(0.75 * REM))
+                .rounded(px(0.5 * REM))
+                .when(!cfg!(arkive_browser), |field| {
+                    field
+                        .transition_shadow()
+                        .duration(180.0)
+                        .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                        .style_when(
+                            move || focused.get(),
+                            |style| {
+                                style
+                                    .outline(px(1.0))
+                                    .outline_offset(px(-1.0))
+                                    .outline_color(rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
+                                    .shadow([halo(51)])
+                            },
+                        )
+                })
                 .h(px(2.75 * REM))
                 .pl(px(2.5 * REM + 1.0))
                 .pr(px(if password.is_some() {
@@ -82,6 +108,8 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 .child(
                     input()
                         .label(label)
+                        .on_focus(move || focused.set(true))
+                        .on_blur(move || focused.set(false))
                         .value(move || value.get())
                         .on_change(move |content: &str| value.set(content.to_owned()))
                         .masked(move || password.is_some() && !revealed.get())
@@ -96,6 +124,14 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 )
                 .child(password.map(|labels| {
                     button()
+                        .test_id("account-reveal")
+                        .cursor(Cursor::Default)
+                        .rounded(px(0.5 * REM))
+                        .transition()
+                        .duration(180.0)
+                        .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                        .hover(|style| style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 })))
+                        .focus_visible(|style| style.shadow([halo(128)]))
                         .accessibility_label(move || {
                             Some(
                                 if revealed.get() {
@@ -158,6 +194,10 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
             button()
                 .element_ref(&target)
                 .test_id("account-close")
+                .cursor_pointer()
+                .focus_visible(|style| super::focus_ring(style).outline_offset(px(0.0)))
+                .rounded(px(0.5 * REM))
+                .group()
                 .accessibility_label(Some(labels.close.into()))
                 .on_press(close)
                 .size(px(close_size))
@@ -169,6 +209,12 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
                         .size(px(2.0 * REM))
                         .rounded(px(REM))
                         .bg(|| rgba(if dark() { 0xeeeeee0f } else { 0x2020200f }))
+                        .transition_colors()
+                        .duration(180.0)
+                        .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                        .group_hover(|style| {
+                            style.bg(rgba(if dark() { 0xeeeeee1a } else { 0x2020201a }))
+                        })
                         .items_center()
                         .justify_center()
                         .child(image(|| icon(0)).size(px(REM))),

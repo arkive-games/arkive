@@ -152,6 +152,50 @@ async function keyboardNavigation(page, links, reduced) {
   return { routes, frames }
 }
 
+async function dialogFocus(page, bookmark, reference, reduced) {
+  await bookmark.click()
+  const panel = page.locator(reference ? '[role=dialog]' : '[data-testid=account-dialog]').last()
+  const close = panel.getByRole('button', { name: 'Close', exact: true })
+  await close.and(page.locator(':focus')).waitFor({ timeout: 3000 })
+  await page.mouse.move(0, 0)
+  const reveal = panel.getByRole('button', { name: 'Show password' })
+  const inputs = panel.locator('input')
+  const controls = [inputs.first(), inputs.last(), reveal]
+  const cursors = await Promise.all([close, ...controls].map(cursor))
+  const rings = []
+  for (const control of controls) {
+    await page.keyboard.press('Tab')
+    rings.push(await control.evaluate(async (node, reduced) => {
+      if (node !== document.activeElement) throw new Error('Unexpected dialog focus order')
+      await new Promise(requestAnimationFrame)
+      const shadow = node.getAnimations().find(animation => animation.transitionProperty === 'box-shadow')
+      const snapshot = () => {
+        const style = getComputedStyle(node)
+        const layers = style.boxShadow.split(/, (?=[a-z])/)
+        return [style.borderRadius, node.tagName === 'INPUT' ? style.border : null,
+          layers.filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)') && layer !== 'none')]
+      }
+      if (reduced) {
+        if (shadow && shadow.effect.getTiming().duration > 0.01) throw new Error('Dialog motion was not reduced')
+        await shadow?.finished
+        return snapshot()
+      }
+      if (!shadow) throw new Error('Missing dialog focus animation')
+      const { duration, easing } = shadow.effect.getTiming()
+      shadow.pause()
+      const frames = [45, 90, 135, 180].map(time => {
+        shadow.currentTime = time
+        return snapshot()
+      })
+      shadow.finish()
+      return { duration, easing, frames }
+    }, reduced))
+  }
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden', timeout: 3000 })
+  return { cursors, rings }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -193,9 +237,10 @@ async function exercise(browser, profile, reference) {
     assert.ok(await links.first().evaluate(node => node === document.activeElement))
     const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
+    const dialog = await dialogFocus(page, bookmark, reference, reduced)
     const keyboard = await keyboardNavigation(page, routes, reduced)
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus, destinations, selection, keyboard }
+    return { pointers, navigation, search, focus, menus, destinations, selection, dialog, keyboard }
   } finally {
     await page.close()
   }

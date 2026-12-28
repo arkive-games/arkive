@@ -172,16 +172,16 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   left: 50% !important;
   translate: -50% -50%;
   --dialog-base: #fcfcfc;
+  --dialog-ring: #0d74ce;
   background: linear-gradient(155deg, color-mix(in srgb, #ffd8a0 13%, var(--dialog-base)), var(--dialog-base) 44%) !important;
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
 }
-[data-testid="account-dialog"]:has(img[data-dark-wordmark]) { --dialog-base: #111; }
+[data-testid="account-dialog"]:has(img[data-dark-wordmark]) { --dialog-base: #111; --dialog-ring: #70b8ff; }
 :is([data-testid="account-field-icon"], [data-testid="account-password"] [role="button"]) {
   top: 50% !important;
   translate: 0 -50%;
 }
 :is([data-testid="account-password"], [data-testid="account-email"]) {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
   --field-rem: 17px;
 }
 :is([data-testid="account-password"], [data-testid="account-email"]) :is(.nsh-v:has(> input), input.nsh-field) {
@@ -191,8 +191,22 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
 }
 :is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field {
   border: 1px solid transparent;
+  border-radius: calc(.5 * var(--field-rem));
+  box-shadow: 0 0 0 0 transparent, 0 1px 2px rgb(0 0 0 / 5%);
   padding: calc(.25 * var(--field-rem)) calc(.75 * var(--field-rem)) calc(.25 * var(--field-rem)) calc(2.5 * var(--field-rem));
   line-height: calc(1.25 * var(--field-rem));
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field {
+    transition: box-shadow .18s cubic-bezier(.16, 1, .3, 1);
+  }
+}
+:is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field:focus-visible {
+  border-color: var(--dialog-ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 20%, transparent), 0 1px 2px rgb(0 0 0 / 5%);
+}
+[data-testid="account-reveal"]:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 50%, transparent) !important;
 }
 [data-testid="account-password"] input.nsh-field { padding-right: calc(2.75 * var(--field-rem)); }
 @media (width < 768px) {
