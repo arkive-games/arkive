@@ -160,6 +160,8 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                         .child(
                             text(name)
                                 .text_size(px(REM))
+                                .number_of_lines(1)
+                                .h(px(1.4 * REM))
                                 .line_height(px(1.4 * REM))
                                 .font_weight(FontWeight::SEMIBOLD),
                         ),
@@ -167,6 +169,9 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                 .child(
                     text(summary)
                         .mt(px(0.125 * REM))
+                        .mr(px(2.0 * REM))
+                        .number_of_lines(1)
+                        .h(px(1.125 * REM))
                         .text_size(px(0.75 * REM))
                         .line_height(px(1.125 * REM))
                         .text_color(muted),

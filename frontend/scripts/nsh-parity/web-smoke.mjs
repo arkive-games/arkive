@@ -35,9 +35,11 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     const input = page.getByPlaceholder(placeholder)
     await input.waitFor()
-    const title = page.getByText(name, { exact: true })
+    const game = page.getByTestId('catalog-palworld')
+    const title = game.getByText(name, { exact: true })
+    const description = game.getByText(summary, { exact: true })
     await title.waitFor()
-    await page.getByText(summary, { exact: true }).waitFor()
+    await description.waitFor()
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
     await input.fill(cases.query)
@@ -83,6 +85,27 @@ try {
         const actual = [x, y, width, height]
         const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-${part}-diff.png`), rect)
         report[`${name}-${part}`] = { ...pixels, expected: rect, actual, aligned: actual.every((value, axis) => value === rect[axis]) }
+      }
+      for (const [part, locator] of [['title', title], ['summary', description]]) {
+        const label = await locator.evaluate(element => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          const style = getComputedStyle(element)
+          return { text: element.textContent, size: style.fontSize, weight: style.fontWeight, height: style.lineHeight,
+            lines: [...range.getClientRects()].map(rect => rect.top) }
+        })
+        const referenceText = expected[name].text.find(row => row[4].some(line => line.content === label.text))
+        assert.ok(referenceText, `missing reference ${part}`)
+        const [, size, weight, height, lines] = referenceText
+        const [, iconTop, , iconHeight] = artwork[1][2]
+        const bookmark = geometry.slice(article).find(([tag]) => tag === 'BUTTON')[2]
+        const start = part === 'title' ? artwork[1][2][0] + artwork[1][2][2] : artwork[1][2][0]
+        const top = part === 'title' ? iconTop : lines[0].top
+        const crop = [start, top, bookmark[0] - start, part === 'title' ? iconHeight : parseFloat(height)]
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-${part}-diff.png`), crop)
+        const aligned = label.size === size && label.weight === weight && label.height === height &&
+          label.lines.length === lines.length && lines.every((line, index) => line.top === label.lines[index])
+        report[`${name}-${part}`] = { ...pixels, label, aligned }
       }
     }
     assert.deepEqual(errors, [])

@@ -42,32 +42,47 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public static class ArkiveWindow {
-            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
             [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
           }
           '@ -ReferencedAssemblies System.Drawing.Primitives
           $exe = Get-ChildItem .nsh/out -Recurse -File -Filter Arkive.exe | Select-Object -First 1
           if (!$exe) { throw 'Missing packaged executable' }
-          $app = Start-Process $exe.FullName -PassThru
+          $app = Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru -RedirectStandardOutput 'startup.log' -RedirectStandardError 'startup-error.log'
           try {
             $deadline = (Get-Date).AddSeconds(30)
-            while (!$app.HasExited -and !$app.MainWindowHandle -and (Get-Date) -lt $deadline) {
+            $handle = [IntPtr]::Zero
+            $rect = [System.Drawing.Rectangle]::Empty
+            $lastError = 0
+            do {
               Start-Sleep -Milliseconds 250
               $app.Refresh()
-            }
-            if ($app.HasExited -or !$app.MainWindowHandle) { throw 'No Arkive window' }
-            $rect = [System.Drawing.Rectangle]::Empty
-            if (![ArkiveWindow]::GetClientRect($app.MainWindowHandle, [ref]$rect)) { throw 'Missing client area' }
+              if ($app.HasExited) { throw "Arkive exited with code $($app.ExitCode)" }
+              $candidate = $app.MainWindowHandle
+              if ($candidate -eq [IntPtr]::Zero) { continue }
+              if (![ArkiveWindow]::GetClientRect($candidate, [ref]$rect)) {
+                $lastError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+                continue
+              }
+              if ($rect.Width -gt 0 -and $rect.Height -gt 0) {
+                $handle = $candidate
+                break
+              }
+            } while ((Get-Date) -lt $deadline)
+            if ($handle -eq [IntPtr]::Zero) { throw "No usable client area: handle=$candidate, rect=$rect, error=$lastError" }
+            Write-Host "Capturing $($app.MainWindowTitle): $rect"
+            Start-Sleep -Seconds 2
             $image = [System.Drawing.Bitmap]::new($rect.Width, $rect.Height)
             $graphics = [System.Drawing.Graphics]::FromImage($image)
             $dc = $graphics.GetHdc()
             try {
-              if (![ArkiveWindow]::PrintWindow($app.MainWindowHandle, $dc, 3)) { throw 'Cannot capture client' }
+              if (![ArkiveWindow]::PrintWindow($handle, $dc, 3)) { throw 'Cannot capture client' }
             } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
             $image.Save((Join-Path $PWD 'catalog.png'), [System.Drawing.Imaging.ImageFormat]::Png)
             $image.Dispose()
           } finally {
             if (!$app.HasExited) { Stop-Process -Id $app.Id }
+            Get-Content startup.log, startup-error.log -Tail 50 -ErrorAction SilentlyContinue
           }
       - uses: actions/upload-artifact@v4
         with:

@@ -22,15 +22,46 @@ if (!existsSync(source)) {
   execFileSync('tar', ['-xf', '-'], { cwd: staging, input })
   renameSync(staging, source)
 }
-const layout = 'crates/nsh-core/src/core/mod.rs'
-const upstream = run('git', ['show', `${revision}:${layout}`], checkout)
-const pixel = 'fn pixel(value: f32, ratio: f32) -> f64 {'
-assert.equal(upstream.split(pixel).length, 2)
-const patched = upstream.replace(pixel, `${pixel}
+function adapt(file, edits) {
+  const path = join(source, file)
+  let text = run('git', ['show', `${revision}:${file}`], checkout)
+  for (const [before, after] of edits) {
+    assert.equal(text.split(before).length, 2, `Unexpected ${file}: ${before}`)
+    text = text.replace(before, after)
+  }
+  if (read(path) !== text) writeFileSync(path, text)
+}
+
+adapt('crates/nsh-core/src/core/mod.rs', [
+  ['fn pixel(value: f32, ratio: f32) -> f64 {', `$&
     if cfg!(target_arch = "wasm32") {
         return f64::from(value) * f64::from(ratio);
-    }`)
-if (read(join(source, layout)) !== patched) writeFileSync(join(source, layout), patched)
+    }`],
+  ['fn ceil_to_pixel(value: Points, ratio: f32) -> Points {', `$&
+    if cfg!(target_arch = "wasm32") {
+        return value;
+    }`],
+])
+adapt('crates/nsh-platform-web/web/nsh.js', [
+  ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
+  ['.nsh-root * { box-sizing: border-box; }', '$&\n.nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }'],
+  ['numericSpan.style.font = font;', '$&\n  numericSpan.style.fontSizeAdjust = "0.54";'],
+  ['this.measure.font = this.str(fp, fl);\n          return this.measure.measureText(this.str(tp, tl)).width;',
+    `const font = this.str(fp, fl), text = this.str(tp, tl);
+          const width = measureNumericText(font, "normal", text);
+          if (width != null) return width;
+          this.measure.font = font;
+          return this.measure.measureText(text).width;`],
+])
+adapt('crates/nsh-platform-web/src/encode.rs', [
+  ['s.ascent + s.descent\n                        );', 's.line().0\n                        );'],
+  ['let _ = write!(out.s, "[{},{},", run.x, run.y);',
+    `let leading = layout.styles[run.style as usize].line().1;
+                let _ = write!(out.s, "[{},{},", run.x, run.y - leading);`],
+])
+adapt('crates/nsh-platform-web/src/text.rs', [
+  ['fn line(&self) -> (f32, f32) {', 'pub(crate) fn line(&self) -> (f32, f32) {'],
+])
 for (const name of ['src', 'locales', 'icons', '../apps']) {
   if (!existsSync(join(app, name))) symlinkSync(join(root, name), join(app, name), process.platform === 'win32' ? 'junction' : 'dir')
 }
