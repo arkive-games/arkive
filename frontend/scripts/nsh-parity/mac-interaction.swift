@@ -49,7 +49,7 @@ func exercise() async throws {
             }
         }
     }
-    func move(_ horizontal: CGFloat, _ vertical: CGFloat) throws {
+    func move(_ horizontal: CGFloat, _ vertical: CGFloat, event: CGEventType = .mouseMoved) throws {
         guard app.isActive else { throw CheckError.failed("Lost foreground app") }
         let point = CGPoint(x: window.frame.minX + horizontal, y: window.frame.minY + vertical)
         var hit: AXUIElement?
@@ -58,7 +58,7 @@ func exercise() async throws {
               let hit, AXUIElementGetPid(hit, &owner) == .success, owner == app.processIdentifier else {
             throw CheckError.failed("Catalog window moved or covered")
         }
-        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+        CGEvent(mouseEventSource: nil, mouseType: event, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
     defer { CGWarpMouseCursorPosition(pointer) }
     let targets: [(String, CGFloat, CGFloat, NSCursor)] = [
@@ -73,6 +73,45 @@ func exercise() async throws {
               cursor.image.size == expected.image.size else { throw CheckError.failed("Unexpected cursor: \(name)") }
     }
     print("Six system cursor checks passed")
+    func categoryPixels() async throws -> [Int] {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        return (155..<175).flatMap { row in
+            (40..<95).map { column in Int(bytes[row * image.bytesPerRow + column * 4 + 1]) }
+        }
+    }
+    let initial = try await categoryPixels()
+    let title = initial.indices.filter { $0 % 55 < 30 && initial[$0] > 245 }
+    let count = initial.indices.filter { $0 % 55 >= 30 && initial[$0] > 245 }
+    guard !title.isEmpty, !count.isEmpty, initial[0] < 40 else {
+        throw CheckError.failed("Expected All 10 selected")
+    }
+    func colors(_ pixels: [Int]) -> [Int] {
+        [pixels[0], title.map { pixels[$0] }.min()!, count.map { pixels[$0] }.min()!]
+    }
+    for horizontal in [150, 64] {
+        try move(CGFloat(horizontal), 165)
+        let before = colors(try await categoryPixels())
+        try move(CGFloat(horizontal), 165, event: .leftMouseDown)
+        try await Task.sleep(for: .milliseconds(100))
+        let pressed = colors(try await categoryPixels())
+        try move(CGFloat(horizontal), 165, event: .leftMouseUp)
+        let start = CACurrentMediaTime()
+        var samples: [(Int, [Int])] = []
+        repeat {
+            let values = colors(try await categoryPixels())
+            if values != samples.last?.1 { samples.append((Int(1000 * (CACurrentMediaTime() - start)), values)) }
+        } while CACurrentMediaTime() - start < 0.4
+        print("Category fill, label and count", before, samples)
+        guard pressed == before, let final = samples.last?.1,
+              (horizontal == 64 ? final == colors(initial) : final[0] > 230 && final[1] < 110 && final[2] < 110),
+              samples.contains(where: { sample in before.indices.allSatisfy { index in
+                  let value = sample.1[index]
+                  return value > min(before[index], final[index]) && value < max(before[index], final[index])
+              } }) else { throw CheckError.failed("Missing category press or color transition") }
+    }
     try move(10, 100)
     try await Task.sleep(for: .milliseconds(650))
     for navigation in [true, false] {

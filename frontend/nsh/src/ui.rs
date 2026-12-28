@@ -180,6 +180,13 @@ pub fn empty_results(labels: SearchLabels) -> nsh_core::element::View {
         )
 }
 
+fn category_transition<Element: Styled>(element: Element) -> Element {
+    element
+        .transition_colors()
+        .duration(200.0)
+        .ease_bezier(0.25, 0.1, 0.25, 1.0)
+}
+
 pub fn categories(
     grid: Grid,
     catalog: Catalog,
@@ -195,7 +202,9 @@ pub fn categories(
         .enumerate()
         .map(move |(index, label)| {
             let active = move || selected.get() == index;
-            let title = text(label)
+            let ink = move || if active() { background() } else { muted() };
+            let title = category_transition(text(label))
+                .text_color(ink)
                 .number_of_lines(1)
                 .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
                 .h(px(1.3125 * REM))
@@ -208,7 +217,7 @@ pub fn categories(
             let category = view();
             #[cfg(target_os = "macos")]
             let category = focus::category(category, index, catalog.categories.len());
-            category
+            category_transition(category)
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .accessibility_state(move || nsh_core::AccessibilityState {
@@ -222,9 +231,6 @@ pub fn categories(
                 .on_press(move || selected.set(index))
                 .focus_visible(focus_ring)
                 .cursor_pointer()
-                .transition_colors()
-                .duration(200.0)
-                .ease_bezier(0.25, 0.1, 0.25, 1.0)
                 .flex_row()
                 .items_center()
                 .flex_shrink_0()
@@ -233,11 +239,11 @@ pub fn categories(
                 .gap(px(gap))
                 .rounded(px(1.25 * REM))
                 .bg(move || if active() { foreground() } else { rgba(0) })
-                .text_color(move || if active() { background() } else { muted() })
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(title)
                 .child(
-                    text(move || results.get().counts[index].to_string())
+                    category_transition(text(move || results.get().counts[index].to_string()))
+                        .text_color(ink)
                         .tabular_nums()
                         .number_of_lines(1)
                         .text_size(noto_size(0.75 * REM, FontWeight::SEMIBOLD))
