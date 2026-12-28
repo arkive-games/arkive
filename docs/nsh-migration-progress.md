@@ -98,6 +98,13 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Both Mini Program simulations passed the host resize callback from 390 to 430, retained the query and category, and released the resize callback on unload. Generated files total 3,873,951 bytes (952,718 compressed / 3,312,832 raw WASM).
 - The [Windows 8dc2b449 capture](https://github.com/arkive-games/arkive/actions/runs/52294647591) shows the category controls, search and single bookmarked-game control at 1028 x 749. The revised workflow requests 1280 x 900 and 1440 x 1000 logical client areas, verifies physical dimensions and names the captures with actual DPI. `actionlint` passed. Inspect the new artifacts before accepting any dimensions; one measured scale cannot certify the other two.
 
+### Search geometry and visible state comparisons
+
+- Chromium now uses the natural single-line input height, the original search icon paths and the React submit gradient and radius. The web adapter rounds horizontal frame coordinates and widths to the nearest layout unit before CSS can truncate them. This fixes a 1/64 CSS pixel error for the shrinking field at 768 and 844 without changing the grid measurements.
+- Compared all 40 catalog screens. Search has 31 visible crops across idle, focus, filtered and dismissed states. All match the measured control rectangles and accessible names and meet the per-image limit. None is bit-identical. Of these, 27 have zero pixels above tolerance; the remaining crops have 13 (1440 filtered), six (767 focus), seven (768 focus) and eight (320 filtered). All 56 idle card crops and eight filtered crops remain within limits. Full filtered screens still fail, including 1.57% at 1440 and 2.98% at 1280.
+- After dismissal at 844 x 390, the React reference shows the lower card details with the search input outside the viewport. The new comparison measures this scroll position. NSH is 17 CSS pixels too low because the footer reservation does not account for wrapped filing text. The dialog and surrounding navigation also remain open.
+- The [Windows grid pilot](https://github.com/arkive-games/arkive/actions/runs/52299628460) showed two complete rows of artwork and the beginning of the third at 1028 x 749. This predates the measured client-area workflow. The web package is 9.3 MB. All 28 focused tests and both Mini Program simulations passed. Generated Mini Program files total 3,874,023 bytes (952,718 compressed / 3,312,832 raw WASM). Device rendering is unverified.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

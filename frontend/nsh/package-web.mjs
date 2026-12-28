@@ -47,7 +47,7 @@ adapt('crates/nsh-core/src/core/mod.rs', [
 ])
 const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file => file.endsWith('.svg')).map(file => {
   const markup = read(join(root, 'icons', file))
-  assert.match(markup, /^<svg [^>]+><path d="[a-zA-Z0-9 .,-]+"\/><\/svg>\s*$/)
+  assert.match(markup, /^<svg [^>]+>(?:<path d="[a-zA-Z0-9 .,-]+"\/>)+<\/svg>\s*$/)
   return [`asset:/@arkive-nsh/${file}`, markup]
 }))
 adapt('crates/nsh-platform-web/web/nsh.js', [
@@ -76,7 +76,17 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
     }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
-  ['.nsh-root * { box-sizing: border-box; }', '$&\n.nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }'],
+  ['s.left = `${f[0]}px`;', 's.left = `${Math.round(f[0] * 64) / 64}px`;'],
+  ['s.top = `${f[1]}px`;\n    s.width = `${f[2]}px`;',
+    's.top = `${f[1]}px`;\n    s.width = `${Math.round(f[2] * 64) / 64}px`;'],
+  ['field.style.width = `${w}px`;', 'field.style.width = `${Math.round(w * 64) / 64}px`;'],
+  ['.nsh-root * { box-sizing: border-box; }', `$&
+.nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }
+[data-testid="catalog-search-control"] input.nsh-field { height: auto !important; }
+[data-testid="catalog-submit"] {
+  border-radius: 999rem !important;
+  background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
+}`],
   ['numericSpan.style.font = font;', '$&\n  numericSpan.style.fontSizeAdjust = "0.54";'],
   ['this.measure.font = this.str(fp, fl);\n          return this.measure.measureText(this.str(tp, tl)).width;',
     `const font = this.str(fp, fl), text = this.str(tp, tl);

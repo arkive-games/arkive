@@ -56,6 +56,26 @@ async function exerciseVoyage(page, viewport) {
   assert.equal(await position(), viewport.width - 14)
 }
 
+async function compareSearch(page, key, reference, screen, prefix) {
+  const { viewport, scale } = expected[key].key
+  const geometry = expected[key].geometry
+  const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
+  assert.ok(fieldIndex > 0, 'missing reference search input')
+  const parts = geometry.slice(fieldIndex - 1, fieldIndex + (/-idle$|-focus$/.test(key) ? 3 : 5))
+  const expectedControls = parts.map(([, label, rect]) => [label, rect])
+  const controls = await page.getByTestId('catalog-search-control').locator('img,svg,input,[role=button]').evaluateAll(nodes =>
+    nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [node.getAttribute('aria-label'), [x, y, width, height]]
+    }))
+  assert.equal(controls.length, expectedControls.length)
+  const [left, top, , iconHeight] = parts[0][2]
+  const [right, , submitWidth] = parts.at(-2)[2]
+  const crop = [left - 23, top + iconHeight / 2 - 32, right + submitWidth - left + 34, 64]
+  const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-search-diff.png`), crop)
+  report[`${key}-search`] = { ...pixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
+}
+
 async function checkGrid(page, records, profile, prefix) {
   const { locale, theme, viewport, scale } = profile
   const grid = page.getByTestId('catalog-grid')
@@ -84,6 +104,7 @@ async function checkGrid(page, records, profile, prefix) {
   assert.equal(digest(reference), expected[key].image)
   const screen = await page.screenshot({ path: join(output, `${prefix}-idle.png`), animations: 'disabled' })
   report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-idle-diff.png`))
+  await compareSearch(page, key, reference, screen, `${prefix}-idle`)
   const articles = expected[key].geometry.filter(([tag]) => tag === 'ARTICLE')
   assert.equal(articles.length, visible.filter(card => card.rect[1] < viewport.height).length)
   for (const [index, [, , rect]] of articles.entries()) {
@@ -148,7 +169,7 @@ async function exerciseBookmark(page, input, method, labels, capture) {
   await activate(close)
 }
 
-async function exerciseSearch(page, input, method, clearName, submitName) {
+async function exerciseSearch(page, input, method, clearName, submitName, captureFocus) {
   const focused = () => input.evaluate(element => element === document.activeElement)
   const submit = page.getByRole('button', { name: submitName, exact: true })
   const clear = page.getByRole('button', { name: clearName, exact: true })
@@ -171,6 +192,7 @@ async function exerciseSearch(page, input, method, clearName, submitName) {
     await page.keyboard.press('/')
   }
   assert.equal(await focused(), true)
+  await captureFocus()
   await input.fill(cases.query)
   if (method === 'touch') {
     await clear.tap()
@@ -220,7 +242,15 @@ try {
     await description.waitFor()
     if (catalog) await checkGrid(page, records, { locale, theme, viewport, scale }, prefix)
     assert.equal(await input.getAttribute('aria-label'), fieldName)
-    await exerciseSearch(page, input, method, clearName, submitName)
+    await exerciseSearch(page, input, method, clearName, submitName, async () => {
+      if (!catalog || !compare) return
+      const key = `${locale}-${theme}-${viewport.width}-focus`
+      const reference = readFileSync(join(references, `${key}.png`))
+      assert.equal(digest(reference), expected[key].image)
+      const screen = await page.screenshot({ path: join(output, `${prefix}-focus.png`), animations: 'disabled' })
+      report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-focus-diff.png`))
+      await compareSearch(page, key, reference, screen, `${prefix}-focus`)
+    })
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
     await input.fill(cases.query)
@@ -266,20 +296,7 @@ try {
       report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-diff.png`))
       const geometry = expected[name].geometry
       const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
-      assert.ok(fieldIndex > 0, 'missing reference search input')
-      const searchParts = geometry.slice(fieldIndex - 1, fieldIndex + 5)
-      const controls = await page.getByTestId('catalog-search-control').locator('img,svg,input,[role=button]').evaluateAll(nodes =>
-        nodes.map(node => {
-          const { x, y, width, height } = node.getBoundingClientRect()
-          return [node.getAttribute('aria-label'), [x, y, width, height]]
-        }))
-      const expectedControls = searchParts.map(([, label, rect]) => [label, rect])
-      assert.equal(controls.length, expectedControls.length)
-      const [left, top, , iconHeight] = searchParts[0][2]
-      const [right, , submitWidth] = searchParts[4][2]
-      const crop = [left - 23, top + iconHeight / 2 - 32, right + submitWidth - left + 34, 64]
-      const searchPixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-search-diff.png`), crop)
-      report[`${name}-search`] = { ...searchPixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
+      await compareSearch(page, name, reference, current, prefix)
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
       if (catalog) {
@@ -292,7 +309,8 @@ try {
         }))
         const [first, top, , height] = buttons[0]
         const [last, , width] = buttons.at(-1)
-        const edge = viewport.width < 768 ? viewport.width - 17 : left - 18 - 17
+        const [lensLeft] = geometry[fieldIndex - 1][2]
+        const edge = viewport.width < 768 ? viewport.width - 17 : lensLeft - 18 - 17
         const crop = [first - 5, top - 6, Math.min(last + width + 5, edge) - first + 5, height + 12]
         const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-categories-diff.png`), crop)
         const aligned = buttons.every((rect, index) => rect.every((value, axis) => positions[index]?.[axis] === value))
@@ -350,6 +368,23 @@ try {
       assert.equal(digest(reference), expected[key].image)
       const screen = await page.screenshot({ path: join(output, `${prefix}-${state}.png`), animations: 'disabled' })
       report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-${state}-diff.png`))
+      if (state === 'dismissed') {
+        const geometry = expected[key].geometry
+        if (geometry.some(([tag]) => tag === 'INPUT')) {
+          await compareSearch(page, key, reference, screen, `${prefix}-${state}`)
+        } else {
+          const article = geometry.findIndex(([tag]) => tag === 'ARTICLE')
+          assert.ok(article >= 0, 'missing scrolled card')
+          const rect = geometry[article][2]
+          const { x, y, width, height } = await game.boundingBox()
+          const actual = [x, y, width, height]
+          const [, icon] = geometry.slice(article + 1).filter(([tag]) => tag === 'IMG')
+          const top = icon[2][1]
+          const crop = [rect[0], top, rect[2], rect[1] + rect[3] - top]
+          const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-scrolled-details-diff.png`), crop)
+          report[`${key}-scrolled-details`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+        }
+      }
       if (modal) {
         const rect = expected[key].geometry.find(row => row[5] === '3010')[2]
         const { x, y, width, height } = await modal.boundingBox()
