@@ -109,6 +109,49 @@ async function selectCategory(page, categories, index, reduced) {
   return { pressed, selection }
 }
 
+async function keyboardNavigation(page, links, reduced) {
+  const routes = await links.evaluateAll(nodes => nodes.map(node => node.href))
+  assert.equal(routes.length, 4)
+  await links.nth(1).focus()
+  await page.keyboard.press('Tab')
+  const frames = await links.nth(2).evaluate(async (target, reduced) => {
+    if (target !== document.activeElement) throw new Error('Tab skipped the tool library')
+    const indicator = document.querySelector('[data-testid=nav-indicator]')
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    const movement = indicator.getAnimations()
+    const color = target.getAnimations({ subtree: true }).filter(animation => animation.transitionProperty === 'color')
+    const animations = [...movement, ...color]
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const label = target.querySelector('.nsh-run') ?? target
+    const snapshot = () => {
+      const rect = indicator.getBoundingClientRect()
+      canvas.clearRect(0, 0, 1, 1)
+      canvas.fillStyle = getComputedStyle(label).color
+      canvas.fillRect(0, 0, 1, 1)
+      return [rect.x, rect.width, ...canvas.getImageData(0, 0, 1, 1).data]
+    }
+    if (reduced) {
+      if (animations.some(animation => animation.effect.getTiming().duration > 0.01)) throw new Error('Focus motion was not reduced')
+      return [snapshot()]
+    }
+    if (!movement.length || !color.length) throw new Error('Missing focus animation')
+    const timing = animations.map(animation => animation.effect.getTiming())
+    const samples = [0, 45, 90, 180, 300, 450].map(time => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      return snapshot()
+    })
+    for (const animation of animations) animation.finish()
+    return { samples, curves: [...new Set(timing.map(({ duration, easing }) => `${duration}:${easing}`))] }
+  }, reduced)
+  await page.keyboard.press('Enter')
+  await page.waitForURL(routes[2], { timeout: 3000 })
+  return { routes, frames }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -132,7 +175,8 @@ async function exercise(browser, profile, reference) {
     assert.equal(destinations.length, 10)
     const cover = pick('.catalog-game-cover', 'catalog-cover')
     const bookmark = pick('.catalog-bookmark', 'catalog-bookmark')
-    const forum = page.locator(reference ? 'header nav a' : '[data-testid=catalog-navigation] [role=link]').last()
+    const routes = page.locator(reference ? 'header nav a' : '[data-testid=catalog-navigation] [role=link]')
+    const forum = routes.last()
     const indicator = page.getByTestId('nav-indicator')
     const reduced = profile.reducedMotion === 'reduce'
     const pointers = await Promise.all([input, submit, category, cover, bookmark, forum].map(cursor))
@@ -149,8 +193,9 @@ async function exercise(browser, profile, reference) {
     assert.ok(await links.first().evaluate(node => node === document.activeElement))
     const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
+    const keyboard = await keyboardNavigation(page, routes, reduced)
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus, destinations, selection }
+    return { pointers, navigation, search, focus, menus, destinations, selection, keyboard }
   } finally {
     await page.close()
   }

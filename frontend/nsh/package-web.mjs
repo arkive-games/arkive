@@ -113,12 +113,18 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
     }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
+  ['el._frame = [x, y, w, h];', `el._frame = el.dataset.testid === "nav-indicator"
+      ? [Math.round(x), y, Math.round(w), h] : [x, y, w, h];`],
+  ['function setTextColor(el, color) {', `$&
+  if (color && el.dataset.testid === "catalog-nav-label") {
+    const labelColor = "oklab(from " + color + " l a b / round(alpha, .1))";
+    if (CSS.supports("color", labelColor)) color = labelColor;
+  }`],
   ['s.left = `${f[0]}px`;', `const navigation = el.dataset.testid === "catalog-navigation";
     const left = navigation ? Math.round(f[0] * 64) : Math.ceil(f[0] * 64 - 0.5);
-    s.left = left / 64 + "px";
-    if (el.dataset.testid === "nav-indicator") s.left = Math.round(f[0]) + "px";`],
+    s.left = left / 64 + "px";`],
   ['s.top = `${f[1]}px`;\n    s.width = `${f[2]}px`;',
-    's.top = `${f[1]}px`;\n    s.width = `${el.dataset.testid === "nav-indicator" ? Math.round(f[2]) : Math.round(f[2] * 64) / 64}px`;'],
+    's.top = `${f[1]}px`;\n    s.width = `${Math.round(f[2] * 64) / 64}px`;'],
   ['field.style.width = `${w}px`;', 'field.style.width = `${Math.round(w * 64) / 64}px`;'],
   ['.nsh-root * { box-sizing: border-box; }', `$&
 .nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }

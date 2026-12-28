@@ -15,6 +15,7 @@ use wasm_bindgen::prelude::*;
       }
     }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
+    export function visitPortal(url) { location.assign(url); }
     export function localPreview() { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); }
     export function labelWidth(font, label) {
       const span = document.createElement('span');
@@ -30,6 +31,8 @@ extern "C" {
     pub fn configure_catalog_text(language: &str);
     #[wasm_bindgen(js_name = releaseDialogOrigin)]
     pub fn release_dialog_origin();
+    #[wasm_bindgen(js_name = visitPortal)]
+    pub fn visit_portal(url: &str);
     #[wasm_bindgen(js_name = localPreview)]
     fn local_preview() -> bool;
     #[wasm_bindgen(js_name = labelWidth)]
@@ -58,11 +61,23 @@ extern "C" {
 }
 
 #[cfg(any(arkive_browser, target_os = "macos"))]
+pub fn portal_href(route: &str) -> String {
+    let origin = if local_preview() {
+        "http://localhost:15172"
+    } else {
+        "https://arkive.games"
+    };
+    format!("{origin}/#{route}")
+}
+
+#[cfg(target_os = "macos")]
+fn local_preview() -> bool {
+    option_env!("ARKIVE_NSH_LOCAL_SITES") == Some("1")
+}
+
+#[cfg(any(arkive_browser, target_os = "macos"))]
 pub fn site_href(id: &str) -> &'static str {
-    #[cfg(arkive_browser)]
     let local = local_preview();
-    #[cfg(target_os = "macos")]
-    let local = option_env!("ARKIVE_NSH_LOCAL_SITES") == Some("1");
     macro_rules! site {
         ($env:literal, $port:literal, $host:literal) => {
             option_env!($env).unwrap_or(if local {

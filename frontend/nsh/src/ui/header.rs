@@ -192,7 +192,11 @@ fn desktop_bar(
                 .map(move |(index, label)| {
                     let selected = index == 1;
                     let title = text(label)
+                        .test_id("catalog-nav-label")
                         .number_of_lines(1)
+                        .transition_colors()
+                        .duration(180.0)
+                        .ease_bezier(0.16, 1.0, 0.3, 1.0)
                         .font_weight(FontWeight::BOLD)
                         .text_size(noto_size(0.875 * REM, FontWeight::BOLD))
                         .line_height(px(1.25 * REM))
@@ -208,31 +212,42 @@ fn desktop_bar(
                         &format!("700 {}px 'Noto Sans SC Thin'", 0.875 * REM),
                         label,
                     )));
+                    #[cfg(any(arkive_browser, target_os = "macos"))]
+                    let href = platform::portal_href(["explore", "games", "tools", "forum"][index]);
+                    let enabled = selected || cfg!(any(arkive_browser, target_os = "macos"));
                     let item = view()
-                        .element_ref(&tabs[index])
-                        .cursor_pointer()
-                        .on_mouse_enter(move |_: &MouseEvent| highlighted.set(index))
-                        .on_focus(move || highlighted.set(index))
-                        .on_blur(move || highlighted.set(1))
                         .role(AccessibilityRole::Link)
                         .label(label)
+                        .focusable(enabled)
                         .accessibility_state(move || nsh_core::AccessibilityState {
-                            disabled: !selected,
-                            selected,
+                            disabled: !enabled,
+                            current: selected.then_some(nsh_core::AccessibilityCurrent::Page),
                             ..Default::default()
-                        })
-                        .px(px(link_padding))
-                        .h(px(2.5 * REM))
-                        .items_center()
-                        .justify_center()
-                        .rounded(px(2.0 * REM))
-                        .child(title);
-                    if selected {
-                        item.focusable(true)
-                            .on_press(move || scroll.scroll_to_offset(px(0.0), false))
-                    } else {
-                        item
-                    }
+                        });
+                    #[cfg(arkive_browser)]
+                    let item = item.__link_href(Some(href.clone().into()));
+                    item.on_press(move || {
+                        if selected {
+                            scroll.scroll_to_offset(px(0.0), false);
+                        } else {
+                            #[cfg(arkive_browser)]
+                            platform::visit_portal(&href);
+                            #[cfg(target_os = "macos")]
+                            drop(open_url(href.clone()));
+                        }
+                    })
+                    .element_ref(&tabs[index])
+                    .cursor_pointer()
+                    .focus_visible(|style| super::focus_ring(style).outline_offset(px(0.0)))
+                    .on_mouse_enter(move |_: &MouseEvent| highlighted.set(index))
+                    .on_focus(move || highlighted.set(index))
+                    .on_blur(move || highlighted.set(1))
+                    .px(px(link_padding))
+                    .h(px(2.5 * REM))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(2.0 * REM))
+                    .child(title)
                 }),
         );
     view()

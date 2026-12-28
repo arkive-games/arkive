@@ -193,13 +193,12 @@ func exercise() async throws {
         let actual = [kAXRoleAttribute, kAXDescriptionAttribute, kAXIdentifierAttribute].compactMap { read(node, $0) as? String }
         guard actual.contains(expected) else { throw CheckError.failed("Expected \(expected), got \(actual)") }
     }
-    func ring(_ target: String, _ columns: Range<Int>) async throws {
+    func ring(_ target: String, _ columns: Range<Int>, rows: Range<Int> = 130..<200) async throws {
         let image = try await frame()
         guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
             throw CheckError.failed("Expected four-channel window capture")
         }
         var count = 0
-        let rows = target == "catalog-submit" ? 139..<192 : 130..<200
         for row in rows {
             for column in columns {
                 let offset = row * image.bytesPerRow + column * 4
@@ -221,7 +220,7 @@ func exercise() async throws {
         }
         for target in order {
             try check(await key(48), target)
-            if target == "catalog-submit" { try await ring(target, 1120..<1174) }
+            if target == "catalog-submit" { try await ring(target, 1120..<1174, rows: 139..<192) }
             if target == "All 10" { try await ring(target, 24..<111) }
         }
         for target in order.dropLast().reversed() { try check(await key(48, shift: true), target) }
@@ -235,6 +234,17 @@ func exercise() async throws {
     try check(await key(125), "Follow system")
     guard submitPosition(root) == beforeMenu else { throw CheckError.failed("Arrow Down scrolled the catalog") }
     try check(await key(53), "Switch theme")
+    try check(await key(53), "Switch theme")
+    try check(await key(48, shift: true), "Language")
+    try check(await key(53), "Language")
+    let navigation = ["Discover games", "All games", "Tool library", "Forum"]
+    for target in navigation.reversed() { try check(await key(48, shift: true), target) }
+    for target in navigation.dropFirst() {
+        try check(await key(48), target)
+        if target == "Tool library" { try await ring(target, 637..<754, rows: 52..<106) }
+    }
+    try check(await key(44), kAXTextFieldRole)
+    try check(await key(48, shift: true), "Switch theme")
     try check(await key(53), "Switch theme")
     try check(await key(48), kAXTextFieldRole)
     _ = try await key(53)
