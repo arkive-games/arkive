@@ -76,7 +76,7 @@
   "devDependencies": {
     "jsdom": "^30.0.1",
     "playwright": "1.62.1",
-    "vite": "^8.2.4",
+    "vite": "^8.2.6",
     "vitest": "^4.1.11"
   }
 }
