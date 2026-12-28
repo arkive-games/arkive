@@ -27,8 +27,12 @@ const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?sc-
 const data = {}
 function subsets(locale) {
   const ids = new Set(['latin'])
-  const categories = read(resolve(root, 'locales', `${locale}.tsv`)).split('\n')[0]
-  const labels = read(resolve(root, 'locales', `${locale}.txt`)) + categories
+  const [categories, ...games] = read(resolve(root, 'locales', `${locale}.tsv`)).trim().split('\n')
+  const cards = games.map(row => {
+    const [, , name, , , summary, bookmark, note = ''] = row.split('\t')
+    return name + summary + bookmark + note
+  })
+  const labels = read(resolve(root, 'locales', `${locale}.txt`)) + categories + cards.join('')
   for (const glyph of labels.replace(/[\r\n\t]/g, '')) {
     const code = glyph.codePointAt(0)
     const face = ranges.find(({ points }) => points.some(([low, high = low]) => low <= code && code <= high))

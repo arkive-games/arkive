@@ -15,15 +15,12 @@ pub fn catalog() -> impl IntoElement {
         include_str!("../locales/en-US.txt")
     };
     let mut lines = labels.lines();
-    let name = lines.next().unwrap();
-    let summary = lines.next().unwrap();
     let search = ui::SearchLabels {
         placeholder: lines.next().unwrap(),
         field: lines.next().unwrap(),
         clear: lines.next().unwrap(),
         submit: lines.next().unwrap(),
     };
-    let bookmark = lines.next().unwrap();
     let account = ui::account::Labels::from_lines(lines);
     let signing_in = signal(false);
     let field = element_ref();
@@ -56,18 +53,31 @@ pub fn catalog() -> impl IntoElement {
                 .child(ui::search(query, field, search))
                 .child(ui::categories(grid, catalog, selected, results)),
         )
-        .child(when(
-            move || results.get().palworld,
-            move || {
-                ui::game_card(grid, name, summary, bookmark, move || {
-                    #[cfg(arkive_browser)]
-                    platform::release_dialog_origin();
-                    #[cfg(not(arkive_browser))]
-                    field.blur();
-                    signing_in.set(true);
-                })
-            },
-        ));
+        .child(
+            view()
+                .test_id("catalog-grid")
+                .flex_row()
+                .flex_wrap()
+                .gap(px(grid.gap))
+                .child(dynamic(move || {
+                    let filtered = results.get();
+                    catalog
+                        .games()
+                        .zip(filtered.visible)
+                        .filter_map(|(game, visible)| visible.then_some(game))
+                        .enumerate()
+                        .map(|(position, game)| {
+                            ui::game_card(grid.at(position), game, move || {
+                                #[cfg(arkive_browser)]
+                                platform::release_dialog_origin();
+                                #[cfg(not(arkive_browser))]
+                                field.blur();
+                                signing_in.set(true);
+                            })
+                        })
+                        .collect::<Vec<_>>()
+                })),
+        );
     view()
         .flex_1()
         .bg(ui::background)
@@ -85,11 +95,15 @@ mod tests {
 
     #[test]
     fn chinese_catalog_supports_english_search_and_clear() {
-        let name = include_str!("../locales/zh-CN.txt").lines().next().unwrap();
         let catalog = Catalog::new(true);
-        assert!(catalog.filter("Palworld", 0).palworld);
-        assert!(catalog.filter(name, 0).palworld);
-        assert!(!catalog.filter("AION2", 0).palworld);
-        assert!(catalog.filter("", 0).palworld);
+        let index = catalog
+            .games()
+            .position(|game| game.id == "palworld")
+            .unwrap();
+        let name = catalog.games().nth(index).unwrap().name;
+        assert!(catalog.filter("Palworld", 0).visible[index]);
+        assert!(catalog.filter(name, 0).visible[index]);
+        assert!(!catalog.filter("AION2", 0).visible[index]);
+        assert!(catalog.filter("", 0).visible[index]);
     }
 }

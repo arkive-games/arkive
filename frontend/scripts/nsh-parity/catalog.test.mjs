@@ -7,5 +7,5 @@ import { catalogFixture } from './catalog.mjs'
 
 it.each(['en-US', 'zh-CN'])('uses published %s catalog fields and categories', locale => {
   const fixture = readFileSync(new URL(`../../nsh/locales/${locale}.tsv`, import.meta.url), 'utf8')
-  expect(fixture).toBe(catalogFixture(VISIBLE_SITES, catalog, i18n.getFixedT(locale)))
+  expect(fixture).toBe(catalogFixture(VISIBLE_SITES, catalog, i18n.getFixedT(locale), locale))
 })

@@ -49,7 +49,9 @@ assert.equal(canvasCreated, false, 'page unloaded during font loading must not l
 delete globalThis.wx
 
 for (const language of ['zh-CN', 'en-US']) {
-  const [title, , placeholder] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const [placeholder] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const records = readFileSync(join(root, 'locales', `${language}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1)
+  const title = records.find(row => row.startsWith('palworld\t')).split('\t')[2]
   const requests = []
   const api = { getAppBaseInfo: () => ({ language }), loadFontFace: options => requests.push(options) }
   let ready = false
@@ -84,6 +86,15 @@ for (const language of ['zh-CN', 'en-US']) {
       assert.ok(check(), 'expected a catalog transition')
     }
     await waitFor(visible)
+    const artwork = nodes().flatMap(node => node.im && !node.im.src.endsWith('.svg') ? [node.im.src] : [])
+    assert.equal(new Set(artwork).size, records.length * 2)
+    for (const url of artwork) {
+      const filename = url.split('/').at(-1)
+      const folder = filename === 'game-icon.jpg' ? 'petit-planet/public/assets/store-icon'
+        : filename === 'game.png' ? 'silverpalace/src' : 'meta/src/assets'
+      assert.equal(url, `/assets/@arkive-nsh/${filename}`)
+      assert.deepEqual(readFileSync(join(dist, url)), readFileSync(join(root, '../apps', folder, filename)))
+    }
     const input = nodes().find(node => node.in?.ph === placeholder)
     assert.ok(input, 'wrong input locale')
     const stack = [...new Set(requests.filter(request => request.desc.weight !== '700').map(request => `'${request.family}'`))].join(',')
@@ -134,7 +145,7 @@ for (const language of ['zh-CN', 'en-US']) {
     await waitFor(() => !app.tree.modals.length)
     assert.equal(nodes().filter(node => node.in).length, 1)
     assert.deepEqual(errors, [])
-    console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', images.length, 'images')
+    console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', artwork.length, 'catalog images')
   } finally {
     app.stop()
   }

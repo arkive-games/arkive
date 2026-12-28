@@ -1,4 +1,4 @@
-use crate::catalog::{Catalog, Results};
+use crate::catalog::{Catalog, Game, Results};
 use crate::platform;
 use nsh_base::{button, input};
 use nsh_core::ObjectPosition;
@@ -39,6 +39,9 @@ pub struct Grid {
     pub gutter: f32,
     pub mobile: bool,
     width: f32,
+    columns: usize,
+    track: f32,
+    pub gap: f32,
 }
 
 impl Grid {
@@ -62,11 +65,23 @@ impl Grid {
             5.0
         };
         let gap = if mobile { 0.75 } else { 1.25 } * REM;
+        let track = (width - 2.0 * gutter - gap * (columns - 1.0)) / columns;
         Self {
             gutter,
             mobile,
-            width: css_length((width - 2.0 * gutter + gap) / columns - gap),
+            width: css_length(track),
+            columns: columns as usize,
+            track,
+            gap,
         }
+    }
+
+    pub fn at(self, position: usize) -> Self {
+        let column = position % self.columns;
+        let edge =
+            |index: usize| (f64::from(self.track) * index as f64 * 64.0).floor() as f32 / 64.0;
+        let width = edge(column + 1) - edge(column);
+        Self { width, ..self }
     }
 }
 
@@ -76,6 +91,11 @@ mod tests {
 
     #[test]
     fn tracks_match_measured_react_cards() {
+        let landscape = Grid::new(844.0);
+        assert_eq!(landscape.at(1).width, 250.171875);
+        assert_eq!(landscape.at(2).width, 250.171875);
+        assert_eq!(landscape.at(3).width, landscape.width);
+        assert_eq!(Grid::new(768.0).at(2).width, 224.828125);
         for (viewport, left, width) in [
             (1440.0, 40.0, 255.0),
             (1280.0, 34.0, 287.0625),
@@ -307,19 +327,35 @@ pub fn search(
         )
 }
 
-pub fn game_card(
-    grid: Grid,
-    name: &'static str,
-    summary: &'static str,
-    bookmark: &'static str,
-    on_bookmark: impl Fn() + 'static,
-) -> impl IntoElement {
+pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> impl IntoElement {
     let responsive = |small: f32, large: f32| (if grid.mobile { small } else { large }) * REM;
     let padding = css_length(responsive(0.4, 0.6));
     let media = grid.width - 2.0 * (padding + 1.0);
     let title_size = responsive(0.875, 1.0);
+    let art = platform::card_art(game.id, grid.mobile);
+    let cover = image(art.cover)
+        .object_position(ObjectPosition::parse(art.position).unwrap())
+        .w(px(media))
+        .h(px(if grid.mobile {
+            media
+        } else {
+            css_length(media * 0.75)
+        }));
+    let cover = if art.zoom == 1.0 {
+        cover.rounded(px(responsive(0.7, 0.9))).into_element()
+    } else {
+        view()
+            .overflow_hidden()
+            .rounded(px(responsive(0.7, 0.9)))
+            .child(
+                cover
+                    .transform_origin(nsh_core::TransformOrigin::parse(art.position).unwrap())
+                    .scale(art.zoom),
+            )
+            .into_element()
+    };
     view()
-        .test_id("catalog-palworld")
+        .test_id(&format!("catalog-{}", game.id))
         .w(px(grid.width))
         .p(px(padding))
         .pb(px(css_length(responsive(0.65, 0.75))))
@@ -328,14 +364,8 @@ pub fn game_card(
         .rounded(px(responsive(1.0, 1.25)))
         .bg(surface)
         .text_color(foreground)
-        .hover(|style| style.bg(rgb(if dark() { 0x003848 } else { 0xcaf1f6 })))
-        .child(
-            image(platform::COVER.uri)
-                .object_position(ObjectPosition::parse("53% 50%").unwrap())
-                .w(px(media))
-                .h(px(if grid.mobile { media } else { media * 0.75 }))
-                .rounded(px(responsive(0.7, 0.9))),
-        )
+        .hover(move |style| style.bg(rgb(if dark() { art.dark } else { art.light })))
+        .child(cover)
         .child(
             view()
                 .mt(px(css_length(responsive(0.4, 0.55))))
@@ -346,12 +376,14 @@ pub fn game_card(
                         .items_center()
                         .gap(px(css_length(responsive(0.35, 0.5))))
                         .child(
-                            image(platform::ICON.uri)
+                            image(art.icon)
+                                .flex_shrink_0()
                                 .size(px(responsive(1.25, 1.5)))
                                 .rounded(px(0.4 * REM)),
                         )
                         .child(
-                            text(name)
+                            text(game.name)
+                                .flex_shrink(1.0)
                                 .text_size(px(title_size))
                                 .number_of_lines(1)
                                 .h(px(css_length(1.4 * title_size)))
@@ -359,8 +391,15 @@ pub fn game_card(
                                 .font_weight(FontWeight::SEMIBOLD),
                         ),
                 )
+                .child(game.note.map(|note| {
+                    let line = css_length(0.75 * REM * 1.333333);
+                    text(note)
+                        .text_size(px(0.75 * REM))
+                        .line_height(px(line))
+                        .text_color(muted)
+                }))
                 .child(
-                    text(summary)
+                    text(game.summary)
                         .mt(px(0.125 * REM))
                         .mr(px(2.0 * REM))
                         .number_of_lines(1)
@@ -374,7 +413,7 @@ pub fn game_card(
             view()
                 .test_id("catalog-bookmark")
                 .role(AccessibilityRole::Button)
-                .label(bookmark)
+                .label(game.bookmark)
                 .focusable(true)
                 .accessibility_state(nsh_core::AccessibilityState {
                     pressed: Some(nsh_core::Checked::False),

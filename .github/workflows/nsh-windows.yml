@@ -4,7 +4,12 @@ on:
   pull_request:
     paths:
       - frontend/nsh/**
-      - frontend/apps/meta/src/assets/palworld-*.webp
+      - frontend/apps/meta/src/assets/**
+      - frontend/apps/meta/public/fonts/noto-sans/**
+      - frontend/apps/silverpalace/src/game.png
+      - frontend/apps/petit-planet/public/assets/store-icon/game-icon.jpg
+      - frontend/packages/map-shell/src/assets/arkive-logo.svg
+      - frontend/packages/map-shell/src/assets/resource-han-rounded-titles.woff2
       - .github/workflows/nsh-windows.yml
 
 permissions:

@@ -1,4 +1,4 @@
-export function catalogFixture(sites, catalog, translate) {
+export function catalogFixture(sites, catalog, translate, locale) {
   const categories = catalog.GAME_CATEGORIES.filter(category => category === 'all' ||
     sites.some(site => catalog.getGameCategories(site.id).includes(category)))
   const fields = [
@@ -9,6 +9,9 @@ export function catalogFixture(sites, catalog, translate) {
       translate(site.nameKey),
       translate(site.descKey),
       translate(`catalog.alias.${site.id}`, { defaultValue: '' }),
+      translate(`catalog.summary.${site.id}`, { defaultValue: translate(site.descKey) }),
+      translate('action.favorite', { game: translate(site.nameKey) }),
+      site.guideLanguage && site.guideLanguage !== locale ? translate('catalogStatus.chineseOnly') : '',
     ]),
   ]
   if (fields.flat().some(value => /[\t\r\n]/.test(value))) throw new Error('Invalid catalog field')

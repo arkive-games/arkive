@@ -15,6 +15,43 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function checkGrid(page, records, profile, prefix) {
+  const { locale, theme, viewport, scale } = profile
+  const grid = page.getByTestId('catalog-grid')
+  const cards = grid.locator(':scope > [data-testid]')
+  await grid.locator('img').nth(records.length * 2 - 1).waitFor({ state: 'attached', timeout: 5000 })
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all([...document.images].map(image => image.decode()))
+  })
+  const visible = await cards.evaluateAll(nodes => nodes.map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return { id: node.dataset.testid, name: node.querySelector('[aria-pressed]')?.getAttribute('aria-label'),
+      text: node.textContent, rect: [x, y, width, height], images: node.querySelectorAll('img').length }
+  }))
+  assert.equal(visible.length, records.length)
+  for (const [index, [id, , name, , , summary, bookmark, note = '']] of records.entries()) {
+    const card = visible[index]
+    assert.equal(card.id, `catalog-${id}`)
+    assert.equal(card.name, bookmark)
+    assert.equal(card.images, 2)
+    assert.equal(card.text.replaceAll(/\s/g, ''), (name + note + summary).replaceAll(/\s/g, ''))
+  }
+  if (!compare) return
+  const key = `${locale}-${theme}-${viewport.width}-idle`
+  const reference = readFileSync(join(references, `${key}.png`))
+  assert.equal(digest(reference), expected[key].image)
+  const screen = await page.screenshot({ path: join(output, `${prefix}-idle.png`), animations: 'disabled' })
+  report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-idle-diff.png`))
+  const articles = expected[key].geometry.filter(([tag]) => tag === 'ARTICLE')
+  assert.equal(articles.length, visible.filter(card => card.rect[1] < viewport.height).length)
+  for (const [index, [, , rect]] of articles.entries()) {
+    const { id, rect: actual } = visible[index]
+    const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-${id}-diff.png`), rect)
+    report[`${key}-${id}`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+  }
+}
+
 async function exerciseCategories(page, input, method) {
   const options = page.getByTestId('catalog-categories').getByRole('button')
   const game = page.getByTestId('catalog-palworld')
@@ -128,7 +165,10 @@ try {
     await page.clock.setFixedTime(new Date(cases.clock))
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    const [name, summary, placeholder, fieldName, clearName, submitName, ...account] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    const [placeholder, fieldName, clearName, submitName, ...account] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    const records = readFileSync(join(root, 'locales', `${locale}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1).map(row => row.split('\t'))
+    const [, , name, , , summary, saveLabel] = records.find(([id]) => id === 'palworld')
+    account.unshift(saveLabel)
     await page.goto(server.resolvedUrls.local[0])
     const input = page.getByPlaceholder(placeholder)
     await input.waitFor()
@@ -137,6 +177,7 @@ try {
     const description = game.getByText(summary, { exact: true })
     await title.waitFor()
     await description.waitFor()
+    if (catalog) await checkGrid(page, records, { locale, theme, viewport, scale }, prefix)
     assert.equal(await input.getAttribute('aria-label'), fieldName)
     await exerciseSearch(page, input, method, clearName, submitName)
     await input.fill('AION2')

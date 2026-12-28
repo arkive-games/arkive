@@ -18,7 +18,7 @@ pub struct Labels {
 }
 
 impl Labels {
-    pub fn from_lines(mut lines: std::str::Lines<'static>) -> Self {
+    pub fn from_lines(mut lines: impl Iterator<Item = &'static str>) -> Self {
         Self {
             close: lines.next().unwrap(),
             title: lines.next().unwrap(),

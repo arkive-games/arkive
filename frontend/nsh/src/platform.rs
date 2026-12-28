@@ -55,8 +55,144 @@ macro_rules! artwork {
     };
 }
 
-pub const COVER: AssetFile = artwork!("palworld-catalog.webp", "../apps/meta/src/assets/");
-pub const ICON: AssetFile = artwork!("palworld-icon.webp", "../apps/meta/src/assets/");
+pub struct CardArt {
+    pub cover: &'static str,
+    pub icon: &'static str,
+    pub position: &'static str,
+    pub zoom: f32,
+    pub light: u32,
+    pub dark: u32,
+}
+
+macro_rules! catalog_art {
+    ($(($id:literal, $cover:literal, $icon:literal, $folder:literal, $wide:literal, $square:literal, $light:literal, $dark:literal)),+) => {
+        pub const CARDS: &[AssetFile] = &[$(
+            artwork!($cover, "../apps/meta/src/assets/"),
+            artwork!($icon, $folder),
+        )+];
+
+        pub fn card_art(id: &str, mobile: bool) -> CardArt {
+            match id {
+                $($id => CardArt {
+                    cover: concat!("asset:/@arkive-nsh/", $cover),
+                    icon: concat!("asset:/@arkive-nsh/", $icon),
+                    position: if mobile { $square } else { $wide },
+                    zoom: match (id, mobile) {
+                        ("ro3", true) => 1.13,
+                        ("ro3", false) => 1.5,
+                        _ => 1.0,
+                    },
+                    light: $light,
+                    dark: $dark,
+                },)+
+                _ => panic!("No catalog artwork for {id}"),
+            }
+        }
+    };
+}
+
+catalog_art!(
+    (
+        "petit-planet",
+        "petit-planet-catalog.jpg",
+        "game-icon.jpg",
+        "../apps/petit-planet/public/assets/store-icon/",
+        "51% 50%",
+        "51% 50%",
+        0xe1ebfc,
+        0x192e50
+    ),
+    (
+        "glimmith",
+        "glimmith-catalog.webp",
+        "glimmith-launcher.png",
+        "../apps/meta/src/assets/",
+        "70% 50%",
+        "70% 50%",
+        0xd6f1e3,
+        0x0b3b2c
+    ),
+    (
+        "silverpalace",
+        "silverpalace-catalog.webp",
+        "game.png",
+        "../apps/silverpalace/src/",
+        "50% 50%",
+        "50% 50%",
+        0xeee3d9,
+        0x352932
+    ),
+    (
+        "oss",
+        "oss-catalog.webp",
+        "oss-launcher.png",
+        "../apps/meta/src/assets/",
+        "50% 58%",
+        "50% 87%",
+        0xffee9c,
+        0x3f2700
+    ),
+    (
+        "aion2",
+        "aion2-banner.webp",
+        "aion2-icon.webp",
+        "../apps/meta/src/assets/",
+        "22% 50%",
+        "22% 50%",
+        0xeae6db,
+        0x2d2b26
+    ),
+    (
+        "palworld",
+        "palworld-catalog.webp",
+        "palworld-icon.webp",
+        "../apps/meta/src/assets/",
+        "53% 50%",
+        "53% 50%",
+        0xcaf1f6,
+        0x003848
+    ),
+    (
+        "gmzz",
+        "gmzz-catalog.webp",
+        "gmzz-icon.webp",
+        "../apps/meta/src/assets/",
+        "66% 50%",
+        "65% 50%",
+        0xf7def8,
+        0x451d47
+    ),
+    (
+        "ro3",
+        "ro3-catalog.webp",
+        "ro3-icon.webp",
+        "../apps/meta/src/assets/",
+        "100% 8%",
+        "100% 8%",
+        0xd1f0fa,
+        0x113555
+    ),
+    (
+        "vrising",
+        "vrising-banner.webp",
+        "vrising-icon.webp",
+        "../apps/meta/src/assets/",
+        "50% 25%",
+        "50% 25%",
+        0xebe4ff,
+        0x33255b
+    ),
+    (
+        "pbz",
+        "pbz-catalog.webp",
+        "pbz-icon.webp",
+        "../apps/meta/src/assets/",
+        "55% 50%",
+        "57% 50%",
+        0xffdfb5,
+        0x462100
+    )
+);
 pub const SEARCH: AssetFile = artwork!("search.svg", "icons/");
 pub const SEARCH_DARK: AssetFile = artwork!("search-dark.svg", "icons/");
 pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
@@ -76,8 +212,6 @@ pub const TITLE_FONT: AssetFile = AssetFile {
     kind: AssetKind::Font,
 };
 pub const ARTWORK: &[AssetFile] = &[
-    COVER,
-    ICON,
     SEARCH,
     SEARCH_DARK,
     CLEAR,
