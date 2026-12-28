@@ -257,6 +257,82 @@ async function exerciseBookmark(page, input, method, labels, capture) {
   await activate(close)
 }
 
+async function compareCardText(page, key, reference, current, prefix, title, description, summary) {
+  const { geometry, key: { viewport, scale } } = expected[key]
+  const article = geometry.findIndex(([tag]) => tag === 'ARTICLE')
+  assert.ok(article >= 0, 'missing reference article')
+  const card = geometry[article][2]
+  const artwork = geometry.slice(article + 1).filter(([tag]) => tag === 'IMG')
+  const clipped = card[1] + card[3] > viewport.height
+  const bookmark = geometry.slice(article).find(([tag]) => tag === 'BUTTON')?.[2]
+  assert.ok(bookmark || clipped, 'missing reference bookmark')
+  for (const [part, locator] of [['title', title], ['summary', description]]) {
+    if (clipped && part === 'summary') {
+      const bounds = await locator.boundingBox()
+      assert.ok(bounds.y >= viewport.height, 'summary unexpectedly visible before scrolling')
+      assert.ok(!expected[key].text.some(row => row[4].some(line => line.content === summary)))
+      assert.ok(expected[key.replace(/-filtered$/, '-dismissed')]?.text.some(row => row[4].some(line => line.content === summary)),
+        'missing scrolled reference summary')
+      continue
+    }
+    const label = await locator.evaluate(element => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const style = getComputedStyle(element)
+      return { text: element.textContent, size: style.fontSize, weight: style.fontWeight, height: style.lineHeight,
+        lines: [...new Set([...range.getClientRects()].map(rect => rect.top))] }
+    })
+    const content = part === 'title' ? await title.innerText() : summary
+    const referenceText = expected[key].text.find(row => row[4].some(line => line.content === content))
+    assert.ok(referenceText, `missing reference ${part}`)
+    const [, size, weight, height, lines] = referenceText
+    const [, iconTop, , iconHeight] = artwork[1][2]
+    const start = part === 'title' ? artwork[1][2][0] + artwork[1][2][2] : artwork[1][2][0]
+    const top = part === 'title' ? iconTop : lines[0].top
+    const crop = [start, top, (bookmark?.[0] ?? card[0] + card[2]) - start, part === 'title' ? Math.min(iconHeight, viewport.height - top) : parseFloat(height)]
+    const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-${part}-diff.png`), crop)
+    const aligned = label.text === content && label.size === size && label.weight === weight && label.height === height &&
+      label.lines.length === lines.length && lines.every((line, index) => line.top === label.lines[index])
+    report[`${key}-${part}`] = { ...pixels, label, aligned }
+  }
+}
+
+async function compareDialogControls(modal, key) {
+  const { geometry, text } = expected[key]
+  const start = geometry.findIndex(row => row[5] === '3010')
+  assert.ok(start >= 0, 'missing reference dialog')
+  const heading = text.findIndex(row => row[0].includes('Arkive Rounded'))
+  assert.ok(heading >= 0, 'missing reference heading')
+  const expectedText = text.slice(heading).flatMap(([, size, weight, height, lines]) =>
+    lines.map(line => [line.content.trimEnd(), line.top, size, weight, height]))
+  let field = 2
+  let action = 4
+  const expectedControls = geometry.slice(start + 1).map(([tag, label, bounds]) => {
+    if (tag === 'INPUT') label = text[heading + field++][4][0].content
+    if (tag === 'BUTTON' && !label) label = text[heading + action++][4][0].content
+    return [tag.toLowerCase(), label, bounds]
+  })
+  const { controls, lines } = await modal.evaluate(root => {
+    const visible = node => {
+      const rect = node.getBoundingClientRect()
+      return rect.bottom > 0 && rect.top < innerHeight && rect.width && rect.height
+    }
+    const controls = [...root.querySelectorAll('[role=button],input,svg')].filter(visible).map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [node.getAttribute('role') ?? node.localName, node.getAttribute('aria-label') ?? (node.textContent || null), [x, y, width, height]]
+    })
+    const lines = [...root.querySelectorAll('.nsh-run')].filter(visible).map(node => {
+      const range = new Range()
+      range.selectNodeContents(node)
+      const { fontSize, fontWeight, lineHeight } = getComputedStyle(node)
+      return [node.textContent.trimEnd(), range.getBoundingClientRect().top, fontSize, fontWeight, lineHeight]
+    })
+    return { controls, lines }
+  })
+  return { controls, expectedControls, lines, expectedText,
+    aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) && JSON.stringify(lines) === JSON.stringify(expectedText) }
+}
+
 async function exerciseSearch(page, input, method, clearName, submitName, captureFocus) {
   const focused = () => input.evaluate(element => element === document.activeElement)
   const submit = page.getByRole('button', { name: submitName, exact: true })
@@ -426,32 +502,7 @@ try {
         const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-${part}-diff.png`), rect)
         report[`${name}-${part}`] = { ...pixels, expected: rect, actual, aligned: actual.every((value, axis) => value === rect[axis]) }
       }
-      for (const [part, locator] of [['title', title], ['summary', description]]) {
-        if (card[1] + card[3] > viewport.height) {
-          report[`${name}-${part}`] = { aligned: false, reason: 'card extends beyond viewport; needs a scrolled control' }
-          continue
-        }
-        const label = await locator.evaluate(element => {
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          const style = getComputedStyle(element)
-          return { text: element.textContent, size: style.fontSize, weight: style.fontWeight, height: style.lineHeight,
-            lines: [...new Set([...range.getClientRects()].map(rect => rect.top))] }
-        })
-        const content = part === 'title' ? await title.innerText() : summary
-        const referenceText = expected[name].text.find(row => row[4].some(line => line.content === content))
-        assert.ok(referenceText, `missing reference ${part}`)
-        const [, size, weight, height, lines] = referenceText
-        const [, iconTop, , iconHeight] = artwork[1][2]
-        const bookmark = geometry.slice(article).find(([tag]) => tag === 'BUTTON')[2]
-        const start = part === 'title' ? artwork[1][2][0] + artwork[1][2][2] : artwork[1][2][0]
-        const top = part === 'title' ? iconTop : lines[0].top
-        const crop = [start, top, bookmark[0] - start, part === 'title' ? iconHeight : parseFloat(height)]
-        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-${part}-diff.png`), crop)
-        const aligned = label.text === content && label.size === size && label.weight === weight && label.height === height &&
-          label.lines.length === lines.length && lines.every((line, index) => line.top === label.lines[index])
-        report[`${name}-${part}`] = { ...pixels, label, aligned }
-      }
+      await compareCardText(page, name, reference, current, prefix, title, description, summary)
     }
     if (catalog) await exerciseBookmark(page, input, method, account, async (state, modal) => {
       if (!compare) return
@@ -476,6 +527,7 @@ try {
           const crop = [rect[0], top, rect[2], rect[1] + rect[3] - top]
           const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-scrolled-details-diff.png`), crop)
           report[`${key}-scrolled-details`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+          await compareCardText(page, key, reference, screen, `${prefix}-${state}`, title, description, summary)
           await compareFooter(page, key, reference, screen, prefix)
         }
       }
@@ -484,7 +536,8 @@ try {
         const { x, y, width, height } = await modal.boundingBox()
         const actual = [x, y, width, height]
         const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-dialog-diff.png`), rect)
-        report[`${key}-dialog`] = { ...pixels, actual, expected: rect, aligned: actual.every((value, axis) => value === rect[axis]) }
+        const form = await compareDialogControls(modal, key)
+        report[`${key}-dialog`] = { ...pixels, actual, expected: rect, form, aligned: form.aligned && actual.every((value, axis) => value === rect[axis]) }
       }
     })
     if (catalog) {

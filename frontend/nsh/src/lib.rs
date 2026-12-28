@@ -14,6 +14,7 @@ fn native(registry: &mut Registry) {
     registry.assets(&[platform::TITLE_FONT]);
     registry.assets(platform::ARTWORK);
     registry.assets(platform::HEADER);
+    registry.assets(platform::ACCOUNT);
     registry.assets(platform::DESKTOP);
     registry.assets(platform::CARDS);
     registry.register::<App>();

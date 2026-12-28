@@ -204,9 +204,9 @@ pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
 pub const BOOKMARK: AssetFile = artwork!("bookmark.svg", "icons/");
 pub const BOOKMARK_DARK: AssetFile = artwork!("bookmark-dark.svg", "icons/");
 pub const LOGO: AssetFile = artwork!("arkive-logo.svg", "../packages/map-shell/src/assets/");
-macro_rules! header_icons {
-    ($($name:literal),+) => {
-        pub const HEADER: &[AssetFile] = &[$(
+macro_rules! themed_icons {
+    ($group:ident, $($name:literal),+) => {
+        pub const $group: &[AssetFile] = &[$(
             AssetFile {
                 uri: concat!("asset:/@arkive-nsh/", $name, ".svg"),
                 source: concat!(env!("CARGO_MANIFEST_DIR"), "/icons/", $name, ".svg"),
@@ -220,13 +220,15 @@ macro_rules! header_icons {
         )+];
     };
 }
-header_icons!(
+themed_icons!(
+    HEADER,
     "language",
     "theme-auto",
     "theme-light",
     "theme-dark",
     "menu"
 );
+themed_icons!(ACCOUNT, "close", "mail", "lock", "eye", "eye-off");
 macro_rules! generated_icon {
     ($name:literal) => {
         AssetFile {
@@ -257,7 +259,6 @@ pub const WORDMARK_DARK: AssetFile = AssetFile {
     source: concat!(env!("OUT_DIR"), "/wordmark-dark.svg"),
     kind: AssetKind::Image,
 };
-pub const EYE: AssetFile = artwork!("eye.svg", "icons/");
 #[cfg(not(arkive_miniprogram))]
 pub const TITLE_FONT: AssetFile = AssetFile {
     uri: "asset:/@arkive-nsh/resource-han-rounded-titles.woff2",
@@ -279,7 +280,6 @@ pub const ARTWORK: &[AssetFile] = &[
     BOOKMARK,
     BOOKMARK_DARK,
     LOGO,
-    EYE,
 ];
 
 #[cfg(not(arkive_miniprogram))]

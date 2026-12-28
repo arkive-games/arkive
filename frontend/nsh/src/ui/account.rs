@@ -1,4 +1,4 @@
-use super::{REM, background, foreground, muted, platform, surface};
+use super::{REM, background, css_length, footer, foreground, muted, platform};
 use nsh_base::{button, dialog, input};
 use nsh_core::prelude::*;
 
@@ -35,9 +35,14 @@ impl Labels {
     }
 }
 
+fn icon(index: usize) -> &'static str {
+    platform::ACCOUNT[index * 2 + usize::from(dark())].uri
+}
+
 fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> impl IntoElement {
     let revealed = signal(false);
     let value = signal(String::new());
+    let mobile = window().width.0 < 768.0;
     view()
         .mt(px(1.25 * REM))
         .gap(px(0.5 * REM))
@@ -50,13 +55,30 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
         )
         .child(
             view()
+                .test_id(if password.is_some() {
+                    "account-password"
+                } else {
+                    "account-email"
+                })
                 .flex_row()
                 .items_center()
-                .bg(surface)
+                .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
                 .rounded(px(0.75 * REM))
                 .h(px(2.75 * REM))
-                .pl(px(2.5 * REM))
-                .pr(px(0.25 * REM))
+                .pl(px(2.5 * REM + 1.0))
+                .pr(px(if password.is_some() {
+                    0.25 * REM
+                } else {
+                    0.75 * REM + 1.0
+                }))
+                .child(
+                    image(move || icon(if password.is_some() { 2 } else { 1 }))
+                        .test_id("account-field-icon")
+                        .absolute()
+                        .left(px(0.75 * REM))
+                        .top(px(0.75 * REM))
+                        .size(px(1.25 * REM)),
+                )
                 .child(
                     input()
                         .label(label)
@@ -66,7 +88,7 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                         .placeholder(hint)
                         .placeholder_color(|| Hsla::from(muted()))
                         .text_color(foreground)
-                        .text_size(px(REM))
+                        .text_size(px(if mobile { REM } else { 0.875 * REM }))
                         .flex_1(),
                 )
                 .child(password.map(|labels| {
@@ -85,14 +107,25 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                         .size(px(2.25 * REM))
                         .items_center()
                         .justify_center()
-                        .child(image(platform::EYE.uri).size(px(1.25 * REM)))
+                        .child(
+                            image(move || icon(if revealed.get() { 4 } else { 3 }))
+                                .size(px(1.25 * REM)),
+                        )
                 })),
         )
 }
 
 fn secondary(label: &'static str) -> impl IntoElement {
-    button().disabled(true).p(px(0.25 * REM)).child(
+    let action = button().disabled(true).p(px(0.25 * REM));
+    #[cfg(arkive_browser)]
+    let action = action.w(px(0.5 * REM
+        + platform::label_width(
+            &format!("500 {}px 'Noto Sans SC Thin'", 0.875 * REM),
+            label,
+        )));
+    action.child(
         text(label)
+            .number_of_lines(1)
             .h(px(1.25 * REM))
             .text_color(|| rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
             .text_size(px(0.875 * REM))
@@ -112,9 +145,9 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
         .justify_between()
         .h(px(2.0 * REM))
         .child(
-            image(platform::LOGO.uri)
-                .tint_color(foreground())
-                .w(px(3.26 * 1.25 * REM))
+            image(footer::wordmark)
+                .test_id("brand-wordmark")
+                .w(px(css_length(3.26 * 1.25 * REM)))
                 .h(px(0.75 * 1.25 * REM))
                 .opacity(0.6),
         )
@@ -135,16 +168,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
                         .bg(|| rgba(if dark() { 0xeeeeee0f } else { 0x2020200f }))
                         .items_center()
                         .justify_center()
-                        .child(
-                            image(|| {
-                                if dark() {
-                                    platform::CLEAR_DARK.uri
-                                } else {
-                                    platform::CLEAR.uri
-                                }
-                            })
-                            .size(px(REM)),
-                        ),
+                        .child(image(|| icon(0)).size(px(REM))),
                 ),
         );
     let content = view()
@@ -155,6 +179,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
         .child(
             text(labels.title)
                 .mt(px(1.25 * REM))
+                .mr(px(2.5 * REM))
                 .font_family("Resource Han Rounded CN")
                 .letter_spacing(px(0.015 * REM))
                 .font_weight(FontWeight::BOLD)
@@ -173,6 +198,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
         .child(field(labels.password, labels.hint, Some(labels)))
         .child(
             button()
+                .test_id("account-submit")
                 .disabled(true)
                 .mt(px(1.25 * REM))
                 .h(px(2.875 * REM))
@@ -188,6 +214,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
                     text(labels.submit)
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_size(px(REM))
+                        .line_height(px(1.5 * REM))
                         .text_color(rgb(0x40251c)),
                 ),
         )

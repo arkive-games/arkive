@@ -137,6 +137,13 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - [Run 52319399070](https://github.com/arkive-games/arkive/actions/runs/52319399070) reports a 1024 x 768 desktop with a 1044 x 788 maximum tracking size at 96 DPI. The normal resize yielded a 1028 x 749 client both times. The retry measured the requested 1280 x 900 and 1440 x 1000. Inspected both downloaded PNGs: four and five columns respectively, with all ten cards, voyage and footer visible at 1440. These captures predate the desktop header.
 - Glimmith was hovered in both captures. The next workflow moves the pointer to the top left before resizing. These English light captures lack a matching Windows React control. Both larger scales remain open.
 
+### Guest sign-in and scrolled catalog checks
+
+- The original heading reserves 2.5 rem on the right. Restoring this space wraps the 390 English title onto two lines and fixes the missing 38.25 CSS pixels. The shared dialog now uses the original field icons, wordmark and responsive text sizes. The browser uses the React centering transform, field hit areas, gradient and shadows. Login, registration and recovery remain disabled.
+- Replayed the 40 frozen catalog states. All 248 screen and crop comparisons meet the rejection limits and all 200 recorded geometry checks align. Only 51 images match exactly. The strict comparator still exits nonzero. Sign-in screens have 26,671–100,424 differing pixels, including 0–9 above tolerance. All eight dialog crops meet limits and match visible control bounds, labels, icon positions, line breaks, type sizes, weights and line heights. The residual variation across the warm gradients and overlay still needs investigation.
+- At 844 x 390, the partial title before scrolling and the complete title and summary after dismissal match the respective React crops exactly. The summary is below the viewport before scrolling on both sides. The harness requires the separate scrolled reference for this case.
+- All 2,514 frontend tests in 231 files passed. The packaged Mini Program totals 3,981,689 bytes (961,531 compressed / 3,353,455 raw WASM). Both locale simulations verified the account icons, password visibility toggle and dismissal. Device checks remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

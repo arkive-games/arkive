@@ -53,6 +53,7 @@ const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file =>
 }))
 for (const [uri, markup] of Object.entries(icons)) {
   if (markup.includes('#202020')) icons[uri.replace('.svg', '-inverse.svg')] = markup.replace('#202020', '#eeeeee')
+  if (markup.includes('#646464')) icons[uri.replace('.svg', '-inverse.svg')] = markup.replace('#646464', '#b4b4b4')
   if (markup.includes('stroke-width="1.9"')) {
     const desktop = markup.replace('stroke-width="1.9"', 'stroke-width="1.8"')
     icons[uri.replace('.svg', '-desktop.svg')] = desktop
@@ -132,6 +133,41 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
 }
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
+[data-testid="account-dialog"] {
+  top: 50% !important;
+  left: 50% !important;
+  translate: -50% -50%;
+  --dialog-base: #fcfcfc;
+  background: linear-gradient(155deg, color-mix(in srgb, #ffd8a0 13%, var(--dialog-base)), var(--dialog-base) 44%) !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+}
+[data-testid="account-dialog"]:has(img[data-dark-wordmark]) { --dialog-base: #111; }
+:is([data-testid="account-field-icon"], [data-testid="account-password"] [role="button"]) {
+  top: 50% !important;
+  translate: 0 -50%;
+}
+:is([data-testid="account-password"], [data-testid="account-email"]) {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --field-rem: 17px;
+}
+:is([data-testid="account-password"], [data-testid="account-email"]) :is(.nsh-v:has(> input), input.nsh-field) {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+:is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field {
+  border: 1px solid transparent;
+  padding: calc(.25 * var(--field-rem)) calc(.75 * var(--field-rem)) calc(.25 * var(--field-rem)) calc(2.5 * var(--field-rem));
+  line-height: calc(1.25 * var(--field-rem));
+}
+[data-testid="account-password"] input.nsh-field { padding-right: calc(2.75 * var(--field-rem)); }
+@media (width < 768px) {
+  :is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field { line-height: calc(1.5 * var(--field-rem)); }
+}
+[data-testid="account-submit"] {
+  background: linear-gradient(110deg, #ffd08a, #ffb398 60%, #ffa7be) !important;
+  box-shadow: 0 6px 16px -10px #c35932;
+}
 [data-testid="catalog-navigation"] [aria-selected="true"] { background: transparent !important; }
 [data-testid="catalog-navigation"] [aria-selected="true"]::before {
   content: "";

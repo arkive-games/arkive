@@ -161,7 +161,14 @@ for (const language of ['zh-CN', 'en-US']) {
     assert.equal(nodes().filter(node => node.in).length, 3)
     assert.ok([...measured].some(font => font.includes("'Arkive-Rounded'")), 'heading measurement fallback')
     assert.ok(nodes().some(node => node.t?.styles.some(style => style.includes("'Arkive-Rounded'"))), 'heading rendering fallback')
-    const dismiss = nodes().find(node => node.p && node.c.some(child => child.c?.some(icon => icon.im?.src.endsWith(clearIcon))))
+    const accountIcon = name => `/assets/@arkive-nsh/${name}${theme === 'dark' ? '-inverse' : ''}.svg`
+    for (const name of ['close', 'mail', 'lock', 'eye']) {
+      assert.ok(nodes().some(node => node.im?.src === accountIcon(name)), `missing dialog icon: ${name}`)
+    }
+    const reveal = nodes().find(node => node.p && node.c.some(child => child.im?.src === accountIcon('eye')))
+    app.event(reveal.id, 'onPress')
+    await waitFor(() => nodes().some(node => node.im?.src === accountIcon('eye-off')))
+    const dismiss = nodes().find(node => node.p && node.c.some(child => child.c?.some(icon => icon.im?.src === accountIcon('close'))))
     assert.ok(dismiss, 'missing dialog close action')
     app.event(dismiss.id, 'onPress')
     await waitFor(() => !app.tree.modals.length)
