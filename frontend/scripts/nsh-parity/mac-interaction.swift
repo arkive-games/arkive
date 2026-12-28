@@ -176,6 +176,11 @@ func exercise() async throws {
         throw CheckError.failed("Missing diagonal cover sweep")
     }
     try move(10, 100)
+    try await Task.sleep(for: .milliseconds(90))
+    try move(142, 310)
+    try await Task.sleep(for: .milliseconds(850))
+    guard try await coverSamples() == final else { throw CheckError.failed("Cover lost its reflection on re-entry") }
+    try move(10, 100)
     try await Task.sleep(for: .milliseconds(850))
     guard try await coverSamples() == idle else { throw CheckError.failed("Cover did not return to idle") }
     func key(_ code: CGKeyCode, shift: Bool = false) async throws -> AXUIElement {

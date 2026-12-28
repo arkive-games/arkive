@@ -130,6 +130,7 @@ macro_rules! artwork {
     };
 }
 
+#[derive(Clone, Copy)]
 pub struct CardArt {
     pub cover: &'static str,
     pub icon: &'static str,

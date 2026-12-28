@@ -432,8 +432,51 @@ pub fn search(
         )
 }
 
+fn cover_image(width: f32, height: f32, art: &platform::CardArt) -> nsh_core::element::Image {
+    image(art.cover)
+        .object_position(ObjectPosition::parse(art.position).unwrap())
+        .w(px(width))
+        .h(px(height))
+        .when(art.zoom != 1.0, |cover| {
+            cover
+                .transform_origin(nsh_core::TransformOrigin::parse(art.position).unwrap())
+                .scale(art.zoom)
+        })
+}
+
 #[cfg(target_os = "macos")]
-fn cover_glass(width: f32, height: f32) -> impl IntoElement {
+fn cover_glass(
+    width: f32,
+    height: f32,
+    art: platform::CardArt,
+    visible: Signal<bool>,
+) -> impl IntoElement {
+    let sweep = |layer: nsh_core::element::View, direction: f32| {
+        layer
+            .translate_x(px(direction * 1.12 * width))
+            .translate_y(px(-direction * 1.12 * height))
+            .transition_transform()
+            .duration(750.0)
+            .ease_bezier(0.22, 1.0, 0.36, 1.0)
+            .group_hover(|style| style.translate_x(px(0.0)).translate_y(px(0.0)))
+    };
+    let stationary = sweep(
+        view()
+            .absolute()
+            .left(px(1.5 * width))
+            .top(px(1.5 * height))
+            .w(px(width))
+            .h(px(height))
+            .child(when(
+                move || visible.get(),
+                move || {
+                    cover_image(width, height, &art)
+                        .brightness(1.06)
+                        .contrast(0.98)
+                },
+            )),
+        -1.0,
+    );
     view()
         .absolute()
         .pointer_events(PointerEvents::None)
@@ -443,19 +486,13 @@ fn cover_glass(width: f32, height: f32) -> impl IntoElement {
         .duration(200.0)
         .ease_bezier(0.25, 0.1, 0.25, 1.0)
         .group_hover(|style| style.opacity(1.0))
-        .child(
+        .child(sweep(
             view()
                 .absolute()
                 .left(px(-1.5 * width))
                 .top(px(-1.5 * height))
                 .w(px(4.0 * width))
                 .h(px(4.0 * height))
-                .bg_linear(deg(150.0))
-                .gradient_from(rgba(0xffffff2b))
-                .gradient_to(rgba(0xffffff06))
-                .gradient_to_position(percentage(0.75))
-                .backdrop_brightness(1.06)
-                .backdrop_contrast(0.98)
                 .mask_linear(
                     deg(height.atan2(width).to_degrees()),
                     [
@@ -463,13 +500,18 @@ fn cover_glass(width: f32, height: f32) -> impl IntoElement {
                         (Hsla::from(rgb(0)), percentage(0.51)),
                     ],
                 )
-                .translate_x(px(1.12 * width))
-                .translate_y(px(-1.12 * height))
-                .transition_transform()
-                .duration(750.0)
-                .ease_bezier(0.22, 1.0, 0.36, 1.0)
-                .group_hover(|style| style.translate_x(px(0.0)).translate_y(px(0.0))),
-        )
+                .child(stationary)
+                .child(
+                    view()
+                        .absolute()
+                        .inset_0()
+                        .bg_linear(deg(150.0))
+                        .gradient_from(rgba(0xffffff2b))
+                        .gradient_to(rgba(0xffffff06))
+                        .gradient_to_position(percentage(0.75)),
+                ),
+            1.0,
+        ))
 }
 
 pub fn game_card(
@@ -506,10 +548,9 @@ pub fn game_card(
     } else {
         css_length(media * 0.75)
     };
-    let cover = image(art.cover)
-        .object_position(ObjectPosition::parse(art.position).unwrap())
-        .w(px(media))
-        .h(px(media_height));
+    #[cfg(target_os = "macos")]
+    let visible = signal(false);
+    let cover = cover_image(media, media_height, &art);
     let cover = if art.zoom == 1.0 && !cfg!(target_os = "macos") {
         cover
             .test_id("catalog-cover")
@@ -520,15 +561,9 @@ pub fn game_card(
             .test_id("catalog-cover")
             .overflow_hidden()
             .rounded(px(responsive(0.7, 0.9)))
-            .child(if art.zoom == 1.0 {
-                cover
-            } else {
-                cover
-                    .transform_origin(nsh_core::TransformOrigin::parse(art.position).unwrap())
-                    .scale(art.zoom)
-            });
+            .child(cover);
         #[cfg(target_os = "macos")]
-        let frame = frame.child(cover_glass(media, media_height));
+        let frame = frame.child(cover_glass(media, media_height, art, visible));
         frame.into_element()
     };
     let body = body
@@ -588,8 +623,24 @@ pub fn game_card(
                         .text_color(muted),
                 ),
         );
-    view()
-        .test_id(&format!("catalog-{}", game.id))
+    let card = view();
+    #[cfg(target_os = "macos")]
+    let card = {
+        let visits = signal(0usize);
+        card.on_mouse_enter(move |_: &MouseEvent| {
+            visits.update(|count| *count += 1);
+            visible.set(true);
+        })
+        .on_mouse_leave(move |_: &MouseEvent| {
+            let visit = visits.get();
+            set_timeout(std::time::Duration::from_millis(200), move || {
+                if visits.get() == visit {
+                    visible.set(false);
+                }
+            });
+        })
+    };
+    card.test_id(&format!("catalog-{}", game.id))
         .group()
         .transition_colors()
         .duration(300.0)

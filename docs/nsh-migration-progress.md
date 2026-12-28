@@ -248,6 +248,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Chromium compared four cursor targets and the focus order against React. At 45, 90, 135 and 180 ms the three controls matched the reference border and shadow samples, duration and easing in both themes. Reduced motion passed separately. All 248 populated catalog comparisons stayed within limits, 200 geometry checks aligned and 51 images matched exactly. The strict comparison still fails.
 - In the signed local Mac build, activating a bookmark focused Close. Tab reached two text fields and Show password; Escape returned to the window. This checks keyboard order only. Native dialog pixels, hover icon colors and motion remain open. No credentials were entered. Six Rust tests and formatting passed. Both simulated Mini Program locales passed with 1,005,111 engine bytes and WASM of 1,005,072 compressed and 3,543,482 raw bytes.
 
+### Mac reflection filters — 2026-12-29
+
+- The pinned Mac renderer supports color matrices for images. Filter the same cover using the original crop and zoom, keep it stationary inside the moving mask with an inverse translation and paint the translucent gradient above it. The filtered image mounts on hover and unmounts after the 200 ms fade unless the pointer returned. One local RSS reading after replay was 154,944 KiB, compared with 167,488 KiB with all filtered images mounted. These are individual readings, not a memory benchmark.
+- At 1200 x 800 English light 1x the three native mean intensity samples now go from `[110, 132, 79]` to `[110, 142, 96]`. The changes `[0, 10, 17]` are closer to React's `[0, 9, 16]` than the earlier `[0, 6, 12]`. Absolute colors still differ. Re-entering after 90 ms restored the same final samples, then leaving returned to idle. The native replay, signature check, six Rust tests, formatting and all four Chromium motion profiles passed. Both simulated Mini Program locales passed; engine 1,004,999 bytes, WASM 1,004,960 compressed and 3,543,538 raw.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
