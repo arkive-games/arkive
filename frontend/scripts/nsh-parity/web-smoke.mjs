@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+import { compareImage, digest } from './compare.mjs'
+import { coverage } from './inventory.mjs'
+
+const root = resolve(import.meta.dirname, '../../nsh')
+const output = resolve(root, '../../output/playwright/nsh-parity')
+const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
+const references = join(output, coverage.react, `v${cases.version}`, 'react')
+const compare = process.argv.includes('--compare')
+const report = {}
+let expected
+if (compare) {
+  const manifest = readFileSync(join(references, 'expectations.json'))
+  assert.equal(digest(manifest), cases.expectations, 'stale React expectations')
+  expected = JSON.parse(manifest)
+}
+mkdirSync(output, { recursive: true })
+const server = await preview({
+  root, configFile: false, build: { outDir: '.nsh/out/Arkive' },
+  preview: { host: '127.0.0.1', port: 0, strictPort: true },
+})
+let browser
+try {
+  browser = await chromium.launch()
+  for (const { locale, viewport, theme, scale } of cases.profiles) {
+    const page = await browser.newPage({ viewport, locale, colorScheme: theme, deviceScaleFactor: scale, reducedMotion: 'reduce', timezoneId: cases.timezone })
+    await page.clock.setFixedTime(new Date(cases.clock))
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    const [name, summary, placeholder] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    await page.goto(server.resolvedUrls.local[0])
+    const input = page.getByPlaceholder(placeholder)
+    await input.waitFor()
+    const title = page.getByText(name, { exact: true })
+    await title.waitFor()
+    await page.getByText(summary, { exact: true }).waitFor()
+    await input.fill('AION2')
+    await title.waitFor({ state: 'hidden' })
+    await input.fill(cases.query)
+    await title.waitFor()
+    await page.waitForFunction(() => [...document.images].some(image => image.naturalWidth === 1320))
+    const images = await page.evaluate(async () => {
+      await Promise.all([...document.images].map(image => image.decode()))
+      return [...document.images].filter(image => image.naturalWidth >= 128).map(image => {
+        const { x, y, width, height } = image.getBoundingClientRect()
+        return { source: image.naturalWidth, x, y, width, height }
+      })
+    })
+    assert.deepEqual(images.map(image => image.source), [1320, 128])
+    console.log(locale, 'rendered artwork', images)
+    const current = await page.screenshot({ path: join(output, `web-${locale}.png`), animations: 'disabled' })
+    if (compare) {
+      const name = `${locale}-${theme}-${viewport.width}-filtered`
+      const reference = readFileSync(join(references, name + '.png'))
+      assert.equal(digest(reference), expected[name].image)
+      report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-diff.png`))
+      const card = expected[name].geometry.find(([element]) => element === 'ARTICLE')[2]
+      report[`${name}-card`] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-card-diff.png`), card)
+    }
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+  if (compare) {
+    writeFileSync(join(output, 'web-report.json'), JSON.stringify(report, null, 2))
+    console.log(report)
+    assert.ok(Object.values(report).every(result => !result.exact), 'filtered catalog differs from React')
+  }
+} finally {
+  await browser?.close()
+  await server.close()
+}

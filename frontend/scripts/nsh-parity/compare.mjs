@@ -39,8 +39,8 @@ export function comparePixels({ before, after, width, height }) {
   return { pixels, exact, changed, maximum, bounds: exact ? bounds : null, ratio: changed / pixels, withinLimit: changed / pixels <= 0.001 }
 }
 
-export async function compareImage(page, reference, actual, viewport, scale, output) {
-  const { overlay, ...report } = await page.evaluate(async ({ before, after, width, height, comparator }) => {
+export async function compareImage(page, reference, actual, viewport, scale, output, crop) {
+  const { overlay, ...report } = await page.evaluate(async ({ before, after, width, height, area, comparator }) => {
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -52,15 +52,18 @@ export async function compareImage(page, reference, actual, viewport, scale, out
       if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error('mismatched viewport')
       context.clearRect(0, 0, width, height)
       context.drawImage(image, 0, 0)
-      return context.getImageData(0, 0, width, height)
+      return context.getImageData(...area)
     }
     const old = await decode(before)
     const current = await decode(after)
-    const result = Function(`return (${comparator})`)()({ before: old.data, after: current.data, width, height })
+    const result = Function(`return (${comparator})`)()({ before: old.data, after: current.data, width: current.width, height: current.height })
+    canvas.width = current.width
+    canvas.height = current.height
     context.putImageData(current, 0, 0)
     return { ...result, overlay: result.exact ? canvas.toDataURL().split(',')[1] : null }
   }, {
     before: reference.toString('base64'), after: actual.toString('base64'),
+    area: (crop ?? [0, 0, viewport.width, viewport.height]).map(value => Math.round(value * scale)),
     width: Math.round(viewport.width * scale), height: Math.round(viewport.height * scale), comparator: comparePixels.toString(),
   })
   if (overlay) writeFileSync(output, Buffer.from(overlay, 'base64'))

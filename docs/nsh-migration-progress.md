@@ -22,11 +22,32 @@ Two fresh replays matched all eight images with zero exact differences. The comp
 
 The frontend regression suite passed 2,512 tests across 230 files with `NODE_OPTIONS=--no-experimental-webstorage pnpm test --maxWorkers=2`. Without that option on Node 26.9.0, 38 tests failed across three files with a `localStorage` warning. CI uses Node 22.
 
-## Toolchain and outstanding gates
+## Phase 1: Rust catalog pilot
 
-Rust 1.97.0 with `wasm32-unknown-unknown` and WeChat DevTools 2.02.2612010 installed. The Mini Program extension at `4818282b7ea42bb5611f1678e175d15293f82438` depends on NSH 0.6 from a moving branch. Its lockfile resolves `f1a9efd4488f368cb24e6fe51dc5ed1f4d1ba24d`; upstream main at `73a65255a7e7efd6df5344f8e415e7b1a46295f0` declares 0.11.1. Test the locked pair before claiming support.
+The first shared slice is in `frontend/nsh/`: a localized Palworld record, the original artwork, a search field and reactive filtering. It does not yet implement the complete controls, card interactions, favorites, full catalog, theme, Arkive fonts, navigation, responsive behavior or detail sheet. Keep the route unported.
 
-- `~/.cargo/bin/nsh --version` reports `nsh 0.6.0 (f1a9efd)` after `rustup run 1.97.0 cargo install --git https://github.com/longbridge/nsh --rev f1a9efd4488f368cb24e6fe51dc5ed1f4d1ba24d --locked nsh-cli`. Cargo warned about yanked transitive dependencies in upstream's lock. Review those before release.
+Use Rust 1.97.0 and `wasm32-unknown-unknown` from the toolchain file. In `frontend/nsh/`, run:
+
+```sh
+rustup component add llvm-tools-preview
+rustup run 1.97.0 cargo install --git https://github.com/longbridge/nsh --rev d1a1ba79ab332b86a97fa5d666817e0b004bcef0 --locked nsh-cli --root .nsh/toolchain
+export PATH="$PWD/.nsh/toolchain/bin:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin:$PATH"
+nsh --version
+cargo test --locked
+nsh package --target web
+nsh package --target miniprogram --out dist
+```
+
+On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustup which rustc` first before invoking `rustc` or packaging. The web build needs `llvm-ar` from the LLVM tools. `nsh --version` must identify `0.6.0 (d1a1ba7)`. The extension at `4818282b7ea42bb5611f1678e175d15293f82438` has an older lockfile referencing `f1a9efd4`, which rejected the extension as a UI module. The pinned NSH commit fixes platform detection. The generated Mini Program runner used the same checkout for core and engine. Arkive must own any required extension changes; a long-term maintainer has not been confirmed.
+
+- Two Rust tests passed for the desktop card tracks and localized search. The 7.3 MB web output opened in local Chromium. From `frontend/`, `node scripts/nsh-parity/web-smoke.mjs` checks artwork decoding and search recovery in both desktop profiles. Add `--compare` for the blocking screen and card pixel checks against React.
+- Web parity **fails**. Pixels over tolerance: zh-CN light 2.80% screen and 9.27% card; en-US dark 95.13% screen and 40.16% card. The 53% cover anchor reduced the light card difference from 29.1%. At 1440, NSH renders the cover at 233 x 175 against React's 232.625 x 174.46875. Check engine rounding, theme and typography before calling this a match.
+- The Mini Program package was generated with `touristappid` and `urlCheck: false`. WASM module: 1.07 MB compressed, 3.28 MB raw. DevTools CLI import stopped at the disabled IDE service port. No DevTools package-size validation, permitted domains, physical devices or review submission have been verified.
+- `.github/workflows/nsh-windows.yml` runs the Windows package and captures its client area on a PR runner. Check the actual run and inspect the screenshot before reporting a result.
+
+## Outstanding gates
+
+- WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
 - Extend the desktop controls with detail, mobile, breakpoint, error, gesture, accessibility and platform-specific cases as the corresponding pilots are developed. Do not extrapolate the desktop replay to devices.
 - Phases 1–2: qualify the shared catalog and interactive map on Windows, web and WeChat before expansion. No Windows runner, DevTools launch or physical device result is recorded yet.
 - Phases 3–6: shared services, complete journeys, package qualification and recovery are outstanding. No production rollout or React retirement is authorized.

@@ -1,0 +1,76 @@
+name: NSH Windows pilot
+
+on:
+  pull_request:
+    paths:
+      - frontend/nsh/**
+      - frontend/apps/meta/src/assets/palworld-*.webp
+      - .github/workflows/nsh-windows.yml
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      RUST_MIN_STACK: 268435456
+    defaults:
+      run:
+        working-directory: frontend/nsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Test and package the Rust application
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup show active-toolchain
+          cargo test --locked
+          $source = (Get-Content Cargo.toml | Select-String '^nsh-core = ').Line
+          if ($source -notmatch 'rev = "([a-f0-9]{40})"') { throw 'Missing NSH revision' }
+          cargo install --git https://github.com/longbridge/nsh --rev $Matches[1] --locked nsh-cli
+          nsh --version
+          nsh package --target windows
+      - name: Capture the packaged window
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class ArkiveWindow {
+            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+          }
+          '@ -ReferencedAssemblies System.Drawing.Primitives
+          $exe = Get-ChildItem .nsh/out -Recurse -File -Filter Arkive.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing packaged executable' }
+          $app = Start-Process $exe.FullName -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            while (!$app.HasExited -and !$app.MainWindowHandle -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+            }
+            if ($app.HasExited -or !$app.MainWindowHandle) { throw 'No Arkive window' }
+            $rect = [System.Drawing.Rectangle]::Empty
+            if (![ArkiveWindow]::GetClientRect($app.MainWindowHandle, [ref]$rect)) { throw 'Missing client area' }
+            $image = [System.Drawing.Bitmap]::new($rect.Width, $rect.Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($image)
+            $dc = $graphics.GetHdc()
+            try {
+              if (![ArkiveWindow]::PrintWindow($app.MainWindowHandle, $dc, 3)) { throw 'Cannot capture client' }
+            } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+            $image.Save((Join-Path $PWD 'catalog.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+            $image.Dispose()
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-catalog-${{ github.event.pull_request.head.sha }}
+          path: frontend/nsh/catalog.png
+          if-no-files-found: error
