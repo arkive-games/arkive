@@ -4,6 +4,11 @@ use nsh_core::ObjectPosition;
 use nsh_core::prelude::*;
 
 pub const REM: f32 = 17.0;
+
+fn css_length(value: f32) -> f32 {
+    (value * 64.0).trunc() / 64.0
+}
+
 pub fn background() -> Rgba {
     rgb(if dark() { 0x111111 } else { 0xfcfcfc })
 }
@@ -118,7 +123,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
 }
 
 pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl IntoElement {
-    let padding = 0.6 * REM;
+    let padding = css_length(0.6 * REM);
     let media = grid.width - 2.0 * (padding + 1.0);
     view()
         .test_id("catalog-palworld")
@@ -140,7 +145,7 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
         )
         .child(
             view()
-                .mt(px(0.55 * REM))
+                .mt(px(css_length(0.55 * REM)))
                 .mx(px(0.25 * REM))
                 .child(
                     view()

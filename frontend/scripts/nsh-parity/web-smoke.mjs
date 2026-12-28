@@ -70,8 +70,20 @@ try {
       const reference = readFileSync(join(references, name + '.png'))
       assert.equal(digest(reference), expected[name].image)
       report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-diff.png`))
-      const card = expected[name].geometry.find(([element]) => element === 'ARTICLE')[2]
+      const geometry = expected[name].geometry
+      const article = geometry.findIndex(([element]) => element === 'ARTICLE')
+      assert.ok(article >= 0, 'missing reference card')
+      const card = geometry[article][2]
       report[`${name}-card`] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-card-diff.png`), card)
+      const artwork = geometry.slice(article + 1).filter(([element]) => element === 'IMG').slice(0, 2)
+      assert.equal(artwork.length, 2, 'missing reference artwork')
+      for (const [index, part] of ['cover', 'icon'].entries()) {
+        const rect = artwork[index][2]
+        const { x, y, width, height } = images[index]
+        const actual = [x, y, width, height]
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-${part}-diff.png`), rect)
+        report[`${name}-${part}`] = { ...pixels, expected: rect, actual, aligned: actual.every((value, axis) => value === rect[axis]) }
+      }
     }
     assert.deepEqual(errors, [])
     await page.close()
@@ -79,7 +91,7 @@ try {
   if (compare) {
     writeFileSync(join(output, 'web-report.json'), JSON.stringify(report, null, 2))
     console.log(report)
-    assert.ok(Object.values(report).every(result => !result.exact), 'filtered catalog differs from React')
+    assert.ok(Object.values(report).every(result => !result.exact && result.aligned !== false), 'filtered catalog differs from React')
   }
 } finally {
   await browser?.close()
