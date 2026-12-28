@@ -5,6 +5,22 @@
   "timezone": "Asia/Shanghai",
   "atlas": "1.1.0.106683",
   "query": "Palworld",
+  "catalog": {
+    "version": 1,
+    "expectations": "64394a9c8c2f4f43bbbff5c7172547d1f7669181c77ddad990154741fd4e15d5",
+    "profiles": [
+      { "locale": "en-US", "theme": "dark", "viewport": { "width": 767, "height": 900 }, "scale": 1, "input": "mouse", "scope": "guest" },
+      { "locale": "en-US", "theme": "dark", "viewport": { "width": 768, "height": 900 }, "scale": 1, "input": "mouse", "scope": "guest" },
+      { "locale": "zh-CN", "theme": "light", "viewport": { "width": 320, "height": 844 }, "scale": 1, "input": "touch", "scope": "guest" },
+      { "locale": "en-US", "theme": "dark", "viewport": { "width": 390, "height": 844 }, "scale": 1, "input": "touch", "scope": "guest" },
+      { "locale": "zh-CN", "theme": "light", "viewport": { "width": 430, "height": 932 }, "scale": 1, "input": "touch", "scope": "guest" },
+      { "locale": "en-US", "theme": "dark", "viewport": { "width": 844, "height": 390 }, "scale": 1, "input": "touch", "scope": "guest" }
+    ],
+    "steps": [
+      { "host": "arkive.games", "route": "/#games", "state": "bookmark", "records": ["palworld"] },
+      { "host": "arkive.games", "route": "/#games", "state": "dismissed", "records": ["palworld"] }
+    ]
+  },
   "profiles": [
     { "locale": "zh-CN", "theme": "light", "viewport": { "width": 1440, "height": 1000 }, "scale": 1, "input": "mouse", "scope": "guest" },
     { "locale": "en-US", "theme": "dark", "viewport": { "width": 1280, "height": 900 }, "scale": 1, "input": "mouse", "scope": "guest" }

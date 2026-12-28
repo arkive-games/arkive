@@ -4,9 +4,10 @@ use nsh_core::ObjectPosition;
 use nsh_core::prelude::*;
 
 pub const REM: f32 = 17.0;
+pub const CONTROL_HEIGHT: f32 = css_length(3.2 * REM);
 
-fn css_length(value: f32) -> f32 {
-    (value * 64.0).trunc() / 64.0
+const fn css_length(value: f32) -> f32 {
+    (value * 64.0) as i32 as f32 / 64.0
 }
 
 pub fn background() -> Rgba {
@@ -32,14 +33,22 @@ fn muted() -> Rgba {
 #[derive(Clone, Copy)]
 pub struct Grid {
     pub gutter: f32,
+    pub mobile: bool,
     width: f32,
 }
 
 impl Grid {
     pub fn new(width: f32) -> Self {
-        let minimum = if width < 768.0 { REM } else { 2.0 * REM };
+        let mobile = width < 768.0;
+        let minimum = if mobile {
+            REM
+        } else if width < 1280.0 {
+            1.5 * REM
+        } else {
+            2.0 * REM
+        };
         let gutter = minimum.max((width - 80.0 * REM) / 2.0);
-        let columns = if width < 768.0 {
+        let columns = if mobile {
             2.0
         } else if width <= 1024.0 {
             3.0
@@ -48,10 +57,11 @@ impl Grid {
         } else {
             5.0
         };
-        let gap = if width < 768.0 { 0.75 } else { 1.25 } * REM;
+        let gap = if mobile { 0.75 } else { 1.25 } * REM;
         Self {
             gutter,
-            width: (width - 2.0 * gutter + gap) / columns - gap,
+            mobile,
+            width: css_length((width - 2.0 * gutter + gap) / columns - gap),
         }
     }
 }
@@ -61,8 +71,16 @@ mod tests {
     use super::Grid;
 
     #[test]
-    fn desktop_tracks_match_measured_react_cards() {
-        for (viewport, left, width) in [(1440.0, 40.0, 255.0), (1280.0, 34.0, 287.0625)] {
+    fn tracks_match_measured_react_cards() {
+        for (viewport, left, width) in [
+            (1440.0, 40.0, 255.0),
+            (1280.0, 34.0, 287.0625),
+            (844.0, 25.5, 250.15625),
+            (768.0, 25.5, 224.828125),
+            (767.0, 17.0, 360.125),
+            (390.0, 17.0, 171.625),
+            (320.0, 17.0, 136.625),
+        ] {
             let grid = Grid::new(viewport);
             assert_eq!(grid.gutter, left);
             assert_eq!(grid.width, width);
@@ -71,13 +89,16 @@ mod tests {
 }
 
 pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElement {
+    let width = window().width.0;
+    let available = width - 2.0 * Grid::new(width).gutter;
+    let field = if width < 768.0 { available } else { 23.0 * REM };
     view()
         .self_end()
         .flex_row()
         .items_center()
         .gap(px(0.5 * REM))
-        .w(px((window().width.0 - 2.0 * REM).min(23.0 * REM)))
-        .h(px(3.2 * REM))
+        .w(px(field))
+        .h(px(CONTROL_HEIGHT))
         .pl(px(REM))
         .pr(px(0.3 * REM))
         .rounded(px(2.0 * REM))
@@ -123,16 +144,18 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
 }
 
 pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl IntoElement {
-    let padding = css_length(0.6 * REM);
+    let responsive = |small: f32, large: f32| (if grid.mobile { small } else { large }) * REM;
+    let padding = css_length(responsive(0.4, 0.6));
     let media = grid.width - 2.0 * (padding + 1.0);
+    let title_size = responsive(0.875, 1.0);
     view()
         .test_id("catalog-palworld")
         .w(px(grid.width))
         .p(px(padding))
-        .pb(px(0.75 * REM))
+        .pb(px(css_length(responsive(0.65, 0.75))))
         .border_1()
         .border_color(border)
-        .rounded(px(1.25 * REM))
+        .rounded(px(responsive(1.0, 1.25)))
         .bg(surface)
         .text_color(foreground)
         .hover(|style| style.bg(rgb(if dark() { 0x003848 } else { 0xcaf1f6 })))
@@ -140,29 +163,29 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
             image(platform::COVER.uri)
                 .object_position(ObjectPosition::parse("53% 50%").unwrap())
                 .w(px(media))
-                .h(px(media * 0.75))
-                .rounded(px(0.9 * REM)),
+                .h(px(if grid.mobile { media } else { media * 0.75 }))
+                .rounded(px(responsive(0.7, 0.9))),
         )
         .child(
             view()
-                .mt(px(css_length(0.55 * REM)))
+                .mt(px(css_length(responsive(0.4, 0.55))))
                 .mx(px(0.25 * REM))
                 .child(
                     view()
                         .flex_row()
                         .items_center()
-                        .gap(px(0.5 * REM))
+                        .gap(px(css_length(responsive(0.35, 0.5))))
                         .child(
                             image(platform::ICON.uri)
-                                .size(px(1.5 * REM))
+                                .size(px(responsive(1.25, 1.5)))
                                 .rounded(px(0.4 * REM)),
                         )
                         .child(
                             text(name)
-                                .text_size(px(REM))
+                                .text_size(px(title_size))
                                 .number_of_lines(1)
-                                .h(px(1.4 * REM))
-                                .line_height(px(1.4 * REM))
+                                .h(px(1.4 * title_size))
+                                .line_height(px(1.4 * title_size))
                                 .font_weight(FontWeight::SEMIBOLD),
                         ),
                 )

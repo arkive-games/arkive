@@ -11,9 +11,14 @@ import { measure } from './measure.mjs'
 const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 const routes = inventory()
 const root = resolve(import.meta.dirname, '../../..')
-const directory = join(root, 'output/playwright/nsh-parity', coverage.react, `v${cases.version}`)
-const recording = process.argv[2] === '--record-react'
-assert.ok(process.argv.length === 2 || (recording && process.argv.length === 3))
+const args = process.argv.slice(2)
+assert.ok(args.every(arg => ['--catalog', '--record-react'].includes(arg)))
+const catalog = args.includes('--catalog')
+const suite = catalog ? cases.catalog : cases
+const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profiles
+const steps = catalog ? [...cases.steps.filter(step => !step.camera), ...suite.steps] : cases.steps
+const directory = join(root, 'output/playwright/nsh-parity', coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`)
+const recording = args.includes('--record-react')
 const mode = recording ? 'react' : 'replay'
 const folder = join(directory, mode)
 const manifest = join(directory, 'react', 'expectations.json')
@@ -23,14 +28,16 @@ if (recording) {
 }
 mkdirSync(folder, { recursive: true })
 const expected = recording ? {} : JSON.parse(readFileSync(manifest, 'utf8'))
-if (!recording) assert.equal(digest(readFileSync(manifest)), cases.expectations, 'stale React expectations')
+if (!recording) assert.equal(digest(readFileSync(manifest)), suite.expectations, 'stale React expectations')
 const browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-checker-imaging'] })
 const reports = {}
 try {
-  for (const profile of cases.profiles) {
+  for (const profile of profiles) {
     const { locale, viewport, theme, scale } = profile
+    const touch = profile.input === 'touch'
+    const activate = locator => touch ? locator.tap() : locator.click()
     const context = await browser.newContext({ locale, viewport, colorScheme: theme, deviceScaleFactor: scale,
-      timezoneId: cases.timezone, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      timezoneId: cases.timezone, reducedMotion: 'reduce', serviceWorkers: 'block', hasTouch: touch })
     const id = `${locale}-${theme}-${viewport.width}`
     const assets = await fixtures(context, join(directory, id), recording)
     const page = await context.newPage()
@@ -40,17 +47,30 @@ try {
     await page.clock.setFixedTime(new Date(cases.clock))
     await page.goto('http://localhost:15172')
     await page.waitForLoadState('networkidle')
-    await page.locator('a[href="#games"]:visible').first().click()
+    await activate(page.locator('a[href="#games"]:visible').first())
     await card.waitFor()
-    for (const step of cases.steps) {
+    for (const step of steps) {
       assert.ok(routes.has(step.host + step.route))
       const name = `${id}-${step.state}`
       console.log(mode, name)
-      if (step.state === 'focus') await search.click()
+      if (step.state === 'focus') await activate(search)
       if (step.state === 'filtered') {
         await search.fill(cases.query)
         await page.waitForFunction(() => document.querySelectorAll('.catalog-game-link').length === 1 &&
-          document.querySelector('[data-ship]')?.getBoundingClientRect().right >= innerWidth - 4)
+          (innerWidth < 1024 || document.querySelector('[data-ship]')?.getBoundingClientRect().right >= innerWidth - 4))
+      }
+      if (step.state === 'bookmark') {
+        await activate(page.locator('.catalog-bookmark'))
+        await page.getByRole('dialog').waitFor()
+        await page.locator('[data-slot="dialog-close"]:focus').waitFor()
+      }
+      if (step.state === 'dismissed') {
+        if (touch) await activate(page.locator('[data-slot="dialog-close"]'))
+        else await page.keyboard.press('Escape')
+        await page.getByRole('dialog').waitFor({ state: 'hidden' })
+        await page.waitForFunction(() => document.activeElement === document.body)
+        assert.equal(await search.inputValue(), cases.query)
+        assert.equal(await page.locator('.catalog-bookmark').getAttribute('aria-pressed'), 'false')
       }
       if (step.state === 'map') {
         await card.click()

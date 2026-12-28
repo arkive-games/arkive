@@ -20,13 +20,18 @@ pub fn catalog() -> impl IntoElement {
     let placeholder = lines.next().unwrap();
     let width = window().width.0;
     let grid = ui::Grid::new(width);
+    let gap = if grid.mobile {
+        2.25 * ui::REM + ui::CONTROL_HEIGHT
+    } else {
+        1.5 * ui::REM
+    };
     view()
         .flex_1()
         .bg(ui::background)
         .font_family("Noto Sans SC Thin")
         .px(px(grid.gutter))
-        .pt(px(6.25 * ui::REM))
-        .gap(px(1.5 * ui::REM))
+        .pt(px(if grid.mobile { 4.5 } else { 6.25 } * ui::REM))
+        .gap(px(gap))
         .child(ui::search(query, placeholder))
         .child(when(
             move || matches_game(name, &query.get()),

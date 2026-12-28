@@ -9,13 +9,16 @@ import { coverage } from './inventory.mjs'
 const root = resolve(import.meta.dirname, '../../nsh')
 const output = resolve(root, '../../output/playwright/nsh-parity')
 const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
-const references = join(output, coverage.react, `v${cases.version}`, 'react')
+const catalog = process.argv.includes('--catalog')
+const suite = catalog ? cases.catalog : cases
+const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profiles
+const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
 let expected
 if (compare) {
   const manifest = readFileSync(join(references, 'expectations.json'))
-  assert.equal(digest(manifest), cases.expectations, 'stale React expectations')
+  assert.equal(digest(manifest), suite.expectations, 'stale React expectations')
   expected = JSON.parse(manifest)
 }
 mkdirSync(output, { recursive: true })
@@ -26,8 +29,9 @@ const server = await preview({
 let browser
 try {
   browser = await chromium.launch()
-  for (const { locale, viewport, theme, scale } of cases.profiles) {
-    const page = await browser.newPage({ viewport, locale, colorScheme: theme, deviceScaleFactor: scale, reducedMotion: 'reduce', timezoneId: cases.timezone })
+  for (const { locale, viewport, theme, scale, input: method } of profiles) {
+    const prefix = catalog ? `web-${locale}-${viewport.width}` : `web-${locale}`
+    const page = await browser.newPage({ viewport, locale, colorScheme: theme, deviceScaleFactor: scale, reducedMotion: 'reduce', timezoneId: cases.timezone, hasTouch: method === 'touch' })
     await page.clock.setFixedTime(new Date(cases.clock))
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -37,9 +41,11 @@ try {
     await input.waitFor()
     const game = page.getByTestId('catalog-palworld')
     const title = game.getByText(name, { exact: true })
-    const description = game.getByText(summary, { exact: true })
+    const description = game.locator('.nsh-run').nth(1)
     await title.waitFor()
     await description.waitFor()
+    const rendered = await description.innerText()
+    assert.ok(rendered === summary || (catalog && rendered.endsWith('…') && summary.startsWith(rendered.slice(0, -1))), 'incorrect summary')
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
     await input.fill(cases.query)
@@ -66,27 +72,31 @@ try {
     })
     assert.deepEqual(images.map(image => image.source), [1320, 128])
     console.log(locale, 'rendered artwork', images)
-    const current = await page.screenshot({ path: join(output, `web-${locale}.png`), animations: 'disabled' })
+    const current = await page.screenshot({ path: join(output, `${prefix}.png`), animations: 'disabled' })
     if (compare) {
       const name = `${locale}-${theme}-${viewport.width}-filtered`
       const reference = readFileSync(join(references, name + '.png'))
       assert.equal(digest(reference), expected[name].image)
-      report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-diff.png`))
+      report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-diff.png`))
       const geometry = expected[name].geometry
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
       const card = geometry[article][2]
-      report[`${name}-card`] = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-card-diff.png`), card)
+      report[`${name}-card`] = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-card-diff.png`), card)
       const artwork = geometry.slice(article + 1).filter(([element]) => element === 'IMG').slice(0, 2)
       assert.equal(artwork.length, 2, 'missing reference artwork')
       for (const [index, part] of ['cover', 'icon'].entries()) {
         const rect = artwork[index][2]
         const { x, y, width, height } = images[index]
         const actual = [x, y, width, height]
-        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-${part}-diff.png`), rect)
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-${part}-diff.png`), rect)
         report[`${name}-${part}`] = { ...pixels, expected: rect, actual, aligned: actual.every((value, axis) => value === rect[axis]) }
       }
       for (const [part, locator] of [['title', title], ['summary', description]]) {
+        if (card[1] + card[3] > viewport.height) {
+          report[`${name}-${part}`] = { aligned: false, reason: 'card extends beyond viewport; needs a scrolled control' }
+          continue
+        }
         const label = await locator.evaluate(element => {
           const range = document.createRange()
           range.selectNodeContents(element)
@@ -94,7 +104,8 @@ try {
           return { text: element.textContent, size: style.fontSize, weight: style.fontWeight, height: style.lineHeight,
             lines: [...range.getClientRects()].map(rect => rect.top) }
         })
-        const referenceText = expected[name].text.find(row => row[4].some(line => line.content === label.text))
+        const content = part === 'title' ? await title.innerText() : summary
+        const referenceText = expected[name].text.find(row => row[4].some(line => line.content === content))
         assert.ok(referenceText, `missing reference ${part}`)
         const [, size, weight, height, lines] = referenceText
         const [, iconTop, , iconHeight] = artwork[1][2]
@@ -102,8 +113,8 @@ try {
         const start = part === 'title' ? artwork[1][2][0] + artwork[1][2][2] : artwork[1][2][0]
         const top = part === 'title' ? iconTop : lines[0].top
         const crop = [start, top, bookmark[0] - start, part === 'title' ? iconHeight : parseFloat(height)]
-        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `web-${locale}-${part}-diff.png`), crop)
-        const aligned = label.size === size && label.weight === weight && label.height === height &&
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-${part}-diff.png`), crop)
+        const aligned = label.text === content && label.size === size && label.weight === weight && label.height === height &&
           label.lines.length === lines.length && lines.every((line, index) => line.top === label.lines[index])
         report[`${name}-${part}`] = { ...pixels, label, aligned }
       }
@@ -112,7 +123,7 @@ try {
     await page.close()
   }
   if (compare) {
-    writeFileSync(join(output, 'web-report.json'), JSON.stringify(report, null, 2))
+    writeFileSync(join(output, catalog ? 'web-catalog-report.json' : 'web-report.json'), JSON.stringify(report, null, 2))
     console.log(report)
     assert.ok(Object.values(report).every(result => !result.exact && result.aligned !== false), 'filtered catalog differs from React')
   }
