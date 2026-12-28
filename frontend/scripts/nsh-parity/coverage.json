@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "react": "41da73b779dfd9855ef796f043aa6478b7495ff3",
+  "unpublished": ["lostark", "sts2"],
+  "targets": ["windows", "web", "miniprogram"],
+  "progress": {},
+  "hosts": {
+    "meta": {
+      "portal": ["/", "/#games", "/#tools"],
+      "history": ["/#updates"],
+      "map": ["/#glimmith/tutorial"],
+      "community": ["/#forum", "/#forum/new", "/#moderation", "/#user/$id", "/#user/$id/posts", "/#user/$id/comments", "/#user/$id/favorites", "/#user/$id/fans", "/#user/$id/following"],
+      "account": ["/#account", "/#account/edit", "/#account/favorites", "/#account/posts", "/#account/comments", "/#account/fans", "/#account/following", "/#account/privacy", "/#notifications", "/#notifications/replies", "/#notifications/mentions", "/#notifications/likes", "/#notifications/system", "/#notifications/settings"],
+      "legacy": ["/user", "/petit-planet"]
+    },
+    "aion2": {
+      "map": ["/"],
+      "wiki": ["/wiki", "/wiki/quest", "/wiki/npc", "/wiki/item"],
+      "detail": ["/wiki/quest/$slug", "/wiki/npc/$slug", "/wiki/item/$slug"],
+      "history": ["/changelog"]
+    },
+    "palworld": {
+      "map": ["/"],
+      "tool": ["/breeding", "/stat-simulator"],
+      "wiki": ["/pals", "/passives", "/active-skills", "/partner-skills", "/items", "/buildings", "/merchants", "/technology", "/dungeons", "/quests", "/basecamp", "/research", "/raids", "/fishing"],
+      "detail": ["/pals/$id", "/active-skills/$id", "/items/$id", "/buildings/$id", "/merchants/$id", "/dungeons/$id", "/dungeons/$id/layouts/$variant", "/quests/$id", "/regions/$id"],
+      "history": ["/changelog"]
+    },
+    "vrising": {
+      "map": ["/"],
+      "wiki": ["/vblood", "/database", "/systems"],
+      "detail": ["/vblood/$id"],
+      "history": ["/changelog"]
+    },
+    "ro3": {
+      "portal": ["/"],
+      "tool": ["/builds"],
+      "wiki": ["/skills", "/talents", "/cards", "/pets", "/monsters", "/equipment", "/souls"],
+      "legacy": ["/overview"],
+      "history": ["/changelog"]
+    },
+    "gmzz": {
+      "portal": ["/"],
+      "tool": ["/tools/build", "/tools/build/c/$id", "/tools/traintrade-station", "/score", "/score/c/$id", "/tools/league-points"],
+      "wiki": ["/fusion", "/reforge", "/traintrade", "/utopia", "/autochess", "/autochess/chess", "/autochess/bonds", "/autochess/items", "/autochess/talents", "/fellows", "/fellows/relations", "/managedtrade", "/secretpartners"],
+      "history": ["/changelog"]
+    },
+    "pbz": {
+      "map": ["/"],
+      "wiki": ["/weapons", "/phantom-edges", "/accessories", "/medicines", "/items", "/enemies", "/skills"],
+      "detail": ["/weapons/$id", "/phantom-edges/$id", "/accessories/$id", "/medicines/$id", "/items/$id", "/enemies/$id"],
+      "history": ["/changelog"]
+    },
+    "oss": { "map": ["/"], "history": ["/changelog"] },
+    "petit-planet": {
+      "wiki": ["/", "/recipes", "/plants", "/plants/crop", "/plants/flowers", "/plants/scenery", "/plants/forage", "/creatures", "/creatures/water", "/creatures/land", "/creatures/coast", "/codes"],
+      "detail": ["/neighbors/$id", "/recipes/$id", "/plants/$id", "/creatures/$id"],
+      "legacy": ["/neighbors", "/ingredients", "/ingredients/$id", "/guides"],
+      "history": ["/changelog"]
+    },
+    "silverpalace": { "map": ["/"], "history": ["/changelog"] }
+  }
+}
