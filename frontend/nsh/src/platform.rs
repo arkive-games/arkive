@@ -1,5 +1,5 @@
-use base64::Engine;
 use nsh_core::element::{AssetFile, AssetKind};
+#[cfg(not(arkive_miniprogram))]
 use nsh_core::prelude::*;
 
 #[cfg(arkive_browser)]
@@ -14,6 +14,7 @@ extern "C" {
     pub fn enable_catalog_weights();
 }
 
+#[cfg(not(arkive_miniprogram))]
 macro_rules! catalog_fonts {
     ($($subset:literal),+) => {
         &[$(AssetFile {
@@ -24,18 +25,47 @@ macro_rules! catalog_fonts {
     };
 }
 
+#[cfg(not(arkive_miniprogram))]
 pub const CATALOG_FONTS: &[AssetFile] = catalog_fonts!(
     "latin", "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115",
     "116", "117", "118", "119"
 );
 
-pub fn webp(bytes: &[u8]) -> String {
-    format!(
-        "data:image/webp;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    )
+macro_rules! artwork {
+    ($name:literal, $source:literal) => {
+        AssetFile {
+            uri: concat!("asset:/@arkive-nsh/", $name),
+            source: concat!(env!("CARGO_MANIFEST_DIR"), "/", $source, $name),
+            kind: AssetKind::Image,
+        }
+    };
 }
 
+pub const COVER: AssetFile = artwork!("palworld-catalog.webp", "../apps/meta/src/assets/");
+pub const ICON: AssetFile = artwork!("palworld-icon.webp", "../apps/meta/src/assets/");
+pub const SEARCH: AssetFile = artwork!("search.svg", "icons/");
+pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
+pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
+pub const ARTWORK: &[AssetFile] = &[COVER, ICON, SEARCH, CLEAR, SUBMIT];
+
+#[cfg(not(arkive_miniprogram))]
 pub fn chinese() -> bool {
     locale().language() == "zh"
+}
+
+#[cfg(arkive_miniprogram)]
+use std::sync::atomic::{AtomicBool, Ordering};
+
+#[cfg(arkive_miniprogram)]
+static CHINESE: AtomicBool = AtomicBool::new(false);
+
+#[cfg(arkive_miniprogram)]
+#[unsafe(no_mangle)]
+pub extern "C" fn arkive_set_chinese(enabled: bool) {
+    CHINESE.store(enabled, Ordering::Relaxed);
+}
+
+#[cfg(arkive_miniprogram)]
+pub fn chinese() -> bool {
+    CHINESE.load(Ordering::Relaxed)
 }

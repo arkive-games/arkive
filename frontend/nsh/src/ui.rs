@@ -1,5 +1,4 @@
 use crate::platform;
-use base64::Engine;
 use nsh_base::{button, input};
 use nsh_core::ObjectPosition;
 use nsh_core::prelude::*;
@@ -24,9 +23,6 @@ fn border() -> Rgba {
 fn muted() -> Rgba {
     rgb(if dark() { 0xb4b4b4 } else { 0x646464 })
 }
-
-const COVER: &[u8] = include_bytes!("../../apps/meta/src/assets/palworld-catalog.webp");
-const ICON: &[u8] = include_bytes!("../../apps/meta/src/assets/palworld-icon.webp");
 
 #[derive(Clone, Copy)]
 pub struct Grid {
@@ -69,14 +65,6 @@ mod tests {
     }
 }
 
-fn icon(path: &str, stroke: f32, size: f32) -> impl IntoElement {
-    let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#202020" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>"##
-    );
-    let encoded = base64::engine::general_purpose::STANDARD.encode(svg);
-    image(format!("data:image/svg+xml;base64,{encoded}")).size(px(size * REM))
-}
-
 pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElement {
     view()
         .self_end()
@@ -92,11 +80,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
         .border_color(border)
         .bg(surface)
         .focus_within(|style| style.border_color(rgb(0x007aff)))
-        .child(icon(
-            "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6",
-            1.8,
-            1.25,
-        ))
+        .child(image(platform::SEARCH.uri).size(px(1.25 * REM)))
         .child(
             input()
                 .test_id("catalog-search")
@@ -118,7 +102,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
                     .items_center()
                     .justify_center()
                     .bg(|| rgb(if dark() { 0x222222 } else { 0xf0f0f0 }))
-                    .child(icon("M18 6l-12 12M6 6l12 12", 2.0, 1.0))
+                    .child(image(platform::CLEAR.uri).size(px(REM)))
             },
         ))
         .child(
@@ -129,7 +113,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
                 .items_center()
                 .justify_center()
                 .bg(rgb(0xffa621))
-                .child(icon("M5 12l14 0M13 18l6 -6M13 6l6 6", 2.2, 1.0)),
+                .child(image(platform::SUBMIT.uri).size(px(REM))),
         )
 }
 
@@ -148,7 +132,7 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
         .text_color(foreground)
         .hover(|style| style.bg(rgb(if dark() { 0x003848 } else { 0xcaf1f6 })))
         .child(
-            image(platform::webp(COVER))
+            image(platform::COVER.uri)
                 .object_position(ObjectPosition::parse("53% 50%").unwrap())
                 .w(px(media))
                 .h(px(media * 0.75))
@@ -164,7 +148,7 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                         .items_center()
                         .gap(px(0.5 * REM))
                         .child(
-                            image(platform::webp(ICON))
+                            image(platform::ICON.uri)
                                 .size(px(1.5 * REM))
                                 .rounded(px(0.4 * REM)),
                         )

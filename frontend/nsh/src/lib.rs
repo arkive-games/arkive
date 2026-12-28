@@ -7,7 +7,9 @@ mod ui;
 
 #[native_module("arkive/native")]
 fn native(registry: &mut Registry) {
+    #[cfg(not(arkive_miniprogram))]
     registry.assets(platform::CATALOG_FONTS);
+    registry.assets(platform::ARTWORK);
     registry.register::<App>();
 }
 

@@ -7,7 +7,6 @@ publish = false
 [workspace]
 
 [dependencies]
-base64 = "0.22"
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "d1a1ba79ab332b86a97fa5d666817e0b004bcef0" }
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "d1a1ba79ab332b86a97fa5d666817e0b004bcef0" }
 

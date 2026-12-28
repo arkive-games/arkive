@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire, registerHooks } from 'node:module'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
+import { brotliDecompressSync } from 'node:zlib'
+
+const root = resolve(import.meta.dirname, '../../nsh')
+const dist = join(root, 'dist')
+const require = createRequire(import.meta.url)
+const hooks = registerHooks({
+  load(url, context, next) {
+    return next(url, url.startsWith(pathToFileURL(dist + '/').href) ? { ...context, format: 'commonjs' } : context)
+  },
+})
+const { prepare } = require(join(dist, 'nsh/fonts.js'))
+const fonts = require(join(dist, 'nsh/subsets.js'))
+const { start } = require(join(dist, 'nsh/nsh-mp.js'))
+let definition
+globalThis.Page = page => { definition = page }
+require(join(dist, 'pages/index/index.js'))
+delete globalThis.Page
+hooks.deregister()
+const compressed = readFileSync(join(dist, 'nsh/app.wasm.br'))
+const bytes = brotliDecompressSync(compressed)
+const module = new WebAssembly.Module(bytes)
+const source = resolve(root, `../apps/meta/public/fonts/noto-sans/${fonts.version}/files`)
+for (const [id, base64] of Object.entries(fonts.data)) {
+  assert.deepEqual(Buffer.from(base64, 'base64'), readFileSync(join(source, `noto-sans-sc-${id}-wght-normal.woff2`)))
+}
+console.log('WASM bytes (compressed, raw):', compressed.length, bytes.length)
+
+const requestsOnUnload = []
+let canvasCreated = false
+globalThis.wx = {
+  getAppBaseInfo: () => ({ language: 'en' }),
+  loadFontFace: options => requestsOnUnload.push(options),
+  createOffscreenCanvas() { canvasCreated = true },
+}
+const closedPage = { ...definition }
+closedPage.onLoad({})
+assert.ok(requestsOnUnload.length)
+closedPage.onUnload()
+for (const request of requestsOnUnload) request.success()
+await delay(0)
+assert.equal(canvasCreated, false, 'page unloaded during font loading must not launch the engine')
+delete globalThis.wx
+
+for (const language of ['zh-CN', 'en-US']) {
+  const [title, , placeholder] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const requests = []
+  const api = { getAppBaseInfo: () => ({ language }), loadFontFace: options => requests.push(options) }
+  let ready = false
+  const pending = prepare(api, fonts).then(result => { ready = true; return result })
+  const last = requests.at(-1)
+  for (const request of requests) {
+    assert.deepEqual(request.scopes, ['native', 'webview'])
+    assert.ok(request.global)
+    if (request !== last) request.success()
+  }
+  await delay(10)
+  assert.equal(ready, false, 'started before the last face was available')
+  last.success()
+  const adapter = await pending
+  const measured = new Set()
+  const errors = []
+  const host = {
+    instantiate: (_, imports) => WebAssembly.instantiate(module, imports),
+    device: () => ({ width: 390, height: 844, pixelRatio: 2, dark: false, os: 'ios' }),
+    onThemeChange: () => () => {}, onResize: () => () => {},
+    now: () => performance.now(), setTimeout, clearTimeout,
+    error: message => errors.push(message),
+    log: (level, message) => { if (level <= 2) errors.push(message) },
+    measure(font, text) { measured.add(font); return text.length * 9 },
+  }
+  const app = await start({ setData() {} }, adapter, host)
+  try {
+    const nodes = () => [...app.tree.nodes.values()]
+    const visible = () => nodes().some(node => node.t?.runs.some(([text]) => text === title))
+    const waitFor = async check => {
+      for (let attempt = 0; attempt < 100 && !check(); attempt++) await delay(10)
+      assert.ok(check(), 'expected a catalog transition')
+    }
+    await waitFor(visible)
+    const input = nodes().find(node => node.in?.ph === placeholder)
+    assert.ok(input, 'wrong input locale')
+    const stack = [...new Set(requests.map(request => `'${request.family}'`))].join(',')
+    assert.ok(stack && measured.size && [...measured].every(font => font.includes(stack)))
+    const styles = nodes().flatMap(node => node.t?.styles ?? []).concat(input.in.css)
+    for (const style of styles) {
+      assert.ok(style.includes(`font-family:${stack},`))
+      const weight = style.match(/font-weight:(\d+)/)[1]
+      assert.ok(requests.some(request => request.desc.weight === weight))
+    }
+    app.text(input.id, 'onChangeText', 'AION2')
+    await waitFor(() => !visible())
+    app.text(input.id, 'onChangeText', 'Palworld')
+    await waitFor(visible)
+    const images = nodes().filter(node => node.im).map(node => node.im.src)
+    assert.equal(images.length, 5)
+    for (const url of images) {
+      assert.ok(url.startsWith('/assets/@arkive-nsh/'), `invalid asset: ${url}`)
+      const original = url.endsWith('.webp') ? '../apps/meta/src/assets' : 'icons'
+      assert.deepEqual(readFileSync(join(dist, url)), readFileSync(join(root, original, url.split('/').at(-1))))
+    }
+    assert.deepEqual(errors, [])
+    console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', images.length, 'images')
+  } finally {
+    app.stop()
+  }
+}
+
+for (const failure of ['timeout', 'rejected']) {
+  const late = []
+  const fallback = await prepare({
+    getAppBaseInfo: () => ({ language: 'en' }),
+    loadFontFace(options) {
+      if (failure === 'rejected') options.fail('simulated rejection')
+      else late.push(options.success)
+    },
+  }, fonts, 10)
+  for (const success of late) success()
+  const family = "'Noto Sans SC Thin','PingFang SC','Helvetica Neue',Helvetica,Arial,sans-serif"
+  const operation = ['in', 1, { css: family }]
+  fallback.apply([operation])
+  assert.equal(fallback.measure(family), operation[2].css)
+  assert.ok(operation[2].css.startsWith("'PingFang SC'"))
+  console.log(failure, 'simulated fallback passed')
+}
