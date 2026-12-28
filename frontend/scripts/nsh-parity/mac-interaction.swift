@@ -17,6 +17,17 @@ func exercise() async throws {
         .first(where: { $0.bundleURL?.path == bundle && $0.isActive }), AXIsProcessTrusted(), CGPreflightScreenCaptureAccess()
     else { throw CheckError.failed("Foreground the packaged English light catalog with Accessibility and Screen Recording access") }
     let root = AXUIElementCreateApplication(app.processIdentifier)
+    func submitPosition(_ node: AXUIElement) -> CGPoint? {
+        if read(node, kAXIdentifierAttribute) as? String == "catalog-submit",
+           let position = read(node, kAXPositionAttribute) {
+            var point = CGPoint.zero
+            if AXValueGetValue(position as! AXValue, .cgPoint, &point) { return point }
+        }
+        for child in read(node, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+            if let point = submitPosition(child) { return point }
+        }
+        return nil
+    }
     let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
     let windows = content.windows.filter { $0.owningApplication?.processID == app.processIdentifier && $0.windowLayer == 0 }
     guard windows.count == 1, let window = windows.first, window.frame.size == CGSize(width: 1200, height: 832),
@@ -181,7 +192,9 @@ func exercise() async throws {
     try check(await key(48, shift: true), "Switch theme")
     for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
     try check(await key(48, shift: true), "Switch theme")
+    guard let beforeMenu = submitPosition(root) else { throw CheckError.failed("Missing search control") }
     try check(await key(125), "Follow system")
+    guard submitPosition(root) == beforeMenu else { throw CheckError.failed("Arrow Down scrolled the catalog") }
     try check(await key(53), "Switch theme")
     try check(await key(53), "Switch theme")
     try check(await key(48), kAXTextFieldRole)

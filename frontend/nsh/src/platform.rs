@@ -1,6 +1,8 @@
 use nsh_core::element::{AssetFile, AssetKind};
 #[cfg(not(any(arkive_miniprogram, arkive_browser)))]
 use nsh_core::prelude::locale;
+#[cfg(target_os = "macos")]
+use nsh_core::storage::Storage;
 
 #[cfg(arkive_browser)]
 use wasm_bindgen::prelude::*;
@@ -339,8 +341,38 @@ pub const ARTWORK: &[AssetFile] = &[
     LOGO,
 ];
 
+#[cfg(target_os = "macos")]
+const LANGUAGE_KEY: &str = "arkive.memory.site.interface.language";
+#[cfg(target_os = "macos")]
+const THEME_KEY: &str = "arkive.memory.site.interface.theme";
+#[cfg(target_os = "macos")]
+const THEMES: [&str; 3] = ["auto", "light", "dark"];
+
+#[cfg(target_os = "macos")]
+pub fn remember_language(chinese: bool) {
+    let _ = Storage::set_item(LANGUAGE_KEY, if chinese { "zh-CN" } else { "en-US" });
+}
+
+#[cfg(target_os = "macos")]
+pub fn remember_theme(index: usize) {
+    let _ = Storage::set_item(THEME_KEY, THEMES[index]);
+}
+
+#[cfg(target_os = "macos")]
+pub fn catalog_theme() -> usize {
+    Storage::get_item(THEME_KEY)
+        .and_then(|value| THEMES.iter().position(|name| *name == value))
+        .unwrap_or_default()
+}
+
 #[cfg(not(any(arkive_miniprogram, arkive_browser)))]
 pub fn chinese() -> bool {
+    #[cfg(target_os = "macos")]
+    match Storage::get_item(LANGUAGE_KEY).as_deref() {
+        Some("zh-CN") => return true,
+        Some("en-US") => return false,
+        _ => {}
+    }
     locale().language() == "zh"
 }
 

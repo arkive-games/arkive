@@ -25,12 +25,12 @@ impl Preferences {
     fn choose(self, panel: Panel, index: usize) {
         match panel {
             Panel::Language => {
-                #[cfg(arkive_browser)]
+                #[cfg(any(arkive_browser, target_os = "macos"))]
                 platform::remember_language(index == 1);
                 self.chinese.set(index == 1);
             }
             Panel::Theme => {
-                #[cfg(arkive_browser)]
+                #[cfg(any(arkive_browser, target_os = "macos"))]
                 platform::remember_theme(index);
                 self.theme.set(index);
                 set_color_scheme(Self::APPEARANCES[index]);
@@ -40,9 +40,9 @@ impl Preferences {
     }
 
     pub fn new(chinese: bool) -> Self {
-        #[cfg(arkive_browser)]
+        #[cfg(any(arkive_browser, target_os = "macos"))]
         let theme = platform::catalog_theme();
-        #[cfg(not(arkive_browser))]
+        #[cfg(not(any(arkive_browser, target_os = "macos")))]
         let theme = 0;
         if theme != 0 {
             set_color_scheme(Self::APPEARANCES[theme]);
@@ -352,6 +352,10 @@ fn desktop_dropdown(
             }
         });
     };
+    #[cfg(target_os = "macos")]
+    let trigger = trigger.capture_keys(nsh_core::KeyCapture::keys([
+        nsh_core::keymap::Keystroke::parse_with("down", true).expect("down"),
+    ]));
     let trigger = trigger
         .cursor(Cursor::Default)
         .on_focus(move || focus(0))

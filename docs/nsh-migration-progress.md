@@ -213,6 +213,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Web now restores the portal's shared theme and language using its existing storage helpers. The build resolves the theme helper's dependencies directly to state-memory core and preferences and rejects a React runtime in the adapter. The adapter measured 20.84 kB before compression.
 - `catalog-memory.mjs` switched the light English catalog to dark and Simplified Chinese, reloaded, applied a temporary `?lng=en-US` override and returned to the saved language. The card background, search prompt, page language and stored theme matched React. English and Simplified Chinese are the only enabled pilot languages. Strict TypeScript checks, six Rust tests, formatting, the packaged Mac signature and the Mac interaction replay passed. Native preference restoration is still open.
 
+### Mac preferences and menu scrolling — 2026-12-29
+
+- Explicit theme and language choices now use the native NSH device store. On the packaged Mac, switching to dark mode and Simplified Chinese, quitting and relaunching restored the localized submit label and the dark client margin (RGB 17, 17, 17). English and Follow System were restored for the preview. Search text remains per session.
+- Arrow Down previously moved focus to the first menu row and scrolled the catalog 40 pixels underneath the menu. Both desktop triggers now consume that keystroke on macOS. The native replay checks the submit position before and after Arrow Down. It passed alongside the cursor, focus and motion checks, six Rust tests, formatting and local signature verification.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
