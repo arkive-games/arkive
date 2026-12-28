@@ -26,6 +26,7 @@ const compressed = readFileSync(join(dist, 'nsh/app.wasm.br'))
 const bytes = brotliDecompressSync(compressed)
 const module = new WebAssembly.Module(bytes)
 const source = resolve(root, `../apps/meta/public/fonts/noto-sans/${fonts.version}/files`)
+assert.deepEqual(Buffer.from(fonts.rounded, 'base64'), readFileSync(resolve(root, '../packages/map-shell/src/assets/resource-han-rounded-titles.woff2')))
 for (const [id, base64] of Object.entries(fonts.data)) {
   assert.deepEqual(Buffer.from(base64, 'base64'), readFileSync(join(source, `noto-sans-sc-${id}-wght-normal.woff2`)))
 }
@@ -85,7 +86,7 @@ for (const language of ['zh-CN', 'en-US']) {
     await waitFor(visible)
     const input = nodes().find(node => node.in?.ph === placeholder)
     assert.ok(input, 'wrong input locale')
-    const stack = [...new Set(requests.map(request => `'${request.family}'`))].join(',')
+    const stack = [...new Set(requests.filter(request => request.desc.weight !== '700').map(request => `'${request.family}'`))].join(',')
     assert.ok(stack && measured.size && [...measured].every(font => font.includes(stack)))
     const styles = nodes().flatMap(node => node.t?.styles ?? []).concat(input.in.css)
     for (const style of styles) {
@@ -99,7 +100,7 @@ for (const language of ['zh-CN', 'en-US']) {
     app.text(input.id, 'onChangeText', 'Palworld')
     await waitFor(visible)
     const images = nodes().filter(node => node.im).map(node => node.im.src)
-    assert.equal(images.length, 5)
+    assert.equal(images.length, 6)
     for (const url of images) {
       assert.ok(url.startsWith('/assets/@arkive-nsh/'), `invalid asset: ${url}`)
       const original = url.endsWith('.webp') ? '../apps/meta/src/assets' : 'icons'
@@ -113,6 +114,18 @@ for (const language of ['zh-CN', 'en-US']) {
     app.event(clear.id, 'onPress')
     await waitFor(() => !clearButton() && input.fo && input.v === '')
     assert.ok(visible())
+    const save = nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/bookmark')))
+    assert.ok(save, 'missing bookmark action')
+    app.event(save.id, 'onPress')
+    await waitFor(() => app.tree.modals.length === 1)
+    assert.equal(nodes().filter(node => node.in).length, 3)
+    assert.ok([...measured].some(font => font.includes("'Arkive-Rounded'")), 'heading measurement fallback')
+    assert.ok(nodes().some(node => node.t?.styles.some(style => style.includes("'Arkive-Rounded'"))), 'heading rendering fallback')
+    const dismiss = nodes().find(node => node.p && node.c.some(child => child.c?.some(icon => icon.im?.src.endsWith(clearIcon))))
+    assert.ok(dismiss, 'missing dialog close action')
+    app.event(dismiss.id, 'onPress')
+    await waitFor(() => !app.tree.modals.length)
+    assert.equal(nodes().filter(node => node.in).length, 1)
     assert.deepEqual(errors, [])
     console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', images.length, 'images')
   } finally {

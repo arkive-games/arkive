@@ -7,11 +7,14 @@ use wasm_bindgen::prelude::*;
 
 #[cfg(arkive_browser)]
 #[wasm_bindgen(
-    inline_js = "export function enableCatalogWeights() { for (const face of document.fonts) { if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900'; } }"
+    inline_js = "export function enableCatalogWeights() { for (const face of document.fonts) { if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900'; } }
+    export function releaseDialogOrigin() { document.activeElement?.blur(); }"
 )]
 extern "C" {
     #[wasm_bindgen(js_name = enableCatalogWeights)]
     pub fn enable_catalog_weights();
+    #[wasm_bindgen(js_name = releaseDialogOrigin)]
+    pub fn release_dialog_origin();
 }
 
 #[cfg(not(arkive_miniprogram))]
@@ -48,7 +51,32 @@ pub const SEARCH_DARK: AssetFile = artwork!("search-dark.svg", "icons/");
 pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
 pub const CLEAR_DARK: AssetFile = artwork!("clear-dark.svg", "icons/");
 pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
-pub const ARTWORK: &[AssetFile] = &[COVER, ICON, SEARCH, SEARCH_DARK, CLEAR, CLEAR_DARK, SUBMIT];
+pub const BOOKMARK: AssetFile = artwork!("bookmark.svg", "icons/");
+pub const BOOKMARK_DARK: AssetFile = artwork!("bookmark-dark.svg", "icons/");
+pub const LOGO: AssetFile = artwork!("arkive-logo.svg", "../packages/map-shell/src/assets/");
+pub const EYE: AssetFile = artwork!("eye.svg", "icons/");
+#[cfg(not(arkive_miniprogram))]
+pub const TITLE_FONT: AssetFile = AssetFile {
+    uri: "asset:/@arkive-nsh/resource-han-rounded-titles.woff2",
+    source: concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../packages/map-shell/src/assets/resource-han-rounded-titles.woff2"
+    ),
+    kind: AssetKind::Font,
+};
+pub const ARTWORK: &[AssetFile] = &[
+    COVER,
+    ICON,
+    SEARCH,
+    SEARCH_DARK,
+    CLEAR,
+    CLEAR_DARK,
+    SUBMIT,
+    BOOKMARK,
+    BOOKMARK_DARK,
+    LOGO,
+    EYE,
+];
 
 #[cfg(not(arkive_miniprogram))]
 pub fn chinese() -> bool {

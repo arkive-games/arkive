@@ -9,6 +9,8 @@ mod ui;
 fn native(registry: &mut Registry) {
     #[cfg(not(arkive_miniprogram))]
     registry.assets(platform::CATALOG_FONTS);
+    #[cfg(not(arkive_miniprogram))]
+    registry.assets(&[platform::TITLE_FONT]);
     registry.assets(platform::ARTWORK);
     registry.register::<App>();
 }

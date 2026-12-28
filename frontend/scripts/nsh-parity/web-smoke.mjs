@@ -15,6 +15,41 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseBookmark(page, input, method, labels, capture) {
+  const [saveLabel, closeLabel, , , , , , showLabel, hideLabel] = labels
+  const bookmark = page.getByRole('button', { name: saveLabel, exact: true })
+  const modal = page.getByTestId('account-dialog')
+  const close = modal.getByRole('button', { name: closeLabel, exact: true })
+  const activate = locator => method === 'touch' ? locator.tap() : locator.click()
+  const query = await input.inputValue()
+  assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
+  await activate(bookmark)
+  await page.waitForFunction(() => document.activeElement.dataset.testid === 'account-close', null, { timeout: 3000 })
+  await page.evaluate(() => document.fonts.ready)
+  await capture('bookmark', modal)
+  if (method === 'touch') await activate(close)
+  else await page.keyboard.press('Escape')
+  await modal.waitFor({ state: 'detached', timeout: 3000 })
+  assert.equal(await input.inputValue(), query)
+  assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BODY')
+  await capture('dismissed')
+  await activate(bookmark)
+  const password = modal.locator('input').last()
+  assert.equal(await password.getAttribute('type'), 'password')
+  await password.fill('test-only')
+  await activate(modal.getByRole('button', { name: showLabel }))
+  await modal.locator('input[type=text]').nth(1).waitFor({ timeout: 3000 })
+  assert.equal(await password.inputValue(), 'test-only')
+  await activate(modal.getByRole('button', { name: hideLabel }))
+  await modal.locator('input[type=password]').waitFor({ timeout: 3000 })
+  await activate(close)
+  await modal.waitFor({ state: 'detached', timeout: 3000 })
+  await activate(bookmark)
+  assert.equal(await modal.locator('input[type=password]').inputValue(), '')
+  await activate(close)
+}
+
 async function exerciseSearch(page, input, method, clearName, submitName) {
   const focused = () => input.evaluate(element => element === document.activeElement)
   const submit = page.getByRole('button', { name: submitName, exact: true })
@@ -73,7 +108,7 @@ try {
     await page.clock.setFixedTime(new Date(cases.clock))
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    const [name, summary, placeholder, fieldName, clearName, submitName] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    const [name, summary, placeholder, fieldName, clearName, submitName, ...account] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
     await page.goto(server.resolvedUrls.local[0])
     const input = page.getByPlaceholder(placeholder)
     await input.waitFor()
@@ -131,7 +166,7 @@ try {
       const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
       assert.ok(fieldIndex > 0, 'missing reference search input')
       const searchParts = geometry.slice(fieldIndex - 1, fieldIndex + 5)
-      const controls = await page.getByTestId('catalog-search-control').locator('img,input,[role=button]').evaluateAll(nodes =>
+      const controls = await page.getByTestId('catalog-search-control').locator('img,svg,input,[role=button]').evaluateAll(nodes =>
         nodes.map(node => {
           const { x, y, width, height } = node.getBoundingClientRect()
           return [node.getAttribute('aria-label'), [x, y, width, height]]
@@ -146,6 +181,13 @@ try {
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
       const card = geometry[article][2]
+      const save = geometry.slice(article).find(([tag, label]) => tag === 'BUTTON' && label === account[0])
+      if (save) {
+        const { x, y, width, height } = await game.getByTestId('catalog-bookmark').boundingBox()
+        const actual = [x, y, width, height]
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-save-diff.png`), save[2])
+        report[`${name}-save`] = { ...pixels, actual, expected: save[2], aligned: actual.every((value, axis) => value === save[2][axis]) }
+      }
       report[`${name}-card`] = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-card-diff.png`), card)
       const artwork = geometry.slice(article + 1).filter(([element]) => element === 'IMG').slice(0, 2)
       assert.equal(artwork.length, 2, 'missing reference artwork')
@@ -183,6 +225,21 @@ try {
         report[`${name}-${part}`] = { ...pixels, label, aligned }
       }
     }
+    if (catalog) await exerciseBookmark(page, input, method, account, async (state, modal) => {
+      if (!compare) return
+      const key = `${locale}-${theme}-${viewport.width}-${state}`
+      const reference = readFileSync(join(references, `${key}.png`))
+      assert.equal(digest(reference), expected[key].image)
+      const screen = await page.screenshot({ path: join(output, `${prefix}-${state}.png`), animations: 'disabled' })
+      report[key] = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-${state}-diff.png`))
+      if (modal) {
+        const rect = expected[key].geometry.find(row => row[5] === '3010')[2]
+        const { x, y, width, height } = await modal.boundingBox()
+        const actual = [x, y, width, height]
+        const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-dialog-diff.png`), rect)
+        report[`${key}-dialog`] = { ...pixels, actual, expected: rect, aligned: actual.every((value, axis) => value === rect[axis]) }
+      }
+    })
     assert.deepEqual(errors, [])
     await page.close()
   }

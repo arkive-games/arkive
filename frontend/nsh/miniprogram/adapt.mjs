@@ -39,7 +39,10 @@ function subsets(locale) {
   return [...ids]
 }
 
-const fonts = { version, chinese: subsets('zh-CN'), english: subsets('en-US'), data }
+const shared = resolve(root, '../packages/map-shell/src/assets')
+const rounded = readFileSync(resolve(shared, 'resource-han-rounded-titles.woff2'), 'base64')
+const fonts = { version, chinese: subsets('zh-CN'), english: subsets('en-US'), data, rounded }
+copyFileSync(resolve(shared, 'resource-han-rounded-titles.LICENSE.txt'), resolve(dist, 'nsh/title-font-license.txt'))
 copyFileSync(resolve(source, 'LICENSE.txt'), resolve(dist, 'nsh/font-license.txt'))
 copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts.js'))
 writeFileSync(resolve(dist, 'nsh/subsets.js'), `module.exports = ${JSON.stringify(fonts)}\n`)

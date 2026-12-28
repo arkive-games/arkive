@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const root = import.meta.dirname
@@ -42,7 +42,34 @@ adapt('crates/nsh-core/src/core/mod.rs', [
         return value;
     }`],
 ])
+const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file => file.endsWith('.svg')).map(file => {
+  const markup = read(join(root, 'icons', file))
+  assert.match(markup, /^<svg [^>]+><path d="[a-zA-Z0-9 .,-]+"\/><\/svg>\s*$/)
+  return [`asset:/@arkive-nsh/${file}`, markup]
+}))
 adapt('crates/nsh-platform-web/web/nsh.js', [
+  ['const NAVIGATED = new Set(', `const arkiveIcons = new Map(${JSON.stringify(Object.entries(icons))});\n$&`],
+  ['const img = el._img;\n    el._fit = mode;', `const markup = arkiveIcons.get(uri);
+    if (markup && !blur && !placeholder && !color) {
+      const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "100%");
+      svg.setAttribute("aria-hidden", "true");
+      svg.classList.add("nsh-fill");
+      (el._vector || el._img).replaceWith(svg);
+      el._vector = svg;
+      return;
+    }
+    if (el._vector) {
+      el._vector.replaceWith(el._img);
+      el._vector = null;
+    }
+    $&`],
+  ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
+    root.addEventListener("touchend", (event) => {
+      if (event.cancelable && event.target.closest(".nsh-press[role=button]") &&
+          !event.target.closest("input, textarea, a, button")) event.preventDefault();
+    }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
   ['.nsh-root * { box-sizing: border-box; }', '$&\n.nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }'],
   ['numericSpan.style.font = font;', '$&\n  numericSpan.style.fontSizeAdjust = "0.54";'],
@@ -77,7 +104,7 @@ adapt('crates/nsh-platform-web/src/encode.rs', [
 adapt('crates/nsh-platform-web/src/text.rs', [
   ['fn line(&self) -> (f32, f32) {', 'pub(crate) fn line(&self) -> (f32, f32) {'],
 ])
-for (const name of ['src', 'locales', 'icons', '../apps']) {
+for (const name of ['src', 'locales', 'icons', '../apps', '../packages']) {
   if (!existsSync(join(app, name))) symlinkSync(join(root, name), join(app, name), process.platform === 'win32' ? 'junction' : 'dir')
 }
 for (const name of ['build.rs', 'nsh.json', 'nsh.lock', 'rust-toolchain.toml', 'Cargo.lock']) {

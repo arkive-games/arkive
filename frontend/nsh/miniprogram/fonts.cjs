@@ -2,6 +2,7 @@
 
 const system = "'PingFang SC','Helvetica Neue',Helvetica,Arial,sans-serif"
 const catalog = "'Noto Sans SC Thin'," + system
+const title = "'Resource Han Rounded CN'," + system
 
 function loadFace(api, source, family, weight, timeout) {
   return new Promise((resolve, reject) => {
@@ -31,14 +32,22 @@ async function prepare(api, fonts, timeout = 5000) {
   const subsets = chinese ? fonts.chinese : fonts.english
   const families = subsets.map(id => `'Arkive-${fonts.version}-${id}'`)
   let stack = system
+  let heading = system
   try {
-    await Promise.all(subsets.flatMap(id => ['400', '600'].map(weight =>
-      loadFace(api, fonts.data[id], `Arkive-${fonts.version}-${id}`, weight, timeout))))
+    await Promise.all([
+      ...subsets.flatMap(id => ['400', '500', '600'].map(weight =>
+        loadFace(api, fonts.data[id], `Arkive-${fonts.version}-${id}`, weight, timeout))),
+      loadFace(api, fonts.rounded, 'Arkive-Rounded', '700', timeout),
+    ])
     stack = families.join(',') + ',' + system
+    heading = "'Arkive-Rounded'," + stack
   } catch (error) {
     console.error('Arkive: catalog font unavailable; using system fonts for this session', error)
   }
-  const resolve = style => style.includes(catalog) ? style.replace(catalog, stack) : style.replace(system, stack)
+  const resolve = style => {
+    if (style.includes(title)) return style.replace(title, heading)
+    return style.includes(catalog) ? style.replace(catalog, stack) : style.replace(system, stack)
+  }
   return {
     chinese,
     measure: resolve,

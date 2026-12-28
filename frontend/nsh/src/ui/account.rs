@@ -1,0 +1,235 @@
+use super::{REM, background, foreground, muted, platform, surface};
+use nsh_base::{button, dialog, input};
+use nsh_core::prelude::*;
+
+#[derive(Clone, Copy)]
+pub struct Labels {
+    close: &'static str,
+    title: &'static str,
+    subtitle: &'static str,
+    email: &'static str,
+    password: &'static str,
+    hint: &'static str,
+    show: &'static str,
+    hide: &'static str,
+    submit: &'static str,
+    register: &'static str,
+    forgot: &'static str,
+}
+
+impl Labels {
+    pub fn from_lines(mut lines: std::str::Lines<'static>) -> Self {
+        Self {
+            close: lines.next().unwrap(),
+            title: lines.next().unwrap(),
+            subtitle: lines.next().unwrap(),
+            email: lines.next().unwrap(),
+            password: lines.next().unwrap(),
+            hint: lines.next().unwrap(),
+            show: lines.next().unwrap(),
+            hide: lines.next().unwrap(),
+            submit: lines.next().unwrap(),
+            register: lines.next().unwrap(),
+            forgot: lines.next().unwrap(),
+        }
+    }
+}
+
+fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> impl IntoElement {
+    let revealed = signal(false);
+    let value = signal(String::new());
+    view()
+        .mt(px(1.25 * REM))
+        .gap(px(0.5 * REM))
+        .child(
+            text(label)
+                .h(px(1.25 * REM))
+                .text_size(px(0.875 * REM))
+                .line_height(px(1.25 * REM))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .bg(surface)
+                .rounded(px(0.75 * REM))
+                .h(px(2.75 * REM))
+                .pl(px(2.5 * REM))
+                .pr(px(0.25 * REM))
+                .child(
+                    input()
+                        .label(label)
+                        .value(move || value.get())
+                        .on_change(move |content: &str| value.set(content.to_owned()))
+                        .masked(move || password.is_some() && !revealed.get())
+                        .placeholder(hint)
+                        .placeholder_color(|| Hsla::from(muted()))
+                        .text_color(foreground)
+                        .text_size(px(REM))
+                        .flex_1(),
+                )
+                .child(password.map(|labels| {
+                    button()
+                        .accessibility_label(move || {
+                            Some(
+                                if revealed.get() {
+                                    labels.hide
+                                } else {
+                                    labels.show
+                                }
+                                .into(),
+                            )
+                        })
+                        .on_press(move || revealed.set(!revealed.get()))
+                        .size(px(2.25 * REM))
+                        .items_center()
+                        .justify_center()
+                        .child(image(platform::EYE.uri).size(px(1.25 * REM)))
+                })),
+        )
+}
+
+fn secondary(label: &'static str) -> impl IntoElement {
+    button().disabled(true).p(px(0.25 * REM)).child(
+        text(label)
+            .h(px(1.25 * REM))
+            .text_color(|| rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
+            .text_size(px(0.875 * REM))
+            .font_weight(FontWeight::MEDIUM)
+            .line_height(px(1.25 * REM)),
+    )
+}
+
+pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
+    let close = move || open.set(false);
+    let target = element_ref();
+    let width = (window().width.0 - 2.0 * REM).min(28.0 * REM);
+    let close_size = if window().width.0 < 768.0 { 2.75 } else { 2.25 } * REM;
+    let header = view()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .h(px(2.0 * REM))
+        .child(
+            image(platform::LOGO.uri)
+                .tint_color(foreground())
+                .w(px(3.26 * 1.25 * REM))
+                .h(px(0.75 * 1.25 * REM))
+                .opacity(0.6),
+        )
+        .child(
+            button()
+                .element_ref(&target)
+                .test_id("account-close")
+                .accessibility_label(Some(labels.close.into()))
+                .on_press(close)
+                .size(px(close_size))
+                .mr(px(REM - close_size / 2.0))
+                .items_center()
+                .justify_center()
+                .child(
+                    view()
+                        .size(px(2.0 * REM))
+                        .rounded(px(REM))
+                        .bg(|| rgba(if dark() { 0xeeeeee0f } else { 0x2020200f }))
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            image(|| {
+                                if dark() {
+                                    platform::CLEAR_DARK.uri
+                                } else {
+                                    platform::CLEAR.uri
+                                }
+                            })
+                            .size(px(REM)),
+                        ),
+                ),
+        );
+    let content = view()
+        .px(px(1.5 * REM))
+        .pt(px(1.25 * REM))
+        .pb(px(1.5 * REM))
+        .child(header)
+        .child(
+            text(labels.title)
+                .mt(px(1.25 * REM))
+                .font_family("Resource Han Rounded CN")
+                .letter_spacing(px(0.015 * REM))
+                .font_weight(FontWeight::BOLD)
+                .text_size(px(1.5 * REM))
+                .line_height(px(2.25 * REM)),
+        )
+        .child(
+            text(labels.subtitle)
+                .mt(px(0.25 * REM))
+                .mb(px(0.25 * REM))
+                .text_size(px(0.875 * REM))
+                .line_height(px(1.25 * REM))
+                .text_color(muted),
+        )
+        .child(field(labels.email, "you@example.com", None))
+        .child(field(labels.password, labels.hint, Some(labels)))
+        .child(
+            button()
+                .disabled(true)
+                .mt(px(1.25 * REM))
+                .h(px(2.875 * REM))
+                .rounded(px(1.5 * REM))
+                .items_center()
+                .justify_center()
+                .bg_linear(deg(110.0))
+                .gradient_from(rgb(0xffd08a))
+                .gradient_via(rgb(0xffb398))
+                .gradient_via_position(percentage(0.6))
+                .gradient_to(rgb(0xffa7be))
+                .child(
+                    text(labels.submit)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(px(REM))
+                        .text_color(rgb(0x40251c)),
+                ),
+        )
+        .child(
+            view()
+                .flex_row()
+                .mt(px(0.75 * REM))
+                .justify_between()
+                .child(secondary(labels.register))
+                .child(secondary(labels.forgot)),
+        );
+    dialog()
+        .close_on_escape(true)
+        .on_open(move || target.focus())
+        .on_cancel(close)
+        .on_close(close)
+        .child(
+            view()
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .font_family("Noto Sans SC Thin")
+                .text_color(foreground)
+                .child(
+                    view()
+                        .absolute()
+                        .inset_0()
+                        .bg(rgba(0x00000080))
+                        .on_press(close),
+                )
+                .child(
+                    scroll()
+                        .test_id("account-dialog")
+                        .w(px(width))
+                        .max_h(px(window().height.0 - 2.0 * REM))
+                        .rounded(px(1.5 * REM))
+                        .bg(background)
+                        .bg_linear(deg(155.0))
+                        .gradient_from(rgb(if dark() { 0x302b24 } else { 0xfcf7f0 }))
+                        .gradient_to(background())
+                        .gradient_to_position(percentage(0.44))
+                        .child(content),
+                ),
+        )
+}

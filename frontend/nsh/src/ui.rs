@@ -4,6 +4,8 @@ use nsh_core::ObjectPosition;
 use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
+pub mod account;
+
 pub const REM: f32 = 17.0;
 pub const CONTROL_HEIGHT: f32 = css_length(3.2 * REM);
 
@@ -226,7 +228,13 @@ pub fn search(
         )
 }
 
-pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl IntoElement {
+pub fn game_card(
+    grid: Grid,
+    name: &'static str,
+    summary: &'static str,
+    bookmark: &'static str,
+    on_bookmark: impl Fn() + 'static,
+) -> impl IntoElement {
     let responsive = |small: f32, large: f32| (if grid.mobile { small } else { large }) * REM;
     let padding = css_length(responsive(0.4, 0.6));
     let media = grid.width - 2.0 * (padding + 1.0);
@@ -281,6 +289,36 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                         .text_size(px(0.75 * REM))
                         .line_height(px(1.125 * REM))
                         .text_color(muted),
+                ),
+        )
+        .child(
+            view()
+                .test_id("catalog-bookmark")
+                .role(AccessibilityRole::Button)
+                .label(bookmark)
+                .focusable(true)
+                .accessibility_state(nsh_core::AccessibilityState {
+                    pressed: Some(nsh_core::Checked::False),
+                    ..Default::default()
+                })
+                .on_press(on_bookmark)
+                .absolute()
+                .right(px(css_length(0.35 * REM)))
+                .bottom(px(css_length(0.15 * REM)))
+                .size(px(2.0 * REM))
+                .rounded(px(REM))
+                .items_center()
+                .justify_center()
+                .hover(|style| style.bg(rgb(if dark() { 0x222222 } else { 0xf0f0f0 })))
+                .child(
+                    image(|| {
+                        if dark() {
+                            platform::BOOKMARK_DARK.uri
+                        } else {
+                            platform::BOOKMARK.uri
+                        }
+                    })
+                    .size(px(1.25 * REM)),
                 ),
         )
 }
