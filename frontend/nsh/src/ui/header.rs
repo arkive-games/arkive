@@ -25,12 +25,12 @@ impl Preferences {
     fn choose(self, panel: Panel, index: usize) {
         match panel {
             Panel::Language => {
-                #[cfg(any(arkive_browser, target_os = "macos"))]
+                #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
                 platform::remember_language(index == 1);
                 self.chinese.set(index == 1);
             }
             Panel::Theme => {
-                #[cfg(any(arkive_browser, target_os = "macos"))]
+                #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
                 platform::remember_theme(index);
                 self.theme.set(index);
                 set_color_scheme(Self::APPEARANCES[index]);
@@ -40,9 +40,9 @@ impl Preferences {
     }
 
     pub fn new(chinese: bool) -> Self {
-        #[cfg(any(arkive_browser, target_os = "macos"))]
+        #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
         let theme = platform::catalog_theme();
-        #[cfg(not(any(arkive_browser, target_os = "macos")))]
+        #[cfg(not(any(arkive_browser, arkive_miniprogram, target_os = "macos")))]
         let theme = 0;
         if theme != 0 {
             set_color_scheme(Self::APPEARANCES[theme]);

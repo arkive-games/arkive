@@ -16,6 +16,7 @@ const hooks = registerHooks({
   },
 })
 const { prepare } = require(join(dist, 'nsh/fonts.js'))
+const preferences = require(join(dist, 'nsh/preferences.js'))
 const fonts = require(join(dist, 'typefaces/subsets.js'))
 const wasmPath = require(join(dist, 'engine/index.js'))
 const { start } = require(join(dist, 'nsh/nsh-mp.js'))
@@ -111,7 +112,13 @@ for (const language of ['zh-CN', 'en-US']) {
   const records = readFileSync(join(root, 'locales', `${language}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1)
   const title = records.find(row => row.startsWith('palworld\t')).split('\t')[2]
   const requests = []
-  const api = { getAppBaseInfo: () => ({ language }), loadFontFace: options => requests.push(options) }
+  const storage = new Map()
+  const api = {
+    getAppBaseInfo: () => ({ language }),
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    loadFontFace: options => requests.push(options),
+  }
   let ready = false
   const pending = prepare(api, fonts).then(result => { ready = true; return result })
   const last = requests.at(-1)
@@ -129,6 +136,7 @@ for (const language of ['zh-CN', 'en-US']) {
   let viewport = { width: 390, height: 844 }
   let resize
   const host = {
+    preferences: preferences.create(api),
     instantiate(path, imports) {
       assert.equal(path, wasmPath)
       return WebAssembly.instantiate(module, imports)
@@ -272,6 +280,7 @@ for (const language of ['zh-CN', 'en-US']) {
     assert.equal(app.tree.typed.get(search().id), 'Palworld')
     const languages = readFileSync(join(root, 'locales/languages.txt'), 'utf8').trim().split(/\r?\n/)
     const other = language === 'en-US' ? 'zh-CN' : 'en-US'
+    assert.equal(storage.size, 0, 'device defaults must not become preferences')
     for (const locale of [other, language]) {
       const trigger = nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/language-desktop')))
       app.event(trigger.id, 'onPress')
@@ -283,6 +292,7 @@ for (const language of ['zh-CN', 'en-US']) {
       const nextPlaceholder = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)[0]
       const localized = () => nodes().find(node => node.in?.ph === nextPlaceholder)
       await waitFor(localized)
+      assert.equal(storage.get('arkive.memory.site.interface.language'), locale)
       assert.equal(localized().v, 'Palworld')
       assert.ok(measured.size && [...measured].every(font => font.includes(stack)))
       assert.ok(nodes().flatMap(node => node.t?.styles ?? []).every(style => style.includes(`font-family:${stack},`)))
@@ -290,11 +300,36 @@ for (const language of ['zh-CN', 'en-US']) {
     app.text(search().id, 'onChangeText', 'AION2')
     await waitFor(() => !visible())
     assert.ok(!nodes().some(node => node.im?.src.endsWith('/aion2-icon.webp')))
+    const themeTrigger = nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/theme-auto-desktop')))
+    app.event(themeTrigger.id, 'onPress')
+    const choices = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+    const opposite = theme === 'dark' ? 'light' : 'dark'
+    const label = choices[opposite === 'light' ? 29 : 30]
+    const option = () => nodes().find(node => node.p && node.c.some(child => child.t?.runs.some(([text]) => text === label)))
+    await waitFor(option)
+    app.event(option().id, 'onPress')
+    await waitFor(() => nodes().some(node => node.im?.src.endsWith(`/wordmark-${opposite}.svg`)))
+    assert.equal(storage.get('arkive.memory.site.interface.theme'), opposite)
     assert.deepEqual(errors, [])
     console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', artwork.length, 'catalog images')
   } finally {
     app.stop()
     assert.equal(resize, undefined)
+  }
+  const restored = await start({ setData() {} }, adapter, wasmPath, {
+    ...host,
+    preferences: preferences.create({ ...api, getAppBaseInfo: () => ({ language: language === 'en-US' ? 'zh-CN' : 'en-US' }) }),
+  })
+  try {
+    const nodes = [...restored.tree.nodes.values()]
+    assert.ok(nodes.some(node => node.in?.ph === placeholder), 'restored saved language')
+    const opposite = language === 'en-US' ? 'light' : 'dark'
+    assert.ok(nodes.some(node => node.im?.src.endsWith(`/wordmark-${opposite}.svg`)), 'restored saved theme')
+    assert.ok(nodes.some(node => node.im?.src.includes(`/theme-${opposite}-desktop`)), 'restored theme choice')
+    assert.deepEqual(errors, [])
+    console.log(language, 'simulated cold start restored language and theme')
+  } finally {
+    restored.stop()
   }
 }
 

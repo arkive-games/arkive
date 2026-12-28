@@ -28,7 +28,6 @@ function loadFace(api, source, family, weight, timeout) {
 }
 
 async function prepare(api, fonts, timeout = 5000) {
-  const chinese = /^zh(?:[-_]|$)/i.test(api.getAppBaseInfo().language)
   const subsets = [...new Set([...fonts.english, ...fonts.chinese])]
   const families = subsets.map(id => `'Arkive-${fonts.version}-${id}'`)
   let stack = system
@@ -49,7 +48,6 @@ async function prepare(api, fonts, timeout = 5000) {
     return style.includes(catalog) ? style.replace(catalog, stack) : style.replace(system, stack)
   }
   return {
-    chinese,
     measure: resolve,
     apply(operations) {
       for (const [kind, , value] of operations) {

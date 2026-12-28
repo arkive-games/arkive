@@ -377,18 +377,56 @@ pub fn chinese() -> bool {
 }
 
 #[cfg(arkive_miniprogram)]
-use std::sync::atomic::{AtomicBool, Ordering};
+pub use miniprogram::{catalog_theme, chinese, remember_language, remember_theme};
 
 #[cfg(arkive_miniprogram)]
-static CHINESE: AtomicBool = AtomicBool::new(false);
+mod miniprogram {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-#[cfg(arkive_miniprogram)]
-#[unsafe(no_mangle)]
-pub extern "C" fn arkive_set_chinese(enabled: bool) {
-    CHINESE.store(enabled, Ordering::Relaxed);
-}
+    static CHINESE: AtomicBool = AtomicBool::new(false);
+    static THEME: AtomicUsize = AtomicUsize::new(0);
+    static LANGUAGE_CHANGED: AtomicBool = AtomicBool::new(false);
+    static THEME_CHANGED: AtomicBool = AtomicBool::new(false);
 
-#[cfg(arkive_miniprogram)]
-pub fn chinese() -> bool {
-    CHINESE.load(Ordering::Relaxed)
+    #[unsafe(no_mangle)]
+    pub extern "C" fn arkive_init_preferences(chinese: bool, theme: usize) {
+        CHINESE.store(chinese, Ordering::Relaxed);
+        THEME.store(if theme <= 2 { theme } else { 0 }, Ordering::Relaxed);
+    }
+
+    pub fn chinese() -> bool {
+        CHINESE.load(Ordering::Relaxed)
+    }
+
+    pub fn catalog_theme() -> usize {
+        THEME.load(Ordering::Relaxed)
+    }
+
+    pub fn remember_language(chinese: bool) {
+        CHINESE.store(chinese, Ordering::Relaxed);
+        LANGUAGE_CHANGED.store(true, Ordering::Relaxed);
+    }
+
+    pub fn remember_theme(index: usize) {
+        THEME.store(index, Ordering::Relaxed);
+        THEME_CHANGED.store(true, Ordering::Relaxed);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn arkive_take_language() -> i32 {
+        if LANGUAGE_CHANGED.swap(false, Ordering::Relaxed) {
+            i32::from(chinese())
+        } else {
+            -1
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn arkive_take_theme() -> i32 {
+        if THEME_CHANGED.swap(false, Ordering::Relaxed) {
+            catalog_theme() as i32
+        } else {
+            -1
+        }
+    }
 }

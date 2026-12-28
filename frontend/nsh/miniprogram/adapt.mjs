@@ -53,6 +53,7 @@ const fonts = { version, chinese: subsets('zh-CN'), english: subsets('en-US'), d
 copyFileSync(resolve(shared, 'resource-han-rounded-titles.LICENSE.txt'), resolve(dist, 'nsh/title-font-license.txt'))
 copyFileSync(resolve(source, 'LICENSE.txt'), resolve(dist, 'nsh/font-license.txt'))
 copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts.js'))
+copyFileSync(resolve(import.meta.dirname, 'preferences.cjs'), resolve(dist, 'nsh/preferences.js'))
 app.subPackages = ['typefaces', 'engine'].map(root => ({ root, pages: [] }))
 for (const { root } of app.subPackages) mkdirSync(join(dist, root), { recursive: true })
 writeFileSync(join(dist, 'app.json'), JSON.stringify(app, null, 2) + '\n')
@@ -70,7 +71,11 @@ writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
     }
     tree.add(ops)`)
   .replace('host.measure(read(fp, fl),', 'host.measure(fonts.measure(read(fp, fl)),')
-  .replace('exports.nsh_mp_init()', 'exports.arkive_set_chinese(Number(fonts.chinese))\n    exports.nsh_mp_init()'))
+  .replace('instantiate: (path, imports) => WXWebAssembly.instantiate(path, imports),', `preferences: require('./preferences.js').create(wx),
+    $&`)
+  .replace('exports.nsh_mp_init()', 'host.preferences.restore(exports)\n    exports.nsh_mp_init()')
+  .replace('exports.nsh_mp_event(id, ptr, len))', `exports.nsh_mp_event(id, ptr, len))
+        if (!stopped && name === 'onPress') host.preferences.save(exports)`))
 writeFileSync(resolve(dist, 'pages/index/index.js'), page
   .replace('    start(this)', `    return this.launchCatalog()
   },
@@ -90,7 +95,7 @@ writeFileSync(resolve(dist, 'pages/index/index.js'), page
   .replace(".catch((error) => console.error('nsh: the app did not start', error))", `.catch(error => {
         if (this.unloaded) return
         console.error('Arkive: catalog startup failed', error)
-        const language = /^zh(?:[-_]|$)/i.test(wx.getAppBaseInfo().language) ? 'zh-CN' : 'en-US'
+        const language = require('../../nsh/preferences.js').language(wx)
         const messages = ${JSON.stringify(startup)}
         wx.showModal({
           title: 'Arkive',

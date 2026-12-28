@@ -218,6 +218,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Explicit theme and language choices now use the native NSH device store. On the packaged Mac, switching to dark mode and Simplified Chinese, quitting and relaunching restored the localized submit label and the dark client margin (RGB 17, 17, 17). English and Follow System were restored for the preview. Search text remains per session.
 - Arrow Down previously moved focus to the first menu row and scrolled the catalog 40 pixels underneath the menu. Both desktop triggers now consume that keystroke on macOS. The native replay checks the submit position before and after Arrow Down. It passed alongside the cursor, focus and motion checks, six Rust tests, formatting and local signature verification.
 
+### WeChat preference restoration — 2026-12-29
+
+- The Mini Program now reads saved language and theme before the Rust catalog starts. Explicit menu choices write to device storage. An invalid or unavailable record falls back to device language and automatic theme. Startup errors use the same language selection even if fonts cannot load.
+- The pinned extension rejects new WebAssembly imports outside its provided runtime. The adapted host instead calls exported Rust functions to initialize preferences and collect explicit changes after presses. The adapter still checks the upstream source hashes before patching.
+- Both simulated locales passed a cold start with opposite device defaults: the rendered search prompt, theme icon and wordmark used the saved choices. Neither startup nor unrelated interactions wrote device defaults. Retry, font rejection and timeout checks passed. Uncompiled sizes: main 1,636,022 bytes, fonts 1,387,317 and engine 1,005,712. This does not qualify DevTools or physical devices.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
