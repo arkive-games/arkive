@@ -71,6 +71,10 @@ it.each(matrix.include)('$app covers router, sitemap and EdgeOne paths', ({ app,
     discovered.add(path)
   }
   const registered = [...routes.values()].filter(row => row.app === app).map(row => row.path)
+  if (app !== 'petit-planet') {
+    const canonical = registered.filter(path => !coverage.hosts[app].legacy?.includes(path))
+    expect([...router].sort()).toEqual(canonical.sort())
+  }
   expect(registered.sort()).toEqual([...discovered].sort())
 })
 

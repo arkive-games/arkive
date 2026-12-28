@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright'
+import { compareCapture, digest } from './compare.mjs'
+import { fixtures } from './fixtures.mjs'
+import { coverage, inventory } from './inventory.mjs'
+import { measure } from './measure.mjs'
+
+const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
+const routes = inventory()
+const root = resolve(import.meta.dirname, '../../..')
+const directory = join(root, 'output/playwright/nsh-parity', coverage.react, `v${cases.version}`)
+const recording = process.argv[2] === '--record-react'
+assert.ok(process.argv.length === 2 || (recording && process.argv.length === 3))
+const mode = recording ? 'react' : 'replay'
+const folder = join(directory, mode)
+const manifest = join(directory, 'react', 'expectations.json')
+if (recording) {
+  assert.ok(!existsSync(manifest), 'reference exists; review before incrementing cases.version')
+  execFileSync('git', ['diff', '--exit-code', coverage.react, '--', 'frontend/apps', 'frontend/packages', 'frontend/vite', 'frontend/pnpm-lock.yaml'], { cwd: root, stdio: 'ignore' })
+}
+mkdirSync(folder, { recursive: true })
+const expected = recording ? {} : JSON.parse(readFileSync(manifest, 'utf8'))
+if (!recording) assert.equal(digest(readFileSync(manifest)), cases.expectations, 'stale React expectations')
+const browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-checker-imaging'] })
+const reports = {}
+try {
+  for (const profile of cases.profiles) {
+    const { locale, viewport, theme, scale } = profile
+    const context = await browser.newContext({ locale, viewport, colorScheme: theme, deviceScaleFactor: scale,
+      timezoneId: cases.timezone, reducedMotion: 'reduce', serviceWorkers: 'block' })
+    const id = `${locale}-${theme}-${viewport.width}`
+    const assets = await fixtures(context, join(directory, id), recording)
+    const page = await context.newPage()
+    const transitions = []
+    const search = page.locator('.catalog-search input')
+    const card = page.locator('.catalog-game-link[href*="localhost:15174"]')
+    await page.clock.setFixedTime(new Date(cases.clock))
+    await page.goto('http://localhost:15172')
+    await page.waitForLoadState('networkidle')
+    await page.locator('a[href="#games"]:visible').first().click()
+    await card.waitFor()
+    for (const step of cases.steps) {
+      assert.ok(routes.has(step.host + step.route))
+      const name = `${id}-${step.state}`
+      console.log(mode, name)
+      if (step.state === 'focus') await search.click()
+      if (step.state === 'filtered') {
+        await search.fill(cases.query)
+        await page.waitForFunction(() => document.querySelectorAll('.catalog-game-link').length === 1 &&
+          document.querySelector('[data-ship]')?.getBoundingClientRect().right >= innerWidth - 4)
+      }
+      if (step.state === 'map') {
+        await card.click()
+        await page.waitForURL('http://localhost:15174/')
+        await page.waitForFunction(() => Boolean(window.__glMap))
+      }
+      await page.mouse.move(0, 0)
+      await page.evaluate(() => document.querySelectorAll('img').forEach(image => { image.loading = 'eager' }))
+      await page.waitForLoadState('networkidle')
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        await Promise.all([...document.images].map(image => image.decode()))
+      })
+      if (step.state === 'idle') {
+        await page.setViewportSize({ ...viewport, width: viewport.width + 1 })
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        await page.setViewportSize(viewport)
+      }
+      await page.waitForFunction(() => document.getAnimations().every(animation =>
+        animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity))
+      const resources = assets.snapshot(step, cases.atlas, locale)
+      const { state, ...layout } = await page.evaluate(measure)
+      assert.equal(state.path, step.route)
+      assert.equal(state.port, step.camera ? '15174' : '15172')
+      assert.equal(state.locale, locale)
+      assert.equal(state.dark, theme === 'dark')
+      assert.deepEqual(state.viewport, viewport)
+      assert.equal(state.scale, scale)
+      assert.equal(state.focus, ['focus', 'filtered'].includes(step.state))
+      if (step.state === 'filtered') assert.deepEqual(state.cards, ['http://localhost:15174/'])
+      if (step.camera) {
+        assert.deepEqual(layout.camera, step.camera)
+        assert.deepEqual(layout.layers, step.layers)
+      }
+      transitions.push(state)
+      const key = { react: coverage.react, clock: cases.clock, timezone: cases.timezone, os: process.platform, browser: browser.version(), ...profile, ...step }
+      const image = await page.screenshot({ path: join(folder, name + '.png'), animations: 'disabled' })
+      const capture = { key, ...resources, ...layout, transitions: [...transitions] }
+      if (recording) expected[name] = { ...capture, image: digest(image) }
+      else {
+        reports[name] = await compareCapture(page, expected[name], { ...capture, image }, directory, name)
+        if (reports[name].exact) {
+          reports[name].image = digest(image)
+          console.log(reports[name])
+        }
+      }
+    }
+    assets.finish()
+    await context.close()
+  }
+  if (recording) writeFileSync(manifest, JSON.stringify(expected, null, 2), { flag: 'wx' })
+  else {
+    writeFileSync(join(folder, 'report.json'), JSON.stringify(reports, null, 2))
+    assert.deepEqual(Object.keys(reports), Object.keys(expected), 'incomplete replay')
+    for (const [name, report] of Object.entries(reports)) assert.ok(report.withinLimit, `${name}: pixel limit exceeded`)
+    for (const [name, report] of Object.entries(reports)) assert.equal(report.exact, 0, `${name}: unreviewed React rasterization`)
+  }
+  console.log('React expectations:', digest(readFileSync(manifest)))
+} finally {
+  await browser.close()
+}
