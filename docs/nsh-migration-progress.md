@@ -24,13 +24,14 @@ The frontend regression suite passed 2,512 tests across 230 files with `NODE_OPT
 
 ## Phase 1: Rust catalog pilot
 
-The first shared slice is in `frontend/nsh/`: a localized Palworld record, the original artwork, a search field and reactive filtering. It does not yet implement the complete controls, card interactions, favorites, full catalog, theme, Arkive fonts, navigation, responsive behavior or detail sheet. Keep the route unported.
+The first shared slice is in `frontend/nsh/`: a localized Palworld record, the original artwork, light and dark colors, a search field and reactive filtering. The complete controls, card interactions, favorites, full catalog, navigation, responsive behavior and detail sheet are outstanding. Keep the route unported.
 
 Use Rust 1.97.0 and `wasm32-unknown-unknown` from the toolchain file. In `frontend/nsh/`, run:
 
 ```sh
 rustup component add llvm-tools-preview
 rustup run 1.97.0 cargo install --git https://github.com/longbridge/nsh --rev d1a1ba79ab332b86a97fa5d666817e0b004bcef0 --locked nsh-cli --root .nsh/toolchain
+rustup run 1.97.0 cargo install wasm-bindgen-cli --version 0.2.131 --locked --root .nsh/toolchain
 export PATH="$PWD/.nsh/toolchain/bin:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin:$PATH"
 nsh --version
 cargo test --locked
@@ -40,9 +41,11 @@ nsh package --target miniprogram --out dist
 
 On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustup which rustc` first before invoking `rustc` or packaging. The web build needs `llvm-ar` from the LLVM tools. `nsh --version` must identify `0.6.0 (d1a1ba7)`. The extension at `4818282b7ea42bb5611f1678e175d15293f82438` has an older lockfile referencing `f1a9efd4`, which rejected the extension as a UI module. The pinned NSH commit fixes platform detection. The generated Mini Program runner used the same checkout for core and engine. Arkive must own any required extension changes; a long-term maintainer has not been confirmed.
 
-- Two Rust tests passed for the desktop card tracks and localized search. The 7.3 MB web output opened in local Chromium. From `frontend/`, `node scripts/nsh-parity/web-smoke.mjs` checks artwork decoding and search recovery in both desktop profiles. Add `--compare` for the blocking screen and card pixel checks against React.
-- Web parity **fails**. Pixels over tolerance: zh-CN light 2.80% screen and 9.27% card; en-US dark 95.13% screen and 40.16% card. The 53% cover anchor reduced the light card difference from 29.1%. At 1440, NSH renders the cover at 233 x 175 against React's 232.625 x 174.46875. Check engine rounding, theme and typography before calling this a match.
+- Two Rust tests passed for the desktop card tracks and localized search. The 7.8 MB web output opened in local Chromium. From `frontend/`, `node scripts/nsh-parity/web-smoke.mjs` checks artwork decoding, the rendered title face and search recovery in both desktop profiles. Add `--compare` for the blocking screen and card pixel checks against React.
+- Web parity **fails**. Pixels over tolerance: zh-CN light 2.93% screen and 8.05% card; en-US dark 7.06% screen and 8.12% card. At 1440, NSH renders the cover at 233 x 175 against React's 232.625 x 174.46875. The core rounds edges in `rounded_layout` using `frame_ratio`; retain the original device scale when investigating this discrepancy.
+- The web platform registered all 17 Noto Sans SC variable subsets at weight 100. The browser adapter restores their weight range before composing the screen. Chromium's actual rendered face changed from the system fallback to `NotoSansSC-Thin_SemiBold` for all four Chinese and eight Latin title glyphs. Other controls and native platforms need separate checks.
 - The Mini Program package was generated with `touristappid` and `urlCheck: false`. WASM module: 1.07 MB compressed, 3.28 MB raw. DevTools CLI import stopped at the disabled IDE service port. No DevTools package-size validation, permitted domains, physical devices or review submission have been verified.
+- The rebuilt module imports only `nsh` and `nsh_mp`. The Mini Program extension sees 17 font assets but `src/cli/project.rs` omits them from the project. Its `runtime/nsh/nsh-mp.js` measures text using a canvas. Extend both measurement and drawing and test font loading before accepting this target.
 - `.github/workflows/nsh-windows.yml` runs the Windows package and captures its client area on a PR runner. Check the actual run and inspect the screenshot before reporting a result.
 
 ## Outstanding gates

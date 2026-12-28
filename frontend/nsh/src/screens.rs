@@ -22,7 +22,8 @@ pub fn catalog() -> impl IntoElement {
     let grid = ui::Grid::new(width);
     view()
         .flex_1()
-        .bg(rgb(0xfafafa))
+        .bg(ui::background)
+        .font_family("Noto Sans SC Thin")
         .px(px(grid.gutter))
         .pt(px(6.25 * ui::REM))
         .gap(px(1.5 * ui::REM))

@@ -5,6 +5,26 @@ use nsh_core::ObjectPosition;
 use nsh_core::prelude::*;
 
 pub const REM: f32 = 17.0;
+pub fn background() -> Rgba {
+    rgb(if dark() { 0x111111 } else { 0xfcfcfc })
+}
+
+fn surface() -> Rgba {
+    rgb(if dark() { 0x191919 } else { 0xf9f9f9 })
+}
+
+fn foreground() -> Rgba {
+    rgb(if dark() { 0xeeeeee } else { 0x202020 })
+}
+
+fn border() -> Rgba {
+    rgb(if dark() { 0x3a3a3a } else { 0xd9d9d9 })
+}
+
+fn muted() -> Rgba {
+    rgb(if dark() { 0xb4b4b4 } else { 0x646464 })
+}
+
 const COVER: &[u8] = include_bytes!("../../apps/meta/src/assets/palworld-catalog.webp");
 const ICON: &[u8] = include_bytes!("../../apps/meta/src/assets/palworld-icon.webp");
 
@@ -69,7 +89,8 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
         .pr(px(0.3 * REM))
         .rounded(px(2.0 * REM))
         .border_1()
-        .border_color(rgb(0xd4d4d4))
+        .border_color(border)
+        .bg(surface)
         .focus_within(|style| style.border_color(rgb(0x007aff)))
         .child(icon(
             "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6",
@@ -83,6 +104,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
                 .on_change(move |value: &str| query.set(value.to_owned()))
                 .placeholder(placeholder)
                 .flex_1()
+                .text_color(foreground)
                 .text_size(px(0.875 * REM)),
         )
         .child(when(
@@ -95,7 +117,7 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
                     .rounded(px(REM))
                     .items_center()
                     .justify_center()
-                    .bg(rgb(0xeeeeee))
+                    .bg(|| rgb(if dark() { 0x222222 } else { 0xf0f0f0 }))
                     .child(icon("M18 6l-12 12M6 6l12 12", 2.0, 1.0))
             },
         ))
@@ -120,10 +142,11 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
         .p(px(padding))
         .pb(px(0.75 * REM))
         .border_1()
-        .border_color(rgb(0xd4d4d4))
+        .border_color(border)
         .rounded(px(1.25 * REM))
-        .bg(rgb(0xffffff))
-        .hover(|style| style.bg(rgb(0xcaf1f6)))
+        .bg(surface)
+        .text_color(foreground)
+        .hover(|style| style.bg(rgb(if dark() { 0x003848 } else { 0xcaf1f6 })))
         .child(
             image(platform::webp(COVER))
                 .object_position(ObjectPosition::parse("53% 50%").unwrap())
@@ -148,6 +171,7 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                         .child(
                             text(name)
                                 .text_size(px(REM))
+                                .line_height(px(1.4 * REM))
                                 .font_weight(FontWeight::SEMIBOLD),
                         ),
                 )
@@ -155,7 +179,8 @@ pub fn game_card(grid: Grid, name: &'static str, summary: &'static str) -> impl 
                     text(summary)
                         .mt(px(0.125 * REM))
                         .text_size(px(0.75 * REM))
-                        .text_color(rgb(0x737373)),
+                        .line_height(px(1.125 * REM))
+                        .text_color(muted),
                 ),
         )
 }
