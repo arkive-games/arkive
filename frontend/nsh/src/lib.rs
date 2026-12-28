@@ -19,7 +19,5 @@ fn native(registry: &mut Registry) {
 
 #[component]
 pub fn App() -> impl IntoElement {
-    #[cfg(arkive_browser)]
-    platform::enable_catalog_weights();
     app_window().id("main").content(screens::catalog)
 }

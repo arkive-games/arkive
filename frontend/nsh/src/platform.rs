@@ -6,8 +6,12 @@ use nsh_core::prelude::*;
 use wasm_bindgen::prelude::*;
 
 #[cfg(arkive_browser)]
-#[wasm_bindgen(
-    inline_js = "export function enableCatalogWeights() { for (const face of document.fonts) { if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900'; } }
+#[wasm_bindgen(inline_js = "export function configureCatalogText(language) {
+      document.documentElement.lang = language;
+      for (const face of document.fonts) {
+        if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900';
+      }
+    }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
     export function labelWidth(font, label) {
       const span = document.createElement('span');
@@ -17,11 +21,10 @@ use wasm_bindgen::prelude::*;
       const width = span.getBoundingClientRect().width;
       span.remove();
       return width;
-    }"
-)]
+    }")]
 extern "C" {
-    #[wasm_bindgen(js_name = enableCatalogWeights)]
-    pub fn enable_catalog_weights();
+    #[wasm_bindgen(js_name = configureCatalogText)]
+    pub fn configure_catalog_text(language: &str);
     #[wasm_bindgen(js_name = releaseDialogOrigin)]
     pub fn release_dialog_origin();
     #[wasm_bindgen(js_name = labelWidth)]
@@ -201,6 +204,16 @@ pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
 pub const BOOKMARK: AssetFile = artwork!("bookmark.svg", "icons/");
 pub const BOOKMARK_DARK: AssetFile = artwork!("bookmark-dark.svg", "icons/");
 pub const LOGO: AssetFile = artwork!("arkive-logo.svg", "../packages/map-shell/src/assets/");
+pub const WORDMARK_LIGHT: AssetFile = AssetFile {
+    uri: "asset:/@arkive-nsh/wordmark-light.svg",
+    source: concat!(env!("OUT_DIR"), "/wordmark-light.svg"),
+    kind: AssetKind::Image,
+};
+pub const WORDMARK_DARK: AssetFile = AssetFile {
+    uri: "asset:/@arkive-nsh/wordmark-dark.svg",
+    source: concat!(env!("OUT_DIR"), "/wordmark-dark.svg"),
+    kind: AssetKind::Image,
+};
 pub const EYE: AssetFile = artwork!("eye.svg", "icons/");
 #[cfg(not(arkive_miniprogram))]
 pub const TITLE_FONT: AssetFile = AssetFile {
@@ -212,6 +225,8 @@ pub const TITLE_FONT: AssetFile = AssetFile {
     kind: AssetKind::Font,
 };
 pub const ARTWORK: &[AssetFile] = &[
+    WORDMARK_LIGHT,
+    WORDMARK_DARK,
     SEARCH,
     SEARCH_DARK,
     CLEAR,

@@ -5,6 +5,8 @@ use nsh_core::prelude::*;
 pub fn catalog() -> impl IntoElement {
     let query = signal(String::new());
     let chinese = platform::chinese();
+    #[cfg(arkive_browser)]
+    platform::configure_catalog_text(if chinese { "zh-CN" } else { "en-US" });
     let catalog = Catalog::new(chinese);
     let selected = signal(0usize);
     let results = signal(catalog.filter("", 0));
@@ -21,7 +23,8 @@ pub fn catalog() -> impl IntoElement {
         clear: lines.next().unwrap(),
         submit: lines.next().unwrap(),
     };
-    let account = ui::account::Labels::from_lines(lines);
+    let account = ui::account::Labels::from_lines(&mut lines);
+    let footer = ui::footer::Labels::from_lines(lines);
     let signing_in = signal(false);
     let width = signal(window().width.0);
     effect(move || {
@@ -39,6 +42,7 @@ pub fn catalog() -> impl IntoElement {
                 ui::Grid::new(width.get()),
                 catalog,
                 search,
+                footer,
                 query,
                 selected,
                 results,
@@ -55,6 +59,7 @@ fn catalog_layout(
     grid: ui::Grid,
     catalog: Catalog,
     search: ui::SearchLabels,
+    footer: ui::footer::Labels,
     query: Signal<String>,
     selected: Signal<usize>,
     results: Signal<crate::catalog::Results>,
@@ -75,18 +80,15 @@ fn catalog_layout(
     );
     let content_height = signal(0.0);
     let scroll_offset = signal(0.0);
-    let footer_height = if grid.mobile {
-        0.0
-    } else {
-        ui::voyage::FOOTER_HEIGHT
-    };
+    let footer_height = signal(0.0);
+    let catalog_scroll = element_ref();
     let controls = if grid.mobile {
         view().flex_col().gap(px(0.75 * ui::REM))
     } else {
         view().flex_row_reverse().justify_between().gap(px(ui::REM))
     };
     let content = view()
-        .min_h(move || px(window().height.0 - footer_height))
+        .min_h(move || px(window().height.0 - footer_height.get()))
         .on_layout(move |bounds: &Bounds<Points>| content_height.set(bounds.size.height.0))
         .px(px(grid.gutter))
         .pt(px(if grid.mobile { 4.5 } else { 6.25 } * ui::REM))
@@ -127,15 +129,20 @@ fn catalog_layout(
         .child(
             scroll()
                 .test_id("catalog-scroll")
+                .element_ref(&catalog_scroll)
                 .flex_1()
                 .on_scroll(move |event: &ScrollEvent| scroll_offset.set(event.offset.y.0))
                 .child(content)
-                .child(view().h(px(footer_height))),
+                .child(ui::footer::site_footer(
+                    grid,
+                    footer,
+                    catalog_scroll,
+                    footer_height,
+                )),
         )
-        .child(
-            (!grid.mobile)
-                .then(|| ui::voyage::indicator(grid.viewport, content_height, scroll_offset)),
-        )
+        .child((!grid.mobile).then(|| {
+            ui::voyage::indicator(grid.viewport, content_height, footer_height, scroll_offset)
+        }))
 }
 
 #[cfg(test)]

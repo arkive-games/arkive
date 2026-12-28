@@ -123,7 +123,14 @@ for (const language of ['zh-CN', 'en-US']) {
     app.event(categories[3].id, 'onPress')
     await waitFor(visible)
     assert.equal(app.tree.typed.get(input.id), 'Palworld')
-    const images = nodes().filter(node => node.im).map(node => node.im.src)
+    const theme = language === 'en-US' ? 'dark' : 'light'
+    const wordmark = `/assets/@arkive-nsh/wordmark-${theme}.svg`
+    assert.equal(nodes().filter(node => node.im?.src === wordmark).length, 1)
+    const svg = readFileSync(join(dist, wordmark), 'utf8')
+    const logo = readFileSync(join(root, '../packages/map-shell/src/assets/arkive-logo.svg'), 'utf8')
+    assert.ok(svg.includes(logo.slice(logo.indexOf('<path'), logo.indexOf('</svg>'))))
+    assert.ok(svg.includes(theme === 'dark' ? 'fill="white"' : 'fill="url(#brand)"'))
+    const images = nodes().filter(node => node.im && node.im.src !== wordmark).map(node => node.im.src)
     assert.equal(images.length, 6)
     for (const url of images) {
       assert.ok(url.startsWith('/assets/@arkive-nsh/'), `invalid asset: ${url}`)

@@ -54,6 +54,26 @@ async function exerciseVoyage(page, viewport) {
     return rect.left + rect.width / 2 === innerWidth - 14
   }, null, { timeout: 3000 })
   assert.equal(await position(), viewport.width - 14)
+  await page.getByTestId('footer-home').tap()
+  await page.waitForFunction(() => document.querySelector('[data-testid="voyage-ship"]').getBoundingClientRect().left === 1.25,
+    null, { timeout: 3000 })
+}
+
+async function compareFooter(page, key, reference, screen, prefix) {
+  const { viewport, scale } = expected[key].key
+  const geometry = expected[key].geometry.filter(([tag]) => tag === 'BUTTON' || tag === 'A')
+  const rectangles = geometry.slice(-6).map(([, , rect]) => rect)
+  const [brand] = rectangles
+  assert.equal(brand[2], 83.125, 'missing reference wordmark')
+  const actual = await page.getByTestId('site-footer').locator('[data-testid=footer-home], [data-testid=footer-navigation] > *, [data-testid=footer-metadata] > :last-child').evaluateAll(nodes =>
+    nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [x, y, width, height]
+    }))
+  const top = Math.min(...rectangles.map(rect => rect[1])) - 17
+  const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-footer-diff.png`),
+    [0, top, viewport.width, viewport.height - top])
+  report[`${key}-footer`] = { ...pixels, actual, expected: rectangles, aligned: JSON.stringify(actual) === JSON.stringify(rectangles) }
 }
 
 async function compareSearch(page, key, reference, screen, prefix) {
@@ -235,6 +255,7 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     const input = page.getByPlaceholder(placeholder)
     await input.waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), locale)
     const game = page.getByTestId('catalog-palworld')
     const title = game.getByText(name, { exact: true })
     const description = game.getByText(summary, { exact: true })
@@ -297,6 +318,7 @@ try {
       const geometry = expected[name].geometry
       const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
       await compareSearch(page, name, reference, current, prefix)
+      if (catalog && viewport.height > 390) await compareFooter(page, name, reference, current, prefix)
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
       if (catalog) {
@@ -383,6 +405,7 @@ try {
           const crop = [rect[0], top, rect[2], rect[1] + rect[3] - top]
           const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-scrolled-details-diff.png`), crop)
           report[`${key}-scrolled-details`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
+          await compareFooter(page, key, reference, screen, prefix)
         }
       }
       if (modal) {

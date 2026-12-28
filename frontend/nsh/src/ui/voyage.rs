@@ -3,7 +3,6 @@ use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 use std::fmt::Write;
 
-pub const FOOTER_HEIGHT: f32 = 3.25 * REM;
 const HEIGHT: f32 = 34.0;
 const SHIP: &str = "M11 2 L11 18 L3 18 Z M13 5 L13 18 L20 18 Z M2 20 H22 L19 24 H5 Z";
 
@@ -32,9 +31,14 @@ fn route(width: f32, completed: bool) -> ImageSrc {
     ))
 }
 
-pub fn indicator(width: f32, content: Signal<f32>, offset: Signal<f32>) -> impl IntoElement {
+pub fn indicator(
+    width: f32,
+    content: Signal<f32>,
+    footer: Signal<f32>,
+    offset: Signal<f32>,
+) -> impl IntoElement {
     let progress = move || {
-        let distance = content.get() + FOOTER_HEIGHT - window().height.0;
+        let distance = content.get() + footer.get() - window().height.0;
         if distance > 1.0 {
             (offset.get() / distance).clamp(0.0, 1.0)
         } else {

@@ -6,6 +6,7 @@ use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 pub mod account;
+pub mod footer;
 pub mod voyage;
 
 pub const REM: f32 = 17.0;
@@ -173,6 +174,7 @@ pub fn categories(
                 .child(title)
                 .child(
                     text(move || results.get().counts[index].to_string())
+                        .tabular_nums()
                         .number_of_lines(1)
                         .text_size(px(0.75 * REM))
                         .h(px(1.125 * REM))

@@ -1,0 +1,102 @@
+use super::{Grid, REM, css_length, muted};
+use crate::platform;
+use nsh_core::prelude::*;
+
+#[derive(Clone, Copy)]
+pub struct Labels {
+    navigation: [&'static str; 4],
+    filing: &'static str,
+}
+
+impl Labels {
+    pub fn from_lines(mut lines: impl Iterator<Item = &'static str>) -> Self {
+        Self {
+            navigation: std::array::from_fn(|_| lines.next().unwrap()),
+            filing: lines.next().unwrap(),
+        }
+    }
+}
+
+fn wordmark() -> &'static str {
+    if dark() {
+        platform::WORDMARK_DARK.uri
+    } else {
+        platform::WORDMARK_LIGHT.uri
+    }
+}
+
+pub fn site_footer(
+    grid: Grid,
+    labels: Labels,
+    catalog_scroll: ElementRef,
+    height: Signal<f32>,
+) -> impl IntoElement {
+    let padding = if grid.mobile { REM } else { 2.0 * REM };
+    let row = if grid.mobile {
+        view().flex_col().gap_y(px(0.75 * REM))
+    } else {
+        view().flex_row().items_center().gap_x(px(REM))
+    };
+    let brand = view().items_start();
+    let metadata = view()
+        .test_id("footer-metadata")
+        .flex_row()
+        .flex_wrap()
+        .gap_x(px(0.75 * REM))
+        .gap_y(px(0.25 * REM));
+    let (brand, metadata) = if grid.mobile {
+        (brand, metadata)
+    } else {
+        (brand.flex_1(), metadata.flex_1().justify_end())
+    };
+    let navigation = view()
+        .test_id("footer-navigation")
+        .flex_row()
+        .flex_wrap()
+        .gap_x(px(1.25 * REM))
+        .gap_y(px(0.5 * REM))
+        .children(labels.navigation.map(|label| {
+            let item = text(label)
+                .flex_shrink_0()
+                .number_of_lines(1)
+                .text_size(px(0.875 * REM))
+                .line_height(px(1.25 * REM));
+            #[cfg(arkive_browser)]
+            let item = item.w(px(super::platform::label_width(
+                &format!("400 {}px 'Noto Sans SC Thin'", 0.875 * REM),
+                label,
+            )));
+            item
+        }));
+    row.test_id("site-footer")
+        .on_layout(move |bounds: &Bounds<Points>| height.set(bounds.size.height.0))
+        .text_color(muted)
+        .flex_shrink_0()
+        .px(px(padding.max((grid.viewport - 85.0 * REM) / 2.0)))
+        .py(px(REM))
+        .child(
+            brand.child(
+                view()
+                    .test_id("footer-home")
+                    .role(AccessibilityRole::Link)
+                    .label("Arkive")
+                    .focusable(true)
+                    .on_press(move || catalog_scroll.scroll_to_offset(px(0.0), false))
+                    .child(
+                        image(wordmark)
+                            .w(px(css_length(3.26 * 1.5 * REM)))
+                            .h(px(0.75 * 1.5 * REM)),
+                    ),
+            ),
+        )
+        .child(navigation)
+        .child(
+            metadata.children(["© 2025-2026 Arkive.games", labels.filing].map(|label| {
+                let item = text(label)
+                    .max_w(percentage(1.0))
+                    .text_size(px(0.75 * REM))
+                    .line_height(px(css_length(0.75 * REM * 1.3333333)));
+                if grid.mobile { item } else { item.text_right() }
+            })),
+        )
+}

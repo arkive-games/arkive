@@ -45,6 +45,7 @@ adapt('crates/nsh-core/src/core/mod.rs', [
         return value;
     }`],
 ])
+const wordmark = readFileSync(join(root, '../packages/map-shell/src/assets/arkive-logo.svg')).toString('base64')
 const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file => file.endsWith('.svg')).map(file => {
   const markup = read(join(root, 'icons', file))
   assert.match(markup, /^<svg [^>]+>(?:<path d="[a-zA-Z0-9 .,-]+"\/>)+<\/svg>\s*$/)
@@ -76,16 +77,48 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
     }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
-  ['s.left = `${f[0]}px`;', 's.left = `${Math.round(f[0] * 64) / 64}px`;'],
+  ['s.left = `${f[0]}px`;', 's.left = `${Math.ceil(f[0] * 64 - 0.5) / 64}px`;'],
   ['s.top = `${f[1]}px`;\n    s.width = `${f[2]}px`;',
     's.top = `${f[1]}px`;\n    s.width = `${Math.round(f[2] * 64) / 64}px`;'],
   ['field.style.width = `${w}px`;', 'field.style.width = `${Math.round(w * 64) / 64}px`;'],
   ['.nsh-root * { box-sizing: border-box; }', `$&
 .nsh-run, .nsh-root input, .nsh-root textarea { font-size-adjust: 0.54 !important; }
 [data-testid="catalog-search-control"] input.nsh-field { height: auto !important; }
-[data-testid="catalog-submit"] {
+[data-testid="catalog-categories"] [role="button"], [data-testid="catalog-submit"] {
   border-radius: 999rem !important;
+}
+[data-testid="catalog-submit"] {
   background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
+}
+[data-testid="footer-home"] {
+  background: linear-gradient(90deg, #17181c, #4d3b17 48%, #8f6511 80%, #b57e0d);
+  mask: url(data:image/svg+xml;base64,${wordmark}) center / contain no-repeat;
+}
+[data-testid="footer-home"] img { visibility: hidden; }
+@media (prefers-color-scheme: dark) {
+  [data-testid="footer-home"] { background: white; }
+}
+[data-testid="footer-metadata"] {
+  --arkive-rem: 17px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.25 * var(--arkive-rem)) calc(0.75 * var(--arkive-rem));
+  font: 400 calc(0.75 * var(--arkive-rem))/1.333333333 'Noto Sans SC Thin';
+  font-size-adjust: 0.54;
+}
+[data-testid="footer-metadata"] > * {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  white-space: normal;
+}
+[data-testid="footer-metadata"] .nsh-run {
+  display: contents;
+  white-space: normal !important;
+  font: inherit !important;
+}
+@media (min-width: 768px) {
+  [data-testid="footer-metadata"] { justify-content: flex-end; text-align: right; }
 }`],
   ['numericSpan.style.font = font;', '$&\n  numericSpan.style.fontSizeAdjust = "0.54";'],
   ['this.measure.font = this.str(fp, fl);\n          return this.measure.measureText(this.str(tp, tl)).width;',
