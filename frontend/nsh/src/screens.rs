@@ -23,6 +23,43 @@ pub fn catalog() -> impl IntoElement {
     };
     let account = ui::account::Labels::from_lines(lines);
     let signing_in = signal(false);
+    let width = signal(window().width.0);
+    effect(move || {
+        let current = window().width.0;
+        if width.get() != current {
+            width.set(current);
+        }
+    });
+    view()
+        .flex_1()
+        .bg(ui::background)
+        .font_family("Noto Sans SC Thin")
+        .child(dynamic(move || {
+            catalog_layout(
+                ui::Grid::new(width.get()),
+                catalog,
+                search,
+                query,
+                selected,
+                results,
+                signing_in,
+            )
+        }))
+        .child(when(
+            move || signing_in.get(),
+            move || ui::account::sign_in(account, signing_in),
+        ))
+}
+
+fn catalog_layout(
+    grid: ui::Grid,
+    catalog: Catalog,
+    search: ui::SearchLabels,
+    query: Signal<String>,
+    selected: Signal<usize>,
+    results: Signal<crate::catalog::Results>,
+    signing_in: Signal<bool>,
+) -> impl IntoElement {
     let field = element_ref();
     on_key_with(
         "/",
@@ -36,9 +73,7 @@ pub fn catalog() -> impl IntoElement {
             }
         },
     );
-    let width = window().width.0;
-    let grid = ui::Grid::new(width);
-    let content_height = signal(window().height.0);
+    let content_height = signal(0.0);
     let scroll_offset = signal(0.0);
     let footer_height = if grid.mobile {
         0.0
@@ -51,7 +86,7 @@ pub fn catalog() -> impl IntoElement {
         view().flex_row_reverse().justify_between().gap(px(ui::REM))
     };
     let content = view()
-        .min_h(px(window().height.0 - footer_height))
+        .min_h(move || px(window().height.0 - footer_height))
         .on_layout(move |bounds: &Bounds<Points>| content_height.set(bounds.size.height.0))
         .px(px(grid.gutter))
         .pt(px(if grid.mobile { 4.5 } else { 6.25 } * ui::REM))
@@ -59,7 +94,7 @@ pub fn catalog() -> impl IntoElement {
         .gap(px(1.5 * ui::REM))
         .child(
             controls
-                .child(ui::search(query, field, search))
+                .child(ui::search(grid, query, field, search))
                 .child(ui::categories(grid, catalog, selected, results)),
         )
         .child(
@@ -89,8 +124,6 @@ pub fn catalog() -> impl IntoElement {
         );
     view()
         .flex_1()
-        .bg(ui::background)
-        .font_family("Noto Sans SC Thin")
         .child(
             scroll()
                 .test_id("catalog-scroll")
@@ -99,11 +132,10 @@ pub fn catalog() -> impl IntoElement {
                 .child(content)
                 .child(view().h(px(footer_height))),
         )
-        .child((!grid.mobile).then(|| ui::voyage::indicator(content_height, scroll_offset)))
-        .child(when(
-            move || signing_in.get(),
-            move || ui::account::sign_in(account, signing_in),
-        ))
+        .child(
+            (!grid.mobile)
+                .then(|| ui::voyage::indicator(grid.viewport, content_height, scroll_offset)),
+        )
 }
 
 #[cfg(test)]

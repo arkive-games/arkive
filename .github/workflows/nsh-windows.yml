@@ -48,13 +48,19 @@ jobs:
           using System.Runtime.InteropServices;
           public static class ArkiveWindow {
             [DllImport("user32.dll", SetLastError=true)] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool GetWindowRect(IntPtr hwnd, out System.Drawing.Rectangle bounds);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+            [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
+            [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
             [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
           }
           '@ -ReferencedAssemblies System.Drawing.Primitives
           $exe = Get-ChildItem .nsh/out -Recurse -File -Filter Arkive.exe | Select-Object -First 1
           if (!$exe) { throw 'Missing packaged executable' }
           $app = Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru -RedirectStandardOutput 'startup.log' -RedirectStandardError 'startup-error.log'
+          $previousDpi = [ArkiveWindow]::SetThreadDpiAwarenessContext([IntPtr](-4))
           try {
+            if ($previousDpi -eq [IntPtr]::Zero) { throw 'Cannot measure physical pixels' }
             $deadline = (Get-Date).AddSeconds(30)
             $handle = [IntPtr]::Zero
             $rect = [System.Drawing.Rectangle]::Empty
@@ -75,22 +81,42 @@ jobs:
               }
             } while ((Get-Date) -lt $deadline)
             if ($handle -eq [IntPtr]::Zero) { throw "No usable client area: handle=$candidate, rect=$rect, error=$lastError" }
-            Write-Host "Capturing $($app.MainWindowTitle): $rect"
-            Start-Sleep -Seconds 2
-            $image = [System.Drawing.Bitmap]::new($rect.Width, $rect.Height)
-            $graphics = [System.Drawing.Graphics]::FromImage($image)
-            $dc = $graphics.GetHdc()
-            try {
-              if (![ArkiveWindow]::PrintWindow($handle, $dc, 3)) { throw 'Cannot capture client' }
-            } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
-            $image.Save((Join-Path $PWD 'catalog.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-            $image.Dispose()
+            $dpi = [ArkiveWindow]::GetDpiForWindow($handle)
+            if (!$dpi) { throw 'Missing window DPI' }
+            $bounds = [System.Drawing.Rectangle]::Empty
+            foreach ($target in @([System.Drawing.Size]::new(1280, 900), [System.Drawing.Size]::new(1440, 1000))) {
+              $width = [int]($target.Width * $dpi / 96)
+              $height = [int]($target.Height * $dpi / 96)
+              if (![ArkiveWindow]::GetWindowRect($handle, [ref]$bounds)) { throw 'Cannot measure window frame' }
+              $outerWidth = $width + $bounds.Width - $bounds.X - $rect.Width
+              $outerHeight = $height + $bounds.Height - $bounds.Y - $rect.Height
+              if (![ArkiveWindow]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, $outerWidth, $outerHeight, 0x16)) {
+                throw "Cannot resize window to $target"
+              }
+              Start-Sleep -Seconds 2
+              if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect) -or $rect.Width -ne $width -or $rect.Height -ne $height) {
+                throw "Expected physical client ${width}x${height}, observed $rect"
+              }
+              if ([ArkiveWindow]::GetDpiForWindow($handle) -ne $dpi) { throw 'DPI changed during resize' }
+              $file = "catalog-$($target.Width)x$($target.Height)-${dpi}dpi.png"
+              Write-Host "Capturing $file at $rect"
+              $image = [System.Drawing.Bitmap]::new($width, $height)
+              try {
+                $graphics = [System.Drawing.Graphics]::FromImage($image)
+                $dc = $graphics.GetHdc()
+                try {
+                  if (![ArkiveWindow]::PrintWindow($handle, $dc, 3)) { throw 'Cannot capture client' }
+                } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+                $image.Save((Join-Path $PWD $file), [System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $image.Dispose() }
+            }
           } finally {
+            if ($previousDpi -ne [IntPtr]::Zero) { [void][ArkiveWindow]::SetThreadDpiAwarenessContext($previousDpi) }
             if (!$app.HasExited) { Stop-Process -Id $app.Id }
             Get-Content startup.log, startup-error.log -Tail 50 -ErrorAction SilentlyContinue
           }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-catalog-${{ github.event.pull_request.head.sha }}
-          path: frontend/nsh/catalog.png
+          path: frontend/nsh/catalog-*.png
           if-no-files-found: error

@@ -92,6 +92,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - All 56 idle card rectangles match. All 56 visible crops are now within the per-image limit: 54 have zero pixels over tolerance, OSS at 1280 has two and Glimmith at 430 has one. All eight visible filtered card crops have zero pixels over tolerance. The landscape crop covers only the visible portion and still requires a scrolled reference. Full filtered desktop screens fail at 1.59% and 3.01%. The footer content and navigation remain open.
 - Three Rust tests, formatting, the eight-size browser smoke and both mobile Mini Program simulations passed. Generated Mini Program files total 3,873,438 bytes (952,205 compressed / 3,311,773 raw WASM). The simulated mobile width does not exercise desktop SVG rendering.
 
+### Live resizing and native capture dimensions
+
+- A running Chromium catalog previously kept the original 1028-wide layout even after shrinking to 390. It now reacts to width changes and updates the content height independently. The browser regression passed through 1280, 1440, 390, 767 and 768 with the query, focus and selected category preserved. The 56 idle crop and geometry checks remain within limits. Full visual comparison still fails.
+- Both Mini Program simulations passed the host resize callback from 390 to 430, retained the query and category, and released the resize callback on unload. Generated files total 3,873,951 bytes (952,718 compressed / 3,312,832 raw WASM).
+- The [Windows 8dc2b449 capture](https://github.com/arkive-games/arkive/actions/runs/52294647591) shows the category controls, search and single bookmarked-game control at 1028 x 749. The revised workflow requests 1280 x 900 and 1440 x 1000 logical client areas, verifies physical dimensions and names the captures with actual DPI. `actionlint` passed. Inspect the new artifacts before accepting any dimensions; one measured scale cannot certify the other two.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

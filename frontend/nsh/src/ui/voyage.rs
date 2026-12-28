@@ -32,11 +32,9 @@ fn route(width: f32, completed: bool) -> ImageSrc {
     ))
 }
 
-pub fn indicator(content: Signal<f32>, offset: Signal<f32>) -> impl IntoElement {
-    let width = window().width.0;
-    let height = window().height.0;
+pub fn indicator(width: f32, content: Signal<f32>, offset: Signal<f32>) -> impl IntoElement {
     let progress = move || {
-        let distance = content.get() + FOOTER_HEIGHT - height;
+        let distance = content.get() + FOOTER_HEIGHT - window().height.0;
         if distance > 1.0 {
             (offset.get() / distance).clamp(0.0, 1.0)
         } else {
@@ -48,7 +46,7 @@ pub fn indicator(content: Signal<f32>, offset: Signal<f32>) -> impl IntoElement 
         .test_id("footer-voyage")
         .absolute()
         .pointer_events(PointerEvents::None)
-        .top(move || px((content.get() - offset.get()).min(height - 8.0) - 26.0))
+        .top(move || px((content.get() - offset.get()).min(window().height.0 - 8.0) - 26.0))
         .w(px(width))
         .h(px(HEIGHT))
         .child(image(move || route(width, false)).w(px(width)).h(px(HEIGHT)))

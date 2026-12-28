@@ -15,6 +15,23 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseResize(page, input) {
+  const selected = page.getByTestId('catalog-categories').getByRole('button').nth(3)
+  await selected.click()
+  await input.fill(cases.query)
+  for (const [width, height, cardWidth] of [
+    [1280, 740, 287.0625], [1440, 1000, 255], [390, 844, 171.625], [767, 900, 360.125], [768, 900, 224.828125],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(expected => document.querySelector('[data-testid="catalog-palworld"]')?.getBoundingClientRect().width === expected,
+      cardWidth, { timeout: 3000 })
+    assert.equal(await input.inputValue(), cases.query)
+    assert.equal(await selected.getAttribute('aria-pressed'), 'true')
+    assert.equal(await input.evaluate(node => node === document.activeElement), true)
+    assert.equal(await page.getByTestId('voyage-ship').count(), Number(width >= 768))
+  }
+}
+
 async function exerciseVoyage(page, viewport) {
   const ship = page.getByTestId('voyage-ship')
   if (viewport.width < 768) {
@@ -346,6 +363,7 @@ try {
       await page.mouse.move(1, 1)
       await page.mouse.wheel(0, -viewport.height * 4)
       await exerciseVoyage(page, viewport)
+      if (viewport.width === 1280) await exerciseResize(page, input)
     }
     assert.deepEqual(errors, [])
     await page.close()

@@ -68,10 +68,16 @@ for (const language of ['zh-CN', 'en-US']) {
   const adapter = await pending
   const measured = new Set()
   const errors = []
+  let viewport = { width: 390, height: 844 }
+  let resize
   const host = {
     instantiate: (_, imports) => WebAssembly.instantiate(module, imports),
-    device: () => ({ width: 390, height: 844, pixelRatio: 2, dark: language === 'en-US', os: 'ios' }),
-    onThemeChange: () => () => {}, onResize: () => () => {},
+    device: () => ({ ...viewport, pixelRatio: 2, dark: language === 'en-US', os: 'ios' }),
+    onThemeChange: () => () => {},
+    onResize(callback) {
+      resize = callback
+      return () => { resize = undefined }
+    },
     now: () => performance.now(), setTimeout, clearTimeout,
     error: message => errors.push(message),
     log: (level, message) => { if (level <= 2) errors.push(message) },
@@ -144,10 +150,23 @@ for (const language of ['zh-CN', 'en-US']) {
     app.event(dismiss.id, 'onPress')
     await waitFor(() => !app.tree.modals.length)
     assert.equal(nodes().filter(node => node.in).length, 1)
+    app.text(input.id, 'onChangeText', 'Palworld')
+    await waitFor(() => app.tree.typed.get(input.id) === 'Palworld')
+    const search = () => nodes().find(node => node.in?.ph === placeholder)
+    const previousWidth = search().f[2]
+    viewport = { width: 430, height: 932 }
+    resize()
+    await waitFor(() => search()?.f[2] > previousWidth)
+    assert.equal(app.tree.typed.get(search().id), 'Palworld')
+    assert.ok(visible())
+    app.text(search().id, 'onChangeText', 'AION2')
+    await waitFor(() => !visible())
+    assert.ok(!nodes().some(node => node.im?.src.endsWith('/aion2-icon.webp')))
     assert.deepEqual(errors, [])
     console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', artwork.length, 'catalog images')
   } finally {
     app.stop()
+    assert.equal(resize, undefined)
   }
 }
 

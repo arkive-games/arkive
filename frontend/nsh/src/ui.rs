@@ -37,6 +37,7 @@ fn muted() -> Rgba {
 
 #[derive(Clone, Copy)]
 pub struct Grid {
+    pub viewport: f32,
     pub gutter: f32,
     pub mobile: bool,
     width: f32,
@@ -68,6 +69,7 @@ impl Grid {
         let gap = if mobile { 0.75 } else { 1.25 } * REM;
         let track = (width - 2.0 * gutter - gap * (columns - 1.0)) / columns;
         Self {
+            viewport: width,
             gutter,
             mobile,
             width: css_length(track),
@@ -113,6 +115,7 @@ mod tests {
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct SearchLabels {
     pub placeholder: &'static str,
     pub field: &'static str,
@@ -182,7 +185,7 @@ pub fn categories(
         .horizontal()
         .scrollbar(false)
         .self_start()
-        .max_w(px(window().width.0 - 2.0 * grid.gutter))
+        .max_w(px(grid.viewport - 2.0 * grid.gutter))
         .flex_shrink(1.0)
         .h(px(CONTROL_HEIGHT))
         .rounded(px(2.0 * REM))
@@ -198,13 +201,13 @@ pub fn categories(
 }
 
 pub fn search(
+    grid: Grid,
     query: Signal<String>,
     input_ref: ElementRef,
     labels: SearchLabels,
 ) -> impl IntoElement {
-    let width = window().width.0;
-    let available = width - 2.0 * Grid::new(width).gutter;
-    let field = if width < 768.0 { available } else { 23.0 * REM };
+    let available = grid.viewport - 2.0 * grid.gutter;
+    let field = if grid.mobile { available } else { 23.0 * REM };
     let padding = css_length(0.3 * REM);
     let inner_height = CONTROL_HEIGHT - 2.0 * (1.0 + padding);
     let submit_size = 2.5 * REM;
