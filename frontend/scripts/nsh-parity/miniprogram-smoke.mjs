@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { setTimeout as delay } from 'node:timers/promises'
 import { brotliDecompressSync } from 'node:zlib'
 
@@ -15,38 +16,95 @@ const hooks = registerHooks({
   },
 })
 const { prepare } = require(join(dist, 'nsh/fonts.js'))
-const fonts = require(join(dist, 'nsh/subsets.js'))
+const fonts = require(join(dist, 'typefaces/subsets.js'))
+const wasmPath = require(join(dist, 'engine/index.js'))
 const { start } = require(join(dist, 'nsh/nsh-mp.js'))
+const pagePath = join(dist, 'pages/index/index.js')
+const load = createRequire(pagePath)
+const config = JSON.parse(readFileSync(join(dist, 'app.json')))
+assert.deepEqual(config.subPackages.map(group => group.root).sort(), ['engine', 'typefaces'])
+assert.ok(!existsSync(join(dist, 'nsh/app.wasm.br')) && !existsSync(join(dist, 'nsh/subsets.js')))
+assert.equal(wasmPath, '/engine/app.wasm.br')
+const downloads = new Map()
+load.async = path => new Promise(resolve => downloads.set(path, () => resolve(load(path))))
 let definition
-globalThis.Page = page => { definition = page }
-require(join(dist, 'pages/index/index.js'))
-delete globalThis.Page
+const requestsOnUnload = []
+const wx = {
+  getAppBaseInfo: () => ({ language: 'en' }),
+  loadFontFace: options => requestsOnUnload.push(options),
+}
+const failures = []
+runInNewContext(readFileSync(pagePath, 'utf8'), {
+  Page: page => { definition = page }, require: load, wx, console: { error: (...args) => failures.push(args) },
+})
+const early = { ...definition }
+const startup = early.onLoad({})
+early.onUnload()
+downloads.get('../../typefaces/subsets.js')()
+downloads.get('../../engine/index.js')()
+await startup
+assert.equal(requestsOnUnload.length, 0, 'unloaded during download')
+const closedPage = { ...definition }
+const launching = closedPage.onLoad({})
+downloads.get('../../typefaces/subsets.js')()
+await delay(0)
+assert.equal(requestsOnUnload.length, 0, 'fonts started before the engine package loaded')
+downloads.get('../../engine/index.js')()
+await delay(0)
+assert.ok(requestsOnUnload.length)
+closedPage.onUnload()
+for (const request of requestsOnUnload) request.success()
+await launching
+assert.deepEqual(failures, [])
+assert.ok(!closedPage.app, 'page unloaded during font loading must not launch the engine')
+let retry
+let attempts = 0
+let starts = 0
+wx.showModal = options => { retry = options.success }
+wx.loadFontFace = options => options.success()
+load.async = async path => {
+  if (path.endsWith('/engine/index.js') && ++attempts === 1) throw new Error('simulated download failure')
+  return load(path)
+}
+const retryPage = { ...definition, setData() {} }
 hooks.deregister()
-const compressed = readFileSync(join(dist, 'nsh/app.wasm.br'))
+const compressed = readFileSync(join(dist, wasmPath))
 const bytes = brotliDecompressSync(compressed)
 const module = new WebAssembly.Module(bytes)
+globalThis.wx = {
+  ...wx,
+  createOffscreenCanvas: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 9 }) }) }),
+  getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }),
+  setNavigationBarTitle() {},
+}
+globalThis.WXWebAssembly = {
+  instantiate(path, imports) {
+    assert.equal(path, wasmPath)
+    starts++
+    return WebAssembly.instantiate(module, imports)
+  },
+}
+try {
+  await retryPage.onLoad({})
+  assert.equal(failures.length, 1)
+  assert.match(failures[0][1].message, /simulated download failure/)
+  assert.equal(starts, 0)
+  retry({ confirm: true })
+  for (let attempt = 0; attempt < 100 && !retryPage.app; attempt++) await delay(10)
+  assert.ok(retryPage.app?.tree.nodes.size, 'expected the packaged catalog after retry')
+  assert.equal(starts, 1)
+  assert.equal(failures.length, 1)
+} finally {
+  retryPage.onUnload()
+  delete globalThis.WXWebAssembly
+  delete globalThis.wx
+}
 const source = resolve(root, `../apps/meta/public/fonts/noto-sans/${fonts.version}/files`)
 assert.deepEqual(Buffer.from(fonts.rounded, 'base64'), readFileSync(resolve(root, '../packages/map-shell/src/assets/resource-han-rounded-titles.woff2')))
 for (const [id, base64] of Object.entries(fonts.data)) {
   assert.deepEqual(Buffer.from(base64, 'base64'), readFileSync(join(source, `noto-sans-sc-${id}-wght-normal.woff2`)))
 }
 console.log('WASM bytes (compressed, raw):', compressed.length, bytes.length)
-
-const requestsOnUnload = []
-let canvasCreated = false
-globalThis.wx = {
-  getAppBaseInfo: () => ({ language: 'en' }),
-  loadFontFace: options => requestsOnUnload.push(options),
-  createOffscreenCanvas() { canvasCreated = true },
-}
-const closedPage = { ...definition }
-closedPage.onLoad({})
-assert.ok(requestsOnUnload.length)
-closedPage.onUnload()
-for (const request of requestsOnUnload) request.success()
-await delay(0)
-assert.equal(canvasCreated, false, 'page unloaded during font loading must not launch the engine')
-delete globalThis.wx
 
 for (const language of ['zh-CN', 'en-US']) {
   const [placeholder] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
@@ -71,7 +129,10 @@ for (const language of ['zh-CN', 'en-US']) {
   let viewport = { width: 390, height: 844 }
   let resize
   const host = {
-    instantiate: (_, imports) => WebAssembly.instantiate(module, imports),
+    instantiate(path, imports) {
+      assert.equal(path, wasmPath)
+      return WebAssembly.instantiate(module, imports)
+    },
     device: () => ({ ...viewport, pixelRatio: 2, dark: language === 'en-US', os: 'ios' }),
     onThemeChange: () => () => {},
     onResize(callback) {
@@ -83,7 +144,7 @@ for (const language of ['zh-CN', 'en-US']) {
     log: (level, message) => { if (level <= 2) errors.push(message) },
     measure(font, text) { measured.add(font); return text.length * 9 },
   }
-  const app = await start({ setData() {} }, adapter, host)
+  const app = await start({ setData() {} }, adapter, wasmPath, host)
   try {
     const nodes = () => [...app.tree.nodes.values()]
     const visible = () => nodes().some(node => node.t?.runs.some(([text]) => text === title))
@@ -103,13 +164,19 @@ for (const language of ['zh-CN', 'en-US']) {
     }
     const input = nodes().find(node => node.in?.ph === placeholder)
     assert.ok(input, 'wrong input locale')
-    const stack = [...new Set(requests.filter(request => request.desc.weight !== '700').map(request => `'${request.family}'`))].join(',')
+    const catalogRequests = requests.filter(request => request.family !== 'Arkive-Rounded')
+    const stack = [...new Set(catalogRequests.map(request => `'${request.family}'`))].join(',')
+    for (const id of Object.keys(fonts.data)) {
+      const registered = catalogRequests.filter(request => request.family === `Arkive-${fonts.version}-${id}`)
+      assert.deepEqual(registered.map(request => request.desc.weight).sort(), ['400', '500', '600', '700'])
+      assert.ok(registered.every(request => request.source.includes(fonts.data[id])))
+    }
     assert.ok(stack && measured.size && [...measured].every(font => font.includes(stack)))
     const styles = nodes().flatMap(node => node.t?.styles ?? []).concat(input.in.css)
     for (const style of styles) {
       assert.ok(style.includes(`font-family:${stack},`))
       const weight = style.match(/font-weight:(\d+)/)[1]
-      assert.ok(requests.some(request => request.desc.weight === weight))
+      assert.ok(catalogRequests.some(request => request.desc.weight === weight))
     }
     app.event(input.id, 'onFocus')
     app.text(input.id, 'onChangeText', 'AION2')
@@ -198,6 +265,23 @@ for (const language of ['zh-CN', 'en-US']) {
     assert.ok(vectors.some(svg => svg.includes("viewBox='0 0 24 26'")))
     assert.ok(!nodes().some(node => node.im?.src.includes('nsh-key=')))
     assert.equal(app.tree.typed.get(search().id), 'Palworld')
+    const languages = readFileSync(join(root, 'locales/languages.txt'), 'utf8').trim().split(/\r?\n/)
+    const other = language === 'en-US' ? 'zh-CN' : 'en-US'
+    for (const locale of [other, language]) {
+      const trigger = nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/language-desktop')))
+      app.event(trigger.id, 'onPress')
+      const label = languages[locale === 'en-US' ? 0 : 1]
+      const choice = () => nodes().find(node => node.p && node.c.some(child => child.t?.runs.some(([text]) => text === label)))
+      await waitFor(choice)
+      measured.clear()
+      app.event(choice().id, 'onPress')
+      const nextPlaceholder = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)[0]
+      const localized = () => nodes().find(node => node.in?.ph === nextPlaceholder)
+      await waitFor(localized)
+      assert.equal(localized().v, 'Palworld')
+      assert.ok(measured.size && [...measured].every(font => font.includes(stack)))
+      assert.ok(nodes().flatMap(node => node.t?.styles ?? []).every(style => style.includes(`font-family:${stack},`)))
+    }
     app.text(search().id, 'onChangeText', 'AION2')
     await waitFor(() => !visible())
     assert.ok(!nodes().some(node => node.im?.src.endsWith('/aion2-icon.webp')))

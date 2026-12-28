@@ -29,13 +29,13 @@ function loadFace(api, source, family, weight, timeout) {
 
 async function prepare(api, fonts, timeout = 5000) {
   const chinese = /^zh(?:[-_]|$)/i.test(api.getAppBaseInfo().language)
-  const subsets = chinese ? fonts.chinese : fonts.english
+  const subsets = [...new Set([...fonts.english, ...fonts.chinese])]
   const families = subsets.map(id => `'Arkive-${fonts.version}-${id}'`)
   let stack = system
   let heading = system
   try {
     await Promise.all([
-      ...subsets.flatMap(id => ['400', '500', '600'].map(weight =>
+      ...subsets.flatMap(id => ['400', '500', '600', '700'].map(weight =>
         loadFace(api, fonts.data[id], `Arkive-${fonts.version}-${id}`, weight, timeout))),
       loadFace(api, fonts.rounded, 'Arkive-Rounded', '700', timeout),
     ])

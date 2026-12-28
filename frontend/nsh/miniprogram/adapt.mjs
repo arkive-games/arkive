@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = resolve(root, 'dist')
@@ -21,6 +21,8 @@ function upstream(path, hash) {
 
 const runtime = upstream('nsh/nsh-mp.js', 'b37db447720b09cf19fda210ba4522bdb342fabbc0125757e68bffd5940a9fea')
 const page = upstream('pages/index/index.js', 'e8037e01c009ea4b09561c86db1950dcca987ab99c6af8f7651eec9686f66d6b')
+const app = JSON.parse(upstream('app.json', '928189c879defa00e661272c4f25fc5a7f118ae1e1bd21da0362357bebbb2426'))
+const startup = JSON.parse(read(resolve(root, 'locales/startup.json')))
 const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?sc-([\w-]+)-wght.+\n\s*unicode-range: ([^;]+)/g)]
   .reverse().map(([, id, range]) => ({ id, points: range.split(',').map(item =>
     item.trim().slice(2).split('-').map(value => Number.parseInt(value, 16))) }))
@@ -51,9 +53,15 @@ const fonts = { version, chinese: subsets('zh-CN'), english: subsets('en-US'), d
 copyFileSync(resolve(shared, 'resource-han-rounded-titles.LICENSE.txt'), resolve(dist, 'nsh/title-font-license.txt'))
 copyFileSync(resolve(source, 'LICENSE.txt'), resolve(dist, 'nsh/font-license.txt'))
 copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts.js'))
-writeFileSync(resolve(dist, 'nsh/subsets.js'), `module.exports = ${JSON.stringify(fonts)}\n`)
+app.subPackages = ['typefaces', 'engine'].map(root => ({ root, pages: [] }))
+for (const { root } of app.subPackages) mkdirSync(join(dist, root), { recursive: true })
+writeFileSync(join(dist, 'app.json'), JSON.stringify(app, null, 2) + '\n')
+writeFileSync(join(dist, 'typefaces/subsets.js'), `module.exports = ${JSON.stringify(fonts)}\n`)
+renameSync(join(dist, 'nsh/app.wasm.br'), join(dist, 'engine/app.wasm.br'))
+writeFileSync(join(dist, 'engine/index.js'), `module.exports = '/engine/app.wasm.br'\n`)
 writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
-  .replace('function start(page, host = wxHost(), path = WASM_PATH) {', 'function start(page, fonts, host = wxHost(), path = WASM_PATH) {')
+  .replace("const WASM_PATH = '/nsh/app.wasm.br'", '')
+  .replace('function start(page, host = wxHost(), path = WASM_PATH) {', 'function start(page, fonts, path, host = wxHost()) {')
   .replace('tree.add(ops)', `fonts.apply(ops)
     for (const op of ops) {
       if (op[0] === 'im' && op[2]?.startsWith('arkive-voyage:')) {
@@ -64,8 +72,44 @@ writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
   .replace('host.measure(read(fp, fl),', 'host.measure(fonts.measure(read(fp, fl)),')
   .replace('exports.nsh_mp_init()', 'exports.arkive_set_chinese(Number(fonts.chinese))\n    exports.nsh_mp_init()'))
 writeFileSync(resolve(dist, 'pages/index/index.js'), page
-  .replace('    start(this)', `    require('../../nsh/fonts.js').prepare(wx, require('../../nsh/subsets.js'))
-      .then(fonts => !this.unloaded && start(this, fonts))`)
+  .replace('    start(this)', `    return this.launchCatalog()
+  },
+
+  launchCatalog() {
+    if (this.unloaded || this.app) return
+    return Promise.all([
+      require.async('../../typefaces/subsets.js'),
+      require.async('../../engine/index.js'),
+    ])
+      .then(async ([subsets, path]) => {
+        if (this.unloaded) return
+        const fonts = await require('../../nsh/fonts.js').prepare(wx, subsets)
+        if (!this.unloaded) return start(this, fonts, path)
+      })`)
   .replace('        this.app = app', '        if (this.unloaded && app) app.stop()\n        else this.app = app')
+  .replace(".catch((error) => console.error('nsh: the app did not start', error))", `.catch(error => {
+        if (this.unloaded) return
+        console.error('Arkive: catalog startup failed', error)
+        const language = /^zh(?:[-_]|$)/i.test(wx.getAppBaseInfo().language) ? 'zh-CN' : 'en-US'
+        const messages = ${JSON.stringify(startup)}
+        wx.showModal({
+          title: 'Arkive',
+          content: messages[language].content,
+          confirmText: messages[language].confirmText,
+          success: result => { if (result.confirm) this.launchCatalog() },
+        })
+      })`)
   .replace('  onUnload() {', '  onUnload() {\n    this.unloaded = true'))
 console.log('Packaged font subsets:', Object.keys(data))
+const sizes = new Map([['main', 0], ...app.subPackages.map(({ root }) => [root, 0])])
+for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
+  if (!item.isFile()) continue
+  const path = join(item.parentPath, item.name)
+  const folder = relative(dist, path).split(sep)[0]
+  const group = sizes.has(folder) ? folder : 'main'
+  sizes.set(group, sizes.get(group) + statSync(path).size)
+}
+for (const [group, bytes] of sizes) {
+  console.log(`${group}: ${bytes} uncompiled bytes`)
+  assert.ok(bytes <= 2_000_000, `${group} exceeds the local Mini Program byte budget`)
+}

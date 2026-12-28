@@ -144,6 +144,13 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - At 844 x 390, the partial title before scrolling and the complete title and summary after dismissal match the respective React crops exactly. The summary is below the viewport before scrolling on both sides. The harness requires the separate scrolled reference for this case.
 - All 2,514 frontend tests in 231 files passed. The packaged Mini Program totals 3,981,689 bytes (961,531 compressed / 3,353,455 raw WASM). Both locale simulations verified the account icons, password visibility toggle and dismissal. Device checks remain open.
 
+### Mini Program package split and startup
+
+- The generated main package contains the catalog page and original artwork. It uses asynchronous module loading for the unchanged Arkive font files and the Brotli engine. The adapter checks each directory against a conservative 2,000,000-byte local budget. Measured before DevTools compilation: main 1,633,898 bytes, typefaces 1,387,317 bytes, engine 961,482 bytes. See the WeChat [package rules](https://developers.weixin.qq.com/miniprogram/dev/framework/subpackages.html) and [asynchronous loading contract](https://developers.weixin.qq.com/miniprogram/dev/framework/subpackages/async.html).
+- The CLI can retain previously generated files. A stale `dist/nsh/subsets.js` from the unsplit adapter caused the first size check to reject the main package at 3,020,471 bytes. After confirming it was an identical generated duplicate, removed it and repackaged. Use a clean generated output directory when changing layouts. The simulation checks for both legacy copies.
+- The simulated page handles unload during package or font loading. A failed engine download followed by a retry starts one packaged WASM instance. Both starting languages now register 69 faces, including weight 700 and the other catalog language's subsets. Switching between English and Simplified Chinese and back preserves the search query and uses the same font stack for text measurement and drawing. Timeout and rejection still trigger system fallback. Measure startup cost on devices.
+- The pinned extension reports skipped `LayoutDirection`, `Keymap` and `ViewProps` operations from its `skipped` handler. Investigate the missing behavior before parity. Real subpackage injection, compiled sizes, actual font selection, IME, drawing and device behavior remain unverified.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
