@@ -38,6 +38,9 @@ pub fn site_footer(
         view().flex_row().items_center().gap_x(px(REM))
     };
     let brand = view().items_start();
+    let home = view();
+    #[cfg(target_os = "macos")]
+    let home = super::focus::footer(home);
     let metadata = view()
         .test_id("footer-metadata")
         .flex_row()
@@ -76,8 +79,7 @@ pub fn site_footer(
         .py(px(REM))
         .child(
             brand.child(
-                view()
-                    .test_id("footer-home")
+                home.test_id("footer-home")
                     .cursor_pointer()
                     .focus_visible(super::focus_ring)
                     .role(AccessibilityRole::Link)

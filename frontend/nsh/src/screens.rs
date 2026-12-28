@@ -96,6 +96,10 @@ fn catalog_layout(
     signing_in: Signal<bool>,
 ) -> impl IntoElement {
     let field = element_ref();
+    #[cfg(target_os = "macos")]
+    if !grid.mobile {
+        ui::focus::install(field, preferences.theme_trigger(), results, signing_in);
+    }
     on_key_with(
         "/",
         KeyOptions {
@@ -148,7 +152,7 @@ fn catalog_layout(
                         .map(|index| games[index])
                         .enumerate()
                         .map(|(position, game)| {
-                            ui::game_card(grid.at(position), game, move || {
+                            ui::game_card(grid.at(position), game, position == 0, move || {
                                 #[cfg(arkive_browser)]
                                 platform::release_dialog_origin();
                                 #[cfg(not(arkive_browser))]

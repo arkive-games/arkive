@@ -7,6 +7,8 @@ use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 pub mod account;
+#[cfg(target_os = "macos")]
+pub mod focus;
 pub mod footer;
 pub mod header;
 pub mod voyage;
@@ -190,7 +192,10 @@ pub fn categories(
                 &format!("600 {}px 'Noto Sans SC Thin'", 0.875 * REM),
                 label,
             )));
-            view()
+            let category = view();
+            #[cfg(target_os = "macos")]
+            let category = focus::category(category, index, catalog.categories.len());
+            category
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .accessibility_state(move || nsh_core::AccessibilityState {
@@ -260,6 +265,8 @@ pub fn search(
     let inner_height = CONTROL_HEIGHT - 2.0 * (1.0 + padding);
     let submit_size = 2.5 * REM;
     let focused = signal(false);
+    #[cfg(target_os = "macos")]
+    focus::search(focused);
     effect(move || {
         if focused.get() {
             on_key_with(
@@ -278,6 +285,11 @@ pub fn search(
             );
         }
     });
+    #[cfg(target_os = "macos")]
+    let submit =
+        focus::submit(view().role(AccessibilityRole::Button).focusable(true)).label(labels.submit);
+    #[cfg(not(target_os = "macos"))]
+    let submit = button().accessibility_label(Some(labels.submit.into()));
     view()
         .test_id("catalog-search-control")
         .self_end()
@@ -358,7 +370,7 @@ pub fn search(
             },
         ))
         .child(
-            button()
+            submit
                 .test_id("catalog-submit")
                 .focus_visible(focus_ring)
                 .cursor_pointer()
@@ -374,7 +386,6 @@ pub fn search(
                         ..BoxShadow::default()
                     }])
                 })
-                .accessibility_label(Some(labels.submit.into()))
                 .self_start()
                 .mt(px(css_length((inner_height - submit_size) / 2.0)))
                 .size(px(submit_size))
@@ -402,7 +413,17 @@ pub fn search(
         )
 }
 
-pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> impl IntoElement {
+pub fn game_card(
+    grid: Grid,
+    game: Game,
+    first: bool,
+    on_bookmark: impl Fn() + 'static,
+) -> impl IntoElement {
+    let bookmark = view();
+    #[cfg(target_os = "macos")]
+    let bookmark = focus::result(bookmark, first);
+    #[cfg(not(target_os = "macos"))]
+    let _ = first;
     let responsive = |small: f32, large: f32| (if grid.mobile { small } else { large }) * REM;
     let padding = css_length(responsive(0.4, 0.6));
     let media = grid.width - 2.0 * (padding + 1.0);
@@ -501,7 +522,7 @@ pub fn game_card(grid: Grid, game: Game, on_bookmark: impl Fn() + 'static) -> im
                 ),
         )
         .child(
-            view()
+            bookmark
                 .test_id("catalog-bookmark")
                 .focus_visible(focus_ring)
                 .cursor_pointer()

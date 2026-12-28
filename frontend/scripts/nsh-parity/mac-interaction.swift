@@ -1,0 +1,163 @@
+import AppKit
+import ScreenCaptureKit
+
+enum CheckError: Error {
+    case failed(String)
+}
+
+func read(_ node: AXUIElement, _ key: String) -> CFTypeRef? {
+    var result: CFTypeRef?
+    AXUIElementCopyAttributeValue(node, key as CFString, &result)
+    return result
+}
+
+func exercise() async throws {
+    let bundle = FileManager.default.currentDirectoryPath + "/frontend/nsh/.nsh/out/Arkive.app"
+    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "games.arkive.app")
+        .first(where: { $0.bundleURL?.path == bundle && $0.isActive }), AXIsProcessTrusted(), CGPreflightScreenCaptureAccess()
+    else { throw CheckError.failed("Foreground the packaged English light catalog with Accessibility and Screen Recording access") }
+    let root = AXUIElementCreateApplication(app.processIdentifier)
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    let windows = content.windows.filter { $0.owningApplication?.processID == app.processIdentifier && $0.windowLayer == 0 }
+    guard windows.count == 1, let window = windows.first, window.frame.size == CGSize(width: 1200, height: 832),
+          let pointer = CGEvent(source: nil)?.location else { throw CheckError.failed("Use the default 1200 x 800 client on a 1x display") }
+    let filter = SCContentFilter(desktopIndependentWindow: window)
+    let config = SCStreamConfiguration()
+    config.ignoreShadowsSingleWindow = true
+    config.showsCursor = false
+    config.width = Int(window.frame.width)
+    config.height = Int(window.frame.height)
+    guard filter.pointPixelScale == 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        throw CheckError.failed("Expected 1x and normal motion")
+    }
+    func frame() async throws -> CGImage {
+        try await withCheckedThrowingContinuation { continuation in
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, error in
+                if let image { continuation.resume(returning: image) }
+                else { continuation.resume(throwing: error ?? CheckError.failed("Missing frame")) }
+            }
+        }
+    }
+    func move(_ horizontal: CGFloat, _ vertical: CGFloat) throws {
+        guard app.isActive else { throw CheckError.failed("Lost foreground app") }
+        let point = CGPoint(x: window.frame.minX + horizontal, y: window.frame.minY + vertical)
+        var hit: AXUIElement?
+        var owner: pid_t = 0
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit) == .success,
+              let hit, AXUIElementGetPid(hit, &owner) == .success, owner == app.processIdentifier else {
+            throw CheckError.failed("Catalog window moved or covered")
+        }
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+    }
+    defer { CGWarpMouseCursorPosition(pointer) }
+    let targets: [(String, CGFloat, CGFloat, NSCursor)] = [
+        ("Navigation", 590, 79, .pointingHand), ("Category", 64, 165, .pointingHand),
+        ("Card", 142, 310, .pointingHand), ("Bookmark", 273, 482, .pointingHand),
+        ("Submit", 1147, 165, .pointingHand), ("Input", 960, 165, .iBeam)
+    ]
+    for (name, horizontal, vertical, expected) in targets {
+        try move(horizontal, vertical)
+        try await Task.sleep(for: .milliseconds(120))
+        guard let cursor = NSCursor.currentSystem, cursor.hotSpot == expected.hotSpot,
+              cursor.image.size == expected.image.size else { throw CheckError.failed("Unexpected cursor: \(name)") }
+    }
+    print("Six system cursor checks passed")
+    try move(10, 100)
+    try await Task.sleep(for: .milliseconds(650))
+    for navigation in [true, false] {
+        var samples: [(Int, Int)] = []
+        var start = CACurrentMediaTime()
+        repeat {
+            let image = try await frame()
+            guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+                throw CheckError.failed("Expected four-channel window capture")
+            }
+            let range = navigation ? 490..<860 : 1100..<1190
+            let pixels = range.filter { column in
+                let offset = (navigation ? 79 : 165) * image.bytesPerRow + column * 4
+                let green = bytes[offset + 1]
+                if navigation { return bytes[offset] < 70 && green < 70 && bytes[offset + 2] < 70 }
+                return green > 90 && green < 206 && abs(Int(bytes[offset]) - Int(bytes[offset + 2])) > 110
+            }
+            guard let left = pixels.first, let right = pixels.last else { throw CheckError.failed("Missing control") }
+            let value = navigation ? left : right - left + 1
+            if samples.isEmpty {
+                if navigation { try move(800, 79) } else { try move(1147, 165) }
+                start = CACurrentMediaTime()
+            }
+            if samples.last?.1 != value { samples.append((Int(1000 * (CACurrentMediaTime() - start)), value)) }
+        } while CACurrentMediaTime() - start < 0.75
+        print(navigation ? "Navigation left" : "Submit width", samples)
+        guard let initial = samples.first?.1, let final = samples.last?.1, final > initial else { throw CheckError.failed("Missing movement") }
+        if navigation {
+            guard samples.contains(where: { $0.1 > initial && $0.1 < final }),
+                  samples.contains(where: { $0.1 > final }) else { throw CheckError.failed("Missing navigation movement or overshoot") }
+        }
+    }
+    try move(10, 100)
+    func key(_ code: CGKeyCode, shift: Bool = false) async throws -> AXUIElement {
+        guard app.isActive else { throw CheckError.failed("Lost foreground app") }
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
+            event?.flags = shift ? .maskShift : []
+            event?.postToPid(app.processIdentifier)
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        guard let focused = read(root, kAXFocusedUIElementAttribute) else { throw CheckError.failed("Missing focus") }
+        return focused as! AXUIElement
+    }
+    func check(_ node: AXUIElement, _ expected: String) throws {
+        let actual = [kAXRoleAttribute, kAXDescriptionAttribute, kAXIdentifierAttribute].compactMap { read(node, $0) as? String }
+        guard actual.contains(expected) else { throw CheckError.failed("Expected \(expected), got \(actual)") }
+    }
+    func ring(_ target: String, _ columns: Range<Int>) async throws {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        var count = 0
+        let rows = target == "catalog-submit" ? 139..<192 : 130..<200
+        for row in rows {
+            for column in columns {
+                let offset = row * image.bytesPerRow + column * 4
+                if bytes[offset] > 160 && bytes[offset + 1] < 160 && bytes[offset + 2] < 80 { count += 1 }
+            }
+        }
+        guard count > 100 else { throw CheckError.failed("Missing focus ring: \(target)") }
+        print(target, "blue focus pixels", count)
+    }
+    let field = try await key(44)
+    try check(field, kAXTextFieldRole)
+    guard read(field, kAXValueAttribute) as? String == "" else { throw CheckError.failed("Start with an empty query") }
+    try await ring("Search", 775..<1185)
+    let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-bookmark"]
+    let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0", "footer-home"]
+    for order in [populated, empty] {
+        if order == empty {
+            for _ in 0..<6 { _ = try await key(6) }
+        }
+        for target in order {
+            try check(await key(48), target)
+            if target == "catalog-submit" { try await ring(target, 1120..<1174) }
+            if target == "All 10" { try await ring(target, 24..<111) }
+        }
+        for target in order.dropLast().reversed() { try check(await key(48, shift: true), target) }
+        try check(await key(48, shift: true), kAXTextFieldRole)
+    }
+    try check(await key(53), kAXTextFieldRole)
+    try check(await key(48, shift: true), "Switch theme")
+    for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
+    try check(await key(48, shift: true), "Switch theme")
+    try check(await key(53), "Switch theme")
+    try check(await key(48), kAXTextFieldRole)
+    _ = try await key(53)
+    print("Populated, empty and header focus boundaries passed")
+}
+
+_ = NSApplication.shared
+do {
+    try await exercise()
+} catch {
+    print(error)
+    exit(1)
+}

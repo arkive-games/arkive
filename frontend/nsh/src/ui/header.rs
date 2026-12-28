@@ -15,6 +15,11 @@ pub struct Preferences {
 }
 
 impl Preferences {
+    #[cfg(target_os = "macos")]
+    pub fn theme_trigger(self) -> ElementRef {
+        self.triggers[Panel::Theme as usize]
+    }
+
     fn choose(self, panel: Panel, index: usize) {
         match panel {
             Panel::Language => self.chinese.set(index == 1),
@@ -294,21 +299,25 @@ fn desktop_dropdown(
             panel.set(None);
         }
     };
-    let focused = signal(false);
-    let focus = move || {
-        focused.set(true);
+    let focused = signal(None::<usize>);
+    #[cfg(target_os = "macos")]
+    if action == Panel::Theme {
+        super::focus::theme_end(focused, active, labels.themes.len());
+    }
+    let focus = move |position| {
+        focused.set(Some(position));
         open();
     };
     let blur = move || {
-        focused.set(false);
+        focused.set(None);
         request_animation_frame(move |_| {
-            if !focused.get() {
+            if focused.get().is_none() {
                 dismiss();
             }
         });
     };
     let trigger = trigger
-        .on_focus(focus)
+        .on_focus(move || focus(0))
         .on_blur(blur)
         .on_key_down(move |event: &KeyEvent| {
             if event.key.as_ref() == "ArrowDown" {
@@ -376,7 +385,7 @@ fn desktop_dropdown(
                                     return row;
                                 }
                                 let row = row
-                                    .on_focus(focus)
+                                    .on_focus(move || focus(index + 1))
                                     .on_blur(blur)
                                     .transition_colors()
                                     .duration(180.0)
