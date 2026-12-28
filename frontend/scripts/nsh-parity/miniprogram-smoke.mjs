@@ -67,7 +67,7 @@ for (const language of ['zh-CN', 'en-US']) {
   const errors = []
   const host = {
     instantiate: (_, imports) => WebAssembly.instantiate(module, imports),
-    device: () => ({ width: 390, height: 844, pixelRatio: 2, dark: false, os: 'ios' }),
+    device: () => ({ width: 390, height: 844, pixelRatio: 2, dark: language === 'en-US', os: 'ios' }),
     onThemeChange: () => () => {}, onResize: () => () => {},
     now: () => performance.now(), setTimeout, clearTimeout,
     error: message => errors.push(message),
@@ -93,6 +93,7 @@ for (const language of ['zh-CN', 'en-US']) {
       const weight = style.match(/font-weight:(\d+)/)[1]
       assert.ok(requests.some(request => request.desc.weight === weight))
     }
+    app.event(input.id, 'onFocus')
     app.text(input.id, 'onChangeText', 'AION2')
     await waitFor(() => !visible())
     app.text(input.id, 'onChangeText', 'Palworld')
@@ -104,6 +105,14 @@ for (const language of ['zh-CN', 'en-US']) {
       const original = url.endsWith('.webp') ? '../apps/meta/src/assets' : 'icons'
       assert.deepEqual(readFileSync(join(dist, url)), readFileSync(join(root, original, url.split('/').at(-1))))
     }
+    const clearIcon = language === 'en-US' ? '/clear-dark.svg' : '/clear.svg'
+    const clearButton = () => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith(clearIcon)))
+    const clear = clearButton()
+    assert.ok(clear, 'missing clear action')
+    app.event(input.id, 'onBlur')
+    app.event(clear.id, 'onPress')
+    await waitFor(() => !clearButton() && input.fo && input.v === '')
+    assert.ok(visible())
     assert.deepEqual(errors, [])
     console.log(language, 'simulated catalog passed:', requests.length, 'font registrations,', images.length, 'images')
   } finally {

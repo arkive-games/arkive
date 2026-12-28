@@ -1,4 +1,5 @@
 use crate::{platform, ui};
+use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 fn matches_game(name: &str, query: &str) -> bool {
@@ -17,7 +18,21 @@ pub fn catalog() -> impl IntoElement {
     let mut lines = labels.lines();
     let name = lines.next().unwrap();
     let summary = lines.next().unwrap();
-    let placeholder = lines.next().unwrap();
+    let search = ui::SearchLabels {
+        placeholder: lines.next().unwrap(),
+        field: lines.next().unwrap(),
+        clear: lines.next().unwrap(),
+        submit: lines.next().unwrap(),
+    };
+    let field = element_ref();
+    on_key_with(
+        "/",
+        KeyOptions {
+            when: When::NotEditing,
+            ..Default::default()
+        },
+        move |_| field.focus(),
+    );
     let width = window().width.0;
     let grid = ui::Grid::new(width);
     let gap = if grid.mobile {
@@ -32,7 +47,7 @@ pub fn catalog() -> impl IntoElement {
         .px(px(grid.gutter))
         .pt(px(if grid.mobile { 4.5 } else { 6.25 } * ui::REM))
         .gap(px(gap))
-        .child(ui::search(query, placeholder))
+        .child(ui::search(query, field, search))
         .child(when(
             move || matches_game(name, &query.get()),
             move || ui::game_card(grid, name, summary),

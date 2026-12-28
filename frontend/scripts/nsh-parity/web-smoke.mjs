@@ -15,6 +15,44 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseSearch(page, input, method, clearName, submitName) {
+  const focused = () => input.evaluate(element => element === document.activeElement)
+  const submit = page.getByRole('button', { name: submitName, exact: true })
+  const clear = page.getByRole('button', { name: clearName, exact: true })
+  assert.equal(await submit.count(), 1)
+  assert.equal(await clear.count(), 0)
+  if (method === 'touch') {
+    await input.tap()
+  } else {
+    await page.keyboard.press('Control+/')
+    assert.equal(await focused(), false)
+    await page.keyboard.press('/')
+    assert.equal(await focused(), true)
+    await page.keyboard.press('/')
+    assert.equal(await input.inputValue(), '/')
+    await page.keyboard.press('Escape')
+    assert.equal(await input.inputValue(), '')
+    assert.equal(await focused(), true)
+    await page.keyboard.press('Escape')
+    assert.equal(await focused(), false)
+    await page.keyboard.press('/')
+  }
+  assert.equal(await focused(), true)
+  await input.fill(cases.query)
+  if (method === 'touch') {
+    await clear.tap()
+  } else {
+    await page.keyboard.press('Enter')
+    assert.equal(await input.inputValue(), cases.query)
+    assert.equal(await focused(), true)
+    await clear.click()
+  }
+  assert.equal(await input.inputValue(), '')
+  assert.equal(await focused(), true)
+  assert.equal(await clear.count(), 0)
+  await page.mouse.move(0, 0)
+}
+
 let expected
 if (compare) {
   const manifest = readFileSync(join(references, 'expectations.json'))
@@ -35,7 +73,7 @@ try {
     await page.clock.setFixedTime(new Date(cases.clock))
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    const [name, summary, placeholder] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
+    const [name, summary, placeholder, fieldName, clearName, submitName] = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)
     await page.goto(server.resolvedUrls.local[0])
     const input = page.getByPlaceholder(placeholder)
     await input.waitFor()
@@ -44,12 +82,25 @@ try {
     const description = game.getByText(summary, { exact: true })
     await title.waitFor()
     await description.waitFor()
+    assert.equal(await input.getAttribute('aria-label'), fieldName)
+    await exerciseSearch(page, input, method, clearName, submitName)
     await input.fill('AION2')
     await title.waitFor({ state: 'hidden' })
     await input.fill(cases.query)
     await title.waitFor()
     await page.evaluate(() => document.fonts.ready)
     const cdp = await page.context().newCDPSession(page)
+    if (locale === 'zh-CN') {
+      await input.fill('')
+      await cdp.send('Input.imeSetComposition', { text: 'hsh', selectionStart: 3, selectionEnd: 3 })
+      await title.waitFor({ state: 'hidden' })
+      const committed = name.slice(0, 2)
+      await cdp.send('Input.insertText', { text: committed })
+      await title.waitFor()
+      assert.equal(await input.inputValue(), committed)
+      assert.equal(await input.evaluate(element => element === document.activeElement), true)
+      await input.fill(cases.query)
+    }
     await cdp.send('DOM.enable')
     await cdp.send('CSS.enable')
     const { root: documentNode } = await cdp.send('DOM.getDocument')
@@ -77,6 +128,21 @@ try {
       assert.equal(digest(reference), expected[name].image)
       report[name] = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-diff.png`))
       const geometry = expected[name].geometry
+      const fieldIndex = geometry.findIndex(([tag]) => tag === 'INPUT')
+      assert.ok(fieldIndex > 0, 'missing reference search input')
+      const searchParts = geometry.slice(fieldIndex - 1, fieldIndex + 5)
+      const controls = await page.getByTestId('catalog-search-control').locator('img,input,[role=button]').evaluateAll(nodes =>
+        nodes.map(node => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return [node.getAttribute('aria-label'), [x, y, width, height]]
+        }))
+      const expectedControls = searchParts.map(([, label, rect]) => [label, rect])
+      assert.equal(controls.length, expectedControls.length)
+      const [left, top, , iconHeight] = searchParts[0][2]
+      const [right, , submitWidth] = searchParts[4][2]
+      const crop = [left - 23, top + iconHeight / 2 - 32, right + submitWidth - left + 34, 64]
+      const searchPixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-search-diff.png`), crop)
+      report[`${name}-search`] = { ...searchPixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
       const card = geometry[article][2]

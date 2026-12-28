@@ -44,9 +44,11 @@ macro_rules! artwork {
 pub const COVER: AssetFile = artwork!("palworld-catalog.webp", "../apps/meta/src/assets/");
 pub const ICON: AssetFile = artwork!("palworld-icon.webp", "../apps/meta/src/assets/");
 pub const SEARCH: AssetFile = artwork!("search.svg", "icons/");
+pub const SEARCH_DARK: AssetFile = artwork!("search-dark.svg", "icons/");
 pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
+pub const CLEAR_DARK: AssetFile = artwork!("clear-dark.svg", "icons/");
 pub const SUBMIT: AssetFile = artwork!("submit.svg", "icons/");
-pub const ARTWORK: &[AssetFile] = &[COVER, ICON, SEARCH, CLEAR, SUBMIT];
+pub const ARTWORK: &[AssetFile] = &[COVER, ICON, SEARCH, SEARCH_DARK, CLEAR, CLEAR_DARK, SUBMIT];
 
 #[cfg(not(arkive_miniprogram))]
 pub fn chinese() -> bool {

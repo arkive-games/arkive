@@ -1,6 +1,7 @@
 use crate::platform;
 use nsh_base::{button, input};
 use nsh_core::ObjectPosition;
+use nsh_core::keymap::When;
 use nsh_core::prelude::*;
 
 pub const REM: f32 = 17.0;
@@ -88,11 +89,45 @@ mod tests {
     }
 }
 
-pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElement {
+pub struct SearchLabels {
+    pub placeholder: &'static str,
+    pub field: &'static str,
+    pub clear: &'static str,
+    pub submit: &'static str,
+}
+
+pub fn search(
+    query: Signal<String>,
+    input_ref: ElementRef,
+    labels: SearchLabels,
+) -> impl IntoElement {
     let width = window().width.0;
     let available = width - 2.0 * Grid::new(width).gutter;
     let field = if width < 768.0 { available } else { 23.0 * REM };
+    let padding = css_length(0.3 * REM);
+    let inner_height = CONTROL_HEIGHT - 2.0 * (1.0 + padding);
+    let submit_size = 2.5 * REM;
+    let focused = signal(false);
+    effect(move || {
+        if focused.get() {
+            on_key_with(
+                "escape",
+                KeyOptions {
+                    when: When::Always,
+                    ..Default::default()
+                },
+                move |_| {
+                    if query.with(String::is_empty) {
+                        input_ref.blur();
+                    } else {
+                        query.set(String::new());
+                    }
+                },
+            );
+        }
+    });
     view()
+        .test_id("catalog-search-control")
         .self_end()
         .flex_row()
         .items_center()
@@ -100,20 +135,43 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
         .w(px(field))
         .h(px(CONTROL_HEIGHT))
         .pl(px(REM))
-        .pr(px(0.3 * REM))
+        .pr(px(padding))
+        .py(px(padding))
         .rounded(px(2.0 * REM))
         .border_1()
         .border_color(border)
         .bg(surface)
-        .focus_within(|style| style.border_color(rgb(0x007aff)))
-        .child(image(platform::SEARCH.uri).size(px(1.25 * REM)))
+        .focus_within(|style| {
+            style
+                .outline(px(2.0))
+                .outline_offset(px(2.0))
+                .outline_color(rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
+        })
+        .child(
+            image(|| {
+                if dark() {
+                    platform::SEARCH_DARK.uri
+                } else {
+                    platform::SEARCH.uri
+                }
+            })
+            .size(px(1.25 * REM)),
+        )
         .child(
             input()
                 .test_id("catalog-search")
+                .element_ref(&input_ref)
+                .label(labels.field)
                 .value(move || query.get())
                 .on_change(move |value: &str| query.set(value.to_owned()))
-                .placeholder(placeholder)
+                .on_focus(move || focused.set(true))
+                .on_blur(move || focused.set(false))
+                .submit_behavior(SubmitBehavior::Submit)
+                .placeholder(labels.placeholder)
+                .placeholder_color(|| Hsla::from(muted()))
                 .flex_1()
+                .h(px(1.3125 * REM))
+                .line_height(px(1.3125 * REM))
                 .text_color(foreground)
                 .text_size(px(0.875 * REM)),
         )
@@ -122,23 +180,48 @@ pub fn search(query: Signal<String>, placeholder: &'static str) -> impl IntoElem
             move || {
                 button()
                     .test_id("catalog-clear")
-                    .on_press(move || query.set(String::new()))
-                    .size(px(1.75 * REM))
+                    .accessibility_label(Some(labels.clear.into()))
+                    .on_press(move || {
+                        query.set(String::new());
+                        input_ref.focus();
+                    })
+                    .size(px(2.0 * REM))
                     .rounded(px(REM))
                     .items_center()
                     .justify_center()
                     .bg(|| rgb(if dark() { 0x222222 } else { 0xf0f0f0 }))
-                    .child(image(platform::CLEAR.uri).size(px(REM)))
+                    .child(
+                        image(|| {
+                            if dark() {
+                                platform::CLEAR_DARK.uri
+                            } else {
+                                platform::CLEAR.uri
+                            }
+                        })
+                        .size(px(REM)),
+                    )
             },
         ))
         .child(
             button()
                 .test_id("catalog-submit")
-                .size(px(2.5 * REM))
+                .accessibility_label(Some(labels.submit.into()))
+                .self_start()
+                .mt(px(css_length((inner_height - submit_size) / 2.0)))
+                .size(px(submit_size))
                 .rounded(px(1.25 * REM))
                 .items_center()
                 .justify_center()
-                .bg(rgb(0xffa621))
+                .bg_linear(deg(120.0))
+                .gradient_from(rgb(0xffc061))
+                .gradient_via(rgb(0xf5a524))
+                .gradient_to(rgb(0xec7a1c))
+                .shadow([BoxShadow {
+                    offset_y: px(0.3 * REM),
+                    blur: px(0.8 * REM),
+                    color: rgba(0xec7a1c47).to_packed(),
+                    ..BoxShadow::default()
+                }])
                 .child(image(platform::SUBMIT.uri).size(px(REM))),
         )
 }

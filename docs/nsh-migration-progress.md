@@ -60,6 +60,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Node simulation with the packaged WASM passed both locales (24 and two font registrations respectively), filter and recovery, byte checks on fonts and images, delayed registration, timeout and rejection. The simulated host returns synthetic widths; it cannot verify glyph selection, drawing, platform font support, IME or real mobile layout. No device parity is claimed.
 - [Windows run 52268941384](https://github.com/arkive-games/arkive/actions/runs/52268941384) passed Rust tests and packaging, then failed at `GetClientRect` before producing a screenshot. The capture step now waits for a nonzero window handle and a positive client rectangle and reports process output. `actionlint` passed. Confirm a launch and inspect the artifact before claiming any rendering result.
 
+### Catalog search and focus
+
+- Both Rust tests, formatting and the packaged Chromium smoke across eight sizes passed. The slash shortcut focuses search outside an editor, a literal slash still types, Enter retains focus, Escape clears then blurs, and clear restores focus after click or tap. Chromium composition simulation hides the card for unfinished input and restores it for the committed Chinese prefix. This covers one real record, not the complete fuzzy search or category filter.
+- The filtered search comparison now checks six controls including accessible names. All match React geometry on both desktops and all four narrow profiles. The 768 and 844 layouts need the adjoining category strip to shrink the field. Search crops still fail: 400 and 399 pixels over tolerance on desktops, 106–117 on narrow screens and 949–996 on tablets. Desktop query text is one pixel low. The full desktop screens fail at 2.26% and 6.12% respectively.
+- Rebuilt Mini Program files total 2,068,280 bytes (940,927 compressed / 3,266,737 raw WASM). The Node simulation passed clear and focus recovery, both color schemes, packaged image checks, delayed fonts and fallback. Physical keyboard, IME, glyphs and touch remain unverified.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
