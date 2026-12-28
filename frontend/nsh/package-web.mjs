@@ -22,7 +22,10 @@ if (!existsSync(source)) {
   execFileSync('tar', ['-xf', '-'], { cwd: staging, input })
   renameSync(staging, source)
 }
+const adapted = new Set()
 function adapt(file, edits) {
+  assert.ok(!adapted.has(file), `Combine all edits to ${file} into one adaptation`)
+  adapted.add(file)
   const path = join(source, file)
   let text = run('git', ['show', `${revision}:${file}`], checkout)
   for (const [before, after] of edits) {
@@ -80,6 +83,10 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           this.measure.font = font;
           return this.measure.measureText(text).width;`],
 ])
+adapt('crates/nsh-platform-web/src/text.rs', [
+  ['fn line(&self) -> (f32, f32) {', 'pub(crate) fn line(&self) -> (f32, f32) {'],
+  ['Size::new(Points(width.ceil()), Points(height.ceil()))', 'Size::new(Points(width), Points(height))'],
+])
 adapt('crates/nsh-platform-web/src/encode.rs', [
   ['let r = (n * 1000.0).round() / 1000.0;', 'let r = n;'],
   ['let layout = layout.downcast::<WebLayout>();', `$&
@@ -100,9 +107,6 @@ adapt('crates/nsh-platform-web/src/encode.rs', [
   ['let _ = write!(out.s, "[{},{},", run.x, run.y);',
     `let leading = layout.styles[run.style as usize].line().1;
                 let _ = write!(out.s, "[{},{},", run.x, run.y - leading);`],
-])
-adapt('crates/nsh-platform-web/src/text.rs', [
-  ['fn line(&self) -> (f32, f32) {', 'pub(crate) fn line(&self) -> (f32, f32) {'],
 ])
 for (const name of ['src', 'locales', 'icons', '../apps', '../packages']) {
   if (!existsSync(join(app, name))) symlinkSync(join(root, name), join(app, name), process.platform === 'win32' ? 'junction' : 'dir')

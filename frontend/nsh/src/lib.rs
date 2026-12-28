@@ -1,6 +1,7 @@
 use nsh_core::element::desktop::window as app_window;
 use nsh_core::prelude::*;
 
+mod catalog;
 mod platform;
 mod screens;
 mod ui;

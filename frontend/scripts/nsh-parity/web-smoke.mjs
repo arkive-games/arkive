@@ -15,6 +15,26 @@ const profiles = catalog ? [...cases.profiles, ...suite.profiles] : cases.profil
 const references = join(output, coverage.react, `${catalog ? 'catalog-' : ''}v${suite.version}`, 'react')
 const compare = process.argv.includes('--compare')
 const report = {}
+async function exerciseCategories(page, input, method) {
+  const options = page.getByTestId('catalog-categories').getByRole('button')
+  const game = page.getByTestId('catalog-palworld')
+  const query = await input.inputValue()
+  const counts = () => options.evaluateAll(nodes => nodes.map(node => Number(node.textContent.match(/\d+$/)?.[0])))
+  assert.deepEqual(await counts(), [1, 0, 0, 1, 0])
+  for (const index of [1, 3, 0]) {
+    const option = options.nth(index)
+    if (method === 'touch') await option.tap({ timeout: 3000 })
+    else await option.click({ timeout: 3000 })
+    await game.waitFor({ state: index === 1 ? 'hidden' : 'visible', timeout: 3000 })
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    assert.equal(await input.inputValue(), query)
+    assert.deepEqual(await counts(), [1, 0, 0, 1, 0])
+  }
+  await input.fill('')
+  await page.waitForFunction(() => document.querySelector('[data-testid="catalog-categories"]').textContent.includes('10'), null, { timeout: 3000 })
+  assert.deepEqual(await counts(), [10, 3, 4, 3, 1])
+}
+
 async function exerciseBookmark(page, input, method, labels, capture) {
   const [saveLabel, closeLabel, , , , , , showLabel, hideLabel] = labels
   const bookmark = page.getByRole('button', { name: saveLabel, exact: true })
@@ -180,6 +200,22 @@ try {
       report[`${name}-search`] = { ...searchPixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
       const article = geometry.findIndex(([element]) => element === 'ARTICLE')
       assert.ok(article >= 0, 'missing reference card')
+      if (catalog) {
+        const buttons = geometry.slice(fieldIndex + 5, article).filter(([tag]) => tag === 'BUTTON').map(row => row[2])
+        assert.ok(buttons.length, 'missing reference category buttons')
+        const strip = page.getByTestId('catalog-categories')
+        const positions = await strip.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return [x, y, width, height]
+        }))
+        const [first, top, , height] = buttons[0]
+        const [last, , width] = buttons.at(-1)
+        const edge = viewport.width < 768 ? viewport.width - 17 : left - 18 - 17
+        const crop = [first - 5, top - 6, Math.min(last + width + 5, edge) - first + 5, height + 12]
+        const pixels = await compareImage(page, reference, current, viewport, scale, join(output, `${prefix}-categories-diff.png`), crop)
+        const aligned = buttons.every((rect, index) => rect.every((value, axis) => positions[index]?.[axis] === value))
+        report[`${name}-categories`] = { ...pixels, aligned, positions, expected: buttons }
+      }
       const card = geometry[article][2]
       const save = geometry.slice(article).find(([tag, label]) => tag === 'BUTTON' && label === account[0])
       if (save) {
@@ -240,6 +276,7 @@ try {
         report[`${key}-dialog`] = { ...pixels, actual, expected: rect, aligned: actual.every((value, axis) => value === rect[axis]) }
       }
     })
+    if (catalog) await exerciseCategories(page, input, method)
     assert.deepEqual(errors, [])
     await page.close()
   }

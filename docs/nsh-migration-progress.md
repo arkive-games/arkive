@@ -74,6 +74,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Mini Program files total 2,159,800 bytes (943,976 compressed / 3,283,274 raw WASM). The Node simulation passed both locales including guest open and close, 37 and four font registrations and the rounded title font in measurement and rendering. These are simulated calls, not device results. Recheck size and font support in DevTools.
 - [Windows run 52278660771](https://github.com/arkive-games/arkive/actions/runs/52278660771) passed after the capture fix. Inspected the [Windows artifact for b9cbb8a8](https://github.com/arkive-games/arkive/actions/runs/52281795073): the 1028 x 749 client shows the English light search field, Palworld cover, icon and labels. It predates the guest flow. Matching React captures at the required sizes and DPI settings are outstanding.
 
+### Category controls and catalog data
+
+- Localized fixtures now carry the ten published Meta records, category memberships, names, IDs, descriptions and aliases. Two drift tests compare them with the portal's translation and site modules. The pilot renders only Palworld. Direct terms and aliases drive counts; fuzzy ranking, pinyin, homophones, the remaining cards, empty results and persistence are outstanding.
+- Three Rust tests and all 28 focused Vitest checks passed. Chromium across eight profiles verified category selection, retained query, hiding and restoring the Palworld card, and counts of 10/3/4/3/1 after clearing. All visible filtered category button rectangles match React. The 767 and 390 strips have no pixels over tolerance; other strips still differ. The tablet inputs now match React widths but sit 1/64 CSS pixel left. Seven dialog rectangles match; English 390 still wraps differently. Seven fully visible cards retain zero over-tolerance pixels. The full desktop screens still fail (1.86% and 3.30%).
+- The browser adapter preserves fractional text measurements and measures whole category labels in the browser font. Each upstream file is adapted once: applying a second block from the pristine copy previously erased the first change. Mini Program simulation passed category changes and query retention in both locales. File total: 2,164,002 bytes (948,178 compressed / 3,292,778 raw WASM). Size remains a device qualification risk.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

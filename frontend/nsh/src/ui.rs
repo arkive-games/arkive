@@ -1,3 +1,4 @@
+use crate::catalog::{Catalog, Results};
 use crate::platform;
 use nsh_base::{button, input};
 use nsh_core::ObjectPosition;
@@ -98,6 +99,83 @@ pub struct SearchLabels {
     pub submit: &'static str,
 }
 
+pub fn categories(
+    grid: Grid,
+    catalog: Catalog,
+    selected: Signal<usize>,
+    results: Signal<Results>,
+) -> impl IntoElement {
+    let padding = css_length(0.3 * REM);
+    let inset = if grid.mobile { 0.75 } else { 1.0 } * REM;
+    let gap = css_length(0.35 * REM);
+    let entries = catalog
+        .categories
+        .into_iter()
+        .enumerate()
+        .map(move |(index, label)| {
+            let active = move || selected.get() == index;
+            let title = text(label)
+                .number_of_lines(1)
+                .text_size(px(0.875 * REM))
+                .h(px(1.3125 * REM))
+                .line_height(px(1.3125 * REM));
+            #[cfg(arkive_browser)]
+            let title = title.w(px(platform::label_width(
+                &format!("600 {}px 'Noto Sans SC Thin'", 0.875 * REM),
+                label,
+            )));
+            view()
+                .role(AccessibilityRole::Button)
+                .focusable(true)
+                .accessibility_state(move || nsh_core::AccessibilityState {
+                    pressed: Some(if active() {
+                        nsh_core::Checked::True
+                    } else {
+                        nsh_core::Checked::False
+                    }),
+                    ..Default::default()
+                })
+                .on_press(move || selected.set(index))
+                .flex_row()
+                .items_center()
+                .flex_shrink_0()
+                .h(px(2.5 * REM))
+                .px(px(inset))
+                .gap(px(gap))
+                .rounded(px(1.25 * REM))
+                .bg(move || if active() { foreground() } else { rgba(0) })
+                .text_color(move || if active() { background() } else { muted() })
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title)
+                .child(
+                    text(move || results.get().counts[index].to_string())
+                        .number_of_lines(1)
+                        .text_size(px(0.75 * REM))
+                        .h(px(1.125 * REM))
+                        .line_height(px(1.125 * REM)),
+                )
+        });
+    scroll()
+        .test_id("catalog-categories")
+        .label(catalog.label)
+        .horizontal()
+        .scrollbar(false)
+        .self_start()
+        .max_w(px(window().width.0 - 2.0 * grid.gutter))
+        .flex_shrink(1.0)
+        .h(px(CONTROL_HEIGHT))
+        .rounded(px(2.0 * REM))
+        .bg(|| rgb(if dark() { 0x222222 } else { 0xf0f0f0 }))
+        .child(
+            view()
+                .flex_row()
+                .h(px(CONTROL_HEIGHT))
+                .items_center()
+                .px(px(padding))
+                .children(entries),
+        )
+}
+
 pub fn search(
     query: Signal<String>,
     input_ref: ElementRef,
@@ -135,6 +213,7 @@ pub fn search(
         .items_center()
         .gap(px(0.5 * REM))
         .w(px(field))
+        .flex_shrink(1.0)
         .h(px(CONTROL_HEIGHT))
         .pl(px(REM))
         .pr(px(padding))

@@ -8,13 +8,24 @@ use wasm_bindgen::prelude::*;
 #[cfg(arkive_browser)]
 #[wasm_bindgen(
     inline_js = "export function enableCatalogWeights() { for (const face of document.fonts) { if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900'; } }
-    export function releaseDialogOrigin() { document.activeElement?.blur(); }"
+    export function releaseDialogOrigin() { document.activeElement?.blur(); }
+    export function labelWidth(font, label) {
+      const span = document.createElement('span');
+      Object.assign(span.style, {position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', font, fontSizeAdjust: '0.54'});
+      span.textContent = label;
+      document.body.append(span);
+      const width = span.getBoundingClientRect().width;
+      span.remove();
+      return width;
+    }"
 )]
 extern "C" {
     #[wasm_bindgen(js_name = enableCatalogWeights)]
     pub fn enable_catalog_weights();
     #[wasm_bindgen(js_name = releaseDialogOrigin)]
     pub fn release_dialog_origin();
+    #[wasm_bindgen(js_name = labelWidth)]
+    pub fn label_width(font: &str, label: &str) -> f32;
 }
 
 #[cfg(not(arkive_miniprogram))]

@@ -27,7 +27,9 @@ const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?sc-
 const data = {}
 function subsets(locale) {
   const ids = new Set(['latin'])
-  for (const glyph of read(resolve(root, 'locales', `${locale}.txt`)).replace(/[\r\n]/g, '')) {
+  const categories = read(resolve(root, 'locales', `${locale}.tsv`)).split('\n')[0]
+  const labels = read(resolve(root, 'locales', `${locale}.txt`)) + categories
+  for (const glyph of labels.replace(/[\r\n\t]/g, '')) {
     const code = glyph.codePointAt(0)
     const face = ranges.find(({ points }) => points.some(([low, high = low]) => low <= code && code <= high))
     assert.ok(face, `No catalog font for U+${code.toString(16)}`)

@@ -99,6 +99,13 @@ for (const language of ['zh-CN', 'en-US']) {
     await waitFor(() => !visible())
     app.text(input.id, 'onChangeText', 'Palworld')
     await waitFor(visible)
+    const categories = nodes().filter(node => node.p && node.c.length === 2 && node.c.every(child => child.t))
+    assert.equal(categories.length, 5)
+    app.event(categories[1].id, 'onPress')
+    await waitFor(() => !visible())
+    app.event(categories[3].id, 'onPress')
+    await waitFor(visible)
+    assert.equal(app.tree.typed.get(input.id), 'Palworld')
     const images = nodes().filter(node => node.im).map(node => node.im.src)
     assert.equal(images.length, 6)
     for (const url of images) {
