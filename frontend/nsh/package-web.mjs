@@ -53,6 +53,11 @@ const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file =>
 }))
 for (const [uri, markup] of Object.entries(icons)) {
   if (markup.includes('#202020')) icons[uri.replace('.svg', '-inverse.svg')] = markup.replace('#202020', '#eeeeee')
+  if (markup.includes('stroke-width="1.9"')) {
+    const desktop = markup.replace('stroke-width="1.9"', 'stroke-width="1.8"')
+    icons[uri.replace('.svg', '-desktop.svg')] = desktop
+    icons[uri.replace('.svg', '-desktop-inverse.svg')] = desktop.replace('#202020', '#eeeeee')
+  }
 }
 adapt('crates/nsh-platform-web/web/nsh.js', [
   ['.nsh-clip { overflow: clip; }', `$&
@@ -106,7 +111,13 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
     }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],
-  ['s.left = `${f[0]}px`;', 's.left = `${Math.ceil(f[0] * 64 - 0.5) / 64}px`;'],
+  ['s.left = `${f[0]}px`;', `const navigation = el.dataset.testid === "catalog-navigation";
+    const left = navigation ? Math.round(f[0] * 64) : Math.ceil(f[0] * 64 - 0.5);
+    s.left = left / 64 + "px";
+    if (el.parentElement?.dataset.testid === "catalog-navigation") {
+      s.setProperty("--indicator-offset", Math.round(f[0]) - left / 64 + "px");
+      s.setProperty("--indicator-width", Math.round(f[2]) + "px");
+    }`],
   ['s.top = `${f[1]}px`;\n    s.width = `${f[2]}px`;',
     's.top = `${f[1]}px`;\n    s.width = `${Math.round(f[2] * 64) / 64}px`;'],
   ['field.style.width = `${w}px`;', 'field.style.width = `${Math.round(w * 64) / 64}px`;'],
@@ -120,12 +131,23 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
 [data-testid="catalog-submit"] {
   background: linear-gradient(120deg, #ffc061, #f5a524 50%, #ec7a1c) !important;
 }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]) {
+[data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
+[data-testid="catalog-navigation"] [aria-selected="true"] { background: transparent !important; }
+[data-testid="catalog-navigation"] [aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 var(--indicator-offset);
+  width: var(--indicator-width);
+  border-radius: 999rem;
+  background: #202020;
+}
+[data-testid="catalog-topbar"]:has(img[data-dark-wordmark]) [aria-selected="true"]::before { background: #eee; }
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]) {
   background: linear-gradient(90deg, #17181c, #4d3b17 48%, #8f6511 80%, #b57e0d);
   mask: url(data:image/svg+xml;base64,${wordmark}) center / contain no-repeat;
 }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]) img { visibility: hidden; }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"]):has(img[data-dark-wordmark]) { background: white; }
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]) img { visibility: hidden; }
+:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]):has(img[data-dark-wordmark]) { background: white; }
 [data-testid="footer-metadata"] {
   --arkive-rem: 17px;
   display: flex;

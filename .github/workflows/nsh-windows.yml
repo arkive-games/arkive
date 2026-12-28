@@ -48,6 +48,7 @@ jobs:
           using System.Runtime.InteropServices;
           public static class ArkiveWindow {
             [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
             [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int command);
             [DllImport("user32.dll", SetLastError=true)] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
@@ -90,6 +91,7 @@ jobs:
             }
             $dpi = [ArkiveWindow]::GetDpiForWindow($handle)
             if (!$dpi) { throw 'Missing window DPI' }
+            if (![ArkiveWindow]::SetCursorPos(0, 0)) { throw 'Cannot move pointer away from the catalog' }
             Write-Host "Desktop $([ArkiveWindow]::GetSystemMetrics(0))x$([ArkiveWindow]::GetSystemMetrics(1)), maximum tracking $([ArkiveWindow]::GetSystemMetrics(59))x$([ArkiveWindow]::GetSystemMetrics(60)), DPI $dpi"
             $bounds = [System.Drawing.Rectangle]::Empty
             $keepPosition = 0x16

@@ -179,6 +179,13 @@ for (const language of ['zh-CN', 'en-US']) {
     resize()
     const voyage = () => nodes().filter(node => node.im?.src.startsWith('data:image/svg+xml,'))
     await waitFor(() => voyage().length === 3)
+    for (const icon of ['language', 'theme-auto']) {
+      const url = `/assets/@arkive-nsh/${icon}-desktop${theme === 'dark' ? '-inverse' : ''}.svg`
+      assert.ok(nodes().some(node => node.im?.src === url), `missing landscape action: ${icon}`)
+      const source = readFileSync(join(root, 'icons', `${icon}.svg`), 'utf8')
+      const markup = source.replace('stroke-width="1.9"', 'stroke-width="1.8"')
+      assert.equal(readFileSync(join(dist, url), 'utf8'), theme === 'dark' ? markup.replace('#202020', '#eeeeee') : markup)
+    }
     const vectors = voyage().map(node => decodeURIComponent(node.im.src.split(',')[1]))
     assert.equal(vectors.filter(svg => svg.includes("width='844'")).length, 2)
     assert.ok(vectors.some(svg => svg.includes("viewBox='0 0 24 26'")))

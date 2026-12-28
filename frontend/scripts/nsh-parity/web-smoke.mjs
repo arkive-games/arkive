@@ -79,23 +79,27 @@ async function compareFooter(page, key, reference, screen, prefix) {
 async function compareChrome(page, key, reference, screen, prefix) {
   const { viewport, scale } = expected[key].key
   const geometry = expected[key].geometry
-  if (viewport.width >= 768) {
+  const desktop = viewport.width >= 768
+  if (desktop) {
     const rect = geometry.find(([tag, , bounds]) => tag === 'svg' && bounds[2] === 25.5 && bounds[3] === 27.625)?.[2]
     assert.ok(rect, 'missing reference voyage ship')
     const { x, y, width, height } = await page.getByTestId('voyage-ship').boundingBox()
     const actual = [x, y, width, height]
     const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-ship-diff.png`), rect)
     report[`${key}-ship`] = { ...pixels, actual, expected: rect, aligned: rect.every((value, axis) => value === actual[axis]) }
-  } else {
-    const expectedControls = geometry.slice(0, 7).map(([, label, rect]) => [label, rect])
-    const header = page.getByTestId('arkive-mobile-header')
-    const controls = await header.locator('[role=link],[role=button],svg').evaluateAll(nodes => nodes.map(node => {
-      const { x, y, width, height } = node.getBoundingClientRect()
-      return [node.getAttribute('aria-label'), [x, y, width, height]]
-    }))
-    const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-header-diff.png`), [0, 0, viewport.width, 60])
-    report[`${key}-header`] = { ...pixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
   }
+  const expectedControls = geometry.slice(0, desktop ? 9 : 7).map(([tag, label, rect], index) => {
+    const name = tag === 'A' && !label ? expected[key].text[index][4].map(line => line.content).join(' ') : label
+    return [tag === 'A' ? 'link' : tag.toLowerCase(), name, rect]
+  })
+  const header = page.getByTestId(desktop ? 'catalog-topbar' : 'arkive-mobile-header')
+  const controls = await header.locator('[role=link],[role=button],svg').evaluateAll(nodes => nodes.map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return [node.getAttribute('role') ?? node.localName, node.getAttribute('aria-label'), [x, y, width, height]]
+  }))
+  const pixels = await compareImage(page, reference, screen, viewport, scale, join(output, `${prefix}-header-diff.png`),
+    [0, 0, viewport.width, desktop ? 98 : 60])
+  report[`${key}-header`] = { ...pixels, controls, expectedControls, aligned: JSON.stringify(controls) === JSON.stringify(expectedControls) }
 }
 
 async function exerciseMobileHeader(page, input) {

@@ -19,6 +19,15 @@ fn main() {
         let icon = format!("icons/{name}.svg");
         println!("cargo:rerun-if-changed={icon}");
         let markup = std::fs::read_to_string(icon).unwrap();
+        if name != "menu" {
+            let desktop = markup.replace("stroke-width=\"1.9\"", "stroke-width=\"1.8\"");
+            std::fs::write(output.join(format!("{name}-desktop.svg")), &desktop).unwrap();
+            std::fs::write(
+                output.join(format!("{name}-desktop-inverse.svg")),
+                desktop.replace("#202020", "#eeeeee"),
+            )
+            .unwrap();
+        }
         std::fs::write(
             output.join(format!("{name}-inverse.svg")),
             markup.replace("#202020", "#eeeeee"),

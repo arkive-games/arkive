@@ -227,6 +227,25 @@ header_icons!(
     "theme-dark",
     "menu"
 );
+macro_rules! generated_icon {
+    ($name:literal) => {
+        AssetFile {
+            uri: concat!("asset:/@arkive-nsh/", $name, ".svg"),
+            source: concat!(env!("OUT_DIR"), "/", $name, ".svg"),
+            kind: AssetKind::Image,
+        }
+    };
+}
+pub const DESKTOP: &[AssetFile] = &[
+    generated_icon!("language-desktop"),
+    generated_icon!("language-desktop-inverse"),
+    generated_icon!("theme-auto-desktop"),
+    generated_icon!("theme-auto-desktop-inverse"),
+    generated_icon!("theme-light-desktop"),
+    generated_icon!("theme-light-desktop-inverse"),
+    generated_icon!("theme-dark-desktop"),
+    generated_icon!("theme-dark-desktop-inverse"),
+];
 pub const SELECTED: AssetFile = artwork!("selected.svg", "icons/");
 pub const WORDMARK_LIGHT: AssetFile = AssetFile {
     uri: "asset:/@arkive-nsh/wordmark-light.svg",

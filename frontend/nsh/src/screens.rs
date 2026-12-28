@@ -5,7 +5,7 @@ use nsh_core::prelude::*;
 pub fn catalog() -> impl IntoElement {
     let query = signal(String::new());
     let selected = signal(0usize);
-    let preferences = ui::mobile::Preferences::new(platform::chinese());
+    let preferences = ui::header::Preferences::new(platform::chinese());
     let width = signal(window().width.0);
     effect(move || {
         let current = window().width.0;
@@ -19,7 +19,7 @@ pub fn catalog() -> impl IntoElement {
 fn localized_catalog(
     query: Signal<String>,
     selected: Signal<usize>,
-    preferences: ui::mobile::Preferences,
+    preferences: ui::header::Preferences,
     width: Signal<f32>,
 ) -> impl IntoElement {
     let chinese = preferences.chinese.get();
@@ -42,7 +42,7 @@ fn localized_catalog(
     };
     let account = ui::account::Labels::from_lines(&mut lines);
     let footer = ui::footer::Labels::from_lines(&mut lines);
-    let mobile = ui::mobile::Labels::from_lines(lines);
+    let header = ui::header::Labels::from_lines(lines);
     let signing_in = signal(false);
     view()
         .flex_1()
@@ -54,7 +54,7 @@ fn localized_catalog(
                 catalog,
                 search,
                 footer,
-                mobile,
+                header,
                 preferences,
                 query,
                 selected,
@@ -73,8 +73,8 @@ fn catalog_layout(
     catalog: Catalog,
     search: ui::SearchLabels,
     footer: ui::footer::Labels,
-    mobile: ui::mobile::Labels,
-    preferences: ui::mobile::Preferences,
+    header: ui::header::Labels,
+    preferences: ui::header::Preferences,
     query: Signal<String>,
     selected: Signal<usize>,
     results: Signal<crate::catalog::Results>,
@@ -157,10 +157,13 @@ fn catalog_layout(
                     footer_height,
                 )),
         )
-        .child(
-            grid.mobile
-                .then(|| ui::mobile::header(mobile, preferences, catalog_scroll, signing_in)),
-        )
+        .child(ui::header::header(
+            grid,
+            header,
+            preferences,
+            catalog_scroll,
+            signing_in,
+        ))
         .child((!grid.mobile).then(|| {
             ui::voyage::indicator(grid.viewport, content_height, footer_height, scroll_offset)
         }))

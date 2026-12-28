@@ -126,6 +126,17 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Three Rust tests, 28 focused Vitest checks and both Mini Program simulations passed. The package contains the original mobile icon paths in both colors and both wordmarks. Generated files total 3,973,950 bytes (959,669 compressed / 3,344,183 raw WASM). Startup registered 52 fonts in Chinese and ten in English. Rendering, changing languages on a device and loading additional subsets after switching are unverified.
 - The [Windows footer run](https://github.com/arkive-games/arkive/actions/runs/52314708687) predates the retry and again measured 1028 x 749 when requesting 1280 x 900. Inspect the revised workflow separately.
 
+### Responsive desktop catalog header
+
+- The shared Rust header now switches at 768. Desktop uses the original wordmark, navigation labels, theme and language artwork. The web renderer rounds the flexible navigation midpoint separately from the footer and paints the selected pill using the rounded horizontal offsets and widths of the React indicator. Other destinations remain disabled and the preference panels still need desktop dropdown behavior.
+- Compared the names, roles and rectangles of all nine desktop controls and icons and all seven mobile controls and icons across idle, focus, filtered and dismissed states. All 32 header crops match those measurements and meet the rejection limits. Desktop crops have 198–596 differing pixels, including 0–10 above tolerance. The 32 complete screens without a modal have 203–4,274 differing pixels, including 0–13 above tolerance. None is bit-identical. All eight sign-in screens still fail, and the 844 filtered title and summary need explicit measurement in the scrolled state. The strict comparison remains red.
+- Three native Rust tests and 28 focused Vitest checks passed. The two simulated Mini Program locales loaded the landscape header assets and three voyage vectors. Generated files total 3,977,816 bytes (960,737 compressed / 3,350,707 raw WASM). This does not establish device rendering or package acceptance.
+
+### Windows capture at 100% scaling
+
+- [Run 52319399070](https://github.com/arkive-games/arkive/actions/runs/52319399070) reports a 1024 x 768 desktop with a 1044 x 788 maximum tracking size at 96 DPI. The normal resize yielded a 1028 x 749 client both times. The retry measured the requested 1280 x 900 and 1440 x 1000. Inspected both downloaded PNGs: four and five columns respectively, with all ten cards, voyage and footer visible at 1440. These captures predate the desktop header.
+- Glimmith was hovered in both captures. The next workflow moves the pointer to the top left before resizing. These English light captures lack a matching Windows React control. Both larger scales remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
