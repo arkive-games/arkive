@@ -69,6 +69,8 @@ copyFileSync(resolve(import.meta.dirname, 'preferences.cjs'), resolve(dist, 'nsh
 copyFileSync(resolve(import.meta.dirname, 'viewport.cjs'), resolve(dist, 'nsh/viewport.js'))
 writeFileSync(join(dist, 'pages/index/index.wxml'), template.replace('class="nsh-root"', 'class="nsh-root" style="{{viewport}}"'))
 writeFileSync(join(dist, 'components/nsh-node/index.wxml'), component
+  .replace('class="line"', `class="line {{node.t.limit != null ? 'truncate' : ''}}"`)
+  .replace('style="left:{{node.t.x', `style="width:{{node.t.limit != null ? node.t.limit + 'px' : 'auto'}};left:{{node.t.x`)
   .replace('wx:if="{{node.in}}"', 'wx:if="{{node.in && !node.obscured}}"')
   .replaceAll('class="n"', `class="n {{node.pe === 'box-none' || node.pe === 'none' ? 'untouchable' : ''}}"`)
   .replaceAll('<nsh-node wx:for=', `<nsh-node style="pointer-events:{{node.pe === 'box-none' ? 'auto' : node.pe === 'box-only' ? 'none' : 'inherit'}}" wx:for=`)
@@ -79,6 +81,8 @@ writeFileSync(join(dist, 'nsh/tree.js'), tree.replace("case 's':", `case 'pe':
         $&`))
 writeFileSync(join(dist, 'components/nsh-node/index.wxss'), `${styles}
 .untouchable { pointer-events: none; }
+.line { transition: inherit; }
+.line.truncate { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) {
   .n { transition: none !important; animation: none !important; }
 }

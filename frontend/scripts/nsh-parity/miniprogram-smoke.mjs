@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { setTimeout as delay } from 'node:timers/promises'
 import { brotliDecompressSync } from 'node:zlib'
-import { simulateLayout } from './miniprogram-layout.mjs'
+import { compareCategoryMotion, simulateLayout } from './miniprogram-layout.mjs'
 
 const root = resolve(import.meta.dirname, '../../nsh')
 const dist = join(root, 'dist')
@@ -227,8 +227,7 @@ async function verifyCoverReference() {
   try {
     const viewports = [{ width: 390, height: 844 }, { width: 844, height: 390 }]
     const simulation = await browser.newPage({ deviceScaleFactor: covers.scale })
-    const { layouts, widths } = await simulateLayout(simulation, dist, fonts, bytes, viewports)
-    await simulation.close()
+    const { layouts, widths, categories } = await simulateLayout(simulation, dist, fonts, bytes, viewports)
     const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', deviceScaleFactor: covers.scale, timezoneId: timezone })
     await openCatalog(page, clock, link => link.click())
     for (const [index, viewport] of viewports.entries()) {
@@ -262,6 +261,8 @@ async function verifyCoverReference() {
       assert.deepEqual(layouts[index], measured)
     }
     console.log('Packaged font simulation matched all 20 React cover positions and crops')
+    await compareCategoryMotion(simulation, page, dist, categories)
+    console.log('Simulated category colors matched React in both directions with normal and reduced motion')
     return widths
   } finally {
     await browser.close()
@@ -359,6 +360,22 @@ for (const language of locales) {
       assert.ok(check(), 'expected a catalog transition')
     }
     await waitFor(visible)
+    function checkLabels() {
+      for (const row of records) {
+        const [, , name, , , summary, , notice] = row.split('\t')
+        for (const label of [name, summary]) {
+          const node = nodes().find(item => item.t?.runs[0]?.[0] === label)
+          assert.ok(node, `Missing full single-line label: ${label}`)
+          assert.equal(node.t.runs.length, 1)
+          assert.ok(node.t.limit > 0 && node.t.limit === node.f[2], `Incorrect clipping width: ${label}`)
+        }
+        if (notice) {
+          const note = nodes().find(item => item.t?.runs.map(run => run[0]).join('').trim() === notice)
+          assert.ok(note && !note.t.limit, `Expected wrapping notice: ${notice}`)
+        }
+      }
+    }
+    checkLabels()
     if (language === 'en-US') {
       assert.equal(host.device().pixelRatio, covers.scale)
       compareCovers(nodes(), viewport)
@@ -368,6 +385,7 @@ for (const language of locales) {
       resize()
       await waitFor(() => cover()?.f[2] > portraitWidth)
       compareCovers(nodes(), viewport)
+      checkLabels()
       measuringCovers = false
       viewport = { width: 390, height: 844 }
       resize()

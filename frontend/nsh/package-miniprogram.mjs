@@ -17,7 +17,8 @@ const encoder = readFileSync(join(upstream, 'src/encode.rs'), 'utf8')
 assert.equal(createHash('sha256').update(encoder).digest('hex'), 'd062cbe6be2cb54ec939759966a509ee02cebc7b88601905dd49d3dfb3a4d07d')
 mkdirSync(platform, { recursive: true })
 for (const file of ['Cargo.toml', 'src']) cpSync(join(upstream, file), join(platform, file), { recursive: true, preserveTimestamps: true })
-writeFileSync(join(platform, 'src/encode.rs'), encoder.replace('MountItem::ViewStyle { id, style } =>', `MountItem::ViewProps { id, props } => {
+writeFileSync(join(platform, 'src/encode.rs'), encoder
+  .replace('MountItem::ViewStyle { id, style } =>', `MountItem::ViewProps { id, props } => {
             use nsh_core::PointerEvents;
             let mode = match props.pointer_events {
                 PointerEvents::Auto => "auto",
@@ -27,7 +28,25 @@ writeFileSync(join(platform, 'src/encode.rs'), encoder.replace('MountItem::ViewS
             };
             json!(["pe", id, mode])
         }
-        $&`))
+        $&`)
+  .replace('MountItem::Text {', '$& text,')
+  .replace('let layout = layout.downcast::<Layout>()?;', `$&
+            if text.max_lines == 1
+                && text.ellipsize == Default::default()
+                && text.spans.len() == 1
+                && text.spans[0].style.transform == nsh_core::TextTransform::None
+                && text.links.is_empty() && text.attachments.is_empty()
+                && !text.text.contains(['\\n', '\\r'])
+                && let Some(run) = layout.lines.first().and_then(|line| line.runs.first())
+                && run.x == 0.0
+            {
+                return Some(json!(["t", id, {
+                    "x": round(content.origin.x.0), "y": round(content.origin.y.0),
+                    "limit": round(content.size.width.0),
+                    "styles": [layout.styles[run.style].css],
+                    "runs": [[text.text, 0, round(run.y), round(run.height), 0]],
+                }]));
+            }`))
 mkdirSync(join(app, '.cargo'), { recursive: true })
 writeFileSync(join(app, '.cargo/config.toml'), `[patch."https://github.com/longbridge/nsh"]
 nsh-core = { path = ${JSON.stringify(join(source, 'crates/nsh-core'))} }

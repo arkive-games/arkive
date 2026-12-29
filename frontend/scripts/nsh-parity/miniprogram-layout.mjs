@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { categoryFrames } from './category-frames.mjs'
 
 export async function simulateLayout(page, dist, fonts, bytes, viewports) {
   const names = ['preferences', 'fonts', 'tree', 'canvas', 'viewport', 'nsh-mp']
@@ -68,11 +69,60 @@ export async function simulateLayout(page, dist, fonts, bytes, viewports) {
         }
         layouts.push(cards)
       }
-      return { layouts, errors, widths: [...widths] }
+      const categories = ['All', 'MMORPG'].map(label => {
+        const title = [...app.tree.nodes.values()].find(node => node.t?.runs[0]?.[0] === label)
+        return app.tree.nodes.get(app.tree.parents.get(title.id))
+      })
+      const snapshot = () => categories.map(node => ({
+        style: node.s,
+        labels: node.c.map(child => [child.s, child.t.styles[0], child.t.runs[0][0]]),
+      }))
+      const initial = snapshot()
+      app.event(categories[1].id, 'onPress')
+      await new Promise(requestAnimationFrame)
+      return { layouts, errors, widths: [...widths], categories: [initial, snapshot()] }
     } finally {
       app.stop()
     }
   }, { modules, fonts, wasm: bytes.toString('base64'), viewports })
   assert.deepEqual(measurements.errors, [])
-  return { layouts: measurements.layouts, widths: new Map(measurements.widths) }
+  return { layouts: measurements.layouts, widths: new Map(measurements.widths), categories: measurements.categories }
+}
+
+export async function compareCategoryMotion(simulation, reference, dist, states) {
+  await simulation.addStyleTag({ path: join(dist, 'components/nsh-node/index.wxss') })
+  const buttons = reference.locator('.catalog-categories button')
+  const colors = frames => frames.map(pair => pair.map(([, ...values]) => values))
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const reduced = reducedMotion === 'reduce'
+    await reference.emulateMedia({ reducedMotion })
+    await simulation.emulateMedia({ reducedMotion })
+    for (const [step, index] of [0, 1, 0].entries()) {
+      await simulation.evaluate(state => {
+        state.forEach(({ style, labels }, position) => {
+          let button = document.body.children[position]
+          if (!button) {
+            button = document.createElement('div')
+            button.className = 'n'
+            button.innerHTML = '<div class="n"><span class="line"></span></div>'.repeat(labels.length)
+            document.body.append(button)
+          }
+          button.style.cssText = style
+          labels.forEach(([container, ink, text], offset) => {
+            const label = button.children[offset]
+            label.style.cssText = container
+            label.firstChild.style.cssText = ink
+            label.firstChild.textContent = text
+          })
+        })
+        document.body.getBoundingClientRect()
+      }, states[index])
+      if (step === 0) continue
+      const actual = await categoryFrames(simulation.locator('body > .n'), reduced)
+      await buttons.nth(index).click()
+      await buttons.nth(index).and(reference.locator('[aria-pressed=true]')).waitFor()
+      const expected = await categoryFrames(buttons, reduced)
+      assert.deepEqual(colors(actual), colors(expected))
+    }
+  }
 }
