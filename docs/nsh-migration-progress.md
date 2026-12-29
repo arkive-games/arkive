@@ -253,6 +253,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The pinned Mac renderer supports color matrices for images. Filter the same cover using the original crop and zoom, keep it stationary inside the moving mask with an inverse translation and paint the translucent gradient above it. The filtered image mounts on hover and unmounts after the 200 ms fade unless the pointer returned. One local RSS reading after replay was 154,944 KiB, compared with 167,488 KiB with all filtered images mounted. These are individual readings, not a memory benchmark.
 - At 1200 x 800 English light 1x the three native mean intensity samples now go from `[110, 132, 79]` to `[110, 142, 96]`. The changes `[0, 10, 17]` are closer to React's `[0, 9, 16]` than the earlier `[0, 6, 12]`. Absolute colors still differ. Re-entering after 90 ms restored the same final samples, then leaving returned to idle. The native replay, signature check, six Rust tests, formatting and all four Chromium motion profiles passed. Both simulated Mini Program locales passed; engine 1,004,999 bytes, WASM 1,004,960 compressed and 3,543,538 raw.
 
+### Native reduced motion replay — 2026-12-29
+
+- Run `swift frontend/scripts/nsh-parity/mac-interaction.swift --reduced-motion` with the same 1x client and macOS Reduce Motion enabled. The flag checks the actual workspace preference before replay. It rejects movement through intermediate category colors, navigation positions, submit widths or cover intensities. The normal replay still requires intermediate frames for the categories, navigation and cover, and overshoot for navigation.
+- With Reduce Motion off, the reduced replay correctly refused to start and the normal replay passed. No system setting changed. A successful native reduced-motion run is still required.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

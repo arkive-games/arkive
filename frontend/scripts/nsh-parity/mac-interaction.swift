@@ -38,9 +38,13 @@ func exercise() async throws {
     config.showsCursor = false
     config.width = Int(window.frame.width)
     config.height = Int(window.frame.height)
-    guard filter.pointPixelScale == 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-        throw CheckError.failed("Expected 1x and normal motion")
+    let arguments = Array(CommandLine.arguments.dropFirst())
+    let reduced = arguments == ["--reduced-motion"]
+    guard arguments.isEmpty || reduced, filter.pointPixelScale == 1,
+          NSWorkspace.shared.accessibilityDisplayShouldReduceMotion == reduced else {
+        throw CheckError.failed("Expected 1x and matching macOS Reduce Motion setting; use --reduced-motion only when enabled")
     }
+    print(reduced ? "Reduced motion" : "Normal motion")
     func frame() async throws -> CGImage {
         try await withCheckedThrowingContinuation { continuation in
             SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, error in
@@ -105,12 +109,20 @@ func exercise() async throws {
             if values != samples.last?.1 { samples.append((Int(1000 * (CACurrentMediaTime() - start)), values)) }
         } while CACurrentMediaTime() - start < 0.4
         print("Category fill, label and count", before, samples)
-        guard pressed == before, let final = samples.last?.1,
-              (horizontal == 64 ? final == colors(initial) : final[0] > 230 && final[1] < 110 && final[2] < 110),
-              samples.contains(where: { sample in before.indices.allSatisfy { index in
-                  let value = sample.1[index]
-                  return value > min(before[index], final[index]) && value < max(before[index], final[index])
-              } }) else { throw CheckError.failed("Missing category press or color transition") }
+        guard pressed == before, let final = samples.last?.1, before != final,
+              (horizontal == 64 ? final == colors(initial) : final[0] > 230 && final[1] < 110 && final[2] < 110) else {
+            throw CheckError.failed("Missing category press or selection")
+        }
+        if reduced {
+            guard samples.map({ $0.1 }) == [final] || samples.map({ $0.1 }) == [before, final] else {
+                throw CheckError.failed("Unexpected reduced category motion")
+            }
+        } else {
+            guard samples.contains(where: { sample in before.indices.allSatisfy { index in
+                let value = sample.1[index]
+                return value > min(before[index], final[index]) && value < max(before[index], final[index])
+            } }) else { throw CheckError.failed("Missing category color transition") }
+        }
     }
     try move(10, 100)
     try await Task.sleep(for: .milliseconds(650))
@@ -139,7 +151,9 @@ func exercise() async throws {
         } while CACurrentMediaTime() - start < 0.75
         print(navigation ? "Navigation left" : "Submit width", samples)
         guard let initial = samples.first?.1, let final = samples.last?.1, final > initial else { throw CheckError.failed("Missing movement") }
-        if navigation {
+        if reduced {
+            guard samples.count == 2 else { throw CheckError.failed("Unexpected reduced hover motion") }
+        } else if navigation {
             guard samples.contains(where: { $0.1 > initial && $0.1 < final }),
                   samples.contains(where: { $0.1 > final }) else { throw CheckError.failed("Missing navigation movement or overshoot") }
         }
@@ -171,9 +185,13 @@ func exercise() async throws {
     } while CACurrentMediaTime() - start < 0.85
     print("Cover brightness from left to right", idle, sweep)
     guard let final = sweep.last, final[1] > idle[1], final[2] > idle[2],
-          sweep.allSatisfy({ $0[0] == idle[0] }),
-          sweep.contains(where: { $0[1] == idle[1] && $0[2] > idle[2] && $0[2] < final[2] }) else {
-        throw CheckError.failed("Missing diagonal cover sweep")
+          sweep.allSatisfy({ $0[0] == idle[0] }) else { throw CheckError.failed("Missing cover reflection") }
+    if reduced {
+        guard sweep == [final] || sweep == [idle, final] else { throw CheckError.failed("Unexpected reduced cover motion") }
+    } else {
+        guard sweep.contains(where: { $0[1] == idle[1] && $0[2] > idle[2] && $0[2] < final[2] }) else {
+            throw CheckError.failed("Missing diagonal cover sweep")
+        }
     }
     try move(10, 100)
     try await Task.sleep(for: .milliseconds(90))
