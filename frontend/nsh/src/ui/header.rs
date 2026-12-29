@@ -9,7 +9,8 @@ use nsh_core::{LayoutCurve, LayoutTransition};
 #[derive(Clone, Copy)]
 pub struct Preferences {
     pub language: Signal<usize>,
-    theme: Signal<usize>,
+    pub(super) theme: Signal<usize>,
+    pub settings: Signal<bool>,
     triggers: [ElementRef; 3],
     restore: Signal<Option<Panel>>,
 }
@@ -22,7 +23,7 @@ impl Preferences {
         self.triggers[Panel::Theme as usize]
     }
 
-    fn choose(self, panel: Panel, index: usize) {
+    pub(super) fn choose(self, panel: Panel, index: usize) {
         match panel {
             Panel::Language => {
                 #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
@@ -60,6 +61,7 @@ impl Preferences {
         Self {
             language: signal(language),
             theme: signal(theme),
+            settings: signal(false),
             triggers,
             restore,
         }
@@ -72,7 +74,7 @@ pub struct Labels {
     actions: [&'static str; 3],
     close: &'static str,
     menu: &'static str,
-    themes: [&'static str; 3],
+    pub(super) themes: [&'static str; 3],
     routes: [&'static str; 6],
     tools: &'static str,
 }
@@ -92,7 +94,7 @@ impl Labels {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Panel {
+pub(super) enum Panel {
     Language,
     Theme,
     Menu,
@@ -124,7 +126,7 @@ impl Panel {
             Self::Language => index < crate::catalog::LANGUAGES.len(),
             Self::Theme => true,
             Self::Menu => {
-                matches!(index, 1 | 5)
+                matches!(index, 1 | 4 | 5)
                     || (index < PORTAL_ROUTES.len()
                         && cfg!(any(arkive_browser, target_os = "macos")))
             }
@@ -693,6 +695,11 @@ pub fn header(
                             .selected(chosen && !menu)
                             .accessibility_label(Some(label.into()))
                             .on_press(move || {
+                                if active == Panel::Menu && index == 4 {
+                                    panel.set(None);
+                                    preferences.settings.set(true);
+                                    return;
+                                }
                                 if active == Panel::Menu && index == 5 {
                                     panel.set(None);
                                     signing_in.set(true);

@@ -36,3 +36,29 @@ Forum
 Site settings
 Sign in / Sign up
 Tool library
+Site settings
+Close
+Saved on this device only. Set them again on another device.
+Theme
+Auto follows your device's light or dark mode
+Language
+Local data
+Recent activity, drafts and interface choices
+Recent activity
+Drafts
+Interface preferences
+All data on this device
+Clear recent activity on this device
+Clear drafts on this device
+Reset interface preferences on this device
+Clear all data on this device
+Clear
+Reset
+Clear all
+Clear all data on this device?
+These will be removed from this browser:
+Local progress
+This cannot be undone
+Keep it
+Clear data
+Cleared

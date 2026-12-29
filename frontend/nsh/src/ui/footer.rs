@@ -30,6 +30,7 @@ pub fn site_footer(
     labels: Labels,
     catalog_scroll: ElementRef,
     height: Signal<f32>,
+    settings: Signal<bool>,
 ) -> impl IntoElement {
     let padding = if grid.mobile { REM } else { 2.0 * REM };
     let row = if grid.mobile {
@@ -58,19 +59,38 @@ pub fn site_footer(
         .flex_wrap()
         .gap_x(px(1.25 * REM))
         .gap_y(px(0.5 * REM))
-        .children(labels.navigation.map(|label| {
-            let item = text(label)
-                .flex_shrink_0()
-                .number_of_lines(1)
-                .text_size(noto_size(0.875 * REM, FontWeight::NORMAL))
-                .line_height(px(1.25 * REM));
-            #[cfg(arkive_browser)]
-            let item = item.w(px(super::platform::label_width(
-                &format!("400 {}px 'Noto Sans SC Thin'", 0.875 * REM),
-                label,
-            )));
-            item
-        }));
+        .children(
+            labels
+                .navigation
+                .into_iter()
+                .enumerate()
+                .map(|(index, label)| {
+                    let item = text(label)
+                        .flex_shrink_0()
+                        .number_of_lines(1)
+                        .text_size(noto_size(0.875 * REM, FontWeight::NORMAL))
+                        .line_height(px(1.25 * REM));
+                    #[cfg(arkive_browser)]
+                    let item = item.w(px(super::platform::label_width(
+                        &format!("400 {}px 'Noto Sans SC Thin'", 0.875 * REM),
+                        label,
+                    )));
+                    if index == 3 {
+                        view()
+                            .test_id("footer-settings")
+                            .role(AccessibilityRole::Button)
+                            .label(label)
+                            .focusable(true)
+                            .cursor_pointer()
+                            .focus_visible(super::focus_ring)
+                            .on_press(move || settings.set(true))
+                            .child(item)
+                            .into_element()
+                    } else {
+                        item.into_element()
+                    }
+                }),
+        );
     row.test_id("site-footer")
         .on_layout(move |bounds: &Bounds<Points>| height.set(bounds.size.height.0))
         .text_color(muted)

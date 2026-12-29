@@ -1,6 +1,6 @@
 import { browserMemory, defineMemoryRecord, memoryPolicy } from '../packages/state-memory/src/core'
 import { detectLanguagePreference, saveLanguagePreference } from '../packages/state-memory/src/language'
-import { createArkiveThemeStorage } from '../packages/ui/src/arkive-theme-storage'
+import { clearArkiveThemePreference, createArkiveThemeStorage } from '../packages/ui/src/arkive-theme-storage'
 
 const languages = ['en-US', 'zh-CN', 'zh-TW', 'ja-JP', 'ko-KR'] as const
 const themes = ['auto', 'light', 'dark'] as const
@@ -47,6 +47,21 @@ const recent = defineMemoryRecord({
 let pending: ReturnType<typeof setTimeout> | undefined
 let text = browserMemory.read(query)
 let selected = categories.indexOf(browserMemory.read(category))
+
+export function clearLocalData(index: number) {
+  switch (index) {
+    case 0: return browserMemory.clearStateClass('recent_activity')
+    case 1: return browserMemory.clearStateClass('task_draft')
+    case 2: browserMemory.clearStateClass('user_preference'); break
+    case 3:
+      clearTimeout(pending)
+      pending = undefined
+      browserMemory.clearAll()
+      break
+    default: throw new RangeError('Invalid local data action')
+  }
+  clearArkiveThemePreference()
+}
 
 export function catalogQuery() { return text }
 export function catalogCategory() { return selected }

@@ -179,7 +179,8 @@ function compareCovers(nodes, viewport) {
 
 assert.deepEqual(preferences.languages, locales)
 for (const language of locales) {
-  const [placeholder, , , , emptyTitle] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const labels = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
+  const [placeholder, , , , emptyTitle] = labels
   const records = readFileSync(join(root, 'locales', `${language}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1)
   const title = records.find(row => row.startsWith('palworld\t')).split('\t')[2]
   const requests = []
@@ -188,6 +189,7 @@ for (const language of locales) {
     getAppBaseInfo: () => ({ language }),
     getStorageSync: key => storage.get(key),
     setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key),
     loadFontFace(options) {
       requests.push(options)
       if (options.family.includes('-traditional-') || options.family.includes('-additional-')) options.success()
@@ -367,6 +369,32 @@ for (const language of locales) {
     const languageChoice = locale => nodes().find(node => node.p && node.c.some(child =>
       child.t?.runs.some(([text]) => text === languages[locales.indexOf(locale)])))
     assert.equal(storage.size, 0, 'device defaults must not become preferences')
+    const action = label => nodes().find(node => node.p && node.c.some(child => child.t?.runs.some(([text]) => text === label)))
+    const press = async locate => {
+      await waitFor(locate)
+      await app.event(locate().id, 'onPress')
+    }
+    await press(() => action(labels[20]))
+    await waitFor(() => app.tree.modals.length === 1)
+    const themeCard = label => nodes().find(node => node.p && node.c.some(child =>
+      child.t?.runs.some(([text]) => text.length > 1 && label.startsWith(text))))
+    await press(() => themeCard(labels[29]))
+    assert.equal(storage.get('arkive.memory.site.interface.theme'), 'light')
+    await press(() => themeCard(labels[28]))
+    assert.equal(storage.get('arkive.memory.site.interface.theme'), 'auto')
+    await press(() => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith('/chevron.svg'))))
+    const [reset, clearAll, , , , , keep] = labels.slice(55)
+    await press(() => action(clearAll))
+    await waitFor(() => app.tree.modals.length === 2)
+    await press(() => action(keep))
+    await waitFor(() => app.tree.modals.length === 1)
+    assert.equal(storage.get('arkive.memory.site.interface.theme'), 'auto')
+    await press(() => action(reset))
+    assert.equal(storage.size, 0)
+    await press(() => nodes().find(node => node.p && node.c.some(child => child.c.some(icon => icon.im?.src === accountIcon('close')))))
+    await waitFor(() => app.tree.modals.length === 0)
+    assert.equal(app.tree.typed.get(search().id), 'Palworld')
+    console.log(language, 'simulated settings cancellation and reset passed')
     if (language === 'zh-CN') {
       const mobileLanguage = () => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith('/language.svg')))
       app.event(mobileLanguage().id, 'onPress')

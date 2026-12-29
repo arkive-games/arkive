@@ -36,6 +36,15 @@ function create(api) {
       exports.arkive_init_preferences(languages.indexOf(language(api)), index)
     },
     save(exports) {
+      if (exports.arkive_take_reset()) {
+        for (const key of [languageKey, themeKey]) {
+          try {
+            api.removeStorageSync(key)
+          } catch {
+            console.warn('Arkive: could not remove saved preference')
+          }
+        }
+      }
       const index = exports.arkive_take_language()
       const theme = exports.arkive_take_theme()
       if (languages[index]) write(api, languageKey, languages[index])

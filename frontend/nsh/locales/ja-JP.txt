@@ -36,3 +36,29 @@ Hide password
 サイト設定
 ログイン／登録
 ツールライブラリ
+サイト設定
+閉じる
+この端末にのみ保存されます。別の端末では設定し直してください。
+テーマ
+「自動」は端末のライト／ダークに合わせます
+言語
+ローカルデータ
+最近の履歴・下書き・表示設定
+Recent activity
+Drafts
+Interface preferences
+All data on this device
+Clear recent activity on this device
+Clear drafts on this device
+Reset interface preferences on this device
+Clear all data on this device
+Clear
+Reset
+Clear all
+Clear all data on this device?
+These will be removed from this browser:
+Local progress
+This cannot be undone
+Keep it
+Clear data
+Cleared

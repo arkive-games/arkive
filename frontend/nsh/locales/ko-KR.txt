@@ -36,3 +36,29 @@ Arkive 소개
 사이트 설정
 로그인／가입
 도구 모음
+사이트 설정
+닫기
+이 기기에만 저장되며, 다른 기기에서는 다시 설정해야 합니다.
+테마
+자동은 기기의 라이트·다크 모드를 따릅니다
+언어
+로컬 데이터
+최근 기록, 임시 저장, 화면 설정
+Recent activity
+Drafts
+Interface preferences
+All data on this device
+Clear recent activity on this device
+Clear drafts on this device
+Reset interface preferences on this device
+Clear all data on this device
+Clear
+Reset
+Clear all
+Clear all data on this device?
+These will be removed from this browser:
+Local progress
+This cannot be undone
+Keep it
+Clear data
+Cleared

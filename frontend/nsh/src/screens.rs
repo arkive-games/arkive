@@ -57,7 +57,8 @@ fn localized_catalog(
     };
     let account = ui::account::Labels::from_lines(&mut lines);
     let footer = ui::footer::Labels::from_lines(&mut lines);
-    let header = ui::header::Labels::from_lines(lines);
+    let header = ui::header::Labels::from_lines(&mut lines);
+    let settings = ui::settings::Labels::from_lines(lines);
     let signing_in = signal(false);
     view()
         .flex_1()
@@ -81,6 +82,10 @@ fn localized_catalog(
         .child(when(
             move || signing_in.get(),
             move || ui::account::sign_in(account, signing_in, language.font),
+        ))
+        .child(when(
+            move || preferences.settings.get(),
+            move || ui::settings::dialog_content(settings, header, preferences, language.font),
         ))
 }
 
@@ -109,7 +114,7 @@ fn catalog_layout(
             ..Default::default()
         },
         move |_| {
-            if !signing_in.get() {
+            if !signing_in.get() && !preferences.settings.get() {
                 field.focus();
             }
         },
@@ -179,6 +184,7 @@ fn catalog_layout(
                     footer,
                     catalog_scroll,
                     footer_height,
+                    preferences.settings,
                 )),
         )
         .child(ui::header::header(

@@ -96,12 +96,19 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
     img.toggleAttribute('data-dark-wordmark', uri === 'asset:/@arkive-nsh/wordmark-dark.svg');
     el._fit = mode;`],
   ['  mouseDown(e) {', `  catalogButton(target) {
-    return target.closest('[data-testid="catalog-submit"], [data-testid="catalog-categories"] [role="button"]');
+    return target.closest('[data-testid="catalog-submit"], [data-testid="catalog-categories"] [role="button"], [data-testid="settings-dialog"] [role="button"]');
   }
 
 $&
     if (e.button === 0 && this.catalogButton(e.target)) return;`],
+  ['if (restore?.isConnected && !this.topModal()) restore.focus({ preventScroll: true });', `const parentModal = this.topModal();
+    if (restore?.isConnected && (!parentModal || parentModal.contains(restore))) restore.focus({ preventScroll: true });`],
   ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
+    root.addEventListener("pointerup", event => {
+      if (event.pointerType === "touch") {
+        event.target.closest('[data-testid="local-data-clear-all"]')?.focus({ preventScroll: true });
+      }
+    }, true);
     root.addEventListener("keydown", event => {
       if (event.key !== "Tab") return;
       const sheet = root.querySelector('[data-testid="mobile-sheet"]');
@@ -189,6 +196,12 @@ $&
 @media (hover: hover) and (pointer: fine) {
   [data-testid="catalog-grid"] > :hover [data-testid="catalog-bookmark"] svg { stroke: var(--bookmark-ink); }
 }
+:is([data-testid="settings-dialog"], [data-testid="local-data-confirm"]) {
+  top: 50% !important;
+  left: 50% !important;
+  translate: -50% -50%;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+}
 [data-testid="account-dialog"] {
   top: 50% !important;
   left: 50% !important;
@@ -206,17 +219,18 @@ $&
   --dialog-muted: #b4b4b4;
   --dialog-foreground: #eee;
 }
-:is([data-testid="account-close"], [data-testid="account-reveal"]) svg {
+:is([data-testid="account-close"], [data-testid="account-reveal"], [data-testid="settings-close"]) svg {
   stroke: currentColor;
-  color: var(--dialog-muted);
+  color: var(--dialog-muted, #646464);
 }
+.nsh-root:has(img[data-dark-wordmark]) [data-testid="settings-close"] { --dialog-muted: #b4b4b4; --dialog-foreground: #eee; }
 @media (hover: hover) {
-  :is([data-testid="account-close"], [data-testid="account-reveal"]):hover svg {
-    color: var(--dialog-foreground);
+  :is([data-testid="account-close"], [data-testid="account-reveal"], [data-testid="settings-close"]):hover svg {
+    color: var(--dialog-foreground, #202020);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-testid="account-close"], [data-testid="account-reveal"]) svg {
+  :is([data-testid="account-close"], [data-testid="account-reveal"], [data-testid="settings-close"]) svg {
     transition: color .18s cubic-bezier(.16, 1, .3, 1);
   }
 }

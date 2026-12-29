@@ -39,7 +39,7 @@ fn icon(index: usize) -> &'static str {
     platform::ACCOUNT[index * 2 + usize::from(dark())].uri
 }
 
-fn action_icon(index: impl Fn() -> usize + 'static, size: f32) -> impl IntoElement {
+pub(super) fn action_icon(index: impl Fn() -> usize + 'static, size: f32) -> impl IntoElement {
     image(move || icon(index()))
         .size(px(size))
         .when(cfg!(target_os = "macos"), |image| {

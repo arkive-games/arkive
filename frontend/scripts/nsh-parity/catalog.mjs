@@ -1,4 +1,12 @@
-export function catalogLabels(translate, auth, settings) {
+export function settingsLabels(settings, local) {
+  return [settings.title, settings.close, settings.lede, settings.theme, settings.themeHint, settings.language,
+    settings.localData, settings.localDataSummary, local.recent, local.drafts, local.preferences, local.everything,
+    local.clearRecent, local.clearDrafts, local.resetPreferences, local.clearAll, local.clear, local.reset,
+    local.clearEverything, local.confirmTitle, local.confirmDescription, local.progress, local.confirmWarning,
+    local.cancel, local.confirm, local.cleared]
+}
+
+export function catalogLabels(translate, auth, settings, local) {
   const labels = [
     translate('catalog.searchPlaceholder'), translate('catalog.searchLabel'), translate('catalog.clearSearch'),
     translate('catalog.searchAction'), translate('catalog.emptyTitle'), translate('catalog.emptyDescription'),
@@ -10,6 +18,7 @@ export function catalogLabels(translate, auth, settings) {
     translate('theme.auto'), translate('theme.light'), translate('theme.dark'), translate('landing.menu.discover'),
     translate('landing.menu.allGames'), translate('landing.menu.tools'), translate('landing.menu.forum'),
     settings.title, translate('landing.menu.login'), translate('nav.tools'),
+    ...settingsLabels(settings, local),
   ]
   if (labels.some(value => !value || /[\t\r\n]/.test(value))) throw new Error('Invalid catalog label')
   return labels.join('\n') + '\n'

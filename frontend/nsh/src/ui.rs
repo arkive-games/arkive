@@ -11,6 +11,7 @@ pub mod account;
 pub mod focus;
 pub mod footer;
 pub mod header;
+pub mod settings;
 pub mod voyage;
 
 pub const REM: f32 = 17.0;

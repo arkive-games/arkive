@@ -59,6 +59,21 @@ extern "C" {
     pub fn remember_catalog(query: &str, category: usize);
     #[wasm_bindgen(js_name = visitSite)]
     pub fn visit_site(game: &str, url: &str);
+    #[wasm_bindgen(js_name = clearLocalData)]
+    pub fn clear_local_data(index: usize);
+}
+
+#[cfg(not(arkive_browser))]
+pub fn clear_local_data(index: usize) {
+    if matches!(index, 2 | 3) {
+        #[cfg(target_os = "macos")]
+        {
+            Storage::remove_item(LANGUAGE_KEY);
+            Storage::remove_item(THEME_KEY);
+        }
+        #[cfg(arkive_miniprogram)]
+        miniprogram::clear_preferences();
+    }
 }
 
 #[cfg(any(arkive_browser, target_os = "macos"))]
@@ -287,6 +302,8 @@ catalog_art!(
     )
 );
 pub const SEARCH: AssetFile = artwork!("search.svg", "icons/");
+pub const ARCHIVE: AssetFile = artwork!("archive.svg", "icons/");
+pub const CHEVRON: AssetFile = artwork!("chevron.svg", "icons/");
 pub const SEARCH_DARK: AssetFile = artwork!("search-dark.svg", "icons/");
 pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
 pub const CLEAR_DARK: AssetFile = artwork!("clear-dark.svg", "icons/");
@@ -361,6 +378,8 @@ pub const TITLE_FONT: AssetFile = AssetFile {
     kind: AssetKind::Font,
 };
 pub const ARTWORK: &[AssetFile] = &[
+    ARCHIVE,
+    CHEVRON,
     SELECTED,
     WORDMARK_LIGHT,
     WORDMARK_DARK,
@@ -432,6 +451,18 @@ mod miniprogram {
     static THEME: AtomicUsize = AtomicUsize::new(0);
     static LANGUAGE_CHANGED: AtomicBool = AtomicBool::new(false);
     static THEME_CHANGED: AtomicBool = AtomicBool::new(false);
+    static RESET: AtomicBool = AtomicBool::new(false);
+
+    pub fn clear_preferences() {
+        LANGUAGE_CHANGED.store(false, Ordering::Relaxed);
+        THEME_CHANGED.store(false, Ordering::Relaxed);
+        RESET.store(true, Ordering::Relaxed);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn arkive_take_reset() -> bool {
+        RESET.swap(false, Ordering::Relaxed)
+    }
 
     #[unsafe(no_mangle)]
     pub extern "C" fn arkive_init_preferences(language: usize, theme: usize) {
