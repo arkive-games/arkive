@@ -459,6 +459,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The web Language and Switch theme buttons now mix their backgrounds in Oklab at 6% and 10%, matching the React controls. Four intermediate shades had differed by one level on a light background. The replay compares the fill and icon rotation and scale every 30 ms through entry, pointer exit at 90 ms and reversal through 240 ms. Chromium matched both controls in light and dark mode. Both reduced-motion runs passed independently.
 - All 248 catalog comparisons stayed within limits, 200 geometry checks aligned and 51 images matched exactly. Header crops retained their previous pixel counts. The strict web comparison remains red.
 
+### Native dropdown hover and cursors — 2026-12-29
+
+- The 1x Mac replay moved from each desktop trigger through the gap to the first two rows. The menu stayed open, the arrow changed to a hand over the choices and moving away closed the menu. Both button fills changed from 236 to 227 in the red channel and back. Both the fill and the icon showed intermediate frames on entry and exit. This does not measure exact native easing or timing. The full normal-motion replay passed.
+- A trial fractional translation on the Mac card labels improved the first card but increased pixels over tolerance to 32,341 and 38,955 across the two screens. The trial was removed. The current captures remain at 32,259 and 38,726. Future work should check glyph positioning before rasterization rather than shifting the rendered layer.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

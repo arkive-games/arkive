@@ -80,6 +80,53 @@ func exercise() async throws {
         try await cursor(name, horizontal, vertical, expected)
     }
     print("Six system cursor checks passed")
+    func dropdownHover(_ name: String, _ column: Int) async throws {
+        func sample() async throws -> (fill: Int, ink: Int) {
+            let image = try await frame()
+            guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+                throw CheckError.failed("Expected four-channel window capture")
+            }
+            var ink = 0
+            for row in 65...93 {
+                for horizontal in (column - 14)...(column + 14) {
+                    ink += max(0, 200 - Int(bytes[row * image.bytesPerRow + horizontal * 4 + 2]))
+                }
+            }
+            return (Int(bytes[63 * image.bytesPerRow + column * 4 + 2]), ink)
+        }
+        func sweep(_ destination: Int) async throws -> [(fill: Int, ink: Int)] {
+            try move(CGFloat(destination), 79)
+            let end = ContinuousClock.now + .milliseconds(400)
+            var samples: [(Int, Int)] = []
+            repeat { samples.append(try await sample()) } while ContinuousClock.now < end
+            return samples
+        }
+        let idle = try await sample()
+        let entry = try await sweep(column)
+        let hovered = entry.last!
+        try await cursor(name, CGFloat(column), 79, .arrow)
+        try await cursor("\(name) gap", CGFloat(column), 103, .arrow)
+        for row: CGFloat in [135, 173] {
+            try await cursor("\(name) choice", CGFloat(column), row, .pointingHand)
+            guard positionOf(root, "desktop-dropdown") != nil else { throw CheckError.failed("Lost \(name) menu") }
+        }
+        let exit = try await sweep(10)
+        guard positionOf(root, "desktop-dropdown") == nil, exit.last! == idle,
+              hovered.fill < idle.fill, hovered.ink > idle.ink else { throw CheckError.failed("Unexpected \(name) hover endpoints") }
+        for frames in [entry, exit] {
+            if reduced {
+                guard frames.allSatisfy({ $0 == idle || $0 == hovered }) else { throw CheckError.failed("Animated \(name) with reduced motion") }
+            } else {
+                guard frames.contains(where: { $0.fill > hovered.fill && $0.fill < idle.fill }),
+                      frames.contains(where: { $0.ink > idle.ink && $0.ink < hovered.ink }) else {
+                    throw CheckError.failed("Missing intermediate \(name) frames")
+                }
+            }
+        }
+        print(name, "hover and menu cursors", idle, hovered)
+    }
+    try await dropdownHover("Language", 1096)
+    try await dropdownHover("Switch theme", 1147)
     struct SubmitFrame: Equatable {
         let area: Int
         let arrow: Double
