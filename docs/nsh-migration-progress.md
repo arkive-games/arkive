@@ -429,6 +429,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Shift+Tab from Discover games now gives the desktop logo a rounded two-pixel ring while its wordmark fades. In the packaged Mac replay, 536 blue pixels appeared around the logo and none remained after Tab returned to Discover games. The remaining normal-motion checks passed.
 - Chromium compared desktop and mobile wordmark opacity at 0, 20 and 45 ms, then at the beginning, midpoint and end of the interrupted return. The desktop hand cursor, ring and fade matched React in both themes. Both reduced-motion checks passed separately, including the reference's 0.01 ms ring transition. Mac Reduce Motion remains unverified.
 
+### Desktop dropdown focus — 2026-12-29
+
+- Language and Switch theme now animate the two-pixel inset ring with the row background. Chromium matched React's colors, shadow spread, timing and easing on the first two rows at 0, 45, 90, 135 and 180 ms. Both themes passed, with separate reduced-motion checks. The replay compares the default trigger cursor and the hand on both choices.
+- The 1x Mac replay tabbed through Follow system, Light mode and Dark mode. Each row had a blue inset ring and the previous row returned to zero blue pixels. Exact native row animation timing is still open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

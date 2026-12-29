@@ -413,8 +413,27 @@ func exercise() async throws {
             throw CheckError.failed("Unexpected focus animation: \(label)")
         }
     }
+    func menuRows(_ names: [String]) async throws {
+        var previous: (Range<Int>, Range<Int>)?
+        for name in names {
+            let row = try await key(48)
+            try check(row, name)
+            var point = CGPoint.zero
+            guard let origin = read(row, kAXPositionAttribute),
+                  AXValueGetValue(origin as! AXValue, .cgPoint, &point) else { throw CheckError.failed("Missing menu row: \(name)") }
+            let left = Int(point.x - window.frame.minX)
+            let top = Int(point.y - window.frame.minY)
+            let columns = (left + 15)..<(left + 140)
+            let rows = top..<(top + 38)
+            try await Task.sleep(for: .milliseconds(120))
+            try await ring(name, columns, rows: rows)
+            if let previous { try await ring("Previous menu row", previous.0, rows: previous.1, visible: false) }
+            previous = (columns, rows)
+        }
+    }
     try await utilityFocus("Switch theme", 1125)
-    for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
+    try await menuRows(["Follow system", "Light mode", "Dark mode"])
+    try check(await key(48), kAXTextFieldRole)
     try check(await key(48, shift: true), "Switch theme")
     guard let beforeMenu = positionOf(root) else { throw CheckError.failed("Missing search control") }
     try check(await key(125), "Follow system")

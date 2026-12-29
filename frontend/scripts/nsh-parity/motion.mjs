@@ -70,19 +70,44 @@ async function dropdown(page, name, reduced) {
   await menu.waitFor({ timeout: 2000 })
   await page.keyboard.press('ArrowDown')
   await first.and(page.locator(':focus')).waitFor({ timeout: 2000 })
-  const highlight = await first.evaluate(async node => {
+  const highlight = row => row.evaluate(async (node, reduced) => {
     await new Promise(requestAnimationFrame)
-    await Promise.all(node.getAnimations().map(animation => animation.finished))
-    return getComputedStyle(node).backgroundColor
-  })
-  const cursors = [await cursor(trigger), await cursor(first)]
+    const effects = node.getAnimations()
+    const snapshot = () => {
+      const style = getComputedStyle(node)
+      const ring = style.boxShadow.split(/, (?=[a-z])/).find(layer => layer.endsWith(' inset'))
+      return [style.backgroundColor, ring]
+    }
+    if (reduced) {
+      if (effects.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Menu motion was not reduced')
+      await Promise.all(effects.map(item => item.finished))
+      return [snapshot()]
+    }
+    const timing = effects.map(item => {
+      item.pause()
+      const { duration, easing } = item.effect.getTiming()
+      return [item.transitionProperty, duration, easing]
+    }).sort()
+    const frames = [0, 45, 90, 135, 180].map(time => {
+      for (const item of effects) item.currentTime = time
+      return snapshot()
+    })
+    for (const item of effects) item.finish()
+    return { timing, frames }
+  }, reduced)
+  const initial = await highlight(first)
+  const second = menu.getByRole('menuitem').nth(1)
+  await page.keyboard.press('Tab')
+  await second.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  const moved = await highlight(second)
+  const cursors = [await cursor(trigger), await cursor(first), await cursor(second)]
   await page.keyboard.press('Escape')
   await trigger.and(page.locator(':focus')).waitFor({ timeout: 2000 })
   assert.ok(await menu.isVisible())
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden', timeout: 2000 })
   assert.ok(await page.evaluate(() => document.activeElement === document.body))
-  return { highlight, cursors, ring }
+  return { initial, moved, cursors, ring }
 }
 
 async function sample(trigger, target, axis, milliseconds, reduced) {

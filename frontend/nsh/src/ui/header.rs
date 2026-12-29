@@ -473,14 +473,20 @@ fn desktop_dropdown(
                                 let row = row
                                     .on_focus(move || focus(index + 1))
                                     .on_blur(blur)
-                                    .transition_colors()
+                                    .transition()
                                     .duration(180.0)
                                     .ease_bezier(0.16, 1.0, 0.3, 1.0)
                                     .hover(|style| {
                                         style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
                                     })
                                     .focus_visible(|style| {
-                                        style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
+                                        style
+                                            .bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
+                                            .shadow([BoxShadow {
+                                                inset: true,
+                                                spread: px(2.0),
+                                                ..super::halo(255)
+                                            }])
                                     })
                                     .on_press(move || {
                                         dismiss();
