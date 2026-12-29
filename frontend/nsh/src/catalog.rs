@@ -1,4 +1,34 @@
 #[derive(Clone, Copy)]
+pub struct Language {
+    pub tag: &'static str,
+    pub labels: &'static str,
+    pub font: &'static str,
+    games: &'static str,
+}
+
+macro_rules! language {
+    ($tag:literal, $font:literal) => {
+        Language {
+            tag: $tag,
+            labels: include_str!(concat!("../locales/", $tag, ".txt")),
+            font: concat!("Noto Sans ", $font, " Thin"),
+            games: include_str!(concat!("../locales/", $tag, ".tsv")),
+        }
+    };
+}
+
+pub const LANGUAGES: &[Language] = &[
+    language!("en-US", "SC"),
+    language!("zh-CN", "SC"),
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    language!("zh-TW", "TC"),
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    language!("ja-JP", "SC"),
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    language!("ko-KR", "SC"),
+];
+
+#[derive(Clone, Copy)]
 pub struct Catalog {
     pub label: &'static str,
     pub categories: [&'static str; 5],
@@ -24,13 +54,8 @@ pub struct Game {
 }
 
 impl Catalog {
-    pub fn new(chinese: bool) -> Self {
-        let source = if chinese {
-            include_str!("../locales/zh-CN.tsv")
-        } else {
-            include_str!("../locales/en-US.tsv")
-        };
-        let (header, source) = source.split_once('\n').unwrap();
+    pub fn new(language: Language) -> Self {
+        let (header, source) = language.games.split_once('\n').unwrap();
         let mut fields = header.split('\t');
         Self {
             label: fields.next().unwrap(),
@@ -103,7 +128,7 @@ mod tests {
     use super::Catalog;
 
     fn ranked(chinese: bool, query: &str, category: usize) -> Vec<&'static str> {
-        let catalog = Catalog::new(chinese);
+        let catalog = Catalog::new(super::LANGUAGES[usize::from(chinese)]);
         let records: Vec<_> = catalog.games().collect();
         catalog
             .filter(query, category)
@@ -151,8 +176,8 @@ mod tests {
 
     #[test]
     fn published_counts_include_games_in_multiple_categories() {
-        for chinese in [true, false] {
-            let catalog = Catalog::new(chinese);
+        for language in &super::LANGUAGES[..2] {
+            let catalog = Catalog::new(*language);
             assert_eq!(catalog.filter("", 0).counts, [10, 3, 4, 3, 1]);
             assert_eq!(catalog.filter("V Rising", 0).counts, [1, 0, 1, 1, 0]);
             let hidden = catalog.filter("Palworld", 1);

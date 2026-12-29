@@ -263,6 +263,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Packaged the Mac client with `ARKIVE_NSH_LOCAL_SITES=1` and verified its signature. Pressing Tool library and Palworld through macOS Accessibility opened Chrome. The focused browser window reported `http://localhost:15172/#tools` and `http://localhost:15174/` respectively. These destinations are the existing React applications. This verifies local browser activation, not the native map journey or production routing.
 - Leaving the first cover 100 ms into the sweep now has a browser comparison that measures the background, opacity and transform through the reversal and a second full hover. The hidden reflection retained its translated position with reduced motion; it now resets to no transform like React. All four Chromium profiles matched including the shortened reverse durations.
 
+### Five catalog languages on Mac and web — 2026-12-29
+
+- Enabled Traditional Chinese, Japanese and Korean alongside English and Simplified Chinese. Six fixture checks compare the ten entries, 38 controls and language order with the portal, shared auth and settings translations. Chromium used Noto Sans TC for Traditional Chinese, Noto Sans SC for Japanese and Apple SD Gothic Neo for Hangul on this Mac. The web package is 11.6 MB.
+- In Chromium the five category widths matched React across all five languages at 1440 x 1000. The language menu, reload, temporary language URL and Palworld filtering checks passed. The local signed Mac build switched through all five languages and exposed the matching submit label in Accessibility. Full visual comparisons in the three new languages remain open. The existing English and Simplified Chinese checks kept 208 matching geometry comparisons and 58 exact images of 272, with no image outside the rejection limits. The strict checks still fail.
+- Rust tests, formatting and strict TypeScript passed. The two existing simulated Mini Program locales passed. Additional SC and TC subsets require 1,205,180 and 1,660,256 base64 bytes respectively, too large to add to the existing 1,387,317-byte typefaces package. Separate packaging and host verification are needed before enabling them.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

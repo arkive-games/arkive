@@ -9,8 +9,12 @@ mod ui;
 
 #[native_module("arkive/native")]
 fn native(registry: &mut Registry) {
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    registry.assets(platform::ADDITIONAL_FONTS);
     #[cfg(not(arkive_miniprogram))]
     registry.assets(platform::CATALOG_FONTS);
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    registry.assets(platform::TRADITIONAL_FONTS);
     #[cfg(not(arkive_miniprogram))]
     registry.assets(&[platform::TITLE_FONT]);
     registry.assets(platform::ARTWORK);

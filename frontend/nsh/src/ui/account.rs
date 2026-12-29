@@ -173,7 +173,7 @@ fn secondary(label: &'static str) -> impl IntoElement {
     )
 }
 
-pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
+pub fn sign_in(labels: Labels, open: Signal<bool>, font: &'static str) -> impl IntoElement {
     let close = move || open.set(false);
     let target = element_ref();
     let width = (window().width.0 - 2.0 * REM).min(28.0 * REM);
@@ -285,7 +285,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>) -> impl IntoElement {
                 .flex_1()
                 .items_center()
                 .justify_center()
-                .font_family("Noto Sans SC Thin")
+                .font_family(font)
                 .text_color(foreground)
                 .child(
                     view()

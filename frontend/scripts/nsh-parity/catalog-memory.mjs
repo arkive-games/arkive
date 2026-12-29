@@ -117,8 +117,24 @@ async function exercise(browser, reference) {
     assert.equal(overridden.language, 'en-US')
     await page.goto(saved.href)
     assert.deepEqual(await preferenceState(), selected)
+    const localized = []
+    for (const [index, locale] of [[2, 'zh-TW'], [3, 'ja-JP'], [4, 'ko-KR'], [0, 'en-US']]) {
+      const language = page.locator(reference ? 'header button[aria-haspopup=menu]' : '[data-testid=catalog-topbar] [aria-expanded]').first()
+      await language.hover()
+      await page.getByRole('menuitem').nth(index).click()
+      await page.mouse.move(0, 0)
+      await page.waitForFunction(tag => document.documentElement.lang === tag, locale)
+      const choice = await preferenceState()
+      await page.reload()
+      assert.deepEqual(await preferenceState(), choice)
+      const widths = await page.locator(categories).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width))
+      await page.locator(input).fill('Palworld')
+      await page.waitForFunction(selector => document.querySelectorAll(selector).length === 1, cards)
+      localized.push({ choice, widths, destination: await link.getAttribute('href') })
+      await page.locator(input).fill('')
+    }
     assert.deepEqual(errors, [])
-    return { restored, fresh, rejected, selected, overridden }
+    return { restored, fresh, rejected, selected, overridden, localized }
   } finally {
     await context.close()
   }

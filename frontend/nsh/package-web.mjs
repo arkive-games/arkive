@@ -236,6 +236,7 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   height: auto !important;
   white-space: normal;
 }
+html:lang(zh-TW) [data-testid="footer-metadata"] { font-family: 'Noto Sans TC Thin'; }
 [data-testid="footer-metadata"] .nsh-run {
   display: contents;
   white-space: normal !important;

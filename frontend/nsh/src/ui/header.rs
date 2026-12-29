@@ -8,7 +8,7 @@ use nsh_core::{LayoutCurve, LayoutTransition};
 
 #[derive(Clone, Copy)]
 pub struct Preferences {
-    pub chinese: Signal<bool>,
+    pub language: Signal<usize>,
     theme: Signal<usize>,
     triggers: [ElementRef; 3],
     restore: Signal<Option<Panel>>,
@@ -26,8 +26,8 @@ impl Preferences {
         match panel {
             Panel::Language => {
                 #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
-                platform::remember_language(index == 1);
-                self.chinese.set(index == 1);
+                platform::remember_language(index);
+                self.language.set(index);
             }
             Panel::Theme => {
                 #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
@@ -39,7 +39,7 @@ impl Preferences {
         }
     }
 
-    pub fn new(chinese: bool) -> Self {
+    pub fn new(language: usize) -> Self {
         #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
         let theme = platform::catalog_theme();
         #[cfg(not(any(arkive_browser, arkive_miniprogram, target_os = "macos")))]
@@ -58,7 +58,7 @@ impl Preferences {
             }
         });
         Self {
-            chinese: signal(chinese),
+            language: signal(language),
             theme: signal(theme),
             triggers,
             restore,
@@ -111,7 +111,7 @@ impl Panel {
 
     fn selected(self, preferences: Preferences) -> usize {
         match self {
-            Self::Language => usize::from(preferences.chinese.get()),
+            Self::Language => preferences.language.get(),
             Self::Theme => preferences.theme.get(),
             Self::Menu => 1,
         }
@@ -119,7 +119,7 @@ impl Panel {
 
     fn enabled(self, index: usize) -> bool {
         match self {
-            Self::Language => index < 2,
+            Self::Language => index < crate::catalog::LANGUAGES.len(),
             Self::Theme => true,
             Self::Menu => matches!(index, 1 | 5),
         }

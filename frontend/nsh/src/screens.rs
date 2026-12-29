@@ -12,7 +12,7 @@ pub fn catalog() -> impl IntoElement {
     let (query, selected) = (signal(String::new()), signal(0usize));
     #[cfg(arkive_browser)]
     effect(move || platform::remember_catalog(&query.get(), selected.get()));
-    let preferences = ui::header::Preferences::new(platform::chinese());
+    let preferences = ui::header::Preferences::new(platform::language_index());
     let width = signal(window().width.0);
     let height = signal(window().height.0);
     let resize = move |size: Size<Points>| {
@@ -40,18 +40,13 @@ fn localized_catalog(
     width: Signal<f32>,
     height: Signal<f32>,
 ) -> impl IntoElement {
-    let chinese = preferences.chinese.get();
+    let language = crate::catalog::LANGUAGES[preferences.language.get()];
     #[cfg(arkive_browser)]
-    platform::configure_catalog_text(if chinese { "zh-CN" } else { "en-US" });
-    let catalog = Catalog::new(chinese);
+    platform::configure_catalog_text(language.tag);
+    let catalog = Catalog::new(language);
     let results = signal(catalog.filter("", 0));
     effect(move || results.set(catalog.filter(&query.get(), selected.get())));
-    let labels = if chinese {
-        include_str!("../locales/zh-CN.txt")
-    } else {
-        include_str!("../locales/en-US.txt")
-    };
-    let mut lines = labels.lines();
+    let mut lines = language.labels.lines();
     let search = ui::SearchLabels {
         placeholder: lines.next().unwrap(),
         field: lines.next().unwrap(),
@@ -67,7 +62,7 @@ fn localized_catalog(
     view()
         .flex_1()
         .bg(ui::background)
-        .font_family("Noto Sans SC Thin")
+        .font_family(language.font)
         .child(dynamic(move || {
             catalog_layout(
                 ui::Grid::new(width.get()),
@@ -85,7 +80,7 @@ fn localized_catalog(
         }))
         .child(when(
             move || signing_in.get(),
-            move || ui::account::sign_in(account, signing_in),
+            move || ui::account::sign_in(account, signing_in, language.font),
         ))
 }
 
@@ -210,7 +205,7 @@ mod tests {
 
     #[test]
     fn chinese_catalog_supports_english_search_and_clear() {
-        let catalog = Catalog::new(true);
+        let catalog = Catalog::new(crate::catalog::LANGUAGES[1]);
         let index = catalog
             .games()
             .position(|game| game.id == "palworld")

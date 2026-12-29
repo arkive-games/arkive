@@ -11,13 +11,14 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(inline_js = "export function configureCatalogText(language) {
       document.documentElement.lang = language;
       for (const face of document.fonts) {
-        if (face.family === 'Noto Sans SC Thin' && face.weight === '100') face.weight = '100 900';
+        if (['Noto Sans SC Thin', 'Noto Sans TC Thin'].includes(face.family) && face.weight === '100') face.weight = '100 900';
       }
     }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
     export function visitPortal(url) { location.assign(url); }
     export function localPreview() { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); }
     export function labelWidth(font, label) {
+      if (document.documentElement.lang === 'zh-TW') font = font.replace('Sans SC', 'Sans TC');
       const span = document.createElement('span');
       Object.assign(span.style, {position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', font, fontSizeAdjust: '0.54'});
       span.textContent = label;
@@ -42,10 +43,10 @@ extern "C" {
 #[cfg(arkive_browser)]
 #[wasm_bindgen(module = "/catalog-memory.js")]
 extern "C" {
-    #[wasm_bindgen(js_name = catalogChinese)]
-    pub fn chinese() -> bool;
+    #[wasm_bindgen(js_name = catalogLanguage)]
+    pub fn language_index() -> usize;
     #[wasm_bindgen(js_name = rememberLanguage)]
-    pub fn remember_language(chinese: bool);
+    pub fn remember_language(index: usize);
     #[wasm_bindgen(js_name = catalogTheme)]
     pub fn catalog_theme() -> usize;
     #[wasm_bindgen(js_name = rememberTheme)]
@@ -105,10 +106,10 @@ pub fn site_href(id: &str) -> &'static str {
 
 #[cfg(not(arkive_miniprogram))]
 macro_rules! catalog_fonts {
-    ($($subset:literal),+) => {
+    ($family:literal, $($subset:literal),+) => {
         &[$(AssetFile {
-            uri: concat!("asset:/@arkive-nsh/fonts/noto-sans-sc-", $subset, "-wght-normal.woff2"),
-            source: concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/meta/public/fonts/noto-sans/2088de758f2d1c3f/files/noto-sans-sc-", $subset, "-wght-normal.woff2"),
+            uri: concat!("asset:/@arkive-nsh/fonts/noto-sans-", $family, "-", $subset, "-wght-normal.woff2"),
+            source: concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/meta/public/fonts/noto-sans/2088de758f2d1c3f/files/noto-sans-", $family, "-", $subset, "-wght-normal.woff2"),
             kind: AssetKind::Font,
         }),+]
     };
@@ -116,8 +117,20 @@ macro_rules! catalog_fonts {
 
 #[cfg(not(arkive_miniprogram))]
 pub const CATALOG_FONTS: &[AssetFile] = catalog_fonts!(
-    "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115", "116",
-    "117", "118", "119", "latin"
+    "sc", "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115",
+    "116", "117", "118", "119", "latin"
+);
+
+#[cfg(any(arkive_browser, target_os = "macos"))]
+pub const ADDITIONAL_FONTS: &[AssetFile] = catalog_fonts!(
+    "sc", "21", "28", "29", "30", "33", "36", "40", "43", "46", "47", "49", "50", "60", "62", "63",
+    "71", "78", "86", "101"
+);
+
+#[cfg(any(arkive_browser, target_os = "macos"))]
+pub const TRADITIONAL_FONTS: &[AssetFile] = catalog_fonts!(
+    "tc", "60", "102", "103", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114",
+    "115", "116", "117", "118", "119", "latin"
 );
 
 macro_rules! artwork {
@@ -365,8 +378,8 @@ const THEME_KEY: &str = "arkive.memory.site.interface.theme";
 const THEMES: [&str; 3] = ["auto", "light", "dark"];
 
 #[cfg(target_os = "macos")]
-pub fn remember_language(chinese: bool) {
-    let _ = Storage::set_item(LANGUAGE_KEY, if chinese { "zh-CN" } else { "en-US" });
+pub fn remember_language(index: usize) {
+    let _ = Storage::set_item(LANGUAGE_KEY, crate::catalog::LANGUAGES[index].tag);
 }
 
 #[cfg(target_os = "macos")]
@@ -382,18 +395,30 @@ pub fn catalog_theme() -> usize {
 }
 
 #[cfg(not(any(arkive_miniprogram, arkive_browser)))]
-pub fn chinese() -> bool {
+pub fn language_index() -> usize {
+    use crate::catalog::LANGUAGES;
     #[cfg(target_os = "macos")]
-    match Storage::get_item(LANGUAGE_KEY).as_deref() {
-        Some("zh-CN") => return true,
-        Some("en-US") => return false,
-        _ => {}
+    if let Some(tag) = Storage::get_item(LANGUAGE_KEY)
+        && let Some(index) = LANGUAGES.iter().position(|language| language.tag == tag)
+    {
+        return index;
     }
-    locale().language() == "zh"
+    let system = locale();
+    let preferred = if system.language() == "zh"
+        && (system.as_str().contains("Hant") || matches!(system.region(), Some("TW" | "HK" | "MO")))
+    {
+        "zh-TW"
+    } else {
+        system.language()
+    };
+    LANGUAGES
+        .iter()
+        .position(|language| language.tag.starts_with(preferred))
+        .unwrap_or_else(|| usize::from(system.language() == "zh"))
 }
 
 #[cfg(arkive_miniprogram)]
-pub use miniprogram::{catalog_theme, chinese, remember_language, remember_theme};
+pub use miniprogram::{catalog_theme, language_index, remember_language, remember_theme};
 
 #[cfg(arkive_miniprogram)]
 mod miniprogram {
@@ -410,16 +435,16 @@ mod miniprogram {
         THEME.store(if theme <= 2 { theme } else { 0 }, Ordering::Relaxed);
     }
 
-    pub fn chinese() -> bool {
-        CHINESE.load(Ordering::Relaxed)
+    pub fn language_index() -> usize {
+        usize::from(CHINESE.load(Ordering::Relaxed))
     }
 
     pub fn catalog_theme() -> usize {
         THEME.load(Ordering::Relaxed)
     }
 
-    pub fn remember_language(chinese: bool) {
-        CHINESE.store(chinese, Ordering::Relaxed);
+    pub fn remember_language(index: usize) {
+        CHINESE.store(index == 1, Ordering::Relaxed);
         LANGUAGE_CHANGED.store(true, Ordering::Relaxed);
     }
 
@@ -431,7 +456,7 @@ mod miniprogram {
     #[unsafe(no_mangle)]
     pub extern "C" fn arkive_take_language() -> i32 {
         if LANGUAGE_CHANGED.swap(false, Ordering::Relaxed) {
-            i32::from(chinese())
+            language_index() as i32
         } else {
             -1
         }
