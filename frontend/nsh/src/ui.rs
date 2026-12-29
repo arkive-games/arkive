@@ -492,13 +492,25 @@ pub fn search(
         )
 }
 
-#[cfg(arkive_miniprogram)]
+#[cfg(any(arkive_miniprogram, target_os = "macos"))]
 fn cover_image(width: f32, height: f32, art: &platform::CardArt) -> nsh_core::element::Image {
     let position = ObjectPosition::parse(art.position).unwrap();
     let natural = size(px(art.dimensions.0 as f32), px(art.dimensions.1 as f32));
     let frame = size(px(width), px(height));
     let enlarged = size(px(width * art.zoom), px(height * art.zoom));
     let origin = position.place(frame, enlarged);
+    #[cfg(target_os = "macos")]
+    if art.zoom != 1.0 {
+        let scale = pixel_ratio();
+        let snap = |value: Points| px((value.0 * scale).round() / scale);
+        return image(art.cover)
+            .object_position(position)
+            .absolute()
+            .left(snap(origin.x))
+            .top(snap(origin.y))
+            .w(enlarged.width)
+            .h(enlarged.height);
+    }
     let fitted = nsh_core::ResizeMode::Cover.fit(natural, enlarged, position);
     image(art.cover)
         .object_fit(nsh_core::ResizeMode::Stretch)
@@ -509,24 +521,9 @@ fn cover_image(width: f32, height: f32, art: &platform::CardArt) -> nsh_core::el
         .h(fitted.size.height)
 }
 
-#[cfg(not(arkive_miniprogram))]
+#[cfg(not(any(arkive_miniprogram, target_os = "macos")))]
 fn cover_image(width: f32, height: f32, art: &platform::CardArt) -> nsh_core::element::Image {
     let position = ObjectPosition::parse(art.position).unwrap();
-    #[cfg(target_os = "macos")]
-    if art.zoom != 1.0 {
-        let scale = pixel_ratio();
-        let snap = |value: Points| px((value.0 * scale).round() / scale);
-        let frame = size(px(width), px(height));
-        let enlarged = size(px(width * art.zoom), px(height * art.zoom));
-        let origin = position.place(frame, enlarged);
-        return image(art.cover)
-            .object_position(position)
-            .absolute()
-            .left(snap(origin.x))
-            .top(snap(origin.y))
-            .w(enlarged.width)
-            .h(enlarged.height);
-    }
     image(art.cover)
         .object_position(position)
         .w(px(width))
@@ -649,8 +646,8 @@ pub fn game_card(
     #[cfg(target_os = "macos")]
     let visible = signal(false);
     let cover = cover_image(media, media_height, &art);
-    let positioned = cfg!(arkive_miniprogram) || (cfg!(target_os = "macos") && art.zoom != 1.0);
-    let cover = if !positioned && art.zoom == 1.0 && !cfg!(target_os = "macos") {
+    let positioned = cfg!(any(arkive_miniprogram, target_os = "macos"));
+    let cover = if !positioned && art.zoom == 1.0 {
         cover
             .test_id("catalog-cover")
             .rounded(px(responsive(0.7, 0.9)))

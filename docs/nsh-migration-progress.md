@@ -402,6 +402,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - NSH rounds each text box up to a device pixel. Across five category labels and five counts this made the row 662 points wide instead of React's 655.7. The Mac layout now subtracts the rounded excess from the trailing margin using the localized font advance. At 1x the controls total 655 points. Both captures showed all five complete labels and counts.
 - With unchanged React hashes, pixels over tolerance fell from 40,707 to 38,537 (3.35%) at 1280 x 900 and from 53,241 to 51,076 (3.91%) at 1440 x 908. Exact differences: 566,302 and 556,163 pixels respectively. The two screens and eight crops still fail. Native cursor, focus, category, interrupted hover, sign-in and settings checks passed along with signature verification, formatting and six Rust tests.
 
+### Mac artwork crop origins — 2026-12-29
+
+- The Mac now uses the original image dimensions and the same cover calculation as the Mini Program for unzoomed artwork. This places the crop before the renderer rounds the frame. Zoomed covers retain the previous backing-pixel alignment. With the same React hashes, RO3 still has 2,842 and 3,395 pixels above tolerance at the two sizes.
+- At 1280 x 900, full-screen pixels above tolerance fell from 38,537 to 32,271 (2.80%). At 1440 x 908 they fell from 51,076 to 44,591 (3.41%). Exact differences: 564,849 and 552,936 pixels. Both screens and all eight crops fail. Two unzoomed covers in the larger sample regressed: Order of the Sinking Star from 491 to 493 pixels and Palworld from 1,510 to 1,748. Inspect image filtering and fractional placement before qualification.
+- The Mac interaction replay, local signature, formatting and six Rust tests passed. The rebuilt Mini Program matched all 20 measured cover comparisons, both directions of the category color transition and all five simulated locales. Main 1,645,072 uncompiled bytes with local configuration, engine 1,017,717 (1,017,678 compressed WASM, 3,605,628 raw).
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
