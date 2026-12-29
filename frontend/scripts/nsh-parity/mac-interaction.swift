@@ -484,9 +484,21 @@ func exercise() async throws {
             }
             return level
         }
-        return [ink(795, 231), ink(789, 510), red(386, 412), red(386, 510), red(768, 510)]
+        return [ink(795, 231), ink(789, 510), red(386, 412), red(386, 510), red(768, 510),
+                red(387, 412), red(387, 510), red(388, 412), red(388, 510)]
+    }
+    func checkFields(_ pixels: [Int], focused: Int?) throws {
+        for field in 0..<2 {
+            let active = field == focused
+            guard abs(pixels[2 + field] - (active ? 204 : 252)) <= 1,
+                  abs(pixels[5 + field] - (active ? 202 : 249)) <= 1,
+                  pixels[7 + field] == (active ? 13 : 240) else {
+                throw CheckError.failed("Unexpected halo, shadow or border for field \(field): \(pixels)")
+            }
+        }
     }
     let dialogIdle = try await dialogPixels()
+    try checkFields(dialogIdle, focused: nil)
     func transition(_ name: String, _ index: Int, _ expected: Int) async throws {
         let start = CACurrentMediaTime()
         var samples: [(Int, Int)] = []
@@ -518,16 +530,17 @@ func exercise() async throws {
         try await transition(target, index + 2, index == 2 ? 127 : 204)
         try check(focusedNode(), target)
         let settled = try await dialogPixels()
-        for other in dialogIdle.indices where other != index + 2 {
+        try checkFields(settled, focused: index < 2 ? index : nil)
+        for other in 0..<5 where other != index + 2 {
             guard settled[other] == dialogIdle[other] else { throw CheckError.failed("Stale hover or ring: \(target)") }
         }
     }
     try await click(392, 412)
     try check(focusedNode(), kAXTextFieldRole)
-    guard try await dialogPixels()[2] == 204 else { throw CheckError.failed("Email padding did not focus") }
+    try checkFields(await dialogPixels(), focused: 0)
     try await click(410, 510)
     try check(focusedNode(), kAXTextFieldRole)
-    guard try await dialogPixels()[3] == 204 else { throw CheckError.failed("Password icon did not focus") }
+    try checkFields(await dialogPixels(), focused: 1)
     _ = try await key(53)
     guard positionOf(root, "account-dialog") == nil else { throw CheckError.failed("Escape left the dialog open") }
     func findControl(_ node: AXUIElement, _ name: String) -> AXUIElement? {

@@ -439,6 +439,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - At 1440 x 908 the four Mac footer actions measured 22 points high instead of React's 21.25. Setting the line height on the buttons brought the wave down one pixel. The buttons also use the same measured width correction as the categories, with the footer's normal weight. The two changes reduced the full-screen count above tolerance from 44,570 to 39,553 and then to 38,726 (2.96%, 549,574 exact differences).
 - At 1280 x 900 the count was 32,259 (2.80%, 565,256 exact differences). The seven additional pixels since the earlier capture are in the header and category strip. The entire area below those controls was unchanged. React hashes matched at both sizes. Both screens and all eight crops still fail. The packaged 1x replay, signing verification, formatting and six Rust tests passed.
 
+### Mac sign-in field shadows — 2026-12-29
+
+- Both Mac inputs retain their resting shadow under the animated three-pixel halo. At 1200 x 800 in light mode, React's halo, shadow edge and border red channels changed from 252, 249 and 240 to 204, 202 and 13. On the packaged 1x Mac the three samples matched within one level on each field. The replay also checked the inactive field, transfer to Show password, email padding and the password icon. The full normal-motion replay passed.
+- The frozen React sign-in panel and NSH both opened and closed in place. Authentication, registration and recovery remain disabled in the pilot pending service integration.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

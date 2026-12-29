@@ -99,8 +99,12 @@ fn field(
                 )
                 .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
                 .rounded(px(0.5 * REM))
+                .when(
+                    cfg!(any(arkive_miniprogram, target_os = "macos")),
+                    |field| field.shadow([BoxShadow::default(), resting_shadow]),
+                )
                 .when(cfg!(arkive_miniprogram), |field| {
-                    field.shadow([BoxShadow::default(), resting_shadow]).child(
+                    field.child(
                         view()
                             .absolute()
                             .inset_0()
@@ -124,14 +128,23 @@ fn field(
                         .style_when(
                             move || focused.get(),
                             |style| {
-                                if cfg!(arkive_miniprogram) {
-                                    return style.shadow([halo(51), resting_shadow]);
+                                let style = if cfg!(arkive_miniprogram) {
+                                    style
+                                } else {
+                                    style
+                                        .outline(px(1.0))
+                                        .outline_offset(px(-1.0))
+                                        .outline_color(rgb(if dark() {
+                                            0x70b8ff
+                                        } else {
+                                            0x0d74ce
+                                        }))
+                                };
+                                if cfg!(any(arkive_miniprogram, target_os = "macos")) {
+                                    style.shadow([halo(51), resting_shadow])
+                                } else {
+                                    style.shadow([halo(51)])
                                 }
-                                style
-                                    .outline(px(1.0))
-                                    .outline_offset(px(-1.0))
-                                    .outline_color(rgb(if dark() { 0x70b8ff } else { 0x0d74ce }))
-                                    .shadow([halo(51)])
                             },
                         )
                 })
