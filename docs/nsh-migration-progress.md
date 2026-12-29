@@ -480,6 +480,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The first Mac replay sampled a peak of 114 instead of 116 during the 250 ms card reflection reversal. The complete normal-motion replay passed unchanged on a second run. Native interruption timing remains open. Bundle verification, formatting and six Rust tests passed.
 - The Mini Program now limits the mobile transition override to mobile controls. At 844 x 390, the packaged simulation dismissed both dropdowns using the outside layer, reopened them and selected a language and theme in all five locales. The search text survived dismissal. Physical hit testing, timing and non-input focus remain open. The main package measured 1,645,088 uncompiled bytes and the engine 1,018,413 bytes.
 
+### Sign-in label focus and dismissal — 2026-12-29
+
+- Clicking Email or Password focuses the corresponding editor without adding a Tab stop. Chromium matched the React label cursors and focus in both themes and motion profiles. Escape now dismisses the web dialog from the password editor as well as Show password. The 1x Mac normal-motion replay passed both label clicks, checked each field halo, and closed the dialog from the password editor.
+- In the packaged Mini Program simulation both labels requested focus for the correct input. Five locale simulations and all 20 cover comparisons passed. The main package measured 1,645,088 uncompiled bytes and the engine 1,017,883 bytes. Keyboard behavior on physical devices remains open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

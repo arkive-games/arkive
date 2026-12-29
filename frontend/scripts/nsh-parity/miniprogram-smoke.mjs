@@ -229,6 +229,16 @@ try {
   control(password).onFocus()
   control(password).onBlur()
   await checkWindow({ ...portrait, safeArea: { ...portrait.safeArea, bottom: -1 } }, 0, 0, 390, 844)
+  for (const [field, box] of [[email, emailBox], [password, passwordBox]]) {
+    const label = nodes().find(node => node.c.includes(box)).c.find(child => child.t)
+    assert.ok(!field.fo)
+    control(label).onTap()
+    for (let attempt = 0; attempt < 100 && !field.fo; attempt++) await delay(10)
+    assert.ok(field.fo, 'Tapping a sign-in label should focus its input')
+    control(field).onFocus()
+    control(field).onBlur()
+    await delay(0)
+  }
   await checkWindow({
     windowWidth: 844, screenWidth: 844, windowHeight: 390, screenHeight: 390, pixelRatio: 2,
     safeArea: { left: 47, right: 797, top: 0, bottom: 369 },

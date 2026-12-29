@@ -588,6 +588,11 @@ func exercise() async throws {
             guard settled[other] == dialogIdle[other] else { throw CheckError.failed("Stale hover or ring: \(target)") }
         }
     }
+    for (index, row) in [370, 468].enumerated() {
+        try await click(405, CGFloat(row))
+        try check(focusedNode(), kAXTextFieldRole)
+        try checkFields(await dialogPixels(), focused: index)
+    }
     try await click(392, 412)
     try check(focusedNode(), kAXTextFieldRole)
     try checkFields(await dialogPixels(), focused: 0)

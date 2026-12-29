@@ -74,6 +74,9 @@ fn field(
         .gap(px(0.5 * REM))
         .child(
             text(label)
+                .cursor(Cursor::Default)
+                .focusable(false)
+                .on_press(move || field_input.focus())
                 .h(px(1.25 * REM))
                 .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
                 .line_height(px(1.25 * REM))
@@ -167,7 +170,7 @@ fn field(
                     input()
                         .element_ref(&field_input)
                         .label(label)
-                        .when(cfg!(target_os = "macos"), |input| {
+                        .when(cfg!(any(target_os = "macos", arkive_browser)), |input| {
                             input.on_key_press(move |key: &str| {
                                 if key == "Escape" {
                                     open.set(false);

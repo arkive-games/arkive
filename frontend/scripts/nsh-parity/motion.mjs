@@ -319,6 +319,16 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   }
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden', timeout: 3000 })
+  await bookmark.click()
+  await close.and(page.locator(':focus')).waitFor({ timeout: 3000 })
+  for (const [index, name] of ['Email', 'Password'].entries()) {
+    const label = panel.getByText(name, { exact: true })
+    await label.click()
+    await inputs.nth(index).and(page.locator(':focus')).waitFor({ timeout: 2000 })
+    cursors.push(await cursor(label))
+  }
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden', timeout: 3000 })
   return { cursors, rings, hover }
 }
 
