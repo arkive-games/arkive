@@ -140,6 +140,18 @@ fn round_fill(active: bool) -> Rgba {
     rgba(base | if active { 26 } else { 15 })
 }
 
+fn wordmark(size: f32) -> nsh_core::element::Image {
+    image(footer::wordmark)
+        .test_id("brand-wordmark")
+        .transition_opacity()
+        .duration(180.0)
+        .ease_bezier(0.16, 1.0, 0.3, 1.0)
+        .group_hover(|style| style.opacity(0.78))
+        .group_focus_visible(|style| style.opacity(0.78))
+        .w(px(css_length(3.26 * size * REM)))
+        .h(px(0.75 * size * REM))
+}
+
 fn desktop_bar(
     width: f32,
     inset: f32,
@@ -298,17 +310,7 @@ fn desktop_bar(
                         .h(px(3.0 * REM))
                         .px(px(0.5 * REM))
                         .justify_center()
-                        .child(
-                            image(footer::wordmark)
-                                .test_id("brand-wordmark")
-                                .transition_opacity()
-                                .duration(180.0)
-                                .ease_bezier(0.16, 1.0, 0.3, 1.0)
-                                .group_hover(|style| style.opacity(0.78))
-                                .group_focus_visible(|style| style.opacity(0.78))
-                                .w(px(css_length(3.26 * 1.875 * REM)))
-                                .h(px(0.75 * 1.875 * REM)),
-                        ),
+                        .child(wordmark(1.875)),
                 )
                 .child(view().flex_1().items_center().child(navigation)),
         )
@@ -524,15 +526,13 @@ pub fn header(
             .child(
                 view()
                     .test_id("mobile-brand-link")
+                    .cursor_pointer()
+                    .group()
                     .role(AccessibilityRole::Link)
                     .label(labels.brand)
                     .focusable(true)
                     .on_press(move || scroll.scroll_to_offset(px(0.0), false))
-                    .child(
-                        image(footer::wordmark)
-                            .w(px(css_length(3.26 * 1.5 * REM)))
-                            .h(px(1.125 * REM)),
-                    ),
+                    .child(wordmark(1.5)),
             )
             .child(view().flex_1())
     } else {
@@ -563,11 +563,13 @@ pub fn header(
                 .rounded(px(2.0 * REM))
                 .items_center()
                 .justify_center()
-                .transition()
-                .duration(180.0)
-                .ease_bezier(0.16, 1.0, 0.3, 1.0)
-                .focus_visible(|style| style.shadow([super::halo(128)]))
-                .bg(move || round_fill(active()))
+                .bg(move || {
+                    if mobile && active() {
+                        rgba(if dark() { 0xeeeeee1f } else { 0x2020201f })
+                    } else {
+                        round_fill(active())
+                    }
+                })
                 .child(
                     image(move || match action {
                         Panel::Language => icon(0, mobile),
@@ -578,9 +580,15 @@ pub fn header(
                     })
                     .size(px(if mobile { 1.125 } else { 1.25 } * REM))
                     .transition_transform()
-                    .duration(240.0)
+                    .duration(if mobile { 450.0 } else { 240.0 })
                     .ease_bezier(0.34, 1.56, 0.64, 1.0)
-                    .rotate(move || deg(if !mobile && active() { -12.0 } else { 0.0 }))
+                    .rotate(move || {
+                        deg(match (active(), mobile) {
+                            (false, _) => 0.0,
+                            (true, true) => 90.0,
+                            (true, false) => -12.0,
+                        })
+                    })
                     .scale(move || {
                         if !mobile && active() {
                             1.1_f32
@@ -591,7 +599,17 @@ pub fn header(
                 );
             if mobile {
                 trigger
+                    .cursor_pointer()
+                    .transition_transform()
+                    .duration(400.0)
+                    .ease_bezier(0.25, 0.1, 0.25, 1.0)
+                    .active(|style| style.scale(0.92))
             } else {
+                let trigger = trigger
+                    .transition()
+                    .duration(180.0)
+                    .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                    .focus_visible(|style| style.shadow([super::halo(128)]));
                 desktop_dropdown(trigger, action, panel, labels, preferences)
             }
         },
@@ -635,6 +653,8 @@ pub fn header(
                         };
                         let row = button()
                             .disabled(!enabled)
+                            .when(enabled, |row| row.cursor_pointer())
+                            .active(|style| style.bg(round_fill(false)))
                             .selected(chosen && !menu)
                             .accessibility_label(Some(label.into()))
                             .on_press(move || {

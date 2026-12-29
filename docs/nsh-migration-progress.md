@@ -310,6 +310,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - `node frontend/scripts/nsh-parity/miniprogram-smoke.mjs --compare` first remeasures the frozen React covers in Chromium. The reference matched at 390 x 844 and 844 x 390 at 2x. All simulated covers fill their clips. The strict comparison fails: 17 of 20 rectangles matched; Silver Palace and Order of the Sinking Star in portrait and Phantom Blade Zero in landscape differ by one physical pixel. The simulated host uses approximate text widths. These are geometry checks, not device captures.
 - All five simulated languages, six Rust tests and 33 parity tests passed. The uncompiled engine is 1,007,174 bytes with 1,007,135 compressed WASM bytes (3,552,318 raw). The main and font package sizes are unchanged.
 
+### Mobile header motion and cursors — 2026-12-29
+
+- The mobile logo now shares the desktop hover and focus fade. The logo, three controls and enabled choices use pointer cursors. Mobile buttons shrink to 92% on press and turn the icon 90 degrees when expanded. The browser sheet enters from its top right corner. The desktop focus halo no longer replaces the mobile browser outline.
+- Chromium at 390 x 844 matched React for five cursor locations, keyboard focus, a logo fade interrupted at 45 ms, press and release, Language icon rotation and sheet entrance. The replay compares transform matrices, opacity and transition timing at seven points through 450 ms. Light and dark mode passed with both normal and reduced motion. The desktop replay and search focus checks passed as well.
+- The signed local Mac package passed the 1x light desktop replay, including system cursors and intermediate focus colors. Six Rust tests and all five simulated WeChat locales passed. The uncompiled engine is 1,008,007 bytes (1,007,968 compressed WASM, 3,552,939 raw). The WeChat host does not establish visual motion parity. The three simulated crop differences remain.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

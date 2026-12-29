@@ -171,6 +171,16 @@ $&
   [data-testid="catalog-submit"] {
     transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .35s !important;
   }
+  [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"] {
+    transition: background-color .2s, transform .4s !important;
+  }
+  [data-testid="mobile-sheet"] {
+    animation: catalog-sheet-in .4s cubic-bezier(.34, 1.56, .64, 1);
+  }
+}
+[data-testid="mobile-sheet"] { transform-origin: top right; }
+@keyframes catalog-sheet-in {
+  from { opacity: 0; transform: translateY(-8.5px) scale(.9); }
 }
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
 [data-testid="catalog-bookmark"] svg { --bookmark-ink: color-mix(in srgb, #202020 30%, #646464); }
@@ -240,9 +250,14 @@ $&
 }
 [data-testid="catalog-utility"] { --dialog-ring: #0d74ce; }
 .nsh-root:has(img[data-dark-wordmark]) [data-testid="catalog-utility"] { --dialog-ring: #70b8ff; }
-:is([data-testid="account-reveal"], [data-testid="catalog-utility"]):focus-visible {
+:is([data-testid="account-reveal"], [data-testid="catalog-topbar"] [data-testid="catalog-utility"]):focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 50%, transparent) !important;
 }
+:is([data-testid="mobile-brand-link"], [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"]):focus-visible {
+  color-scheme: light;
+  outline: auto 1px -webkit-focus-ring-color;
+}
+[data-testid="mobile-brand-link"]:focus-visible { outline-offset: 1px; }
 [data-testid="account-password"] input.nsh-field { padding-right: calc(2.75 * var(--field-rem)); }
 @media (width < 768px) {
   :is([data-testid="account-password"], [data-testid="account-email"]) input.nsh-field { line-height: calc(1.5 * var(--field-rem)); }
@@ -251,12 +266,12 @@ $&
   background: linear-gradient(110deg, #ffd08a, #ffb398 60%, #ffa7be) !important;
   box-shadow: 0 6px 16px -10px #c35932;
 }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]) {
+:is([data-testid="footer-home"], [data-testid="brand-wordmark"]) {
   background: linear-gradient(90deg, #17181c, #4d3b17 48%, #8f6511 80%, #b57e0d);
   mask: url(data:image/svg+xml;base64,${wordmark}) center / contain no-repeat;
 }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]) img { visibility: hidden; }
-:is([data-testid="footer-home"], [data-testid="mobile-brand-link"], [data-testid="brand-wordmark"]):has(img[data-dark-wordmark]) { background: white; }
+:is([data-testid="footer-home"], [data-testid="brand-wordmark"]) img { visibility: hidden; }
+:is([data-testid="footer-home"], [data-testid="brand-wordmark"]):has(img[data-dark-wordmark]) { background: white; }
 [data-testid="footer-metadata"] {
   --arkive-rem: 17px;
   display: flex;

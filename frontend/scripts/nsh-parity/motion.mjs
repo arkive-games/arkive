@@ -351,6 +351,89 @@ async function searchFocus(browser, reference, hasTouch) {
   }
 }
 
+async function mobileHeader(page, reference, reduced) {
+  const brand = page.getByTestId('mobile-brand-link')
+  const actions = page.locator(reference ? '.home-round' : '[data-testid=catalog-utility]')
+  const language = actions.first()
+  const pointers = []
+  for (const control of [brand, actions.first(), actions.nth(1), actions.last()]) pointers.push(await cursor(control))
+  await page.keyboard.press('Tab')
+  await brand.focus()
+  const fade = await brand.evaluate(async (node, reduced) => {
+    const mark = node.firstElementChild
+    const opacity = () => getComputedStyle(mark).opacity
+    const animation = () => mark.getAnimations().find(item => item.transitionProperty === 'opacity')
+    await new Promise(requestAnimationFrame)
+    if (reduced) {
+      if (animation()?.effect.getTiming().duration > 0.01) throw new Error('Wordmark motion was not reduced')
+      await animation()?.finished
+      return [opacity()]
+    }
+    const entry = animation()
+    const { duration, easing } = entry.effect.getTiming()
+    entry.pause()
+    const frames = [0, 20, 45].map(time => {
+      entry.currentTime = time
+      return opacity()
+    })
+    node.blur()
+    await new Promise(requestAnimationFrame)
+    const exit = animation()
+    if (!exit || exit === entry) throw new Error('Missing reversed wordmark transition')
+    exit.pause()
+    const reverse = exit.effect.getTiming().duration
+    for (const time of [0, reverse / 2, reverse]) {
+      exit.currentTime = time
+      frames.push(opacity())
+    }
+    exit.finish()
+    return { duration, easing, reverse, frames }
+  }, reduced)
+  if (reduced) await brand.blur()
+  const outline = await tab(page, language)
+  await language.hover()
+  await page.mouse.down()
+  const sample = opening => language.evaluate(async (button, { opening, reduced }) => {
+    await new Promise(requestAnimationFrame)
+    const sheet = document.querySelector('.home-sheet, [data-testid=mobile-sheet]')
+    const icon = button.firstElementChild
+    const targets = opening ? [button, icon, sheet] : [button]
+    const snapshot = () => targets.map(target => {
+      const style = getComputedStyle(target)
+      const matrix = new DOMMatrix(style.transform)
+      return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f, style.opacity, target === sheet ? style.transformOrigin : null]
+    })
+    if (reduced) {
+      for (let frame = 0; frame < 5; frame++) {
+        const pending = targets.flatMap(target => target.getAnimations())
+        if (!pending.length) return [snapshot()]
+        if (pending.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Mobile motion was not reduced')
+        await new Promise(requestAnimationFrame)
+      }
+      throw new Error('Mobile transition still running')
+    }
+    const animations = targets.flatMap(target => target.getAnimations())
+    const timing = animations.map(item => {
+      item.pause()
+      const { duration, easing } = item.effect.getTiming()
+      return [item.transitionProperty ?? 'sheet', duration, easing]
+    }).sort()
+    const frames = [0, 50, 100, 200, 300, 400, 450].map(time => {
+      for (const item of animations) item.currentTime = time
+      return snapshot()
+    })
+    for (const item of animations) item.finish()
+    return { timing, frames }
+  }, { opening, reduced })
+  const pressed = await sample(false)
+  await page.mouse.up()
+  const sheet = page.locator(reference ? '.home-sheet' : '[data-testid=mobile-sheet]')
+  await sheet.waitFor({ timeout: 2000 })
+  const opened = await sample(true)
+  pointers.push(await cursor(sheet.locator('button,[role=button]').first()))
+  return { pointers, fade, outline, pressed, opened }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -363,6 +446,11 @@ async function exercise(browser, profile, reference) {
       await page.goto('http://127.0.0.1:15192/')
       await page.getByTestId('catalog-grid').waitFor()
       await page.evaluate(() => document.fonts.ready)
+    }
+    if (profile.viewport.width < 768) {
+      const header = await mobileHeader(page, reference, profile.reducedMotion === 'reduce')
+      assert.deepEqual(errors, [])
+      return header
     }
     const pick = (selector, id) => reference ? page.locator(selector).first() : page.getByTestId(id).first()
     const input = page.locator(reference ? '.catalog-search input' : '[data-testid=catalog-search-control] input')
@@ -416,6 +504,10 @@ try {
   for (const colorScheme of ['light', 'dark']) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const profile = { colorScheme, reducedMotion, viewport: { width: 1440, height: 1000 } }
+      const mobile = { ...profile, viewport: { width: 390, height: 844 } }
+      const header = await exercise(browser, mobile, true)
+      assert.deepEqual(await exercise(browser, mobile, false), header)
+      console.log(colorScheme, reducedMotion, 'mobile header matched')
       const expected = await exercise(browser, profile, true)
       const actual = await exercise(browser, profile, false)
       assert.deepEqual(actual, expected)
