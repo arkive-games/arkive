@@ -104,6 +104,41 @@ async function sample(trigger, target, axis, milliseconds, reduced) {
   return { initial, final }
 }
 
+async function submitMotion(page, submit, reduced) {
+  const sample = times => submit.evaluate(async (node, { times, reduced }) => {
+    await new Promise(requestAnimationFrame)
+    const arrow = node.firstElementChild
+    const animations = node.getAnimations({ subtree: true })
+    const snapshot = () => {
+      const style = getComputedStyle(node)
+      return [style.transform, style.boxShadow, getComputedStyle(arrow).transform]
+    }
+    if (reduced) {
+      if (animations.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Search motion was not reduced')
+      await Promise.all(animations.map(item => item.finished))
+      return [snapshot()]
+    }
+    const timing = animations.map(item => {
+      item.pause()
+      const { duration, easing } = item.effect.getTiming()
+      return [item.effect.target === arrow ? 'arrow' : item.transitionProperty, duration, easing]
+    }).sort()
+    const frames = times.map(time => {
+      for (const item of animations) item.currentTime = time
+      return snapshot()
+    })
+    return { timing, frames }
+  }, { times, reduced })
+  await submit.hover()
+  const enter = await sample([0, 50, 100])
+  if (!reduced) assert.deepEqual(enter.timing.map(([target, duration]) => [target, duration]),
+    [['arrow', 350], ['box-shadow', 350], ['transform', 350]])
+  await page.mouse.move(0, 0)
+  const exit = await sample([0, 50, 100, 150, 200, 300, 350])
+  await submit.evaluate(node => node.getAnimations({ subtree: true }).forEach(item => item.finish()))
+  return { enter, exit }
+}
+
 async function selectCategory(page, categories, index, reduced) {
   const target = categories.nth(index)
   await target.hover()
@@ -315,6 +350,11 @@ async function searchFocus(browser, reference, hasTouch) {
     await input.fill('Palworld')
     await input.press('Enter')
     await record(input)
+    if (!hasTouch) {
+      steps.push([await cursor(clear), await tab(page, clear)])
+      await record(clear)
+      await input.focus()
+    }
     await press(submit)
     await record(submit)
     await page.keyboard.press('Tab')
@@ -476,6 +516,7 @@ async function exercise(browser, profile, reference) {
     await page.mouse.move(0, 0)
     await page.waitForFunction(left => document.querySelector('[data-testid=nav-indicator]').getBoundingClientRect().x === left,
       navigation.initial.x, { timeout: 2000 })
+    search.interrupted = await submitMotion(page, submit, reduced)
     await input.focus()
     const focus = [await tab(page, submit), await tab(page, category)]
     await categories.last().focus()

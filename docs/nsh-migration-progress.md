@@ -408,6 +408,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - At 1280 x 900, full-screen pixels above tolerance fell from 38,537 to 32,271 (2.80%). At 1440 x 908 they fell from 51,076 to 44,591 (3.41%). Exact differences: 564,849 and 552,936 pixels. Both screens and all eight crops fail. Two unzoomed covers in the larger sample regressed: Order of the Sinking Star from 491 to 493 pixels and Palworld from 1,510 to 1,748. Inspect image filtering and fractional placement before qualification.
 - The Mac interaction replay, local signature, formatting and six Rust tests passed. The rebuilt Mini Program matched all 20 measured cover comparisons, both directions of the category color transition and all five simulated locales. Main 1,645,072 uncompiled bytes with local configuration, engine 1,017,717 (1,017,678 compressed WASM, 3,605,628 raw).
 
+### Interrupted submit motion and Clear search — 2026-12-29
+
+- Chromium matched the submit button scale, arrow displacement, shadow and easing at 0, 50 and 100 ms. On pointer exit at 100 ms, the shadow reversed over 169.62 ms and the transforms over 309.23 ms. The return frames matched React through 350 ms. All four light, dark, normal and reduced motion profiles passed. The desktop search replay also compares the Clear button's cursor and keyboard ring.
+- The 1x Mac replay typed a query, tabbed to Clear, checked its blue ring and hand cursor, and pressed Return. The button disappeared, the query emptied and the search field regained focus and its ring. The remaining normal-motion replay passed. Exact Mac submit timing and reduced motion remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -296,6 +296,20 @@ func exercise() async throws {
     try check(field, kAXTextFieldRole)
     guard read(field, kAXValueAttribute) as? String == "" else { throw CheckError.failed("Start with an empty query") }
     try await ring("Search", 775..<1185)
+    _ = try await key(6)
+    try check(await key(48), "catalog-clear")
+    guard let clear = positionOf(root, "catalog-clear") else { throw CheckError.failed("Missing Clear search") }
+    let clearX = clear.x - window.frame.minX + 17
+    let clearY = clear.y - window.frame.minY + 17
+    try await ring("Clear search", (Int(clearX) - 23)..<(Int(clearX) + 23), rows: (Int(clearY) - 23)..<(Int(clearY) + 23))
+    try await cursor("Clear search", clearX, clearY, .pointingHand)
+    try move(10, 100)
+    let cleared = try await key(36)
+    try check(cleared, kAXTextFieldRole)
+    guard read(cleared, kAXValueAttribute) as? String == "", positionOf(root, "catalog-clear") == nil else {
+        throw CheckError.failed("Clear search did not restore the empty field")
+    }
+    try await ring("Restored search", 775..<1185)
     let idleInk = try await bookmarkInk()
     let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-game-link", "catalog-bookmark"]
     let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0", "footer-home"]
