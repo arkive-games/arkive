@@ -20,8 +20,12 @@ async function tab(page, target) {
   await page.keyboard.press('Tab')
   assert.ok(await target.evaluate(node => node === document.activeElement))
   return target.evaluate(async node => {
-    await new Promise(requestAnimationFrame)
-    await Promise.all(node.getAnimations().map(animation => animation.finished))
+    const start = performance.now()
+    do {
+      await new Promise(requestAnimationFrame)
+      if (node !== document.activeElement) throw new Error('Tab focus left the control')
+      if (performance.now() - start > 1500) throw new Error('Tab focus did not settle')
+    } while (node.getAnimations().some(animation => animation.playState === 'running'))
     const style = getComputedStyle(node)
     return [style.outline, style.outlineOffset]
   })
@@ -163,6 +167,7 @@ async function keyboardNavigation(page, links, reduced) {
     }
     if (reduced) {
       if (animations.some(animation => animation.effect.getTiming().duration > 0.01)) throw new Error('Focus motion was not reduced')
+      await Promise.all(animations.map(animation => animation.finished))
       return [snapshot()]
     }
     if (!movement.length || !color.length) throw new Error('Missing focus animation')
@@ -431,7 +436,32 @@ async function mobileHeader(page, reference, reduced) {
   await sheet.waitFor({ timeout: 2000 })
   const opened = await sample(true)
   pointers.push(await cursor(sheet.locator('button,[role=button]').first()))
-  return { pointers, fade, outline, pressed, opened }
+  await page.keyboard.press('Escape')
+  await language.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  const menu = actions.last()
+  await menu.click()
+  const links = sheet.locator('a[href]')
+  await links.first().and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  await sheet.evaluate(async node => Promise.all(node.getAnimations().map(item => item.finished)))
+  const routes = await links.evaluateAll(nodes => nodes.map(node => [node.innerText, node.href]))
+  assert.equal(routes.length, 4)
+  await page.keyboard.press('Shift+Tab')
+  const login = sheet.getByRole('button', { name: 'Sign in / Sign up' })
+  await login.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  const outlines = []
+  for (const link of await links.all()) {
+    outlines.push(await tab(page, link))
+    pointers.push(await cursor(link))
+  }
+  await page.keyboard.press('Escape')
+  await menu.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  await page.keyboard.press('Enter')
+  await links.first().and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  await tab(page, links.nth(1))
+  await tab(page, links.nth(2))
+  await page.keyboard.press('Enter')
+  await page.waitForURL(routes[2][1], { timeout: 3000 })
+  return { pointers, fade, outline, pressed, opened, routes, outlines }
 }
 
 async function exercise(browser, profile, reference) {

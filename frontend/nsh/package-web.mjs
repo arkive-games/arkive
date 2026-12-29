@@ -106,7 +106,7 @@ $&
       if (event.key !== "Tab") return;
       const sheet = root.querySelector('[data-testid="mobile-sheet"]');
       if (!sheet) return;
-      const items = [...sheet.querySelectorAll('[role="button"]:not([aria-disabled="true"])')];
+      const items = [...sheet.querySelectorAll('a[href], [role="button"]:not([aria-disabled="true"])')];
       if (!items.length) return;
       const index = items.indexOf(document.activeElement);
       const next = event.shiftKey ? (index <= 0 ? items.length - 1 : index - 1) : (index + 1) % items.length;
@@ -253,7 +253,8 @@ $&
 :is([data-testid="account-reveal"], [data-testid="catalog-topbar"] [data-testid="catalog-utility"]):focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 50%, transparent) !important;
 }
-:is([data-testid="mobile-brand-link"], [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"]):focus-visible {
+:is([data-testid="mobile-brand-link"], [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"],
+    [data-testid="mobile-sheet"] :is(a, [role="button"])):focus-visible {
   color-scheme: light;
   outline: auto 1px -webkit-focus-ring-color;
 }

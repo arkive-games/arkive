@@ -316,6 +316,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Chromium at 390 x 844 matched React for five cursor locations, keyboard focus, a logo fade interrupted at 45 ms, press and release, Language icon rotation and sheet entrance. The replay compares transform matrices, opacity and transition timing at seven points through 450 ms. Light and dark mode passed with both normal and reduced motion. The desktop replay and search focus checks passed as well.
 - The signed local Mac package passed the 1x light desktop replay, including system cursors and intermediate focus colors. Six Rust tests and all five simulated WeChat locales passed. The uncompiled engine is 1,008,007 bytes (1,007,968 compressed WASM, 3,552,939 raw). The WeChat host does not establish visual motion parity. The three simulated crop differences remain.
 
+### Mobile menu keyboard navigation — 2026-12-29
+
+- Discover games, All games, Tools and Forum now share the desktop portal links. The browser menu opens on Discover games, wraps focus to the sign-in button with Shift+Tab and returns to Open menu on Escape. Enabled links and choices show a keyboard outline. Site settings remains disabled. External destinations still use React and are unavailable in WeChat.
+- Chromium matched the four mobile labels, destinations, cursors, Tab outlines and Enter handoff to Tools at 390 x 844 in both themes with normal and reduced motion. The desktop comparison, 1x light Mac replay, six Rust tests and five simulated WeChat locales passed. The uncompiled engine is 1,007,314 bytes with 1,007,275 compressed WASM bytes (3,554,382 raw). Three of twenty WeChat cover rectangles still differ.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

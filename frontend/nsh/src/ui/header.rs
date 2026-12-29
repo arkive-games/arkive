@@ -113,7 +113,9 @@ impl Panel {
         match self {
             Self::Language => preferences.language.get(),
             Self::Theme => preferences.theme.get(),
-            Self::Menu => 1,
+            Self::Menu => (0..PORTAL_ROUTES.len())
+                .find(|&index| self.enabled(index))
+                .unwrap(),
         }
     }
 
@@ -121,7 +123,11 @@ impl Panel {
         match self {
             Self::Language => index < crate::catalog::LANGUAGES.len(),
             Self::Theme => true,
-            Self::Menu => matches!(index, 1 | 5),
+            Self::Menu => {
+                matches!(index, 1 | 5)
+                    || (index < PORTAL_ROUTES.len()
+                        && cfg!(any(arkive_browser, target_os = "macos")))
+            }
         }
     }
 }
@@ -150,6 +156,44 @@ fn wordmark(size: f32) -> nsh_core::element::Image {
         .group_focus_visible(|style| style.opacity(0.78))
         .w(px(css_length(3.26 * size * REM)))
         .h(px(0.75 * size * REM))
+}
+
+const PORTAL_ROUTES: [&str; 4] = ["explore", "games", "tools", "forum"];
+
+fn portal_link(
+    index: usize,
+    label: &'static str,
+    scroll: ElementRef,
+    dismiss: impl Fn() + 'static,
+) -> nsh_core::element::View {
+    let selected = index == 1;
+    let enabled = Panel::Menu.enabled(index);
+    let item = view()
+        .role(AccessibilityRole::Link)
+        .label(label)
+        .focusable(enabled)
+        .disabled(!enabled)
+        .when(enabled, |item| item.cursor_pointer())
+        .accessibility_state(move || nsh_core::AccessibilityState {
+            disabled: !enabled,
+            current: selected.then_some(nsh_core::AccessibilityCurrent::Page),
+            ..Default::default()
+        });
+    #[cfg(any(arkive_browser, target_os = "macos"))]
+    let href = platform::portal_href(PORTAL_ROUTES[index]);
+    #[cfg(arkive_browser)]
+    let item = item.__link_href(Some(href.clone().into()));
+    item.on_press(move || {
+        dismiss();
+        if selected {
+            scroll.scroll_to_offset(px(0.0), false);
+        } else {
+            #[cfg(arkive_browser)]
+            platform::visit_portal(&href);
+            #[cfg(target_os = "macos")]
+            drop(open_url(href.clone()));
+        }
+    })
 }
 
 fn desktop_bar(
@@ -202,7 +246,6 @@ fn desktop_bar(
                 .into_iter()
                 .enumerate()
                 .map(move |(index, label)| {
-                    let selected = index == 1;
                     let title = text(label)
                         .test_id("catalog-nav-label")
                         .number_of_lines(1)
@@ -224,42 +267,18 @@ fn desktop_bar(
                         &format!("700 {}px 'Noto Sans SC Thin'", 0.875 * REM),
                         label,
                     )));
-                    #[cfg(any(arkive_browser, target_os = "macos"))]
-                    let href = platform::portal_href(["explore", "games", "tools", "forum"][index]);
-                    let enabled = selected || cfg!(any(arkive_browser, target_os = "macos"));
-                    let item = view()
-                        .role(AccessibilityRole::Link)
-                        .label(label)
-                        .focusable(enabled)
-                        .accessibility_state(move || nsh_core::AccessibilityState {
-                            disabled: !enabled,
-                            current: selected.then_some(nsh_core::AccessibilityCurrent::Page),
-                            ..Default::default()
-                        });
-                    #[cfg(arkive_browser)]
-                    let item = item.__link_href(Some(href.clone().into()));
-                    item.on_press(move || {
-                        if selected {
-                            scroll.scroll_to_offset(px(0.0), false);
-                        } else {
-                            #[cfg(arkive_browser)]
-                            platform::visit_portal(&href);
-                            #[cfg(target_os = "macos")]
-                            drop(open_url(href.clone()));
-                        }
-                    })
-                    .element_ref(&tabs[index])
-                    .cursor_pointer()
-                    .focus_visible(|style| super::focus_ring(style).outline_offset(px(0.0)))
-                    .on_mouse_enter(move |_: &MouseEvent| highlighted.set(index))
-                    .on_focus(move || highlighted.set(index))
-                    .on_blur(move || highlighted.set(1))
-                    .px(px(link_padding))
-                    .h(px(2.5 * REM))
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(2.0 * REM))
-                    .child(title)
+                    portal_link(index, label, scroll, || {})
+                        .element_ref(&tabs[index])
+                        .focus_visible(|style| super::focus_ring(style).outline_offset(px(0.0)))
+                        .on_mouse_enter(move |_: &MouseEvent| highlighted.set(index))
+                        .on_focus(move || highlighted.set(index))
+                        .on_blur(move || highlighted.set(1))
+                        .px(px(link_padding))
+                        .h(px(2.5 * REM))
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(2.0 * REM))
+                        .child(title)
                 }),
         );
     view()
@@ -644,8 +663,24 @@ pub fn header(
                     .bg(background)
                     .gap(px(if menu { 0.0 } else { 0.125 * REM }))
                     .children(rows.into_iter().enumerate().map(move |(index, label)| {
-                        let enabled = active.enabled(index);
                         let chosen = index == selected;
+                        if menu && index < PORTAL_ROUTES.len() {
+                            return portal_link(index, label, scroll, close)
+                                .when(chosen, |row| row.element_ref(&target))
+                                .active(|style| style.bg(round_fill(false)))
+                                .justify_center()
+                                .px(px(0.75 * REM))
+                                .h(px(2.5 * REM))
+                                .rounded(px(0.875 * REM))
+                                .child(
+                                    text(label)
+                                        .text_color(foreground)
+                                        .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
+                                        .font_weight(FontWeight::SEMIBOLD),
+                                )
+                                .into_element();
+                        }
+                        let enabled = active.enabled(index);
                         let weight = if menu {
                             FontWeight::SEMIBOLD
                         } else {
@@ -702,11 +737,8 @@ pub fn header(
                                     .items_end()
                                     .child(image(platform::SELECTED.uri).size(px(1.125 * REM)))
                             }));
-                        if chosen {
-                            row.element_ref(&target)
-                        } else {
-                            row
-                        }
+                        row.when(chosen, |row| row.element_ref(&target))
+                            .into_element()
                     }));
                 view()
                     .absolute()
