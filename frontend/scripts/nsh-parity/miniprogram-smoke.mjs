@@ -18,12 +18,16 @@ const hooks = registerHooks({
 const { prepare } = require(join(dist, 'nsh/fonts.js'))
 const preferences = require(join(dist, 'nsh/preferences.js'))
 const fonts = require(join(dist, 'typefaces/subsets.js'))
+const supplemental = {
+  traditional: require(join(dist, 'traditional/subsets.js')),
+  additional: require(join(dist, 'additional/subsets.js')),
+}
 const wasmPath = require(join(dist, 'engine/index.js'))
 const { start } = require(join(dist, 'nsh/nsh-mp.js'))
 const pagePath = join(dist, 'pages/index/index.js')
 const load = createRequire(pagePath)
 const config = JSON.parse(readFileSync(join(dist, 'app.json')))
-assert.deepEqual(config.subPackages.map(group => group.root).sort(), ['engine', 'typefaces'])
+assert.deepEqual(config.subPackages.map(group => group.root).sort(), ['additional', 'engine', 'traditional', 'typefaces'])
 assert.ok(!existsSync(join(dist, 'nsh/app.wasm.br')) && !existsSync(join(dist, 'nsh/subsets.js')))
 assert.equal(wasmPath, '/engine/app.wasm.br')
 const downloads = new Map()
@@ -102,12 +106,16 @@ try {
 }
 const source = resolve(root, `../apps/meta/public/fonts/noto-sans/${fonts.version}/files`)
 assert.deepEqual(Buffer.from(fonts.rounded, 'base64'), readFileSync(resolve(root, '../packages/map-shell/src/assets/resource-han-rounded-titles.woff2')))
-for (const [id, base64] of Object.entries(fonts.data)) {
-  assert.deepEqual(Buffer.from(base64, 'base64'), readFileSync(join(source, `noto-sans-sc-${id}-wght-normal.woff2`)))
+for (const [family, data] of [['sc', fonts.data], ['sc', supplemental.additional], ['tc', supplemental.traditional]]) {
+  for (const [id, base64] of Object.entries(data)) {
+    assert.deepEqual(Buffer.from(base64, 'base64'), readFileSync(join(source, `noto-sans-${family}-${id}-wght-normal.woff2`)))
+  }
 }
 console.log('WASM bytes (compressed, raw):', compressed.length, bytes.length)
 
-for (const language of ['zh-CN', 'en-US']) {
+const locales = ['en-US', 'zh-CN', 'zh-TW', 'ja-JP', 'ko-KR']
+assert.deepEqual(preferences.languages, locales)
+for (const language of locales) {
   const [placeholder, , , , emptyTitle] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
   const records = readFileSync(join(root, 'locales', `${language}.tsv`), 'utf8').trim().split(/\r?\n/).slice(1)
   const title = records.find(row => row.startsWith('palworld\t')).split('\t')[2]
@@ -117,10 +125,18 @@ for (const language of ['zh-CN', 'en-US']) {
     getAppBaseInfo: () => ({ language }),
     getStorageSync: key => storage.get(key),
     setStorageSync: (key, value) => storage.set(key, value),
-    loadFontFace: options => requests.push(options),
+    loadFontFace(options) {
+      requests.push(options)
+      if (options.family.includes('-traditional-') || options.family.includes('-additional-')) options.success()
+    },
   }
   let ready = false
-  const pending = prepare(api, fonts).then(result => { ready = true; return result })
+  const downloads = []
+  const packages = Object.fromEntries(Object.entries(supplemental).map(([name, data]) => [name, async () => {
+    downloads.push(name)
+    return data
+  }]))
+  const pending = prepare(api, fonts, 5000, packages).then(result => { ready = true; return result })
   const last = requests.at(-1)
   for (const request of requests) {
     assert.deepEqual(request.scopes, ['native', 'webview'])
@@ -131,6 +147,8 @@ for (const language of ['zh-CN', 'en-US']) {
   assert.equal(ready, false, 'started before the last face was available')
   last.success()
   const adapter = await pending
+  const extra = language === 'zh-TW' ? 'traditional' : ['ja-JP', 'ko-KR'].includes(language) ? 'additional' : null
+  assert.deepEqual(downloads, extra ? [extra] : [])
   const measured = new Set()
   const errors = []
   let viewport = { width: 390, height: 844 }
@@ -173,11 +191,18 @@ for (const language of ['zh-CN', 'en-US']) {
     const input = nodes().find(node => node.in?.ph === placeholder)
     assert.ok(input, 'wrong input locale')
     const catalogRequests = requests.filter(request => request.family !== 'Arkive-Rounded')
-    const stack = [...new Set(catalogRequests.map(request => `'${request.family}'`))].join(',')
-    for (const id of Object.keys(fonts.data)) {
+    const familyList = group => [...new Set(requests.filter(request => request.family.includes(`-${fonts.version}-${group}`))
+      .map(request => `'${request.family}'`))].join(',')
+    const base = familyList('').split(',').filter(name => !name.includes('-traditional-') && !name.includes('-additional-')).join(',')
+    const stackFor = locale => locale === 'zh-TW' ? familyList('traditional-')
+      : ['ja-JP', 'ko-KR'].includes(locale) ? `${familyList('additional-')},${base}` : base
+    const stack = stackFor(language)
+    const registeredData = { ...fonts.data }
+    if (extra) for (const [id, data] of Object.entries(supplemental[extra])) registeredData[`${extra}-${id}`] = data
+    for (const [id, data] of Object.entries(registeredData)) {
       const registered = catalogRequests.filter(request => request.family === `Arkive-${fonts.version}-${id}`)
       assert.deepEqual(registered.map(request => request.desc.weight).sort(), ['400', '500', '600', '700'])
-      assert.ok(registered.every(request => request.source.includes(fonts.data[id])))
+      assert.ok(registered.every(request => request.source.includes(data)))
     }
     assert.ok(stack && measured.size && [...measured].every(font => font.includes(stack)))
     const styles = nodes().flatMap(node => node.t?.styles ?? []).concat(input.in.css)
@@ -262,6 +287,47 @@ for (const language of ['zh-CN', 'en-US']) {
     await waitFor(() => search()?.f[2] > previousWidth)
     assert.equal(app.tree.typed.get(search().id), 'Palworld')
     assert.ok(visible())
+    const languages = readFileSync(join(root, 'locales/languages.txt'), 'utf8').trim().split(/\r?\n/)
+    const languageChoice = locale => nodes().find(node => node.p && node.c.some(child =>
+      child.t?.runs.some(([text]) => text === languages[locales.indexOf(locale)])))
+    assert.equal(storage.size, 0, 'device defaults must not become preferences')
+    if (language === 'zh-CN') {
+      const mobileLanguage = () => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith('/language.svg')))
+      app.event(mobileLanguage().id, 'onPress')
+      await waitFor(() => languageChoice('zh-TW'))
+      let release
+      packages.traditional = () => new Promise(resolve => { release = () => resolve(supplemental.traditional) })
+      const delayed = app.event(languageChoice('zh-TW').id, 'onPress')
+      await delay(0)
+      app.event(mobileLanguage().id, 'onPress')
+      await waitFor(() => !languageChoice('zh-TW'))
+      release()
+      await delayed
+      assert.equal(storage.size, 0, 'a closed language picker must not commit a late choice')
+      assert.equal(app.tree.typed.get(search().id), 'Palworld')
+      assert.ok(visible())
+      assert.equal(nodes().filter(node => node.im?.src.endsWith('.webp')).length, 2)
+    }
+    if (language === 'en-US') {
+      const mobileLanguage = () => nodes().find(node => node.p && node.c.some(child => child.im?.src.endsWith('/language-inverse.svg')))
+      app.event(mobileLanguage().id, 'onPress')
+      await waitFor(() => languageChoice('zh-TW'))
+      let release
+      packages.traditional = () => new Promise(resolve => { release = () => resolve(supplemental.traditional) })
+      const delayed = app.event(languageChoice('zh-TW').id, 'onPress')
+      assert.equal(storage.size, 0)
+      await app.event(languageChoice('ja-JP').id, 'onPress')
+      release()
+      await delayed
+      const japanese = readFileSync(join(root, 'locales/ja-JP.txt'), 'utf8').split('\n')[0]
+      await waitFor(() => nodes().some(node => node.in?.ph === japanese && node.v === 'Palworld'))
+      assert.equal(storage.get('arkive.memory.site.interface.language'), 'ja-JP')
+      assert.deepEqual(downloads, ['additional'])
+      app.event(mobileLanguage().id, 'onPress')
+      await waitFor(() => languageChoice('en-US'))
+      await app.event(languageChoice('en-US').id, 'onPress')
+      await waitFor(() => search()?.v === 'Palworld')
+    }
     viewport = { width: 844, height: 390 }
     resize()
     const voyage = () => nodes().filter(node => node.im?.src.startsWith('data:image/svg+xml,'))
@@ -278,24 +344,21 @@ for (const language of ['zh-CN', 'en-US']) {
     assert.ok(vectors.some(svg => svg.includes("viewBox='0 0 24 26'")))
     assert.ok(!nodes().some(node => node.im?.src.includes('nsh-key=')))
     assert.equal(app.tree.typed.get(search().id), 'Palworld')
-    const languages = readFileSync(join(root, 'locales/languages.txt'), 'utf8').trim().split(/\r?\n/)
     const other = language === 'en-US' ? 'zh-CN' : 'en-US'
-    assert.equal(storage.size, 0, 'device defaults must not become preferences')
     for (const locale of [other, language]) {
       const trigger = nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/language-desktop')))
       app.event(trigger.id, 'onPress')
-      const label = languages[locale === 'en-US' ? 0 : 1]
-      const choice = () => nodes().find(node => node.p && node.c.some(child => child.t?.runs.some(([text]) => text === label)))
-      await waitFor(choice)
+      await waitFor(() => languageChoice(locale))
       measured.clear()
-      app.event(choice().id, 'onPress')
+      app.event(languageChoice(locale).id, 'onPress')
       const nextPlaceholder = readFileSync(join(root, 'locales', `${locale}.txt`), 'utf8').split(/\r?\n/)[0]
       const localized = () => nodes().find(node => node.in?.ph === nextPlaceholder)
       await waitFor(localized)
       assert.equal(storage.get('arkive.memory.site.interface.language'), locale)
       assert.equal(localized().v, 'Palworld')
-      assert.ok(measured.size && [...measured].every(font => font.includes(stack)))
-      assert.ok(nodes().flatMap(node => node.t?.styles ?? []).every(style => style.includes(`font-family:${stack},`)))
+      const activeStack = stackFor(locale)
+      assert.ok(activeStack && measured.size && [...measured].every(font => font.includes(activeStack)))
+      assert.ok(nodes().flatMap(node => node.t?.styles ?? []).every(style => style.includes(`font-family:${activeStack},`)))
     }
     app.text(search().id, 'onChangeText', 'AION2')
     await waitFor(() => !visible())
@@ -331,6 +394,21 @@ for (const language of ['zh-CN', 'en-US']) {
   } finally {
     restored.stop()
   }
+}
+
+for (const failure of ['timeout', 'rejected']) {
+  const family = "'Noto Sans TC Thin','PingFang SC','Helvetica Neue',Helvetica,Arial,sans-serif"
+  const adapter = await prepare({
+    getAppBaseInfo: () => ({ language: 'zh_TW' }),
+    loadFontFace: options => options.success(),
+  }, fonts, 10, {
+    traditional: () => failure === 'timeout' ? new Promise(() => {}) : Promise.reject(new Error('simulated font download failure')),
+  })
+  const text = ['t', 1, { styles: [family] }]
+  adapter.apply([text])
+  assert.equal(adapter.measure(family), text[2].styles[0])
+  assert.ok(text[2].styles[0].startsWith("'PingFang SC'"))
+  console.log(failure, 'simulated supplemental package fallback passed')
 }
 
 for (const failure of ['timeout', 'rejected']) {

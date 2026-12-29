@@ -269,6 +269,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - In Chromium the five category widths matched React across all five languages at 1440 x 1000. The language menu, reload, temporary language URL and Palworld filtering checks passed. The local signed Mac build switched through all five languages and exposed the matching submit label in Accessibility. Full visual comparisons in the three new languages remain open. The existing English and Simplified Chinese checks kept 208 matching geometry comparisons and 58 exact images of 272, with no image outside the rejection limits. The strict checks still fail.
 - Rust tests, formatting and strict TypeScript passed. The two existing simulated Mini Program locales passed. Additional SC and TC subsets require 1,205,180 and 1,660,256 base64 bytes respectively, too large to add to the existing 1,387,317-byte typefaces package. Separate packaging and host verification are needed before enabling them.
 
+### Five-language WeChat catalog — 2026-12-29
+
+- The Mini Program uses the same five language fixtures as Mac and web. English and Simplified Chinese share the base package. Traditional Chinese loads Noto Sans TC separately. Japanese and Korean share extra SC subsets, with system fallback for missing Hangul. Measurement and drawing use the same stack, including on package failure or timeout.
+- All five simulated locales passed cold starts with saved preferences, artwork, search, filters, dialog and resize. A newer Japanese choice superseded a delayed Traditional Chinese download. Closing the language picker during a download preserved the Palworld query and result without writing preferences. Both rejected and stalled downloads exercised fallback. Six Rust tests, formatting and 33 parity tests passed.
+- Before DevTools compilation: main 1,638,802 bytes, typefaces 1,387,391, additional 1,205,352, traditional 1,660,447 and engine 1,007,350. WASM is 1,007,311 bytes compressed and 3,551,985 raw. Real device font coverage, package loading and rendering remain unverified.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

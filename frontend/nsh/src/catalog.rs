@@ -20,11 +20,11 @@ macro_rules! language {
 pub const LANGUAGES: &[Language] = &[
     language!("en-US", "SC"),
     language!("zh-CN", "SC"),
-    #[cfg(any(arkive_browser, target_os = "macos"))]
+    #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
     language!("zh-TW", "TC"),
-    #[cfg(any(arkive_browser, target_os = "macos"))]
+    #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
     language!("ja-JP", "SC"),
-    #[cfg(any(arkive_browser, target_os = "macos"))]
+    #[cfg(any(arkive_browser, arkive_miniprogram, target_os = "macos"))]
     language!("ko-KR", "SC"),
 ];
 

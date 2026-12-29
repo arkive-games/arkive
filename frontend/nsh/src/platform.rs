@@ -424,19 +424,20 @@ pub use miniprogram::{catalog_theme, language_index, remember_language, remember
 mod miniprogram {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-    static CHINESE: AtomicBool = AtomicBool::new(false);
+    static LANGUAGE: AtomicUsize = AtomicUsize::new(0);
     static THEME: AtomicUsize = AtomicUsize::new(0);
     static LANGUAGE_CHANGED: AtomicBool = AtomicBool::new(false);
     static THEME_CHANGED: AtomicBool = AtomicBool::new(false);
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn arkive_init_preferences(chinese: bool, theme: usize) {
-        CHINESE.store(chinese, Ordering::Relaxed);
+    pub extern "C" fn arkive_init_preferences(language: usize, theme: usize) {
+        let valid = language < crate::catalog::LANGUAGES.len();
+        LANGUAGE.store(if valid { language } else { 0 }, Ordering::Relaxed);
         THEME.store(if theme <= 2 { theme } else { 0 }, Ordering::Relaxed);
     }
 
     pub fn language_index() -> usize {
-        usize::from(CHINESE.load(Ordering::Relaxed))
+        LANGUAGE.load(Ordering::Relaxed)
     }
 
     pub fn catalog_theme() -> usize {
@@ -444,7 +445,7 @@ mod miniprogram {
     }
 
     pub fn remember_language(index: usize) {
-        CHINESE.store(index == 1, Ordering::Relaxed);
+        LANGUAGE.store(index, Ordering::Relaxed);
         LANGUAGE_CHANGED.store(true, Ordering::Relaxed);
     }
 

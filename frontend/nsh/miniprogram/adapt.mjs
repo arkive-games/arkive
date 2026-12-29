@@ -23,11 +23,11 @@ const runtime = upstream('nsh/nsh-mp.js', 'b37db447720b09cf19fda210ba4522bdb342f
 const page = upstream('pages/index/index.js', 'e8037e01c009ea4b09561c86db1950dcca987ab99c6af8f7651eec9686f66d6b')
 const app = JSON.parse(upstream('app.json', '928189c879defa00e661272c4f25fc5a7f118ae1e1bd21da0362357bebbb2426'))
 const startup = JSON.parse(read(resolve(root, 'locales/startup.json')))
-const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?sc-([\w-]+)-wght.+\n\s*unicode-range: ([^;]+)/g)]
-  .reverse().map(([, id, range]) => ({ id, points: range.split(',').map(item =>
+const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?(sc|tc)-([\w-]+)-wght.+\n\s*unicode-range: ([^;]+)/g)]
+  .reverse().map(([, family, id, range]) => ({ family, id, points: range.split(',').map(item =>
     item.trim().slice(2).split('-').map(value => Number.parseInt(value, 16))) }))
-const data = {}
-function subsets(locale) {
+function subsets(locale, data, shared = {}) {
+  const family = locale === 'zh-TW' ? 'tc' : 'sc'
   const ids = new Set(['latin'])
   const [categories, ...games] = read(resolve(root, 'locales', `${locale}.tsv`)).trim().split('\n')
   const cards = games.map(row => {
@@ -37,27 +37,38 @@ function subsets(locale) {
   const labels = read(resolve(root, 'locales', `${locale}.txt`)) + categories + cards.join('')
   for (const glyph of labels.replace(/[\r\n\t]/g, '')) {
     const code = glyph.codePointAt(0)
-    const face = ranges.find(({ points }) => points.some(([low, high = low]) => low <= code && code <= high))
+    const face = ranges.find(entry => entry.family === family && entry.points.some(([low, high = low]) => low <= code && code <= high))
+    if (!face && locale === 'ko-KR' && /\p{Script=Hangul}/u.test(glyph)) continue
     assert.ok(face, `No catalog font for U+${code.toString(16)}`)
     ids.add(face.id)
   }
   for (const id of ids) {
-    data[id] = readFileSync(resolve(source, `files/noto-sans-sc-${id}-wght-normal.woff2`), 'base64')
+    if (!shared[id] && !data[id]) data[id] = readFileSync(resolve(source, `files/noto-sans-${family}-${id}-wght-normal.woff2`), 'base64')
   }
   return [...ids]
 }
 
 const shared = resolve(root, '../packages/map-shell/src/assets')
 const rounded = readFileSync(resolve(shared, 'resource-han-rounded-titles.woff2'), 'base64')
-const fonts = { version, chinese: subsets('zh-CN'), english: subsets('en-US'), data, rounded }
+const data = {}
+const names = read(resolve(root, 'locales/languages.txt')).trimEnd().split(/\r?\n/)
+const fonts = { version, chinese: subsets('zh-CN', data), english: subsets('en-US', data), data, rounded, names }
+const additional = {}
+const traditional = {}
+subsets('ja-JP', additional, data)
+subsets('ko-KR', additional, data)
+subsets('zh-TW', traditional)
 copyFileSync(resolve(shared, 'resource-han-rounded-titles.LICENSE.txt'), resolve(dist, 'nsh/title-font-license.txt'))
 copyFileSync(resolve(source, 'LICENSE.txt'), resolve(dist, 'nsh/font-license.txt'))
 copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts.js'))
 copyFileSync(resolve(import.meta.dirname, 'preferences.cjs'), resolve(dist, 'nsh/preferences.js'))
-app.subPackages = ['typefaces', 'engine'].map(root => ({ root, pages: [] }))
+app.subPackages = ['typefaces', 'additional', 'traditional', 'engine'].map(root => ({ root, pages: [] }))
 for (const { root } of app.subPackages) mkdirSync(join(dist, root), { recursive: true })
 writeFileSync(join(dist, 'app.json'), JSON.stringify(app, null, 2) + '\n')
 writeFileSync(join(dist, 'typefaces/subsets.js'), `module.exports = ${JSON.stringify(fonts)}\n`)
+for (const [name, group] of Object.entries({ additional, traditional })) {
+  writeFileSync(join(dist, name, 'subsets.js'), `module.exports = ${JSON.stringify(group)}\n`)
+}
 renameSync(join(dist, 'nsh/app.wasm.br'), join(dist, 'engine/app.wasm.br'))
 writeFileSync(join(dist, 'engine/index.js'), `module.exports = '/engine/app.wasm.br'\n`)
 writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
@@ -74,8 +85,16 @@ writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
   .replace('instantiate: (path, imports) => WXWebAssembly.instantiate(path, imports),', `preferences: require('./preferences.js').create(wx),
     $&`)
   .replace('exports.nsh_mp_init()', 'host.preferences.restore(exports)\n    exports.nsh_mp_init()')
-  .replace('exports.nsh_mp_event(id, ptr, len))', `exports.nsh_mp_event(id, ptr, len))
-        if (!stopped && name === 'onPress') host.preferences.save(exports)`))
+  .replace('if (!stopped) withString(name, (ptr, len) => exports.nsh_mp_event(id, ptr, len))', `if (stopped) return
+        const dispatch = () => withString(name, (ptr, len) => exports.nsh_mp_event(id, ptr, len))
+        if (name !== 'onPress') return dispatch()
+        const node = tree.nodes.get(id)
+        return fonts.press(node, () => {
+          if (stopped || !node || tree.nodes.get(id) !== node) return
+          dispatch()
+          host.preferences.save(exports)
+          return true
+        })`))
 writeFileSync(resolve(dist, 'pages/index/index.js'), page
   .replace('    start(this)', `    return this.launchCatalog()
   },
@@ -88,7 +107,10 @@ writeFileSync(resolve(dist, 'pages/index/index.js'), page
     ])
       .then(async ([subsets, path]) => {
         if (this.unloaded) return
-        const fonts = await require('../../nsh/fonts.js').prepare(wx, subsets)
+        const fonts = await require('../../nsh/fonts.js').prepare(wx, subsets, 5000, {
+          traditional: () => require.async('../../traditional/subsets.js'),
+          additional: () => require.async('../../additional/subsets.js'),
+        })
         if (!this.unloaded) return start(this, fonts, path)
       })`)
   .replace('        this.app = app', '        if (this.unloaded && app) app.stop()\n        else this.app = app')
@@ -97,10 +119,11 @@ writeFileSync(resolve(dist, 'pages/index/index.js'), page
         console.error('Arkive: catalog startup failed', error)
         const language = require('../../nsh/preferences.js').language(wx)
         const messages = ${JSON.stringify(startup)}
+        const message = messages[language] ?? messages['en-US']
         wx.showModal({
           title: 'Arkive',
-          content: messages[language].content,
-          confirmText: messages[language].confirmText,
+          content: message.content,
+          confirmText: message.confirmText,
           success: result => { if (result.confirm) this.launchCatalog() },
         })
       })`)
