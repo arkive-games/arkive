@@ -196,6 +196,44 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   return { cursors, rings }
 }
 
+async function cardMotion(page, cover, reference, reduced) {
+  const sample = times => cover.evaluate(async (node, { reference, reduced, times }) => {
+    await new Promise(requestAnimationFrame)
+    const card = node.closest(reference ? 'article' : '[data-testid=catalog-grid] > *')
+    const glass = reference ? node.querySelector('.catalog-game-glass') : node
+    const animations = card.getAnimations({ subtree: true })
+    const snapshot = () => {
+      const style = getComputedStyle(glass, reference ? null : '::after')
+      return [getComputedStyle(card).backgroundColor, style.opacity, style.transform]
+    }
+    if (reduced) {
+      if (animations.some(animation => animation.effect.getTiming().duration > 0.01)) throw new Error('Card motion was not reduced')
+      await new Promise(requestAnimationFrame)
+      const first = snapshot()
+      await new Promise(requestAnimationFrame)
+      return [first, snapshot()]
+    }
+    const durations = Object.fromEntries(animations.map(animation => [animation.transitionProperty, animation.effect.getTiming().duration]))
+    const frames = times.map(time => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      return snapshot()
+    })
+    return { durations, frames }
+  }, { reference, reduced, times })
+  await cover.hover()
+  const enter = await sample([0, 50, 100])
+  await page.mouse.move(0, 0)
+  const reverse = await sample([0, 50, 100, 200, 400])
+  await cover.hover()
+  const full = await sample([0, 150, 200, 300, 375, 750])
+  if (!reduced) assert.deepEqual(full.durations, { 'background-color': 300, opacity: 200, transform: 750 })
+  await page.mouse.move(0, 0)
+  return { enter, reverse, full }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -237,10 +275,11 @@ async function exercise(browser, profile, reference) {
     assert.ok(await links.first().evaluate(node => node === document.activeElement))
     const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
+    const card = await cardMotion(page, cover, reference, reduced)
     const dialog = await dialogFocus(page, bookmark, reference, reduced)
     const keyboard = await keyboardNavigation(page, routes, reduced)
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus, destinations, selection, dialog, keyboard }
+    return { pointers, navigation, search, focus, menus, destinations, selection, card, dialog, keyboard }
   } finally {
     await page.close()
   }

@@ -150,7 +150,6 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
     background: linear-gradient(150deg, #ffffff2b, #ffffff06 75%);
     backdrop-filter: brightness(1.06) contrast(.98);
     mask-image: linear-gradient(to top right, transparent 49%, #000 51%);
-    transform: translate(28%, -28%);
     opacity: 0;
   }
   [data-testid="catalog-grid"] > :hover [data-testid="catalog-cover"]::after {
@@ -160,6 +159,7 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-testid="catalog-cover"]::after {
+    transform: translate(28%, -28%);
     transition: opacity .2s, transform .75s cubic-bezier(.22, 1, .36, 1);
   }
   [data-testid="catalog-submit"] {

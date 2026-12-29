@@ -258,6 +258,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Run `swift frontend/scripts/nsh-parity/mac-interaction.swift --reduced-motion` with the same 1x client and macOS Reduce Motion enabled. The flag checks the actual workspace preference before replay. It rejects movement through intermediate category colors, navigation positions, submit widths or cover intensities. The normal replay still requires intermediate frames for the categories, navigation and cover, and overshoot for navigation.
 - With Reduce Motion off, the reduced replay correctly refused to start and the normal replay passed. No system setting changed. A successful native reduced-motion run is still required.
 
+### Mac handoff and interrupted browser hover — 2026-12-29
+
+- Packaged the Mac client with `ARKIVE_NSH_LOCAL_SITES=1` and verified its signature. Pressing Tool library and Palworld through macOS Accessibility opened Chrome. The focused browser window reported `http://localhost:15172/#tools` and `http://localhost:15174/` respectively. These destinations are the existing React applications. This verifies local browser activation, not the native map journey or production routing.
+- Leaving the first cover 100 ms into the sweep now has a browser comparison that measures the background, opacity and transform through the reversal and a second full hover. The hidden reflection retained its translated position with reduced motion; it now resets to no transform like React. All four Chromium profiles matched including the shortened reverse durations.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
