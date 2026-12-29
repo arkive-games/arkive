@@ -23,6 +23,8 @@ const runtime = upstream('nsh/nsh-mp.js', 'b37db447720b09cf19fda210ba4522bdb342f
 const page = upstream('pages/index/index.js', 'e8037e01c009ea4b09561c86db1950dcca987ab99c6af8f7651eec9686f66d6b')
 const template = upstream('pages/index/index.wxml', '21314f0b25680f44fd921f89f8b2fca65674646d7441ab63b76814156f671243')
 const styles = upstream('components/nsh-node/index.wxss', '6b273de646321ff6f11af9ec75b864f51ff679cee4e42503ce2113331148f93a')
+const component = upstream('components/nsh-node/index.wxml', '135ce5ce74ee59d956faf1ef59ae95a752888f161d992c5c6cb2ebddf2aa1822')
+const tree = upstream('nsh/tree.js', 'dd39c4c8f0693202e5914251f27e932ce6179c5ebc0d49149d7a8b811eeae084')
 const app = JSON.parse(upstream('app.json', '928189c879defa00e661272c4f25fc5a7f118ae1e1bd21da0362357bebbb2426'))
 const startup = JSON.parse(read(resolve(root, 'locales/startup.json')))
 const ranges = [...read(resolve(source, 'index.css')).matchAll(/src: url\(.+?(sc|tc)-([\w-]+)-wght.+\n\s*unicode-range: ([^;]+)/g)]
@@ -66,7 +68,17 @@ copyFileSync(resolve(import.meta.dirname, 'fonts.cjs'), resolve(dist, 'nsh/fonts
 copyFileSync(resolve(import.meta.dirname, 'preferences.cjs'), resolve(dist, 'nsh/preferences.js'))
 copyFileSync(resolve(import.meta.dirname, 'viewport.cjs'), resolve(dist, 'nsh/viewport.js'))
 writeFileSync(join(dist, 'pages/index/index.wxml'), template.replace('class="nsh-root"', 'class="nsh-root" style="{{viewport}}"'))
+writeFileSync(join(dist, 'components/nsh-node/index.wxml'), component
+  .replace('wx:if="{{node.in}}"', 'wx:if="{{node.in && !node.obscured}}"')
+  .replaceAll('class="n"', `class="n {{node.pe === 'box-none' || node.pe === 'none' ? 'untouchable' : ''}}"`)
+  .replaceAll('<nsh-node wx:for=', `<nsh-node style="pointer-events:{{node.pe === 'box-none' ? 'auto' : node.pe === 'box-only' ? 'none' : 'inherit'}}" wx:for=`)
+  .replaceAll(`catchtap="{{node.p ? 'onTap' : ''}}"`, 'catchtap="onTap"'))
+writeFileSync(join(dist, 'nsh/tree.js'), tree.replace("case 's':", `case 'pe':
+          this.set(id, 'pe', op[2], touch)
+          break
+        $&`))
 writeFileSync(join(dist, 'components/nsh-node/index.wxss'), `${styles}
+.untouchable { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .n { transition: none !important; animation: none !important; }
 }
@@ -99,13 +111,35 @@ writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
         op[2] = 'data:image/svg+xml,' + encodeURIComponent(op[2].slice('arkive-voyage:'.length))
       }
     }
-    tree.add(ops)`)
+    const previousModal = tree.modals[tree.modals.length - 1]
+    tree.add(ops)
+    const modal = tree.modals[tree.modals.length - 1]
+    if (modal !== previousModal || (modal && ops.some(op => op[0] === 'i'))) {
+      for (const node of tree.nodes.values()) {
+        if (node.k !== 'input') continue
+        let ancestor = node.id
+        while (modal && ancestor !== modal.id && tree.parents.has(ancestor)) ancestor = tree.parents.get(ancestor)
+        const obscured = Boolean(modal && ancestor !== modal.id)
+        if (Boolean(node.obscured) !== obscured) tree.update(node.id, 'obscured', obscured)
+      }
+    }`)
   .replace('host.measure(read(fp, fl),', 'host.measure(fonts.measure(read(fp, fl)),')
   .replace('instantiate: (path, imports) => WXWebAssembly.instantiate(path, imports),', `preferences: require('./preferences.js').create(wx),
     $&`)
   .replace('exports.nsh_mp_init()', 'host.preferences.restore(exports)\n    exports.nsh_mp_init()')
+  .replace('      event(id, name) {', `$&
+        if (name === 'onPress') {
+          while (!tree.nodes.get(id)?.p) {
+            if (!tree.parents.has(id)) return
+            id = tree.parents.get(id)
+          }
+        }`)
   .replace('        const count = name ===', `        if (name === 'onSubmitEditing' && tree.typed.get(id) !== text) {
           this.text(id, 'onChangeText', text)
+        }
+        if (name === 'onChangeText' && tree.nodes.get(id)?.v !== text) {
+          tree.update(id, 'v', text)
+          queueFlush()
         }
         const count = name ===`)
   .replace('if (!stopped) withString(name, (ptr, len) => exports.nsh_mp_event(id, ptr, len))', `if (stopped) return
