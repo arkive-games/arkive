@@ -44,8 +44,8 @@ cargo test --locked
 nsh package --target web
 node package-web.mjs
 nsh package --target miniprogram --out dist
-node miniprogram/adapt.mjs
-node ../scripts/nsh-parity/miniprogram-smoke.mjs
+node package-miniprogram.mjs
+node ../scripts/nsh-parity/miniprogram-smoke.mjs --compare
 ```
 
 On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustup which rustc` first before invoking `rustc` or packaging. The web build needs `llvm-ar` from the LLVM tools. `nsh --version` must identify `0.6.0 (d1a1ba7)`. The extension at `4818282b7ea42bb5611f1678e175d15293f82438` has an older lockfile referencing `f1a9efd4`, which rejected the extension as a UI module. The pinned NSH commit fixes platform detection. The generated Mini Program runner used the same checkout for core and engine. Arkive must own any required extension changes; a long-term maintainer has not been confirmed.
@@ -352,6 +352,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Both actions use the arrow cursor. A pointer opening the alert no longer forces a keyboard halo. Tab and Shift+Tab move between Clear data and Keep it. The cancel button has a resting shadow, animated three-pixel halo and matching border. NSH paints the border on a separate layer, so the browser comparison reads both layers at the same time.
 - Chromium matched React at 1440 x 844 and 390 x 844 in both themes. The replay checks initial focus visibility, immediate Tab then Shift+Tab, the focus transition and desktop hover in both directions at 0, 45, 90, 135 and 180 ms, and reduced motion. The packaged 1x light Mac passed both arrow checks, both keyboard directions and cancellation. Six Rust tests and the five simulated WeChat languages passed. Engine 1,017,133 uncompiled bytes (1,017,094 compressed WASM, 3,595,481 raw).
 - Immediate Escape after the alert received focus left settings open in one of seven repeated React trials and all seven NSH trials. A separate probe after one, two and four frames returned to Clear all in both. Rapid Escape remains divergent. Exact native motion, physical devices and the three simulated artwork differences remain open.
+
+### Mini Program cover geometry with loaded fonts — 2026-12-29
+
+- Run `node package-miniprogram.mjs` from `frontend/nsh` for the adapted build. The raw CLI command is only a stock build check. Both web and Mini Program scripts stage separate copies of the locked NSH tree. The Mini Program build resolves the extension's floating Git dependencies to the staged core and engine (0.6.0), preserves fractional text measurements and snaps edges once to the actual device scale. The previous intermediate rounding changed the landscape PBZ artwork origin from -24.25086 to the other side of the half-pixel boundary.
+- `node ../scripts/nsh-parity/miniprogram-smoke.mjs --compare` runs the packaged Mini Program engine and fonts in Chromium, then replays the measured widths in the Node host. All 20 cover origins, clipping sizes and image rectangles matched frozen React at 390 x 844 and 844 x 390 at 2x. The original expected rectangles are unchanged. Without `--compare` the approximate nine-pixel character width wraps a notice onto a second line; one of twenty crops differs. That simulation is useful for event handling only.
+- All five simulated languages, 33 parity tests and the rebuilt web settings comparison in both themes and widths passed. Main package 1,641,385 uncompiled bytes; engine 1,016,466 (1,016,427 compressed WASM, 3,602,324 raw). Actual WeChat font rendering, screenshots, compiled sizes and physical device interaction remain open.
 
 ## Outstanding gates
 

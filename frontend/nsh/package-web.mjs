@@ -1,40 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { build as bundle } from 'vite'
+import { stage } from './stage-nsh.mjs'
 
 const root = import.meta.dirname
-const run = (command, args, cwd = root) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
-const read = path => readFileSync(path, 'utf8')
-const manifest = read(join(root, 'Cargo.toml'))
-const revision = manifest.match(/nsh-core = .*rev = "([a-f0-9]{40})"/)[1]
-const metadata = JSON.parse(run('cargo', ['metadata', '--locked', '--format-version', '1']))
-const core = metadata.packages.find(item => item.name === 'nsh-core' && item.source?.endsWith('#' + revision))
-assert.ok(core, 'Missing pinned NSH source')
-const checkout = resolve(core.manifest_path, '../../..')
-const build = join(root, '.nsh', 'fractional-web')
-const source = join(build, revision)
-const app = join(build, 'app')
-mkdirSync(app, { recursive: true })
-if (!existsSync(source)) {
-  const staging = mkdtempSync(join(build, 'source-'))
-  const input = execFileSync('git', ['archive', revision], { cwd: checkout, maxBuffer: 128 * 1024 * 1024 })
-  execFileSync('tar', ['-xf', '-'], { cwd: staging, input })
-  renameSync(staging, source)
-}
-const adapted = new Set()
-function adapt(file, edits) {
-  assert.ok(!adapted.has(file), `Combine all edits to ${file} into one adaptation`)
-  adapted.add(file)
-  const path = join(source, file)
-  let text = run('git', ['show', `${revision}:${file}`], checkout)
-  for (const [before, after] of edits) {
-    assert.equal(text.split(before).length, 2, `Unexpected ${file}: ${before}`)
-    text = text.replace(before, after)
-  }
-  if (read(path) !== text) writeFileSync(path, text)
-}
+const { app, adapt } = stage('web')
 
 adapt('crates/nsh-core/src/core/mod.rs', [
   ['fn pixel(value: f32, ratio: f32) -> f64 {', `$&
@@ -48,7 +20,7 @@ adapt('crates/nsh-core/src/core/mod.rs', [
 ])
 const wordmark = readFileSync(join(root, '../packages/map-shell/src/assets/arkive-logo.svg')).toString('base64')
 const icons = Object.fromEntries(readdirSync(join(root, 'icons')).filter(file => file.endsWith('.svg')).map(file => {
-  const markup = read(join(root, 'icons', file))
+  const markup = readFileSync(join(root, 'icons', file), 'utf8')
   assert.match(markup, /^<svg [^>]+>(?:<path d="[a-zA-Z0-9 .,-]+"\/>)+<\/svg>\s*$/)
   return [`asset:/@arkive-nsh/${file}`, markup]
 }))
@@ -417,16 +389,6 @@ adapt('crates/nsh-platform-web/src/encode.rs', [
     `let leading = layout.styles[run.style as usize].line().1;
                 let _ = write!(out.s, "[{},{},", run.x, run.y - leading);`],
 ])
-for (const name of ['src', 'locales', 'icons', '../apps', '../packages']) {
-  if (!existsSync(join(app, name))) symlinkSync(join(root, name), join(app, name), process.platform === 'win32' ? 'junction' : 'dir')
-}
-for (const name of ['build.rs', 'nsh.json', 'nsh.lock', 'rust-toolchain.toml', 'Cargo.lock']) {
-  copyFileSync(join(root, name), join(app, name))
-}
-const local = manifest.replace(/^(nsh-(?:base|core)) = \{ git = .+ \}$/gm,
-  `$1 = { path = "../${revision}/crates/$1" }`)
-assert.equal(local.match(/path = /g)?.length, 2)
-writeFileSync(join(app, 'Cargo.toml'), local)
 const memory = await bundle({
   configFile: false,
   publicDir: false,

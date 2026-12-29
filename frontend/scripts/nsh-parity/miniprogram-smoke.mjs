@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { setTimeout as delay } from 'node:timers/promises'
 import { brotliDecompressSync } from 'node:zlib'
+import { simulateLayout } from './miniprogram-layout.mjs'
 
 const root = resolve(import.meta.dirname, '../../nsh')
 const dist = join(root, 'dist')
@@ -218,9 +219,13 @@ async function verifyCoverReference() {
   verifyReactSource(covers.react)
   const browser = await chromium.launch()
   try {
+    const viewports = [{ width: 390, height: 844 }, { width: 844, height: 390 }]
+    const simulation = await browser.newPage({ deviceScaleFactor: covers.scale })
+    const { layouts, widths } = await simulateLayout(simulation, dist, fonts, bytes, viewports)
+    await simulation.close()
     const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', deviceScaleFactor: covers.scale, timezoneId: timezone })
     await openCatalog(page, clock, link => link.click())
-    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    for (const [index, viewport] of viewports.entries()) {
       await page.setViewportSize(viewport)
       await settleReference(page, viewport, true)
       const measured = await page.locator('.catalog-game-cover img').evaluateAll(images => {
@@ -239,20 +244,25 @@ async function verifyCoverReference() {
           const left = box.left + (box.width - width) * horizontal
           const top = box.top + (box.height - height) * vertical
           return [new URL(image.src).pathname.split('/').pop(), [
+            snap(clip.left), snap(clip.top),
             snap(clip.right) - snap(clip.left), snap(clip.bottom) - snap(clip.top),
             snap(left) - snap(clip.left), snap(top) - snap(clip.top),
             snap(left + width) - snap(left), snap(top + height) - snap(top),
           ]]
         }))
       })
-      assert.deepEqual(measured, covers[`${viewport.width}x${viewport.height}`])
+      const bounds = Object.fromEntries(Object.entries(measured).map(([name, rect]) => [name, rect.slice(2)]))
+      assert.deepEqual(bounds, covers[`${viewport.width}x${viewport.height}`])
+      assert.deepEqual(layouts[index], measured)
     }
+    console.log('Packaged font simulation matched all 20 React cover positions and crops')
+    return widths
   } finally {
     await browser.close()
   }
 }
 
-if (process.argv.includes('--compare')) await verifyCoverReference()
+const widths = process.argv.includes('--compare') ? await verifyCoverReference() : null
 
 function compareCovers(nodes, viewport) {
   const size = `${viewport.width}x${viewport.height}`
@@ -310,6 +320,7 @@ for (const language of locales) {
   const measured = new Set()
   const errors = []
   let viewport = { width: 390, height: 844 }
+  let measuringCovers = language === 'en-US' && widths !== null
   let resize
   const host = {
     preferences: preferences.create(api),
@@ -326,7 +337,12 @@ for (const language of locales) {
     now: () => performance.now(), setTimeout, clearTimeout,
     error: message => errors.push(message),
     log: (level, message) => { if (level <= 2) errors.push(message) },
-    measure(font, text) { measured.add(font); return text.length * 9 },
+    measure(font, text) {
+      measured.add(font)
+      const width = widths?.get(JSON.stringify([font, text]))
+      if (measuringCovers) assert.ok(Number.isFinite(width), `Missing packaged width for ${text}`)
+      return width ?? text.length * 9
+    },
   }
   const app = await start({ setData() {} }, adapter, wasmPath, host)
   try {
@@ -346,6 +362,7 @@ for (const language of locales) {
       resize()
       await waitFor(() => cover()?.f[2] > portraitWidth)
       compareCovers(nodes(), viewport)
+      measuringCovers = false
       viewport = { width: 390, height: 844 }
       resize()
       await waitFor(() => cover()?.f[2] === portraitWidth)
@@ -628,5 +645,5 @@ for (const failure of ['timeout', 'rejected']) {
   console.log(failure, 'simulated fallback passed')
 }
 
-console.log('Simulated cover bounds differing from React:', cropDifferences.length, 'of 20')
+console.log(widths ? 'Measured font replay' : 'Approximate fixed-width replay', 'cover bounds differing from React:', cropDifferences.length, 'of 20')
 if (process.argv.includes('--compare')) assert.deepEqual(cropDifferences, [])
