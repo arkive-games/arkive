@@ -45,6 +45,59 @@ async function confirmationFrames(page, reference) {
   return { frames, chips: rect, badge: await badge.boundingBox(), bounds: await bounds.boundingBox() }
 }
 
+async function confirmationControls(page, mobile) {
+  const cancel = page.getByRole('button', { name: 'Keep it', exact: true })
+  const clear = page.getByRole('button', { name: 'Clear data', exact: true })
+  const samples = [await cancel.evaluate(node => node.matches(':focus-visible'))]
+  for (const reduced of [false, true]) {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+    const record = async (target, property) => {
+      samples.push(await target.evaluate(async (node, { reduced, property }) => {
+        await new Promise(requestAnimationFrame)
+        const animations = node.getAnimations({ subtree: true }).filter(item => item.transitionProperty)
+        const rect = node.getBoundingClientRect()
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+        const snapshot = () => {
+          const style = getComputedStyle(node)
+          const border = getComputedStyle(node.querySelector(':scope > .nsh-border') ?? node)
+          return [getComputedStyle(hit).cursor, node === document.activeElement, style.backgroundColor,
+            border.borderWidth === '0px' ? null : border.border, style.outlineStyle,
+            style.boxShadow.split(/, (?=[a-z])/).filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)'))]
+        }
+        if (reduced || !property) {
+          if (reduced && animations.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Unexpected confirmation motion')
+          await Promise.all(animations.map(item => item.finished))
+          return snapshot()
+        }
+        const transition = animations.find(item => item.transitionProperty === property)
+        if (!transition) throw new Error(`Missing ${property} on ${node.innerText}`)
+        const { duration, easing } = transition.effect.getTiming()
+        for (const item of animations) item.pause()
+        const frames = [0, 45, 90, 135, 180].map(time => {
+          for (const item of animations) item.currentTime = time
+          return snapshot()
+        })
+        for (const item of animations) item.finish()
+        return { duration, easing, frames }
+      }, { reduced, property }))
+    }
+    await page.keyboard.press('Tab')
+    await record(clear)
+    await page.keyboard.press('Shift+Tab')
+    await record(cancel, 'box-shadow')
+    if (!mobile) {
+      for (const target of [cancel, clear]) {
+        await target.hover()
+        await record(target, 'background-color')
+        await page.mouse.move(0, 0)
+        await record(target, 'background-color')
+      }
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  return samples
+}
+
 async function settingsFocus(page, mobile) {
   const stops = []
   for (let index = 0; index < 9; index++) {
@@ -95,9 +148,9 @@ async function settingsFocus(page, mobile) {
   return { stops, frames }
 }
 
-async function exercise(browser, reference, viewport) {
+async function exercise(browser, reference, viewport, colorScheme) {
   const mobile = viewport.width < 768
-  const page = await browser.newPage({ viewport, locale: 'en-US', timezoneId: timezone, hasTouch: mobile })
+  const page = await browser.newPage({ viewport, locale: 'en-US', timezoneId: timezone, hasTouch: mobile, colorScheme })
   page.setDefaultTimeout(4000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -141,8 +194,9 @@ async function exercise(browser, reference, viewport) {
     })
     const geometry = await dialog.boundingBox()
     const focus = await settingsFocus(page, mobile)
-    const dark = page.getByTestId('settings-general-theme-dark')
-    await activate(dark)
+    const nextTheme = colorScheme === 'light' ? 'dark' : 'light'
+    const theme = page.getByTestId(`settings-general-theme-${nextTheme}`)
+    await activate(theme)
     const color = await dialog.evaluate(async root => {
       const title = root.querySelector('h2, [data-testid=settings-title] .nsh-run')
       await new Promise(requestAnimationFrame)
@@ -162,7 +216,7 @@ async function exercise(browser, reference, viewport) {
     })
     assert.equal(color.duration, 180)
     assert.equal(new Set(color.samples).size, 5)
-    await dialog.locator('[data-testid=settings-general-theme-dark][aria-pressed=true]').waitFor()
+    await theme.and(page.locator('[aria-pressed=true]')).waitFor()
     await activate(dialog.getByText('Local data', { exact: true }))
     await page.evaluate(() => {
       localStorage.setItem('settings-probe', 'unrelated')
@@ -178,6 +232,7 @@ async function exercise(browser, reference, viewport) {
     await activate(all)
     await focused(button('Keep it'))
     const confirmation = await confirmationFrames(page, reference)
+    confirmation.controls = await confirmationControls(page, mobile)
     await page.keyboard.press('Escape')
     await focused(all)
     assert.deepEqual(await keys(), before)
@@ -215,15 +270,16 @@ async function exercise(browser, reference, viewport) {
 
 const browser = await chromium.launch()
 try {
-  for (const width of [1440, 390]) {
+  for (const [width, colorScheme] of [[1440, 'light'], [390, 'light'], [1440, 'dark'], [390, 'dark']]) {
     const viewport = { width, height: 844 }
-    const expected = await exercise(browser, true, viewport)
-    const actual = await exercise(browser, false, viewport)
+    const expected = await exercise(browser, true, viewport, colorScheme)
+    const actual = await exercise(browser, false, viewport, colorScheme)
     assert.deepEqual(actual.focus, expected.focus)
     assert.deepEqual(actual.motion, expected.motion)
     assert.deepEqual(actual.color, expected.color)
     assert.deepEqual(actual.confirmation.frames, expected.confirmation.frames)
-    console.log(width, 'settings actions and warning motion matched', { settings: actual.geometry, confirmation: actual.confirmation.bounds })
+    assert.deepEqual(actual.confirmation.controls, expected.confirmation.controls)
+    console.log(width, colorScheme, 'settings actions and warning motion matched', { settings: actual.geometry, confirmation: actual.confirmation.bounds })
     if (process.argv.includes('--compare')) assert.deepEqual(actual, expected)
   }
 } finally {

@@ -347,6 +347,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The Chromium settings replay matched pointer cursors, pressed flags, outlines and visible shadow layers at nine tab stops at both 1440 x 844 and 390 x 844. At desktop width it compared the light card's incoming and outgoing transform at 0, 45, 90, 135 and 180 ms, including easing and a separate reduced-motion pass. All four catalog motion profiles passed.
 - The rebuilt 1x light Mac app passed signature verification, all six system cursor checks and the native interaction replay, including sign-in focus frames and settings cancellation. This does not qualify exact native settings timing. Six Rust tests and all five simulated Mini Program languages passed. The engine is 1,016,495 uncompiled bytes (1,016,456 compressed WASM, 3,594,094 raw). Three simulated covers still differ.
 
+### Confirmation button focus and cursors — 2026-12-29
+
+- Both actions use the arrow cursor. A pointer opening the alert no longer forces a keyboard halo. Tab and Shift+Tab move between Clear data and Keep it. The cancel button has a resting shadow, animated three-pixel halo and matching border. NSH paints the border on a separate layer, so the browser comparison reads both layers at the same time.
+- Chromium matched React at 1440 x 844 and 390 x 844 in both themes. The replay checks initial focus visibility, immediate Tab then Shift+Tab, the focus transition and desktop hover in both directions at 0, 45, 90, 135 and 180 ms, and reduced motion. The packaged 1x light Mac passed both arrow checks, both keyboard directions and cancellation. Six Rust tests and the five simulated WeChat languages passed. Engine 1,017,133 uncompiled bytes (1,017,094 compressed WASM, 3,595,481 raw).
+- Immediate Escape after the alert received focus left settings open in one of seven repeated React trials and all seven NSH trials. A separate probe after one, two and four frames returned to Clear all in both. Rapid Escape remains divergent. Exact native motion, physical devices and the three simulated artwork differences remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -440,6 +440,14 @@ func exercise() async throws {
         try await Task.sleep(for: .milliseconds(105))
         changes.append(initialRing.symmetricDifference(try await warningRing()).count)
     }
+    for identifier in ["local-data-cancel", "local-data-delete"] {
+        guard let origin = positionOf(root, identifier) else { throw CheckError.failed("Missing \(identifier)") }
+        try await cursor(identifier, origin.x - window.frame.minX + 80, origin.y - window.frame.minY + 22, .arrow)
+    }
+    try check(focusedNode(), "local-data-cancel")
+    try check(await key(48), "local-data-delete")
+    try check(await key(48, shift: true), "local-data-cancel")
+    print("Confirmation cursors and keyboard focus passed")
     try await activate("Keep it")
     guard positionOf(root, "local-data-confirm") == nil, positionOf(root, "settings-close") != nil else {
         throw CheckError.failed("Cancellation did not return to settings")

@@ -104,6 +104,8 @@ $&
     if (e.button === 0 && this.catalogButton(e.target)) return;`],
   ['if (restore?.isConnected && !this.topModal()) restore.focus({ preventScroll: true });', `const parentModal = this.topModal();
     if (restore?.isConnected && (!parentModal || parentModal.contains(restore))) restore.focus({ preventScroll: true });`],
+  ['el.focus({ focusVisible: true, preventScroll: true });', `if (el.dataset.testid === 'local-data-cancel') el.focus({ preventScroll: true });
+      else el.focus({ focusVisible: true, preventScroll: true });`],
   ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
     root.addEventListener("pointerup", event => {
       if (event.pointerType === "touch") {
@@ -226,13 +228,43 @@ $&
   [data-testid="settings-title"] .nsh-run { transition: color .18s; }
 }
 [data-testid="local-data-confirm"] {
+  --dialog-ring: #0d74ce;
+  --dialog-hover: #e8e8e8;
   --dialog-base: #fcfcfc;
   --dialog-danger: #ce2c31;
   background: linear-gradient(155deg, color-mix(in srgb, #ffd8a0 13%, var(--dialog-base)), var(--dialog-base) 44%) !important;
 }
 .nsh-root:has(img[data-dark-wordmark]) [data-testid="local-data-confirm"] {
+  --dialog-ring: #70b8ff;
+  --dialog-hover: #2a2a2a;
   --dialog-base: #111;
   --dialog-danger: #e5484d;
+}
+[data-testid="local-data-confirm"] [role="button"] { outline: none; }
+[data-testid="local-data-cancel"] {
+  box-shadow: 0 0 0 0 transparent, 0 1px 2px rgb(0 0 0 / 5%);
+}
+[data-testid="local-data-cancel"]:focus-visible > .nsh-border {
+  border-color: var(--dialog-ring) !important;
+}
+[data-testid="local-data-cancel"]:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 50%, transparent), 0 1px 2px rgb(0 0 0 / 5%);
+}
+[data-testid="local-data-delete"] {
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--dialog-danger) 80%, transparent) !important;
+}
+@media (hover: hover) {
+  [data-testid="local-data-cancel"]:hover { background-color: var(--dialog-hover) !important; }
+  [data-testid="local-data-delete"]:hover {
+    background-color: color-mix(in oklab, var(--dialog-danger) 90%, transparent) !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="local-data-confirm"] [role="button"], [data-testid="local-data-cancel"] > .nsh-border {
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: .18s;
+    transition-timing-function: cubic-bezier(.16, 1, .3, 1);
+  }
 }
 [data-testid="local-data-badge"] svg { stroke: var(--dialog-danger); }
 [data-testid="local-data-ring"] { animation-timing-function: linear !important; }

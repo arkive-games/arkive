@@ -621,6 +621,12 @@ fn confirmation(
     font: &'static str,
 ) -> impl IntoElement {
     let cancel = element_ref();
+    let resting_shadow = BoxShadow {
+        offset_y: px(1.0),
+        blur: px(2.0),
+        color: rgba(0x0000000d).to_packed(),
+        ..Default::default()
+    };
     let dismiss = move || {
         open.set(false);
         request_animation_frame(move |_| origin.focus());
@@ -634,16 +640,42 @@ fn confirmation(
             move |(index, label)| {
                 button()
                     .accessibility_label(Some(label.into()))
-                    .cursor_pointer()
-                    .focus_visible(super::focus_ring)
+                    .cursor(Cursor::Default)
+                    .when(!cfg!(arkive_browser), |item| {
+                        item.transition()
+                            .duration(180.0)
+                            .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                    })
                     .when(index == 0, |item| {
                         item.element_ref(&cancel)
+                            .test_id("local-data-cancel")
                             .bg(background)
                             .border_1()
                             .border_color(border)
+                            .when(!cfg!(arkive_browser), |item| {
+                                item.shadow([BoxShadow::default(), resting_shadow])
+                                    .hover(|style| {
+                                        style.bg(rgb(if dark() { 0x2a2a2a } else { 0xe8e8e8 }))
+                                    })
+                                    .focus_visible(|style| {
+                                        style
+                                            .border_color(rgb(if dark() {
+                                                0x70b8ff
+                                            } else {
+                                                0x0d74ce
+                                            }))
+                                            .shadow([super::halo(128), resting_shadow])
+                                    })
+                            })
                     })
                     .when(index == 1, |item| {
                         item.bg(destructive)
+                            .test_id("local-data-delete")
+                            .when(!cfg!(arkive_browser), |item| {
+                                item.focus_visible(super::focus_ring).hover(|style| {
+                                    style.bg(rgba(if dark() { 0xe5484de6 } else { 0xce2c31e6 }))
+                                })
+                            })
                             .text_color(|| rgb(if dark() { 0x111111 } else { 0xffffff }))
                             .shadow([BoxShadow {
                                 offset_y: px(10.0),
