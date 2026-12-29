@@ -79,7 +79,14 @@ $&
     if (restore?.isConnected && (!parentModal || parentModal.contains(restore))) restore.focus({ preventScroll: true });`],
   ['el.focus({ focusVisible: true, preventScroll: true });', `if (el.dataset.testid === 'local-data-cancel') el.focus({ preventScroll: true });
       else el.focus({ focusVisible: true, preventScroll: true });`],
+  ['if (control && plain && (e.key === "Enter" || e.key === " ")) {',
+    `if (control && plain && (e.key === "Enter" || (e.key === " " && !focus.matches('a[href], [role="link"]')))) {`],
+  ['if (e.key === " " && this.keyPress) this.keyPressEnd(true);',
+    'if (e.key === " " && this.keyPress) this.keyPressEnd(this.keyPress.press === document.activeElement);'],
   ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
+    root.addEventListener("blur", event => {
+      if (this.keyPress?.press === event.target) this.keyPressEnd(false);
+    }, true);
     root.addEventListener("pointerup", event => {
       if (event.pointerType === "touch") {
         event.target.closest('[data-testid="local-data-clear-all"]')?.focus({ preventScroll: true });

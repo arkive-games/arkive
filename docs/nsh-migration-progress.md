@@ -469,6 +469,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Select Dark mode in the English Mac client and run `node frontend/scripts/nsh-parity/desktop.mjs --macos --dark`. This uses a separate `macos-dark` directory, checks the native gutter color and requests dark mode from Chromium. The capture helper positions the window at the top of the usable display before resizing, then restores the original size and position. The app was returned to Follow system after capture.
 - At 1x, 33,319 pixels exceeded tolerance at 1280 x 900 (2.89%) and 40,087 at 1440 x 944 (2.95%). Both screens and all eight crops failed. The display still cannot fit the 1440 x 1000 client. The light results are retained separately.
 
+### Web keyboard activation — 2026-12-29
+
+- Holding Space over Clear data, pressing Shift+Tab to Keep it and releasing Space deleted four disposable records in NSH while React preserved them. The web runtime now cancels a pending press on blur and verifies the focused control on release. All four records survived the replay at 1440 and 390 in light and dark mode. Intentional clearing still worked in the isolated contexts.
+- Space and Shift+Space on the first game link scrolled down and back without leaving the catalog in Chromium. Enter still opened Palworld. The navigation and memory replay matched React.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

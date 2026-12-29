@@ -50,6 +50,16 @@ async function exercise(browser, reference) {
   }
   try {
     const page = await open()
+    const first = page.locator(cards).first()
+    const catalog = page.url()
+    await first.focus()
+    const top = await first.evaluate(node => node.getBoundingClientRect().top)
+    await page.keyboard.press('Space')
+    await page.waitForFunction(({ cards, top }) => document.querySelector(cards)?.getBoundingClientRect().top < top - 40, { cards, top })
+    assert.equal(page.url(), catalog)
+    await page.keyboard.press('Shift+Space')
+    await page.waitForFunction(({ cards, top }) => document.querySelector(cards)?.getBoundingClientRect().top === top, { cards, top })
+    assert.equal(page.url(), catalog)
     await page.locator(categories).nth(3).click()
     await page.locator(input).fill('Palworld')
     const link = page.locator('a[href*="localhost:15174"]')
