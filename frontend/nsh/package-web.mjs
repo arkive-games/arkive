@@ -95,6 +95,12 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
     const img = el._img;
     img.toggleAttribute('data-dark-wordmark', uri === 'asset:/@arkive-nsh/wordmark-dark.svg');
     el._fit = mode;`],
+  ['  mouseDown(e) {', `  catalogButton(target) {
+    return target.closest('[data-testid="catalog-submit"], [data-testid="catalog-categories"] [role="button"]');
+  }
+
+$&
+    if (e.button === 0 && this.catalogButton(e.target)) return;`],
   ['root.addEventListener("pointerdown", (e) => this.pointerDown(e));', `$&
     root.addEventListener("keydown", event => {
       if (event.key !== "Tab") return;
@@ -109,7 +115,7 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
       items[next].focus();
     }, true);
     root.addEventListener("touchend", (event) => {
-      if (event.cancelable && event.target.closest(".nsh-press[role=button]") &&
+      if (event.cancelable && !this.catalogButton(event.target) && event.target.closest(".nsh-press[role=button]") &&
           !event.target.closest("input, textarea, a, button")) event.preventDefault();
     }, { passive: false, capture: true });`],
   ['-webkit-font-smoothing: antialiased;', '-webkit-font-smoothing: auto;'],

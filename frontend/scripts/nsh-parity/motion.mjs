@@ -308,6 +308,49 @@ async function cardMotion(page, cover, reference, reduced) {
   return { enter, reverse, full }
 }
 
+async function searchFocus(browser, reference, hasTouch) {
+  const viewport = { width: hasTouch ? 390 : 1440, height: 844 }
+  const page = await browser.newPage({ viewport, hasTouch, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
+  try {
+    if (reference) {
+      await openCatalog(page, clock, link => link.click())
+      await settleReference(page, viewport, true)
+    } else {
+      await page.goto('http://127.0.0.1:15192/')
+      await page.getByTestId('catalog-grid').waitFor()
+    }
+    const field = page.locator(reference ? '.catalog-search' : '[data-testid=catalog-search-control]')
+    const input = field.locator('input')
+    const submit = field.getByRole('button', { name: 'Search', exact: true })
+    const clear = field.getByRole('button', { name: 'Clear search', exact: true })
+    const categories = page.locator(reference ? '.catalog-categories button' : '[data-testid=catalog-categories] [role=button]')
+    const press = control => hasTouch ? control.tap() : control.click()
+    const steps = []
+    const record = async control => {
+      assert.ok(await control.evaluate(node => node === document.activeElement))
+      steps.push([await input.inputValue(), await field.evaluate(node => {
+        const style = getComputedStyle(node)
+        return style.outlineStyle === 'none' ? null : [style.outline, style.outlineOffset]
+      })])
+    }
+    await input.fill('Palworld')
+    await input.press('Enter')
+    await record(input)
+    await press(submit)
+    await record(submit)
+    await page.keyboard.press('Tab')
+    await record(categories.first())
+    await input.focus()
+    await press(categories.nth(1))
+    await record(categories.nth(1))
+    await press(clear)
+    await record(input)
+    return steps
+  } finally {
+    await page.close()
+  }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -365,6 +408,11 @@ async function exercise(browser, profile, reference) {
 
 const browser = await chromium.launch()
 try {
+  for (const touch of [false, true]) {
+    const expected = await searchFocus(browser, true, touch)
+    assert.deepEqual(await searchFocus(browser, false, touch), expected)
+    console.log(touch ? 'Touch' : 'Mouse', 'search focus matched')
+  }
   for (const colorScheme of ['light', 'dark']) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const profile = { colorScheme, reducedMotion, viewport: { width: 1440, height: 1000 } }

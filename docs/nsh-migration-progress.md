@@ -293,6 +293,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The packaged light Mac replay measured the red channel two pixels outside each button as focus arrived. Switch theme went from 249 through 163 and 140 to 130; Language went from 249 through 148 and 135 to 130. Native event timing, dark mode and reduced motion remain open.
 - Six Rust tests, formatting, strict local signature verification and all five Mini Program simulations passed. The uncompiled engine is 1,008,046 bytes, including WASM of 1,008,007 compressed and 3,552,253 raw bytes.
 
+### Browser search focus handoff — 2026-12-29
+
+- The NSH web host retained input focus on mouse down and suppressed the equivalent touch event. Search and category controls now allow browser focus on activation. Clear still explicitly returns focus to the input.
+- React and NSH matched in Chromium at 1440 by 844 with a mouse and 390 by 844 with simulated touch. Enter kept the Palworld query and focus. Activating Search focused the submit control, Tab reached All, choosing MMORPG moved focus out of the search field and Clear returned it. The replay also compared the enclosing outline. Four motion profiles and the catalog memory replay passed. Physical keyboard dismissal on mobile remains open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
