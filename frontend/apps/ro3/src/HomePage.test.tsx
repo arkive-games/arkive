@@ -2,11 +2,10 @@
 import { createRoot } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserMemory } from '@gamemap/state-memory'
 import { HomeHero, HomePage } from './HomePage'
-import { OFFICIAL_NEWS, resolveOfficialMilestone } from './homeData'
+import { HOME_CLASS_ENTRIES, OFFICIAL_NEWS, resolveOfficialMilestone } from './homeData'
 import { PROFESSION_LINES } from './professionCatalog'
-import { wikiContextRecord } from './wikiMemory'
+import { readProfessionTarget, replaceProfessionTarget } from './professionLinks'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -87,19 +86,35 @@ describe('RO3 homepage navigation and player-facing copy', () => {
     }
   })
 
-  it('pre-selects the chosen profession line in wiki memory before navigating to /skills', () => {
+  it('shares the selected profession through both the link and normal navigation', () => {
     const onNavigate = vi.fn()
     const { container: dom } = renderHome(onNavigate)
+    for (const line of PROFESSION_LINES) {
+      const link = dom.querySelector<HTMLAnchorElement>(`[data-testid="home-class-${line.id}"]`)!
+      const target = { line: line.id, route: HOME_CLASS_ENTRIES.find(item => item.id === line.id)?.defaultRouteId }
+      expect(link.pathname).toBe('/skills')
+      expect(readProfessionTarget(link.search)).toEqual(target)
+      act(() => link.click())
+      expect(onNavigate).toHaveBeenLastCalledWith('wiki-skills', target)
+    }
+  })
 
-    const mageLink = dom.querySelector<HTMLAnchorElement>('[data-testid="home-class-magician"]')
-    expect(mageLink?.getAttribute('href')).toBe('/skills')
-    act(() => {
-      mageLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
-    })
+  it('rejects ambiguous links and never applies a different profession’s branch', () => {
+    expect(readProfessionTarget('?line=unknown')).toBeUndefined()
+    expect(readProfessionTarget('?line=archer&line=thief')).toBeUndefined()
+    expect(readProfessionTarget('?line=archer&route=blade')).toEqual({ line: 'archer', route: 'marksman' })
+    expect(readProfessionTarget('?route=blade')).toBeUndefined()
+  })
 
-    expect(onNavigate).toHaveBeenCalledWith('wiki-skills')
-    expect(browserMemory.read(wikiContextRecord('skills.line', PROFESSION_LINES[0].id))).toBe('magician')
-    expect(browserMemory.read(wikiContextRecord('skills.route', PROFESSION_LINES[0].routes[0].id))).toBe('fireEarth')
+  it('updates the current history entry without losing unrelated state', () => {
+    window.history.replaceState({ ro3NavigationIndex: 4 }, '', '/skills?lang=zh-CN&line=archer&route=marksman#top')
+    const depth = window.history.length
+    replaceProfessionTarget({ line: 'magician', route: 'fireEarth' })
+    expect(window.location.search).toBe('?lang=zh-CN&line=magician&route=fireEarth')
+    expect(window.location.hash).toBe('#top')
+    expect(window.history.state.ro3NavigationIndex).toBe(4)
+    expect(window.history.length).toBe(depth)
+    window.history.replaceState(null, '', '/')
   })
 
   it('omits internal client-sync and audit copy from the player-facing homepage', () => {

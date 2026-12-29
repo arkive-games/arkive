@@ -7,7 +7,7 @@ export const records = {
   meta: { '/': 'main a.home-slide[href]' },
   palworld: { '/breeding': 'main a[href^="/pals/"]' },
   vrising: history,
-  ro3: history,
+  ro3: { ...history, '/builds': 'main .ro3-bm .bm-track.cls button:nth-child(7)' },
   silverpalace: history,
   oss: history,
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
@@ -23,7 +23,7 @@ export const required = {
   aion2: ['/wiki'],
   palworld: ['/breeding'],
   vrising: ['/changelog'],
-  ro3: ['/changelog'],
+  ro3: ['/changelog', '/builds'],
   gmzz: ['/changelog', '/reforge'],
   pbz: ['/changelog', '/items'],
   silverpalace: ['/changelog'],
@@ -51,7 +51,7 @@ export function probes(app) {
       snapshot('/?lng=en-US', '/')
       continue
     }
-    if (route !== '/changelog' && route !== '/breeding') {
+    if (route !== '/changelog' && route !== '/breeding' && !(app === 'ro3' && route === '/builds')) {
       redirect(route + '/', route)
       // PBZ has a dynamic /items/$id route. Reserve the file name before
       // the detail wildcard so it can never be interpreted as an item ID.
@@ -71,6 +71,10 @@ export function probes(app) {
       shell(route + '?lng=en-US')
       shell(route + '/?lng=en-US')
     }
+  }
+  if (app === 'ro3') {
+    shell('/builds?build=share')
+    shell('/skills?line=archer&route=marksman')
   }
   if (app === 'aion2') {
     for (const type of ['quest', 'npc', 'item']) {

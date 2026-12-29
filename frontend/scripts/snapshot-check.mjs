@@ -1,3 +1,4 @@
+import { checkBuildControls } from '../apps/ro3/build-controls.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -62,6 +63,7 @@ export function inspect(html, selector, canonical) {
     const headings = [...root.querySelectorAll('h1')].map(node => node.textContent.trim())
     assert.deepEqual(headings, expected.heading ? [expected.heading] : [], 'Wrong route heading')
     checkPublicControls(root, route)
+    if (expected.app === 'ro3' && route === '/builds') checkBuildControls(root)
     root.querySelectorAll('header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"], script, style').forEach(node => node.remove())
     const record = records[expected.app]?.[route]
     assert(record && (!selector || selector === record), 'Wrong record policy')

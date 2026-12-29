@@ -3,6 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { Search, Zap } from 'lucide-react'
 import { CatalogSearchInput, cn, fuzzyFilter } from '@gamemap/ui'
 import { buildProfessionStages, PROFESSION_LINES, stageEmblem, type ProfessionSkillChoice, type ProfessionStageData } from './professionCatalog'
+import { readProfessionTarget, replaceProfessionTarget } from './professionLinks'
 import { Notice } from './components/wiki'
 import { GameText } from './components/GameText'
 import { LevelStepper } from './components/LevelStepper'
@@ -55,8 +56,16 @@ export function ProfessionWiki() {
     if (searchOpen) searchInput.current?.focus()
   }, [searchOpen])
 
-  const line = PROFESSION_LINES.find((candidate) => candidate.id === lineId) ?? PROFESSION_LINES[0]
-  const route = useMemo(() => line.routes.find((candidate) => candidate.id === routeId) ?? line.routes[0], [line, routeId])
+  const target = readProfessionTarget(window.location.search)
+  const activeLine = target?.line ?? lineId
+  const activeRoute = target?.route ?? routeId
+  useEffect(() => {
+    if (activeLine !== lineId) setLineId(activeLine)
+    if (activeRoute !== routeId) setRouteId(activeRoute)
+  }, [activeLine, activeRoute, lineId, routeId, setLineId, setRouteId])
+
+  const line = PROFESSION_LINES.find((candidate) => candidate.id === activeLine) ?? PROFESSION_LINES[0]
+  const route = useMemo(() => line.routes.find((candidate) => candidate.id === activeRoute) ?? line.routes[0], [line, activeRoute])
   const skillIndex = useMemo(() => new Map(data?.skills.skills.map((skill) => [skill.iSkillID, skill]) ?? []), [data])
   const jobSkills = data?.jobSkills.jobSkills
   const stages = useMemo(
@@ -101,6 +110,7 @@ export function ProfessionWiki() {
 
   const selectLine = (nextLineId: string) => {
     const nextLine = PROFESSION_LINES.find((candidate) => candidate.id === nextLineId) ?? PROFESSION_LINES[0]
+    replaceProfessionTarget({ line: nextLine.id, route: nextLine.routes[0].id })
     setLineId(nextLine.id)
     setRouteId(nextLine.routes[0].id)
   }
@@ -159,7 +169,10 @@ export function ProfessionWiki() {
                   key={candidate.id}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => setRouteId(candidate.id)}
+                  onClick={() => {
+                    replaceProfessionTarget({ line: line.id, route: candidate.id })
+                    setRouteId(candidate.id)
+                  }}
                   className={cn(
                     'relative h-10 shrink-0 px-2 text-sm transition-colors after:absolute after:inset-x-2 after:bottom-1 after:h-1 after:rounded-full md:px-3 md:after:inset-x-3',
                     selected

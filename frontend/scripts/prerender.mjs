@@ -172,7 +172,7 @@ for (const result of rendered) {
   const target = path.join(dist, outputFile(result.route))
   if (result.route !== '/' && fs.existsSync(target)) fail(`${target} already exists in the build`)
 }
-if (app === 'ro3' && routes.includes('/builds')) {
+if (app === 'ro3') {
   const { verifyBuildSnapshot } = await import('../apps/ro3/verify-build-snapshot.mjs')
   const result = rendered.find(page => page.route === '/builds')
   if (!result) fail('Missing RO3 build manual snapshot')

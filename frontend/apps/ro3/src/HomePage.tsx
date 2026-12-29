@@ -1,6 +1,4 @@
-import type { MouseEvent } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
-import { browserMemory } from '@gamemap/state-memory'
 import { cn } from '@gamemap/ui'
 import heroKv from './assets/home/hero-kv.webp'
 import officialLogo from './assets/home/official-logo.webp'
@@ -8,8 +6,7 @@ import buildsArt from './assets/home/builds.webp'
 import buildsKnight from './assets/home/builds-knight.webp'
 import content from './locales/zh-CN.json'
 import { hrefForKey, navigateOnClick, type NavKey } from './navigation'
-import { PROFESSION_LINES } from './professionCatalog'
-import { wikiContextRecord } from './wikiMemory'
+import { professionHref, type ProfessionTarget } from './professionLinks'
 import {
   HOME_CLASS_ENTRIES,
   OFFICIAL_GUILD_RALLY_URL,
@@ -19,7 +16,6 @@ import {
   PRIMARY_WIKI_ENTRIES,
   resolveOfficialMilestone,
   SECONDARY_WIKI_ENTRIES,
-  type HomeClassEntry,
   type HomeWikiEntry,
   type OfficialNewsKind,
 } from './homeData'
@@ -167,20 +163,10 @@ export function HomePage({
   onNavigate,
   now,
 }: {
-  onNavigate: (key: NavKey) => void
+  onNavigate: (key: NavKey, profession?: ProfessionTarget) => void
   now?: Date
 }) {
   const phase = resolveOfficialMilestone(now)
-
-  const openClassSkills = (entry: HomeClassEntry) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    // Pre-seed the profession wiki's session state so /skills opens directly on the chosen class.
-    const defaultLine = PROFESSION_LINES[0]
-    browserMemory.write(wikiContextRecord('skills.line', defaultLine.id), entry.id)
-    browserMemory.write(wikiContextRecord('skills.route', defaultLine.routes[0].id), entry.defaultRouteId)
-    onNavigate('wiki-skills')
-  }
 
   return (
     <div className="flex flex-col gap-4 pb-2 md:gap-5">
@@ -584,11 +570,12 @@ export function HomePage({
               {HOME_CLASS_ENTRIES.map((entry) => {
                 const label = content.wiki.professions.lines[entry.id]
                 const summary = homeText.classSummaries[entry.id]
+                const target = { line: entry.id, route: entry.defaultRouteId }
                 return (
                   <a
                     key={entry.id}
-                    href={hrefForKey('wiki-skills')}
-                    onClick={openClassSkills(entry)}
+                    href={professionHref(target)}
+                    onClick={navigateOnClick('wiki-skills', key => onNavigate(key, target))}
                     data-testid={`home-class-${entry.id}`}
                     className="group flex flex-col gap-1.5 rounded-[var(--arkive-radius-standard)] border border-border bg-card p-2.5 transition-[border-color,background-color] duration-180 hover:border-[color:var(--arkive-nav-active)]/45 hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring"
                   >

@@ -15,6 +15,7 @@ const BuildManual = lazy(() => import('./BuildManual').then(({ BuildManual }) =>
 const ChangelogPage = lazy(() => import('./ChangelogPage'))
 import { ContentPage } from './components/ContentPage'
 import { EncyclopediaWorkspace, HeaderActionProvider, SectionSidebar, SectionStrip, SidebarSubProvider, type SectionNavEntry } from './components/SectionNav'
+import { professionHref, type ProfessionTarget } from './professionLinks'
 import { HomeHero, HomePage } from './HomePage'
 import {
   hrefFor,
@@ -109,10 +110,10 @@ function App() {
   const [sidebarSlot, setSidebarSlot] = useState<HTMLElement | null>(null)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
-  const navigate = (key: NavKey) => {
+  const navigate = (key: NavKey, profession?: ProfessionTarget) => {
     const next = locationForKey(key)
     if (!next) return
-    const href = hrefFor(next.page, next.view)
+    const href = profession && key === 'wiki-skills' ? professionHref(profession) : hrefFor(next.page, next.view)
     requestBuildDeparture(() => {
       if (href !== `${window.location.pathname}${window.location.search}`) {
         if (!navigationHistory.current?.push(href)) return

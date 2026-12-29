@@ -27,6 +27,34 @@ function snapshot(url, body) {
 }
 
 describe("deployment regressions", () => {
+  it("requires both RO3 snapshots and distinguishes the build manual from shared links", () => {
+    expect(() => requireSnapshots("ro3", ["/changelog"])).toThrow(/builds/)
+    expect(() => requireSnapshots("ro3", ["/builds"])).toThrow(/changelog/)
+    const config = prerenderedConfig(JSON.parse(read("ro3", "edgeone.json")), required.ro3)
+    expect(() => checkConfig("ro3", config)).not.toThrow()
+    const rewrites = [{ source: "/builds", destination: "/app-shell.html" }, ...config.rewrites]
+    expect(() => checkConfig("ro3", { ...config, rewrites })).toThrow(/builds/)
+  })
+
+  it("rejects session faults and private content in a neutral RO3 manual", () => {
+    const copy = JSON.parse(read("ro3", "src/locales/zh-CN.json"))
+    const { cloud, manual: m } = copy.builds
+    const buttons = names => names.map((name, i) => `<button class="${i ? "" : "on"}">${name}</button>`).join("")
+    const jobs = ["swordman", "magician", "archer", "acolyte", "thief", "merchant"]
+    const url = "https://ro3.arkive.games/builds"
+    const html = snapshot(url, `<button data-testid="account-loading" disabled></button>
+      <div class="ro3-bm"><div class="bm-track sm">${buttons([m.rec, m.mine, m.fav])}</div>
+      <div class="bm-controls"><div class="bm-track cls">${buttons([m.all, ...jobs.map(id => copy.wiki.professions.stages[id])])}</div>
+      ${buttons([m.allJobs, m.newBuild])}<label class="bm-search"><input placeholder="${m.searchPlaceholder}" aria-label="${m.searchPlaceholder}"></label></div>
+      <p role="status" class="bm-note">${cloud.loading}</p></div>`)
+    expect(inspect(html, undefined, url).title).toBe(reviewed[url].title)
+    for (const extra of [`<div role="alert">${cloud.unauthorized}</div>`, `<button>${cloud.retry}</button>`, "<article>Player draft</article>"]) {
+      expect(() => inspect(html.replace('class="ro3-bm">', 'class="ro3-bm">' + extra), undefined, url)).toThrow()
+    }
+    expect(() => inspect(html.replace("bm-search", "other"), undefined, url)).toThrow()
+    expect(() => inspect(html.replace("<input", '<input value="private"'), undefined, url)).toThrow()
+  })
+
   it("rejects a shell or redirect on shared code links without changing other deep links", () => {
     const app = "petit-planet"
     const config = prerenderedConfig(JSON.parse(read(app, "edgeone.json")), required[app])
