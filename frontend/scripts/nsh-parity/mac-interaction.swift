@@ -167,15 +167,15 @@ func exercise() async throws {
         guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
             throw CheckError.failed("Expected four-channel window capture")
         }
-        return [65, 150, 240].map { column in
+        return [(65, 310, 16), (150, 310, 16), (240, 310, 16), (258, 248, 16), (28, 310, 4)].map { column, top, width in
             var intensity = 0
-            for row in 310..<326 {
-                for pixel in column..<(column + 16) {
+            for row in top..<(top + 16) {
+                for pixel in column..<(column + width) {
                     let offset = row * image.bytesPerRow + pixel * 4
                     intensity += Int(bytes[offset]) + Int(bytes[offset + 1]) + Int(bytes[offset + 2])
                 }
             }
-            return intensity / (16 * 16 * 3)
+            return intensity / (16 * width * 3)
         }
     }
     let idle = try await coverSamples()
@@ -186,7 +186,7 @@ func exercise() async throws {
         let sample = try await coverSamples()
         if sample != sweep.last { sweep.append(sample) }
     } while CACurrentMediaTime() - start < 0.85
-    print("Cover brightness from left to right", idle, sweep)
+    print("Cover brightness (left, center, right, corner, background)", idle, sweep)
     guard let final = sweep.last, final[1] > idle[1], final[2] > idle[2],
           sweep.allSatisfy({ $0[0] == idle[0] }) else { throw CheckError.failed("Missing cover reflection") }
     if reduced {
@@ -204,6 +204,42 @@ func exercise() async throws {
     try move(10, 100)
     try await Task.sleep(for: .milliseconds(850))
     guard try await coverSamples() == idle else { throw CheckError.failed("Cover did not return to idle") }
+    func reverseCover(after delay: Duration) async throws -> [[Int]] {
+        try move(142, 310)
+        try await Task.sleep(for: delay)
+        try move(10, 100)
+        let exit = CACurrentMediaTime()
+        var shades: [[Int]] = []
+        repeat {
+            let level = try await coverSamples()
+            if shades.last != level { shades.append(level) }
+        } while CACurrentMediaTime() - exit < 0.45
+        return shades
+    }
+    let interrupted = try await reverseCover(after: .milliseconds(100))
+    print("Cover exit after 100 ms", interrupted)
+    guard interrupted.last == idle else { throw CheckError.failed("Interrupted reflection did not clear") }
+    if reduced {
+        guard interrupted.allSatisfy({ $0 == idle || $0 == final }) else {
+            throw CheckError.failed("Unexpected intermediate reflection with reduced motion")
+        }
+    } else {
+        let tint = interrupted.map { $0[4] }
+        guard let darkest = tint.min(), darkest > final[4],
+              let reversal = tint.firstIndex(of: darkest),
+              tint.suffix(from: reversal).contains(where: { $0 > darkest && $0 < idle[4] }),
+              interrupted.allSatisfy({ $0[3] == idle[3] }) else {
+            throw CheckError.failed("Expected tint reversal before the corner reflection")
+        }
+        let reflected = try await reverseCover(after: .milliseconds(250))
+        print("Cover exit after 250 ms", reflected)
+        let corner = reflected.map { $0[3] }
+        guard reflected.last == idle, let peak = corner.max(), peak == final[3],
+              let turn = corner.firstIndex(of: peak),
+              corner.suffix(from: turn).contains(where: { $0 > idle[3] && $0 < peak }) else {
+            throw CheckError.failed("Missing intermediate shade during reflection exit")
+        }
+    }
     func sendKey(_ code: CGKeyCode, shift: Bool = false) throws {
         guard app.isActive else { throw CheckError.failed("Lost foreground app") }
         for down in [true, false] {

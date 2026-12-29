@@ -377,6 +377,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Tapping the envelope in DevTools left the field idle. The simulated icon tap also failed to request focus. The Mini Program now shares the Mac field press handler, so tapping an icon or the field padding focuses the associated input. The password reveal control keeps its own action.
 - The simulator opened sign-in from a catalog bookmark. Tapping the envelope and lock moved focus. Outside the solid border the blue minus red channel difference rose through 20, 33, 35 and 37 to 38 for email and through 2, 33, 37 and 38 to 39 for password. Tapping reveal changed the icon and the halo faded. Device timing, interruption and reduced motion remain open. The simulated focus checks, all five locales, category color comparison, 20 cover positions and crops, six Rust tests and formatting passed. Engine 1,017,452 uncompiled bytes (1,017,413 compressed WASM, 3,605,246 raw).
 
+### Interrupted card hover on macOS — 2026-12-29
+
+- The English light React reference at 1200 x 800 and 1x changed the first card's left padding from mean intensity 249 to 242 by 100 ms and 237 at rest under the pointer. The top-right reflection was absent at 100 ms and visible at 150 ms. The Mac replay now exits at 100 ms to check that the tint reverses before the reflection reaches the corner. A second exit at 250 ms checks the visible reflection. On the packaged Mac the corner faded from 117 through 101 to 100 and the padding returned from 237 to 249.
+- The 1x Mac replay also passed the six system cursor checks, category and header motion, keyboard focus order, sign-in and settings checks. This establishes the order of the changes and intermediate frames. Exact timing, 2x, native reduced motion and the failing visual comparisons remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
