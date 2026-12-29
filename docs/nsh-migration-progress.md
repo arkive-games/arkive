@@ -282,6 +282,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The packaged Mac showed intermediate shades on both icons (100 to 32) and the email, password and reveal halos (red channel to 204, 204 and 127). Previous rings disappeared after Tab. Accessibility reported close focus asynchronously, so the replay now waits for it. This verifies progression and endpoints, not exact native timing or easing. Native dark and reduced-motion captures remain open.
 - Strict local code signature verification, six Rust tests, formatting, four Chromium profiles and all five simulated WeChat locales passed. The Mini Program engine is now 1,007,721 bytes before compilation, including 1,007,682 bytes of compressed WASM (3,552,038 raw).
 
+### Card and bookmark keyboard focus — 2026-12-29
+
+- The bookmark now follows its card's summary color on hover and keyboard focus. It had stayed muted when the link or bookmark was focused. Chromium matched the React stroke and summary colors through Tab and Shift+Tab, including the card background at 0, 50, 100, 150, 200 and 300 ms. Both themes and both motion preferences passed. CSS `ease` and its equivalent cubic Bezier are compared as the same curve.
+- On the packaged 1x light Mac, the first bookmark darkened by 20 levels at both keyboard stops and returned to its original shade on exit. The native replay also passed the cursor, selection, reflection and dialog checks. All 2,519 frontend tests and six Rust tests passed. All five WeChat simulations passed. The engine is 1,007,786 uncompiled bytes, including 1,007,747 compressed WASM bytes (3,552,096 raw).
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -167,6 +167,12 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   }
 }
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
+[data-testid="catalog-bookmark"] svg { --bookmark-ink: color-mix(in srgb, #202020 30%, #646464); }
+[data-testid="catalog-bookmark"] svg[stroke="#b4b4b4"] { --bookmark-ink: color-mix(in srgb, #eee 30%, #b4b4b4); }
+[data-testid="catalog-grid"] > :has(:focus-visible) [data-testid="catalog-bookmark"] svg { stroke: var(--bookmark-ink); }
+@media (hover: hover) and (pointer: fine) {
+  [data-testid="catalog-grid"] > :hover [data-testid="catalog-bookmark"] svg { stroke: var(--bookmark-ink); }
+}
 [data-testid="account-dialog"] {
   top: 50% !important;
   left: 50% !important;

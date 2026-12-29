@@ -230,6 +230,40 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   return { cursors, rings, hover }
 }
 
+async function cardFocus(cover, reference, reduced) {
+  return cover.evaluate(async (node, { reference, reduced }) => {
+    await new Promise(requestAnimationFrame)
+    const card = node.closest(reference ? 'article' : '[data-testid=catalog-grid] > *')
+    const icon = card.querySelector(reference ? '.catalog-bookmark svg' : '[data-testid=catalog-bookmark] svg')
+    const summary = card.querySelector(reference ? '.catalog-game-copy small' : '[data-testid=catalog-summary] .nsh-run')
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const rgba = color => {
+      canvas.fillStyle = color
+      canvas.fillRect(0, 0, 1, 1)
+      return [...canvas.getImageData(0, 0, 1, 1).data]
+    }
+    const tint = card.getAnimations().find(animation => animation.transitionProperty === 'background-color')
+    if (reduced) {
+      for (let frame = 0; frame < 3; frame++) {
+        const animations = card.getAnimations({ subtree: true })
+        if (animations.some(animation => animation.effect.getTiming().duration > 0.01)) throw new Error('Card motion was not reduced')
+        await new Promise(requestAnimationFrame)
+      }
+    }
+    const result = [rgba(getComputedStyle(icon).stroke), rgba(getComputedStyle(summary).color)]
+    if (!tint || reduced) return [...result, getComputedStyle(card).backgroundColor]
+    const { duration, easing } = tint.effect.getTiming()
+    tint.pause()
+    const frames = [0, 50, 100, 150, 200, 300].map(time => {
+      tint.currentTime = time
+      return getComputedStyle(card).backgroundColor
+    })
+    tint.finish()
+    const curve = easing === 'ease' ? 'cubic-bezier(0.25, 0.1, 0.25, 1)' : easing
+    return [...result, { duration, easing: curve, frames }]
+  }, { reference, reduced })
+}
+
 async function cardMotion(page, cover, reference, reduced) {
   const sample = times => cover.evaluate(async (node, { reference, reduced, times }) => {
     await new Promise(requestAnimationFrame)
@@ -304,9 +338,13 @@ async function exercise(browser, profile, reference) {
     await input.focus()
     const focus = [await tab(page, submit), await tab(page, category)]
     await categories.last().focus()
-    focus.push(await tab(page, links.first()), await tab(page, bookmark))
+    focus.push(await tab(page, links.first()), await cardFocus(cover, reference, reduced))
+    focus.push(await tab(page, bookmark), await cardFocus(cover, reference, reduced))
     await page.keyboard.press('Shift+Tab')
     assert.ok(await links.first().evaluate(node => node === document.activeElement))
+    focus.push(await cardFocus(cover, reference, reduced))
+    await page.keyboard.press('Shift+Tab')
+    focus.push(await cardFocus(cover, reference, reduced))
     const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
     const card = await cardMotion(page, cover, reference, reduced)

@@ -514,6 +514,10 @@ fn cover_glass(
         ))
 }
 
+fn card_ink() -> Rgba {
+    rgb(if dark() { 0xc5c5c5 } else { 0x505050 })
+}
+
 pub fn game_card(
     grid: Grid,
     game: Game,
@@ -608,12 +612,9 @@ pub fn game_card(
                 }))
                 .child(
                     text(game.summary)
-                        .group_hover(|style| {
-                            style.text_color(rgb(if dark() { 0xc5c5c5 } else { 0x505050 }))
-                        })
-                        .group_focus_within(|style| {
-                            style.text_color(rgb(if dark() { 0xc5c5c5 } else { 0x505050 }))
-                        })
+                        .test_id("catalog-summary")
+                        .group_hover(|style| style.text_color(card_ink()))
+                        .group_focus_within(|style| style.text_color(card_ink()))
                         .mt(px(0.125 * REM))
                         .mr(px(2.0 * REM))
                         .number_of_lines(1)
@@ -684,6 +685,11 @@ pub fn game_card(
                         } else {
                             platform::BOOKMARK.uri
                         }
+                    })
+                    .when(cfg!(target_os = "macos"), |icon| {
+                        icon.tint_color(muted)
+                            .group_hover(|style| style.tint_color(card_ink()))
+                            .group_focus_within(|style| style.tint_color(card_ink()))
                     })
                     .size(px(1.25 * REM)),
                 ),

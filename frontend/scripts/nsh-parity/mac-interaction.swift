@@ -240,10 +240,27 @@ func exercise() async throws {
         guard count > 100 else { throw CheckError.failed("Missing focus ring: \(target)") }
         print(target, "blue focus pixels", count)
     }
+    func bookmarkInk() async throws -> Int {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        var ink = 255
+        for row in 474...490 {
+            for column in 264...282 {
+                let offset = row * image.bytesPerRow + column * 4
+                if abs(Int(bytes[offset]) - Int(bytes[offset + 2])) <= 8 {
+                    ink = min(ink, Int(bytes[offset + 2]))
+                }
+            }
+        }
+        return ink
+    }
     let field = try await key(44)
     try check(field, kAXTextFieldRole)
     guard read(field, kAXValueAttribute) as? String == "" else { throw CheckError.failed("Start with an empty query") }
     try await ring("Search", 775..<1185)
+    let idleInk = try await bookmarkInk()
     let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-game-link", "catalog-bookmark"]
     let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0", "footer-home"]
     for order in [populated, empty] {
@@ -254,9 +271,15 @@ func exercise() async throws {
             try check(await key(48), target)
             if target == "catalog-submit" { try await ring(target, 1120..<1174, rows: 139..<192) }
             if target == "All 10" { try await ring(target, 24..<111) }
+            if target == "catalog-game-link" || target == "catalog-bookmark" {
+                let change = idleInk - (try await bookmarkInk())
+                print(target, "bookmark shade change", change)
+                guard abs(change - 20) <= 2 else { throw CheckError.failed("Bookmark did not follow card focus") }
+            }
         }
         for target in order.dropLast().reversed() { try check(await key(48, shift: true), target) }
         try check(await key(48, shift: true), kAXTextFieldRole)
+        if order == populated, try await bookmarkInk() != idleInk { throw CheckError.failed("Bookmark focus color persisted") }
     }
     try check(await key(53), kAXTextFieldRole)
     try check(await key(48, shift: true), "Switch theme")
