@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { categoryFrames } from './category-frames.mjs'
+import { mobileFrames } from './mobile-frames.mjs'
 import { openCatalog, settleReference, verifyReactSource } from './catalog-reference.mjs'
 
 const { react } = JSON.parse(readFileSync(new URL('coverage.json', import.meta.url)))
@@ -451,40 +452,7 @@ async function mobileHeader(page, reference, reduced) {
   const outline = await tab(page, language)
   await language.hover()
   await page.mouse.down()
-  const sample = phase => language.evaluate(async (button, { phase, reduced }) => {
-    await new Promise(requestAnimationFrame)
-    const sheet = document.querySelector('.home-sheet, [data-testid=mobile-sheet]')
-    const icon = button.firstElementChild
-    const targets = phase === 'press' ? [button] : phase === 'exit' ? [button, icon] : [button, icon, sheet]
-    const snapshot = () => targets.map(target => {
-      const style = getComputedStyle(target)
-      const matrix = new DOMMatrix(style.transform)
-      return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f, style.opacity,
-        target === sheet ? style.transformOrigin : null, target === button ? style.backgroundColor : null]
-    })
-    if (reduced) {
-      for (let frame = 0; frame < 5; frame++) {
-        const pending = targets.flatMap(target => target.getAnimations())
-        if (!pending.length) return [snapshot()]
-        if (pending.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Mobile motion was not reduced')
-        await new Promise(requestAnimationFrame)
-      }
-      throw new Error('Mobile transition still running')
-    }
-    const animations = targets.flatMap(target => target.getAnimations())
-    const timing = animations.map(item => {
-      item.pause()
-      const { duration, easing } = item.effect.getTiming()
-      return [item.transitionProperty ?? 'sheet', duration, easing]
-    }).sort()
-    const times = phase === 'interrupt' ? [0, 50, 100] : [0, 50, 100, 200, 300, 400, 450]
-    const frames = times.map(time => {
-      for (const item of animations) item.currentTime = time
-      return snapshot()
-    })
-    if (phase !== 'interrupt') for (const item of animations) item.finish()
-    return { timing, frames }
-  }, { phase, reduced })
+  const sample = phase => mobileFrames(language, phase, reduced)
   const pressed = await sample('press')
   await page.mouse.up()
   const sheet = page.locator(reference ? '.home-sheet' : '[data-testid=mobile-sheet]')
@@ -504,6 +472,8 @@ async function mobileHeader(page, reference, reduced) {
   const reversed = await sample('exit')
   const menu = actions.last()
   await menu.click()
+  await sheet.waitFor({ timeout: 2000 })
+  const menuOpen = await mobileFrames(menu, 'open', reduced)
   const links = sheet.locator('a[href]')
   await links.first().and(page.locator(':focus')).waitFor({ timeout: 2000 })
   await sheet.evaluate(async node => Promise.all(node.getAnimations().map(item => item.finished)))
@@ -519,13 +489,15 @@ async function mobileHeader(page, reference, reduced) {
   }
   await page.keyboard.press('Escape')
   await menu.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  await sheet.waitFor({ state: 'detached', timeout: 2000 })
+  const menuExit = await mobileFrames(menu, 'exit', reduced)
   await page.keyboard.press('Enter')
   await links.first().and(page.locator(':focus')).waitFor({ timeout: 2000 })
   await tab(page, links.nth(1))
   await tab(page, links.nth(2))
   await page.keyboard.press('Enter')
   await page.waitForURL(routes[2][1], { timeout: 3000 })
-  return { pointers, fade, outline, pressed, opened, closed, interrupted, reversed, routes, outlines }
+  return { pointers, fade, outline, pressed, opened, closed, interrupted, reversed, menuOpen, menuExit, routes, outlines }
 }
 
 async function footerControls(page, reference) {

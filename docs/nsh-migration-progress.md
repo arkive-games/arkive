@@ -449,6 +449,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The web header now mixes the foreground at 6% and 12% directly. The previous packed alpha rounded the intermediate shades. Chromium compared the button fill and scale, icon rotation, sheet opacity and position on press, open and dismissal. Escape at 100 ms removed the sheet, returned focus to Language and reversed the background over 160.48 ms and the icon over 340.30 ms, matching React. Light and dark modes passed with separate reduced-motion checks.
 - The rebuilt web catalog retained 248 comparisons within limits, 200 aligned geometry checks and 51 exact matches. Strict comparison still fails. This browser replay does not establish Mini Program or physical device motion.
 
+### Mobile Menu icon and packaged motion — 2026-12-29
+
+- React replaces the Menu icon with Close immediately, while the Language and Theme icons rotate over 450 ms. The shared header now applies that distinction on entry and exit. The button and sheet keep their own transitions.
+- Chromium compared both themes and both motion preferences on web. The Mini Program replay used the actual button and icon styles from the packaged runtime, the measured sheet dimensions and packaged WXSS. At 390 x 844 its light-mode button fill, scale, icon and sheet matched React at 0, 50, 100, 200, 300, 400 and 450 ms, including dismissal and a separate reduced-motion check. This is a Chromium simulation. The five locale simulations and all 20 cover rectangles passed. The main package measured 1,645,072 uncompiled bytes and the engine 1,018,556 bytes.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { categoryFrames } from './category-frames.mjs'
+import { mobileFrames } from './mobile-frames.mjs'
 
 export async function simulateLayout(page, dist, fonts, bytes, viewports) {
   const names = ['preferences', 'fonts', 'tree', 'canvas', 'viewport', 'nsh-mp']
@@ -89,8 +90,7 @@ export async function simulateLayout(page, dist, fonts, bytes, viewports) {
   return { layouts: measurements.layouts, widths: new Map(measurements.widths), categories: measurements.categories }
 }
 
-export async function compareCategoryMotion(simulation, reference, dist, states) {
-  await simulation.addStyleTag({ path: join(dist, 'components/nsh-node/index.wxss') })
+export async function compareCategoryMotion(simulation, reference, states) {
   const buttons = reference.locator('.catalog-categories button')
   const colors = frames => frames.map(pair => pair.map(([, ...values]) => values))
   for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -123,6 +123,45 @@ export async function compareCategoryMotion(simulation, reference, dist, states)
       await buttons.nth(index).and(reference.locator('[aria-pressed=true]')).waitFor()
       const expected = await categoryFrames(buttons, reduced)
       assert.deepEqual(colors(actual), colors(expected))
+    }
+  }
+}
+
+export async function compareMenuMotion(simulation, reference, states) {
+  const menu = reference.locator('.home-round').last()
+  const trigger = simulation.locator('.catalog-utility')
+  await simulation.evaluate(() => {
+    document.body.innerHTML = '<div class="n catalog-utility"><div class="n"></div></div>'
+  })
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const reduced = reducedMotion === 'reduce'
+    await reference.emulateMedia({ reducedMotion })
+    await simulation.emulateMedia({ reducedMotion })
+    for (const [index, state] of states.entries()) {
+      await trigger.evaluate((node, { button, icon, panel }) => {
+        node.style.cssText = button
+        node.firstChild.style.cssText = icon
+        document.querySelector('.mobile-sheet')?.remove()
+        if (panel) {
+          const sheet = document.createElement('div')
+          sheet.className = 'n mobile-sheet'
+          sheet.style.cssText = panel.style
+          sheet.style.width = `${panel.width}px`
+          sheet.style.height = `${panel.height}px`
+          document.body.append(sheet)
+        }
+        node.getBoundingClientRect()
+      }, state)
+      if (index === 0) {
+        await trigger.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(item => item.finished)))
+        continue
+      }
+      const phase = state.panel ? 'open' : 'exit'
+      const actual = await mobileFrames(trigger, phase, reduced, true)
+      if (state.panel) await menu.click()
+      else await reference.keyboard.press('Escape')
+      await reference.locator('.home-sheet').waitFor({ state: state.panel ? 'visible' : 'detached', timeout: 2000 })
+      assert.deepEqual(actual, await mobileFrames(menu, phase, reduced, true))
     }
   }
 }

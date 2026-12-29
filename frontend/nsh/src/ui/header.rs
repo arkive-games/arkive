@@ -613,9 +613,12 @@ pub fn header(
                         Panel::Menu => icon(4, true),
                     })
                     .size(px(if mobile { 1.125 } else { 1.25 } * REM))
-                    .transition_transform()
-                    .duration(if mobile { 450.0 } else { 240.0 })
-                    .ease_bezier(0.34, 1.56, 0.64, 1.0)
+                    .when(action != Panel::Menu, |image| {
+                        image
+                            .transition_transform()
+                            .duration(if mobile { 450.0 } else { 240.0 })
+                            .ease_bezier(0.34, 1.56, 0.64, 1.0)
+                    })
                     .rotate(move || {
                         deg(match (active(), mobile) {
                             (false, _) => 0.0,

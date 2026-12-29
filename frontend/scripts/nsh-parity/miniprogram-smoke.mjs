@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { setTimeout as delay } from 'node:timers/promises'
 import { brotliDecompressSync } from 'node:zlib'
-import { compareCategoryMotion, simulateLayout } from './miniprogram-layout.mjs'
+import { compareCategoryMotion, compareMenuMotion, simulateLayout } from './miniprogram-layout.mjs'
 
 const root = resolve(import.meta.dirname, '../../nsh')
 const dist = join(root, 'dist')
@@ -96,6 +96,7 @@ hooks.deregister()
 const compressed = readFileSync(join(dist, wasmPath))
 const bytes = brotliDecompressSync(compressed)
 const module = new WebAssembly.Module(bytes)
+const menuStates = []
 globalThis.wx = {
   ...wx,
   createOffscreenCanvas: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 9 }) }) }),
@@ -141,6 +142,11 @@ try {
   assert.equal(header.motion, 'catalog-utility')
   assert.ok(header.tp)
   const menuButton = control(header)
+  const recordMenu = panel => menuStates.push({
+    button: header.s, icon: header.c[0].s,
+    panel: panel && { style: panel.s, width: panel.f[2], height: panel.f[3] },
+  })
+  recordMenu()
   const unpressed = header.s
   menuButton.onTouchStart()
   for (let attempt = 0; attempt < 100 && header.s === unpressed; attempt++) await delay(10)
@@ -151,10 +157,12 @@ try {
   menuButton.onTap()
   for (let attempt = 0; attempt < 100 && !sheet(); attempt++) await delay(10)
   assert.ok(sheet(), 'Menu tap should mount the animated mobile sheet')
+  recordMenu(sheet())
   assert.ok(nodes().find(node => node.in)?.readonlySearch)
   menuButton.onTap()
   for (let attempt = 0; attempt < 100 && sheet(); attempt++) await delay(10)
   assert.ok(!sheet())
+  recordMenu()
   assert.equal(nodes().find(node => node.in)?.readonlySearch, false)
   assert.equal(header.s, unpressed)
   const vertical = nodes().find(node => node.k === 'scroll' && !node.h)
@@ -290,8 +298,12 @@ async function verifyCoverReference() {
       assert.deepEqual(layouts[index], measured)
     }
     console.log('Packaged font simulation matched all 20 React cover positions and crops')
-    await compareCategoryMotion(simulation, page, dist, categories)
+    await simulation.addStyleTag({ path: join(dist, 'components/nsh-node/index.wxss') })
+    await compareCategoryMotion(simulation, page, categories)
     console.log('Simulated category colors matched React in both directions with normal and reduced motion')
+    await page.setViewportSize(viewports[0])
+    await compareMenuMotion(simulation, page, menuStates)
+    console.log('Simulated menu icon, button and sheet matched React on opening and dismissal')
     return widths
   } finally {
     await browser.close()
