@@ -48,16 +48,24 @@ func capture(_ bundle: URL, _ output: URL, _ targets: [CGSize]) throws {
     guard app.isActive, let pointer = CGEvent(source: nil)?.location else {
         throw CaptureError.unavailable("foreground the catalog before capture")
     }
-    let gutter = CGPoint(x: initial.minX + 10, y: initial.minY + 68)
+    guard let primary = NSScreen.screens.first, let screen = NSScreen.screens.first(where: {
+        $0.frame.contains(CGPoint(x: frame.midX, y: primary.frame.maxY - frame.midY))
+    }) else { throw CaptureError.unavailable("catalog display") }
+    let visible = screen.visibleFrame
+    var origin = CGPoint(x: visible.minX, y: primary.frame.maxY - visible.maxY)
+    let gutter = CGPoint(x: origin.x + initial.minX - frame.minX + 10, y: origin.y + initial.minY - frame.minY + 68)
     guard let movement = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: gutter, mouseButton: .left) else {
         throw CaptureError.unavailable("idle pointer")
     }
-    movement.post(tap: .cghidEventTap)
     defer {
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, originalSize)
         AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, originalPosition)
         if CGEvent(source: nil)?.location == gutter { CGWarpMouseCursorPosition(pointer) }
     }
+    guard AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &origin)!) == .success else {
+        throw CaptureError.unavailable("position catalog inside visible display")
+    }
+    movement.post(tap: .cghidEventTap)
     for target in targets {
         var requested = CGSize(width: target.width + frame.width - initial.width, height: target.height + frame.height - initial.height)
         guard AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &requested)!) == .success else {

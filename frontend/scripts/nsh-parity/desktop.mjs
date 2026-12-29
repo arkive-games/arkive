@@ -13,7 +13,10 @@ const { react } = JSON.parse(readFileSync(new URL('coverage.json', import.meta.u
 const cases = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 const frontend = resolve(import.meta.dirname, '../..')
 const mac = process.argv[2] === '--macos'
-const directory = mac ? resolve(frontend, '../output/playwright/nsh-parity/macos') : resolve(process.argv[2] ?? join(frontend, 'nsh'))
+const dark = process.argv.includes('--dark')
+if (dark) assert.deepEqual(process.argv.slice(2), ['--macos', '--dark'])
+const colorScheme = dark ? 'dark' : 'light'
+const directory = mac ? resolve(frontend, '../output/playwright/nsh-parity', dark ? 'macos-dark' : 'macos') : resolve(process.argv[2] ?? join(frontend, 'nsh'))
 const output = join(directory, 'comparison')
 verifyReactSource(react)
 const sizes = cases.profiles.map(({ viewport }) => `${viewport.width}x${viewport.height}`)
@@ -40,7 +43,7 @@ try {
     const scale = mac ? Number(units) : Number(units) / 96
     assert.ok(scale > 0 && !report[size])
     const locale = 'en-US'
-    const context = await browser.newContext({ locale, viewport, colorScheme: 'light', deviceScaleFactor: scale,
+    const context = await browser.newContext({ locale, viewport, colorScheme, deviceScaleFactor: scale,
       timezoneId: cases.timezone, reducedMotion: 'reduce', serviceWorkers: 'block' })
     const assets = await fixtures(context, join(output, size), true)
     const page = await context.newPage()
@@ -53,7 +56,7 @@ try {
     assert.deepEqual(state.viewport, viewport)
     assert.equal(state.scale, scale)
     assert.equal(state.locale, locale)
-    assert.equal(state.dark, false)
+    assert.equal(state.dark, dark)
     assert.equal(state.path, '/#games')
     assert.equal(state.cards.length, 10)
     assert.equal(state.focus, false)
@@ -75,6 +78,18 @@ try {
     assets.finish()
     assert.deepEqual(errors, [])
     const native = readFileSync(join(directory, file))
+    if (mac) {
+      const gutter = await page.evaluate(async ({ png, scale }) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${png}`
+        await image.decode()
+        const context = document.createElement('canvas').getContext('2d')
+        context.drawImage(image, 10 * scale, 120 * scale, 1, 1, 0, 0, 1, 1)
+        return Array.from(context.getImageData(0, 0, 1, 1).data)
+      }, { png: native.toString('base64'), scale })
+      assert.ok(gutter[3] === 255 && gutter.slice(0, 3).every(channel => dark ? channel < 80 : channel > 200),
+        `Expected ${colorScheme} Mac catalog background, got ${gutter}`)
+    }
     const comparisons = {}
     for (const [name, crop] of Object.entries(regions)) {
       const pixels = await compareImage(page, reference, native, viewport, scale, join(output, `${size}-${name}-diff.png`), crop)

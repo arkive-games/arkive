@@ -464,6 +464,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The 1x Mac replay moved from each desktop trigger through the gap to the first two rows. The menu stayed open, the arrow changed to a hand over the choices and moving away closed the menu. Both button fills changed from 236 to 227 in the red channel and back. Both the fill and the icon showed intermediate frames on entry and exit. This does not measure exact native easing or timing. The full normal-motion replay passed.
 - A trial fractional translation on the Mac card labels improved the first card but increased pixels over tolerance to 32,341 and 38,955 across the two screens. The trial was removed. The current captures remain at 32,259 and 38,726. Future work should check glyph positioning before rasterization rather than shifting the rendered layer.
 
+### Native Mac dark catalog — 2026-12-29
+
+- Select Dark mode in the English Mac client and run `node frontend/scripts/nsh-parity/desktop.mjs --macos --dark`. This uses a separate `macos-dark` directory, checks the native gutter color and requests dark mode from Chromium. The capture helper positions the window at the top of the usable display before resizing, then restores the original size and position. The app was returned to Follow system after capture.
+- At 1x, 33,319 pixels exceeded tolerance at 1280 x 900 (2.89%) and 40,087 at 1440 x 944 (2.95%). Both screens and all eight crops failed. The display still cannot fit the 1440 x 1000 client. The light results are retained separately.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
