@@ -1,4 +1,4 @@
-use super::{REM, background, css_length, footer, foreground, muted, noto_size, platform};
+use super::{REM, background, css_length, footer, foreground, halo, muted, noto_size, platform};
 use nsh_base::{button, dialog, input};
 use nsh_core::prelude::*;
 
@@ -50,15 +50,6 @@ fn action_icon(index: impl Fn() -> usize + 'static, size: f32) -> impl IntoEleme
                 .ease_bezier(0.16, 1.0, 0.3, 1.0)
                 .group_hover(|style| style.tint_color(foreground()))
         })
-}
-
-fn halo(alpha: u32) -> BoxShadow {
-    let color = if dark() { 0x70b8ff00 } else { 0x0d74ce00 };
-    BoxShadow {
-        spread: px(3.0),
-        color: rgba(color | alpha).to_packed(),
-        ..BoxShadow::default()
-    }
 }
 
 fn field(

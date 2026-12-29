@@ -27,11 +27,41 @@ async function tab(page, target) {
   })
 }
 
-async function dropdown(page, name) {
+async function focusHalo(control, reduced) {
+  return control.evaluate(async (node, reduced) => {
+    if (node !== document.activeElement) throw new Error('Unexpected keyboard focus order')
+    await new Promise(requestAnimationFrame)
+    const shadow = node.getAnimations().find(animation => animation.transitionProperty === 'box-shadow')
+    const snapshot = () => {
+      const style = getComputedStyle(node)
+      const layers = style.boxShadow.split(/, (?=[a-z])/)
+      const radius = Math.min(parseFloat(style.borderRadius), node.getBoundingClientRect().height / 2)
+      return [radius, node.tagName === 'INPUT' ? style.border : null,
+        layers.filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)') && layer !== 'none')]
+    }
+    if (reduced) {
+      if (shadow && shadow.effect.getTiming().duration > 0.01) throw new Error('Focus motion was not reduced')
+      await shadow?.finished
+      return snapshot()
+    }
+    if (!shadow) throw new Error('Missing focus animation')
+    const { duration, easing } = shadow.effect.getTiming()
+    shadow.pause()
+    const frames = [45, 90, 135, 180].map(time => {
+      shadow.currentTime = time
+      return snapshot()
+    })
+    shadow.finish()
+    return { duration, easing, frames }
+  }, reduced)
+}
+
+async function dropdown(page, name, reduced) {
   const trigger = page.getByRole('button', { name, exact: true })
   const menu = page.getByRole('menu', { name, exact: true })
   const first = menu.getByRole('menuitem').first()
   await trigger.focus({ timeout: 2000 })
+  const ring = await focusHalo(trigger, reduced)
   await menu.waitFor({ timeout: 2000 })
   await page.keyboard.press('ArrowDown')
   await first.and(page.locator(':focus')).waitFor({ timeout: 2000 })
@@ -47,7 +77,7 @@ async function dropdown(page, name) {
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden', timeout: 2000 })
   assert.ok(await page.evaluate(() => document.activeElement === document.body))
-  return { highlight, cursors }
+  return { highlight, cursors, ring }
 }
 
 async function sample(trigger, target, axis, milliseconds, reduced) {
@@ -199,31 +229,7 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   const rings = []
   for (const control of controls) {
     await page.keyboard.press('Tab')
-    rings.push(await control.evaluate(async (node, reduced) => {
-      if (node !== document.activeElement) throw new Error('Unexpected dialog focus order')
-      await new Promise(requestAnimationFrame)
-      const shadow = node.getAnimations().find(animation => animation.transitionProperty === 'box-shadow')
-      const snapshot = () => {
-        const style = getComputedStyle(node)
-        const layers = style.boxShadow.split(/, (?=[a-z])/)
-        return [style.borderRadius, node.tagName === 'INPUT' ? style.border : null,
-          layers.filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)') && layer !== 'none')]
-      }
-      if (reduced) {
-        if (shadow && shadow.effect.getTiming().duration > 0.01) throw new Error('Dialog motion was not reduced')
-        await shadow?.finished
-        return snapshot()
-      }
-      if (!shadow) throw new Error('Missing dialog focus animation')
-      const { duration, easing } = shadow.effect.getTiming()
-      shadow.pause()
-      const frames = [45, 90, 135, 180].map(time => {
-        shadow.currentTime = time
-        return snapshot()
-      })
-      shadow.finish()
-      return { duration, easing, frames }
-    }, reduced))
+    rings.push(await focusHalo(control, reduced))
   }
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden', timeout: 3000 })
@@ -345,7 +351,7 @@ async function exercise(browser, profile, reference) {
     focus.push(await cardFocus(cover, reference, reduced))
     await page.keyboard.press('Shift+Tab')
     focus.push(await cardFocus(cover, reference, reduced))
-    const menus = [await dropdown(page, 'Language'), await dropdown(page, 'Switch theme')]
+    const menus = [await dropdown(page, 'Language', reduced), await dropdown(page, 'Switch theme', reduced)]
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
     const card = await cardMotion(page, cover, reference, reduced)
     const dialog = await dialogFocus(page, bookmark, reference, reduced)

@@ -49,6 +49,15 @@ fn border() -> Rgba {
     rgb(if dark() { 0x3a3a3a } else { 0xd9d9d9 })
 }
 
+fn halo(alpha: u32) -> BoxShadow {
+    let color = if dark() { 0x70b8ff00 } else { 0x0d74ce00 };
+    BoxShadow {
+        spread: px(3.0),
+        color: rgba(color | alpha).to_packed(),
+        ..BoxShadow::default()
+    }
+}
+
 fn focus_ring(style: StyleRefinement) -> StyleRefinement {
     style
         .outline(px(2.0))

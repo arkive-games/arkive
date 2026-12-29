@@ -543,6 +543,7 @@ pub fn header(
             let index = action as usize;
             let active = move || panel.get() == Some(action);
             let trigger = view()
+                .test_id("catalog-utility")
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .element_ref(&triggers[index])
@@ -562,9 +563,10 @@ pub fn header(
                 .rounded(px(2.0 * REM))
                 .items_center()
                 .justify_center()
-                .transition_colors()
+                .transition()
                 .duration(180.0)
                 .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                .focus_visible(|style| style.shadow([super::halo(128)]))
                 .bg(move || round_fill(active()))
                 .child(
                     image(move || match action {

@@ -232,7 +232,9 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   border-color: var(--dialog-ring);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 20%, transparent), 0 1px 2px rgb(0 0 0 / 5%);
 }
-[data-testid="account-reveal"]:focus-visible {
+[data-testid="catalog-utility"] { --dialog-ring: #0d74ce; }
+.nsh-root:has(img[data-dark-wordmark]) [data-testid="catalog-utility"] { --dialog-ring: #70b8ff; }
+:is([data-testid="account-reveal"], [data-testid="catalog-utility"]):focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--dialog-ring) 50%, transparent) !important;
 }
 [data-testid="account-password"] input.nsh-field { padding-right: calc(2.75 * var(--field-rem)); }

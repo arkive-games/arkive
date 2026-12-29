@@ -282,7 +282,25 @@ func exercise() async throws {
         if order == populated, try await bookmarkInk() != idleInk { throw CheckError.failed("Bookmark focus color persisted") }
     }
     try check(await key(53), kAXTextFieldRole)
-    try check(await key(48, shift: true), "Switch theme")
+    func utilityFocus(_ label: String, _ column: Int) async throws {
+        try sendKey(48, shift: true)
+        let start = CACurrentMediaTime()
+        var levels: [Int] = []
+        repeat {
+            let image = try await frame()
+            guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+                throw CheckError.failed("Expected four-channel window capture")
+            }
+            levels.append(Int(bytes[79 * image.bytesPerRow + column * 4 + 2]))
+        } while CACurrentMediaTime() - start < 0.25
+        try check(focusedNode(), label)
+        print(label, "ring red channel", levels)
+        guard let last = levels.last, abs(last - 130) <= 2,
+              levels.contains(where: { (133...245).contains($0) }) != reduced else {
+            throw CheckError.failed("Unexpected focus animation: \(label)")
+        }
+    }
+    try await utilityFocus("Switch theme", 1125)
     for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
     try check(await key(48, shift: true), "Switch theme")
     guard let beforeMenu = positionOf(root) else { throw CheckError.failed("Missing search control") }
@@ -290,7 +308,7 @@ func exercise() async throws {
     guard positionOf(root) == beforeMenu else { throw CheckError.failed("Arrow Down scrolled the catalog") }
     try check(await key(53), "Switch theme")
     try check(await key(53), "Switch theme")
-    try check(await key(48, shift: true), "Language")
+    try await utilityFocus("Language", 1074)
     try check(await key(53), "Language")
     let navigation = ["Discover games", "All games", "Tool library", "Forum"]
     for target in navigation.reversed() { try check(await key(48, shift: true), target) }

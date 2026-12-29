@@ -287,6 +287,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The bookmark now follows its card's summary color on hover and keyboard focus. It had stayed muted when the link or bookmark was focused. Chromium matched the React stroke and summary colors through Tab and Shift+Tab, including the card background at 0, 50, 100, 150, 200 and 300 ms. Both themes and both motion preferences passed. CSS `ease` and its equivalent cubic Bezier are compared as the same curve.
 - On the packaged 1x light Mac, the first bookmark darkened by 20 levels at both keyboard stops and returned to its original shade on exit. The native replay also passed the cursor, selection, reflection and dialog checks. All 2,519 frontend tests and six Rust tests passed. All five WeChat simulations passed. The engine is 1,007,786 uncompiled bytes, including 1,007,747 compressed WASM bytes (3,552,096 raw).
 
+### Header keyboard focus — 2026-12-29
+
+- Language and Switch theme previously changed their background without showing React's keyboard focus halo. They now share the sign-in control's 3 px halo and 180 ms easing. Chromium compared the radius and shadow at 45, 90, 135 and 180 ms in light and dark mode. Both reduced-motion profiles passed separately.
+- The packaged light Mac replay measured the red channel two pixels outside each button as focus arrived. Switch theme went from 249 through 163 and 140 to 130; Language went from 249 through 148 and 135 to 130. Native event timing, dark mode and reduced motion remain open.
+- Six Rust tests, formatting, strict local signature verification and all five Mini Program simulations passed. The uncompiled engine is 1,008,046 bytes, including WASM of 1,008,007 compressed and 3,552,253 raw bytes.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
