@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.28.1",
+      "date": "2026-12-29",
+      "commit": "6dc00abd12c4e41a747483977043b36a62708596",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Class shortcuts now keep the selected class and branch when copied, opened in a new tab or refreshed.",
+            "zh-CN": "复制职业速查链接、在新标签打开或刷新页面时，都会保留所选职业和分支。",
+            "zh-TW": "複製職業速查連結、在新分頁開啟或重新整理頁面時，都會保留所選職業和分支。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.28.0",
       "date": "2026-12-29",
       "commit": "474db8e43dd92f7829301f55c6ff3bf35c39425a",
