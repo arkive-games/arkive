@@ -298,6 +298,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The NSH web host retained input focus on mouse down and suppressed the equivalent touch event. Search and category controls now allow browser focus on activation. Clear still explicitly returns focus to the input.
 - React and NSH matched in Chromium at 1440 by 844 with a mouse and 390 by 844 with simulated touch. Enter kept the Palworld query and focus. Activating Search focused the submit control, Tab reached All, choosing MMORPG moved focus out of the search field and Clear returned it. The replay also compared the enclosing outline. Four motion profiles and the catalog memory replay passed. Physical keyboard dismissal on mobile remains open.
 
+### Native zoomed cover — 2026-12-29
+
+- The Mac client now sizes the zoomed artwork before decoding and clips it inside the original frame. Both the base image and moving reflection use the source crop anchor, with its origin aligned to the backing pixel grid. The desktop comparison now measures the visible RO3 cover using the React clipping rectangle. The enlarged image bounds extend outside the card and would include unrelated pixels.
+- The same React screenshot hashes were verified before and after. At 1280 x 900, RO3 changed from 48,446 exact differences and 7,121 above tolerance to 46,156 and 2,842. At 1440 x 906, the counts went from 38,143 and 12,026 to 36,016 and 3,395. A separate native hover check sampled a 205 x 141 interior area; after the reflection faded the pixels matched idle exactly.
+- Full screens now differ in 568,368 and 558,215 pixels respectively, with 41,736 (3.62%) and 54,269 (4.16%) above tolerance. Both screens and all eight crops fail. The larger requested height was again constrained. Signing verification, formatting and six Rust tests passed. Native image filtering, text rasterization, 2x and 1440 x 1000 remain open.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

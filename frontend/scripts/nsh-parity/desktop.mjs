@@ -63,6 +63,13 @@ try {
       const { x, y, width, height } = await page.locator(selector).first().boundingBox()
       regions[name] = [x, y, width, height]
     }
+    if (mac) {
+      const cover = page.locator('.catalog-game-cover:has(> img[src*="ro3-catalog"])')
+      assert.equal(await cover.locator('img').evaluate(image => getComputedStyle(image).scale), '1.5')
+      const { x, y, width, height } = await cover.boundingBox()
+      assert.ok(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height)
+      regions['ro3-cover'] = [x, y, width, height]
+    }
     const reference = await page.screenshot({ path: join(output, `react-${size}.png`), animations: 'disabled' })
     const resources = assets.snapshot(cases.steps[0], cases.atlas, locale)
     assets.finish()

@@ -442,8 +442,24 @@ pub fn search(
 }
 
 fn cover_image(width: f32, height: f32, art: &platform::CardArt) -> nsh_core::element::Image {
+    let position = ObjectPosition::parse(art.position).unwrap();
+    #[cfg(target_os = "macos")]
+    if art.zoom != 1.0 {
+        let scale = pixel_ratio();
+        let snap = |value: Points| px((value.0 * scale).round() / scale);
+        let frame = size(px(width), px(height));
+        let enlarged = size(px(width * art.zoom), px(height * art.zoom));
+        let origin = position.place(frame, enlarged);
+        return image(art.cover)
+            .object_position(position)
+            .absolute()
+            .left(snap(origin.x))
+            .top(snap(origin.y))
+            .w(enlarged.width)
+            .h(enlarged.height);
+    }
     image(art.cover)
-        .object_position(ObjectPosition::parse(art.position).unwrap())
+        .object_position(position)
         .w(px(width))
         .h(px(height))
         .when(art.zoom != 1.0, |cover| {
@@ -572,6 +588,9 @@ pub fn game_card(
     } else {
         let frame = view()
             .test_id("catalog-cover")
+            .when(cfg!(target_os = "macos") && art.zoom != 1.0, |frame| {
+                frame.w(px(media)).h(px(media_height))
+            })
             .overflow_hidden()
             .rounded(px(responsive(0.7, 0.9)))
             .child(cover);
