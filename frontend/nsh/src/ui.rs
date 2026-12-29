@@ -322,6 +322,18 @@ pub fn search(
     let padding = css_length(0.3 * REM);
     let inner_height = CONTROL_HEIGHT - 2.0 * (1.0 + padding);
     let submit_size = 2.5 * REM;
+    let resting_shadow = BoxShadow {
+        offset_y: px(0.3 * REM),
+        blur: px(0.8 * REM),
+        color: rgba(0xec7a1c47).to_packed(),
+        ..BoxShadow::default()
+    };
+    let hover_shadow = BoxShadow {
+        offset_y: px(0.4 * REM),
+        blur: px(REM),
+        color: rgba(0xec7a1c61).to_packed(),
+        ..BoxShadow::default()
+    };
     let focused = signal(false);
     #[cfg(target_os = "macos")]
     focus::search(focused);
@@ -457,14 +469,7 @@ pub fn search(
                 .transition()
                 .duration(350.0)
                 .ease_bezier(0.34, 1.56, 0.64, 1.0)
-                .hover(|style| {
-                    style.scale(1.06).shadow([BoxShadow {
-                        offset_y: px(0.4 * REM),
-                        blur: px(REM),
-                        color: rgba(0xec7a1c61).to_packed(),
-                        ..BoxShadow::default()
-                    }])
-                })
+                .hover(|style| style.scale(1.06))
                 .self_start()
                 .mt(px(css_length((inner_height - submit_size) / 2.0)))
                 .size(px(submit_size))
@@ -475,12 +480,25 @@ pub fn search(
                 .gradient_from(rgb(0xffc061))
                 .gradient_via(rgb(0xf5a524))
                 .gradient_to(rgb(0xec7a1c))
-                .shadow([BoxShadow {
-                    offset_y: px(0.3 * REM),
-                    blur: px(0.8 * REM),
-                    color: rgba(0xec7a1c47).to_packed(),
-                    ..BoxShadow::default()
-                }])
+                .when(cfg!(target_os = "macos"), |control| {
+                    control.child(
+                        view()
+                            .absolute()
+                            .inset_0()
+                            .pointer_events(PointerEvents::None)
+                            .rounded(px(1.25 * REM))
+                            .shadow([resting_shadow])
+                            .transition_shadow()
+                            .duration(350.0)
+                            .ease_bezier(0.25, 0.1, 0.25, 1.0)
+                            .group_hover(|style| style.shadow([hover_shadow])),
+                    )
+                })
+                .when(!cfg!(target_os = "macos"), |control| {
+                    control
+                        .shadow([resting_shadow])
+                        .hover(|style| style.shadow([hover_shadow]))
+                })
                 .child(
                     image(platform::SUBMIT.uri)
                         .size(px(REM))

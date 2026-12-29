@@ -413,6 +413,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Chromium matched the submit button scale, arrow displacement, shadow and easing at 0, 50 and 100 ms. On pointer exit at 100 ms, the shadow reversed over 169.62 ms and the transforms over 309.23 ms. The return frames matched React through 350 ms. All four light, dark, normal and reduced motion profiles passed. The desktop search replay also compares the Clear button's cursor and keyboard ring.
 - The 1x Mac replay typed a query, tabbed to Clear, checked its blue ring and hand cursor, and pressed Return. The button disappeared, the query emptied and the search field regained focus and its ring. The remaining normal-motion replay passed. Exact Mac submit timing and reduced motion remain open.
 
+### Independent Mac submit easing — 2026-12-29
+
+- The Mac submit shadow used the same overshooting curve as the arrow and button. A separate noninteractive layer now follows React's 350 ms ease while the arrow and button retain their spring curve. The packaged 1x replay tracked button area, arrow position and shadow intensity. The arrow moved 2.17 points at rest on hover. On both entry and exit the transforms passed their destinations while the shadow was still approaching its final intensity. The full normal-motion replay passed. Exact interruption timing and a system Reduce Motion run remain open.
+- With the same React reference hashes, search pixels over tolerance fell from 512 to 500 at 1280 x 900 and from 515 to 501 at 1440 x 908. The full screens still fail at 32,252 and 44,570 pixels respectively, as do all eight crops. The rebuilt web package passed all four motion profiles. The catalog and empty-state comparisons remain at 272 within tolerance, 208 aligned geometry checks and 58 exact matches. Both strict suites still fail.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

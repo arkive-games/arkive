@@ -80,6 +80,62 @@ func exercise() async throws {
         try await cursor(name, horizontal, vertical, expected)
     }
     print("Six system cursor checks passed")
+    struct SubmitFrame: Equatable {
+        let area: Int
+        let arrow: Double
+        let shadow: Int
+    }
+    func submitFrame() async throws -> SubmitFrame {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        var area = 0, ink = 0, moment = 0, shadow = 0
+        for row in 137..<201 {
+            for column in 1120..<1175 {
+                let offset = row * image.bytesPerRow + column * 4
+                if bytes[offset] < 130 { area += 1 }
+                if (191..<198).contains(row), (1135..<1160).contains(column) {
+                    shadow += 252 - Int(bytes[offset])
+                }
+                if (156..<175).contains(row), (1137..<1159).contains(column) {
+                    let shade = max(0, 220 - Int(bytes[offset + 2]))
+                    ink += shade
+                    moment += shade * (column - 1147)
+                }
+            }
+        }
+        guard ink > 0 else { throw CheckError.failed("Missing submit arrow") }
+        return SubmitFrame(area: area, arrow: Double(moment) / Double(ink), shadow: shadow)
+    }
+    func submitHover(_ column: CGFloat) async throws -> [SubmitFrame] {
+        try move(column, 165)
+        let end = ContinuousClock.now + .milliseconds(500)
+        var samples = [SubmitFrame]()
+        repeat { samples.append(try await submitFrame()) } while ContinuousClock.now < end
+        return samples
+    }
+    try await Task.sleep(for: .milliseconds(350))
+    let resting = try await submitFrame()
+    let entering = try await submitHover(1147)
+    let leaving = try await submitHover(960)
+    let hovered = entering.last!
+    print("Submit idle and hover", resting, hovered)
+    guard leaving.last == resting, hovered.area > resting.area, hovered.shadow > resting.shadow,
+          (1.8...2.4).contains(hovered.arrow - resting.arrow) else {
+        throw CheckError.failed("Submit button did not scale, move its arrow and restore its shadow")
+    }
+    if reduced {
+        guard (entering + leaving).allSatisfy({ $0 == resting || $0 == hovered }) else {
+            throw CheckError.failed("Submit button animated with reduced motion")
+        }
+    } else {
+        guard let peak = entering.first(where: { $0.area > hovered.area && $0.arrow > hovered.arrow && $0.shadow < hovered.shadow }),
+              let dip = leaving.first(where: { $0.area < resting.area && $0.arrow < resting.arrow && $0.shadow > resting.shadow }) else {
+            throw CheckError.failed("Expected submit transform overshoot independent of shadow easing")
+        }
+        print("Submit overshoot on entry and exit", peak, dip)
+    }
     func categoryPixels() async throws -> [Int] {
         let image = try await frame()
         guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
