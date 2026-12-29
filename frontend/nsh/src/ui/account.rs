@@ -63,6 +63,12 @@ fn field(
     let field_input = element_ref();
     let value = signal(String::new());
     let mobile = window().width.0 < 768.0;
+    let resting_shadow = BoxShadow {
+        offset_y: px(1.0),
+        blur: px(2.0),
+        color: rgba(0x0000000d).to_packed(),
+        ..BoxShadow::default()
+    };
     view()
         .mt(px(1.25 * REM))
         .gap(px(0.5 * REM))
@@ -90,6 +96,23 @@ fn field(
                 })
                 .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
                 .rounded(px(0.5 * REM))
+                .when(cfg!(arkive_miniprogram), |field| {
+                    field.shadow([BoxShadow::default(), resting_shadow]).child(
+                        view()
+                            .absolute()
+                            .inset_0()
+                            .pointer_events(PointerEvents::None)
+                            .rounded(px(0.5 * REM))
+                            .border_1()
+                            .border_color(move || {
+                                if !focused.get() {
+                                    rgba(0)
+                                } else {
+                                    rgb(if dark() { 0x70b8ff } else { 0x0d74ce })
+                                }
+                            }),
+                    )
+                })
                 .when(!cfg!(arkive_browser), |field| {
                     field
                         .transition_shadow()
@@ -98,6 +121,9 @@ fn field(
                         .style_when(
                             move || focused.get(),
                             |style| {
+                                if cfg!(arkive_miniprogram) {
+                                    return style.shadow([halo(51), resting_shadow]);
+                                }
                                 style
                                     .outline(px(1.0))
                                     .outline_offset(px(-1.0))

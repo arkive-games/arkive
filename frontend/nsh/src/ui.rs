@@ -342,6 +342,24 @@ pub fn search(
         .border_1()
         .border_color(border)
         .bg(surface)
+        .when(cfg!(arkive_miniprogram), |control| {
+            control.style_when(
+                move || focused.get(),
+                |style| {
+                    style.shadow([
+                        BoxShadow {
+                            spread: px(2.0),
+                            color: background().to_packed(),
+                            ..BoxShadow::default()
+                        },
+                        BoxShadow {
+                            spread: px(4.0),
+                            ..halo(255)
+                        },
+                    ])
+                },
+            )
+        })
         .focus_within(|style| {
             style
                 .outline(px(2.0))
@@ -368,6 +386,9 @@ pub fn search(
                 .on_focus(move || focused.set(true))
                 .on_blur(move || focused.set(false))
                 .submit_behavior(SubmitBehavior::Submit)
+                .when(cfg!(arkive_miniprogram), |input| {
+                    input.return_key_type(nsh_core::ReturnKeyType::Search)
+                })
                 .placeholder(labels.placeholder)
                 .placeholder_color(|| Hsla::from(muted()))
                 .flex_1()

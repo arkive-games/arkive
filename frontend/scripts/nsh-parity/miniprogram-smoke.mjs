@@ -71,7 +71,26 @@ load.async = async path => {
   if (path.endsWith('/engine/index.js') && ++attempts === 1) throw new Error('simulated download failure')
   return load(path)
 }
-const retryPage = { ...definition, setData() {} }
+let viewportStyle
+let resizeWindow
+const retryPage = { ...definition, setData(data) { if (data.viewport) viewportStyle = data.viewport } }
+const phone = { windowWidth: 390, windowHeight: 844, screenWidth: 390, screenHeight: 844, pixelRatio: 2 }
+const portrait = { ...phone, safeArea: { left: 0, right: 390, top: 47, bottom: 810 } }
+let windowInfo = portrait
+require(join(dist, 'nsh/viewport.js'))
+let component
+runInNewContext(readFileSync(join(dist, 'components/nsh-node/index.js'), 'utf8'), {
+  Component: definition => { component = definition.methods },
+})
+function control(node) {
+  return {
+    ...component, data: { node },
+    triggerEvent(name, detail) {
+      assert.equal(name, 'nsh')
+      retryPage.onNsh({ detail })
+    },
+  }
+}
 hooks.deregister()
 const compressed = readFileSync(join(dist, wasmPath))
 const bytes = brotliDecompressSync(compressed)
@@ -79,7 +98,9 @@ const module = new WebAssembly.Module(bytes)
 globalThis.wx = {
   ...wx,
   createOffscreenCanvas: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 9 }) }) }),
-  getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }),
+  getWindowInfo: () => windowInfo,
+  onWindowResize(callback) { resizeWindow = callback },
+  offWindowResize(callback) { assert.equal(callback, resizeWindow); resizeWindow = undefined },
   setNavigationBarTitle() {},
 }
 globalThis.WXWebAssembly = {
@@ -99,11 +120,83 @@ try {
   assert.ok(retryPage.app?.tree.nodes.size, 'expected the packaged catalog after retry')
   assert.equal(starts, 1)
   assert.equal(failures.length, 1)
+  const { tree } = retryPage.app
+  const nodes = () => [...tree.nodes.values()]
+  const checkWindow = async (info, left, top, width, height) => {
+    if (info !== windowInfo) {
+      windowInfo = info
+      resizeWindow()
+    }
+    for (let attempt = 0; attempt < 100 && tree.root.c[0]?.f[3] !== height; attempt++) await delay(10)
+    assert.equal(viewportStyle, `left:${left}px;top:${top}px;width:${width}px;height:${height}px;`)
+    assert.deepEqual(tree.root.c[0].f, [0, 0, width, height])
+    for (const modal of tree.modals) assert.deepEqual(modal.f, [0, 0, width, height])
+  }
+  await checkWindow(portrait, 0, 47, 390, 763)
+  const vertical = nodes().find(node => node.k === 'scroll' && !node.h)
+  const horizontal = nodes().find(node => node.k === 'scroll' && node.h)
+  assert.equal(vertical.f[1] + vertical.f[3], 763)
+  assert.ok(vertical.cs[1] > vertical.f[3] && horizontal.cs[0] > horizontal.f[2])
+  control(vertical).onScroll({ detail: { scrollLeft: 0, scrollTop: 170 } })
+  control(horizontal).onScroll({ detail: { scrollLeft: 80, scrollTop: 0 } })
+  assert.deepEqual(tree.offsets.get(vertical.id), [0, 170])
+  assert.deepEqual(tree.offsets.get(horizontal.id), [80, 0])
+  control(vertical).onScroll({ detail: { scrollLeft: 0, scrollTop: 0 } })
+  const input = nodes().find(node => node.in)
+  const search = control(input)
+  const field = nodes().find(node => node.c.includes(input))
+  search.onFocus()
+  assert.equal(input.in.confirm, 'search')
+  assert.equal(input.in.hold, true)
+  const composed = readFileSync(join(root, 'locales/zh-CN.tsv'), 'utf8').split('\n')[1].split('\t')[2]
+  search.onInput({ detail: { value: composed.slice(0, 1) } })
+  search.onConfirm({ detail: { value: composed } })
+  assert.equal(tree.typed.get(input.id), composed)
+  const edits = tree.edits.get(input.id)
+  search.onConfirm({ detail: { value: composed } })
+  assert.equal(tree.edits.get(input.id), edits)
+  search.onInput({ detail: { value: 'Palworld' } })
+  const nativeBar = { ...portrait, screenTop: 91, windowHeight: 753 }
+  await checkWindow(nativeBar, 0, 0, 390, 719)
+  await checkWindow({ ...nativeBar, windowHeight: 440 }, 0, 0, 390, 440)
+  assert.match(field.s, /4px rgb\(13,116,206\)/)
+  assert.ok(input.fo)
+  assert.equal(tree.typed.get(input.id), 'Palworld')
+  search.onBlur()
+  await checkWindow(nativeBar, 0, 0, 390, 719)
+  assert.doesNotMatch(field.s, /box-shadow/)
+  assert.equal(input.fo, false)
+  assert.equal(tree.typed.get(input.id), 'Palworld')
+  control(nodes().find(node => node.p && node.c.some(child => child.im?.src.includes('/bookmark')))).onTap()
+  for (let attempt = 0; attempt < 100 && !tree.modals.length; attempt++) await delay(10)
+  assert.equal(tree.modals.length, 1)
+  const email = nodes().find(node => node.in && node !== input)
+  const emailBox = nodes().find(node => node.c.includes(email))
+  const idle = emailBox.s
+  assert.equal(email.in.hold, false)
+  control(email).onFocus()
+  await checkWindow({ ...nativeBar, windowHeight: 440 }, 0, 0, 390, 440)
+  assert.ok(email.fo)
+  assert.match(emailBox.s, /transition-property:box-shadow;transition-duration:180ms/)
+  assert.ok(emailBox.s.includes('cubic-bezier(0.16,1,0.3,1)'))
+  assert.ok(emailBox.s.includes('3px rgba(13,116,206,0.2)'))
+  assert.ok(emailBox.c.some(child => child.s.includes('1px solid rgb(13,116,206)')))
+  control(email).onBlur()
+  await checkWindow(phone, 0, 0, 390, 844)
+  assert.equal(emailBox.s, idle)
+  await checkWindow({ ...portrait, safeArea: { ...portrait.safeArea, bottom: -1 } }, 0, 0, 390, 844)
+  await checkWindow({
+    windowWidth: 844, screenWidth: 844, windowHeight: 390, screenHeight: 390, pixelRatio: 2,
+    safeArea: { left: 47, right: 797, top: 0, bottom: 369 },
+  }, 47, 0, 750, 369)
+  assert.equal(tree.modals.length, 1)
+  console.log('Simulated safe areas, scroll events, search focus, keyboard resize and overlay rotation passed')
 } finally {
   retryPage.onUnload()
   delete globalThis.WXWebAssembly
   delete globalThis.wx
 }
+assert.equal(resizeWindow, undefined)
 const source = resolve(root, `../apps/meta/public/fonts/noto-sans/${fonts.version}/files`)
 assert.deepEqual(Buffer.from(fonts.rounded, 'base64'), readFileSync(resolve(root, '../packages/map-shell/src/assets/resource-han-rounded-titles.woff2')))
 for (const [family, data] of [['sc', fonts.data], ['sc', supplemental.additional], ['tc', supplemental.traditional]]) {
@@ -293,6 +386,8 @@ for (const language of locales) {
     app.text(input.id, 'onChangeText', 'zzz-no-match')
     const empty = () => nodes().some(node => node.t?.runs.some(([text]) => text === emptyTitle))
     await waitFor(empty)
+    const ring = language === 'en-US' ? 'rgb(112,184,255)' : 'rgb(13,116,206)'
+    assert.ok(nodes().some(node => node.c.includes(input) && node.s.includes(`4px ${ring}`)))
     assert.ok(nodes().some(node => node.im?.src.includes('/empty-search')))
     assert.ok(!visible())
     app.text(input.id, 'onChangeText', 'AION2')
