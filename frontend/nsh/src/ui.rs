@@ -204,6 +204,14 @@ fn category_transition<Element: Styled>(element: Element) -> Element {
         .ease_bezier(0.25, 0.1, 0.25, 1.0)
 }
 
+fn control_baseline<Element: Styled>(element: Element, grid: Grid) -> Element {
+    if cfg!(target_os = "macos") && !grid.mobile && pixel_ratio() == 1.0 {
+        element.translate_y(px(-1.0))
+    } else {
+        element
+    }
+}
+
 pub fn categories(
     grid: Grid,
     catalog: Catalog,
@@ -220,7 +228,7 @@ pub fn categories(
         .map(move |(index, label)| {
             let active = move || selected.get() == index;
             let ink = move || if active() { background() } else { muted() };
-            let title = category_transition(text(label))
+            let title = control_baseline(category_transition(text(label)), grid)
                 .text_color(ink)
                 .number_of_lines(1)
                 .text_size(noto_size(0.875 * REM, FontWeight::SEMIBOLD))
@@ -259,13 +267,16 @@ pub fn categories(
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(title)
                 .child(
-                    category_transition(text(move || results.get().counts[index].to_string()))
-                        .text_color(ink)
-                        .tabular_nums()
-                        .number_of_lines(1)
-                        .text_size(noto_size(0.75 * REM, FontWeight::SEMIBOLD))
-                        .h(px(1.125 * REM))
-                        .line_height(px(1.125 * REM)),
+                    control_baseline(
+                        category_transition(text(move || results.get().counts[index].to_string())),
+                        grid,
+                    )
+                    .text_color(ink)
+                    .tabular_nums()
+                    .number_of_lines(1)
+                    .text_size(noto_size(0.75 * REM, FontWeight::SEMIBOLD))
+                    .h(px(1.125 * REM))
+                    .line_height(px(1.125 * REM)),
                 )
         });
     scroll()
@@ -377,7 +388,7 @@ pub fn search(
             .size(px(1.25 * REM)),
         )
         .child(
-            input()
+            control_baseline(input(), grid)
                 .test_id("catalog-search")
                 .element_ref(&input_ref)
                 .label(labels.field)

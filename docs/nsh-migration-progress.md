@@ -392,6 +392,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Packaged WXSS in Chromium matched React's menu opacity and transform at 0, 50, 100, 200, 300, 400 and 450 ms, including the 1.00874 scale at 200 ms. Both stayed still with reduced motion. All four web motion profiles passed after rebuilding. Simulated WeChat press, release, dismissal and query preservation passed alongside the five locales and 20 cover comparisons.
 - In DevTools the menu background over the orange search button passed through channel values 111, 169, 192, 212 and 229 before settling at 252. The placeholder stopped at the sheet edge. After dismissal, typing `palworld` showed one result with the blue focus ring. These observations do not establish device timing or reduced motion. Main 1,645,072 uncompiled bytes with local configuration; engine 1,017,287 (1,017,248 compressed WASM, 3,605,566 raw).
 
+### Mac search and category text baselines — 2026-12-29
+
+- At both desktop widths the 1x Mac search placeholder and category text sat a pixel below React. The desktop controls now shift up one point at that scale. The capture script parks the pointer in the gutter during idle comparisons and restores it afterwards. The pointer had hovered the fourth card in a trial, invalidating the idle measurement.
+- With the same React reference hash at 1280 x 900, search pixels over tolerance fell from 1,282 to 512 and full-screen pixels from 41,736 to 40,707 (3.53%). Exact differences: 567,863 pixels. The larger client was constrained to 1440 x 908 this time: 515 search pixels and 53,241 screen pixels (4.07%) above tolerance, 557,730 exact screen differences. Both screens and eight crops still fail. Category spacing, artwork sampling, font rendering, 1440 x 1000 and Retina checks remain open. The local app signature, full normal-motion interaction replay, formatting and six Rust tests passed.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -45,9 +45,18 @@ func capture(_ bundle: URL, _ output: URL, _ targets: [CGSize]) throws {
     let originalPosition = try attribute(window, kAXPositionAttribute)
     let frame = try bounds(window)
     let initial = try content(window)
+    guard app.isActive, let pointer = CGEvent(source: nil)?.location else {
+        throw CaptureError.unavailable("foreground the catalog before capture")
+    }
+    let gutter = CGPoint(x: initial.minX + 10, y: initial.minY + 68)
+    guard let movement = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: gutter, mouseButton: .left) else {
+        throw CaptureError.unavailable("idle pointer")
+    }
+    movement.post(tap: .cghidEventTap)
     defer {
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, originalSize)
         AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, originalPosition)
+        if CGEvent(source: nil)?.location == gutter { CGWarpMouseCursorPosition(pointer) }
     }
     for target in targets {
         var requested = CGSize(width: target.width + frame.width - initial.width, height: target.height + frame.height - initial.height)
@@ -72,7 +81,8 @@ func capture(_ bundle: URL, _ output: URL, _ targets: [CGSize]) throws {
         process.arguments = ["-x", "-o", "-l", String(number), raw.path]
         try process.run()
         process.waitUntilExit()
-        guard process.terminationStatus == 0, try content(window) == area, try bounds(window) == outer,
+        guard process.terminationStatus == 0, app.isActive, CGEvent(source: nil)?.location == gutter,
+              try content(window) == area, try bounds(window) == outer,
               let source = CGImageSourceCreateWithURL(raw as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw CaptureError.unavailable("stable screenshot") }
         let scale = CGFloat(image.width) / outer.width
