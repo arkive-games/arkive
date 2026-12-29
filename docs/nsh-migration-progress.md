@@ -418,6 +418,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The Mac submit shadow used the same overshooting curve as the arrow and button. A separate noninteractive layer now follows React's 350 ms ease while the arrow and button retain their spring curve. The packaged 1x replay tracked button area, arrow position and shadow intensity. The arrow moved 2.17 points at rest on hover. On both entry and exit the transforms passed their destinations while the shadow was still approaching its final intensity. The full normal-motion replay passed. Exact interruption timing and a system Reduce Motion run remain open.
 - With the same React reference hashes, search pixels over tolerance fell from 512 to 500 at 1280 x 900 and from 515 to 501 at 1440 x 908. The full screens still fail at 32,252 and 44,570 pixels respectively, as do all eight crops. The rebuilt web package passed all four motion profiles. The catalog and empty-state comparisons remain at 272 within tolerance, 208 aligned geometry checks and 58 exact matches. Both strict suites still fail.
 
+### Footer controls and link feedback — 2026-12-29
+
+- The packaged Mac and web catalog now have six footer tab stops. The wordmark and filing link use a hand cursor; the four dialog buttons use an arrow. The Mac replay checked both tab directions and each cursor. Chromium matched React's focus outline and offset, cursors, filing URL, hover color and underline in light and dark modes with normal and reduced motion. The filing link opened one new tab with the external response intercepted locally.
+- About Arkive, Contact us and Update history use temporary React handoffs on Mac and web. Enter opened each expected dialog on the local React site in Chromium. Native dialog implementations, Mac destination verification and WeChat access to these actions remain open. Site settings stays in Rust.
+- A wrapped filing link initially displaced the footer by one line at 768 pixels. Constraining the link to its column restored the exact crop and scroll indicator. All eight footer layouts match. The strict web catalog suite still fails. The rebuilt Mini Program passed the simulated interaction checks and all 20 cover rectangles; main and engine packages measure 1,645,072 and 1,017,949 uncompiled bytes respectively.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -70,7 +70,7 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
     img.toggleAttribute('data-dark-wordmark', uri === 'asset:/@arkive-nsh/wordmark-dark.svg');
     el._fit = mode;`],
   ['  mouseDown(e) {', `  catalogButton(target) {
-    return target.closest('[data-testid="catalog-submit"], [data-testid="catalog-categories"] [role="button"], [data-testid="settings-dialog"] [role="button"]');
+    return target.closest('[data-testid="catalog-submit"], [data-testid="catalog-categories"] [role="button"], [data-testid="settings-dialog"] [role="button"], [data-testid="footer-navigation"] [role="button"]');
   }
 
 $&
@@ -329,12 +329,13 @@ ${mobileMotion('[data-testid="arkive-mobile-header"] [data-testid="catalog-utili
   font: 400 calc(0.75 * var(--arkive-rem))/1.333333333 'Noto Sans SC Thin';
   font-size-adjust: 0.54;
 }
-[data-testid="footer-metadata"] > * {
+[data-testid="footer-metadata"] > *, [data-testid="footer-filing"] > * {
   position: static !important;
   width: auto !important;
   height: auto !important;
   white-space: normal;
 }
+[data-testid="footer-filing"]:hover { text-decoration: underline; text-underline-offset: .25rem; }
 html:lang(zh-TW) [data-testid="footer-metadata"] { font-family: 'Noto Sans TC Thin'; }
 [data-testid="footer-metadata"] .nsh-run {
   display: contents;

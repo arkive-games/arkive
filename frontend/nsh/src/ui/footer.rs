@@ -75,20 +75,40 @@ pub fn site_footer(
                         &format!("400 {}px 'Noto Sans SC Thin'", 0.875 * REM),
                         label,
                     )));
+                    let control = view()
+                        .role(AccessibilityRole::Button)
+                        .label(label)
+                        .focusable(true)
+                        .cursor(Cursor::Default)
+                        .focus_visible(super::focus_ring);
                     if index == 3 {
-                        view()
+                        return control
                             .test_id("footer-settings")
-                            .role(AccessibilityRole::Button)
-                            .label(label)
-                            .focusable(true)
-                            .cursor_pointer()
-                            .focus_visible(super::focus_ring)
                             .on_press(move || settings.set(true))
                             .child(item)
-                            .into_element()
-                    } else {
-                        item.into_element()
+                            .into_element();
                     }
+                    #[cfg(any(arkive_browser, target_os = "macos"))]
+                    {
+                        let (id, path) = [
+                            ("footer-about", "?footer=about#games"),
+                            ("footer-contact", "?footer=contact#games"),
+                            ("footer-updates", "#updates"),
+                        ][index];
+                        let href = format!("{}/{path}", platform::portal_origin());
+                        control
+                            .test_id(id)
+                            .on_press(move || {
+                                #[cfg(arkive_browser)]
+                                platform::visit_portal(&href);
+                                #[cfg(target_os = "macos")]
+                                drop(open_url(href.clone()));
+                            })
+                            .child(item)
+                            .into_element()
+                    }
+                    #[cfg(not(any(arkive_browser, target_os = "macos")))]
+                    item.into_element()
                 }),
         );
     row.test_id("site-footer")
@@ -120,7 +140,36 @@ pub fn site_footer(
                     .max_w(percentage(1.0))
                     .text_size(noto_size(0.75 * REM, FontWeight::NORMAL))
                     .line_height(px(css_length(0.75 * REM * 1.3333333)));
-                if grid.mobile { item } else { item.text_right() }
+                let item = if grid.mobile { item } else { item.text_right() };
+                #[cfg(any(arkive_browser, target_os = "macos"))]
+                if label == labels.filing {
+                    const FILING: &str = "https://beian.miit.gov.cn/";
+                    let link = view()
+                        .test_id("footer-filing")
+                        .max_w(percentage(1.0))
+                        .role(AccessibilityRole::Link)
+                        .label(label)
+                        .focusable(true)
+                        .cursor_pointer()
+                        .focus_visible(super::focus_ring)
+                        .group();
+                    #[cfg(arkive_browser)]
+                    let link = link.__link_href(Some(FILING.into()));
+                    return link
+                        .on_press(|| {
+                            #[cfg(arkive_browser)]
+                            platform::open_external(FILING);
+                            #[cfg(target_os = "macos")]
+                            drop(open_url(FILING));
+                        })
+                        .child(
+                            item.group_hover(|style| {
+                                style.text_color(super::foreground()).underline()
+                            }),
+                        )
+                        .into_element();
+                }
+                item.into_element()
             })),
         )
 }

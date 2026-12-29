@@ -478,6 +478,28 @@ async function mobileHeader(page, reference, reduced) {
   return { pointers, fade, outline, pressed, opened, routes, outlines }
 }
 
+async function footerControls(page, reference) {
+  const controls = page.locator(reference
+    ? '[data-testid="compact-site-footer"] :is(a,button)'
+    : '[data-testid="site-footer"] :is([role="link"],[role="button"])')
+  assert.equal(await controls.count(), 6)
+  await page.locator(reference ? '.catalog-bookmark' : '[data-testid="catalog-bookmark"]').last().focus()
+  const states = []
+  for (const control of await controls.all()) {
+    const outline = await tab(page, control)
+    await control.hover()
+    states.push([await cursor(control), outline])
+  }
+  const filing = controls.last()
+  const hover = await filing.evaluate(async node => {
+    await new Promise(requestAnimationFrame)
+    await Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.finished))
+    const style = getComputedStyle(node)
+    return [node.href, style.textDecorationLine, getComputedStyle(node.firstElementChild ?? node).color]
+  })
+  return { states, hover }
+}
+
 async function exercise(browser, profile, reference) {
   const page = await browser.newPage({ ...profile, locale: 'en-US', timezoneId: timezone, serviceWorkers: 'block' })
   const errors = []
@@ -531,9 +553,10 @@ async function exercise(browser, profile, reference) {
     const selection = [await selectCategory(page, categories, 1, reduced), await selectCategory(page, categories, 0, reduced)]
     const card = await cardMotion(page, cover, reference, reduced)
     const dialog = await dialogFocus(page, bookmark, reference, reduced)
+    const footer = await footerControls(page, reference)
     const keyboard = await keyboardNavigation(page, routes, reduced)
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus, destinations, selection, card, dialog, keyboard }
+    return { pointers, navigation, search, focus, menus, destinations, selection, card, dialog, footer, keyboard }
   } finally {
     await page.close()
   }

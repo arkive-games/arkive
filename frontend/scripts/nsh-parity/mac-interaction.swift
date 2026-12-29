@@ -368,7 +368,8 @@ func exercise() async throws {
     try await ring("Restored search", 775..<1185)
     let idleInk = try await bookmarkInk()
     let populated = ["catalog-submit", "All 10", "MMORPG 3", "Single-player 4", "Survival adventure 3", "Life simulation 1", "catalog-game-link", "catalog-bookmark"]
-    let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0", "footer-home"]
+    let footer = ["footer-home", "footer-about", "footer-contact", "footer-updates", "footer-settings", "footer-filing"]
+    let empty = ["catalog-clear", "catalog-submit", "All 0", "MMORPG 0", "Single-player 0", "Survival adventure 0", "Life simulation 0"] + footer
     for order in [populated, empty] {
         if order == empty {
             for _ in 0..<6 { _ = try await key(6) }
@@ -377,6 +378,12 @@ func exercise() async throws {
             try check(await key(48), target)
             if target == "catalog-submit" { try await ring(target, 1120..<1174, rows: 139..<192) }
             if target == "All 10" { try await ring(target, 24..<111) }
+            if footer.contains(target) {
+                guard let origin = positionOf(root, target) else { throw CheckError.failed("Missing \(target)") }
+                let hand = target == "footer-home" || target == "footer-filing"
+                try await cursor(target, origin.x - window.frame.minX + 10, origin.y - window.frame.minY + 8, hand ? .pointingHand : .arrow)
+                try move(10, 100)
+            }
             if target == "catalog-game-link" || target == "catalog-bookmark" {
                 let change = idleInk - (try await bookmarkInk())
                 print(target, "bookmark shade change", change)

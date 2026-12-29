@@ -16,6 +16,7 @@ use wasm_bindgen::prelude::*;
     }
     export function releaseDialogOrigin() { document.activeElement?.blur(); }
     export function visitPortal(url) { location.assign(url); }
+    export function openExternal(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
     export function localPreview() { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); }
     export function labelWidth(font, label) {
       if (document.documentElement.lang === 'zh-TW') font = font.replace('Sans SC', 'Sans TC');
@@ -34,6 +35,8 @@ extern "C" {
     pub fn release_dialog_origin();
     #[wasm_bindgen(js_name = visitPortal)]
     pub fn visit_portal(url: &str);
+    #[wasm_bindgen(js_name = openExternal)]
+    pub fn open_external(url: &str);
     #[wasm_bindgen(js_name = localPreview)]
     fn local_preview() -> bool;
     #[wasm_bindgen(js_name = labelWidth)]
@@ -78,12 +81,16 @@ pub fn clear_local_data(index: usize) {
 
 #[cfg(any(arkive_browser, target_os = "macos"))]
 pub fn portal_href(route: &str) -> String {
-    let origin = if local_preview() {
+    format!("{}/#{route}", portal_origin())
+}
+
+#[cfg(any(arkive_browser, target_os = "macos"))]
+pub fn portal_origin() -> &'static str {
+    if local_preview() {
         "http://localhost:15172"
     } else {
         "https://arkive.games"
-    };
-    format!("{origin}/#{route}")
+    }
 }
 
 #[cfg(target_os = "macos")]
