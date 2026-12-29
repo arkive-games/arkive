@@ -1,4 +1,4 @@
-import type { TalentLevelRecord, TalentNodeRecord } from './wikiData'
+import type { TalentCatalogDocument, TalentLevelRecord, TalentNodeRecord } from './wikiData'
 
 /** Node kinds in the season tree, by iType. */
 export const GATE_TYPE = 5
@@ -105,4 +105,57 @@ export function gateBranches(gate: TalentNodeRecord, nodeById: Map<number, Talen
     head,
     children: (head.kAfterids ?? []).flatMap((id) => released(id, BRANCH_CHILD_TYPE)),
   }))
+}
+
+export interface TalentMatch {
+  board: number
+  node: number
+  position?: number
+  label: string
+  name: string
+}
+
+/** Search the active system across all its boards. Job rows live inside a gate. */
+export function findTalents(talents: TalentCatalogDocument, mode: 'season' | 'patron', job: number, query: string, gate: string): TalentMatch[] {
+  const needle = query.trim().toLowerCase()
+  const matches: TalentMatch[] = []
+  if (!needle) return matches
+  function add(board: number, node: number, label: string, name: string, position?: number) {
+    if (name.toLowerCase().includes(needle)) matches.push({ board, node, label, name, position })
+  }
+  if (mode === 'patron') {
+    const { groups, nodes } = talents.patronTalents
+    for (const group of groups) {
+      for (const node of nodes) if (group.kTanlentPoints.includes(node.iID)) {
+        add(group.iID, node.iID, group.name?.['zh-CN'] ?? String(group.iID), node.name?.['zh-CN'] ?? String(node.iID), node.iPos)
+      }
+    }
+    return matches
+  }
+  const { trees, nodes, levels } = talents.seasonTalents
+  const byId = new Map(nodes.map(node => [node.iId, node]))
+  const byLevel = new Map(levels.map(row => [row.iId, row]))
+  for (const tree of trees) {
+    const label = treeLabel(tree.name?.['zh-CN'] ?? String(tree.iId))
+    for (const node of nodes) {
+      if (node.iTalentTreeID !== tree.iId || !isSeasonTile(node)) continue
+      if (node.iType !== GATE_TYPE) {
+        add(tree.iId, node.iId, label, byLevel.get(node.levels?.[0] ?? -1)?.name?.['zh-CN'] ?? String(node.iId))
+        continue
+      }
+      add(tree.iId, node.iId, label, gate)
+      for (const { head, children } of gateBranches(node, byId)) {
+        if (!classRow(head, byLevel, job)) continue
+        for (const child of [head, ...children]) {
+          const row = classRow(child, byLevel, job)
+          if (row) add(tree.iId, node.iId, label, row.name?.['zh-CN'] ?? String(row.iId))
+        }
+      }
+    }
+  }
+  return matches
+}
+
+export function isSeasonTile(node: TalentNodeRecord) {
+  return node.kPosition?.length === 2 || (!node.kPosition && node.iType !== BRANCH_HEAD_TYPE && node.iType !== BRANCH_CHILD_TYPE && !!node.levels?.length)
 }

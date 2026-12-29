@@ -1,7 +1,7 @@
 import { useWikiState, useWikiReady, useWikiOptional } from './wikiMemory'
-import { Fragment, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { ChevronRight, GitFork, Heart, LockKeyhole, Shield, Sparkles, Star, Swords, Zap } from 'lucide-react'
-import { cn } from '@gamemap/ui'
+import { CatalogSearchInput, cn } from '@gamemap/ui'
 import { Notice } from './components/wiki'
 import { HeaderAction, SidebarSub } from './components/SectionNav'
 import { GameText } from './components/GameText'
@@ -11,8 +11,9 @@ import { useFit, usePointer } from './components/boardHooks'
 import { stageEmblem } from './professionCatalog'
 import {
   BOARD_COLUMNS,
-  BRANCH_CHILD_TYPE,
-  BRANCH_HEAD_TYPE,
+  findTalents,
+  isSeasonTile,
+  type TalentMatch,
   classRow,
   cumulativeCosts,
   gateBranches,
@@ -69,6 +70,25 @@ export function TalentWiki() {
   const groups = talents?.patronTalents.groups ?? []
   const tree = trees.find((candidate) => candidate.iId === treeId) ?? trees[0]
   const group = groups.find((candidate) => candidate.iID === groupId) ?? groups[0]
+
+  const [query, setQuery] = useWikiState(`talents.${mode}.query`, '')
+  const results = useMemo(() => talents ? findTalents(talents, mode, jobClass.jobId, query, text.gate) : [],
+    [talents, mode, jobClass.jobId, query])
+  const scope = useRef<HTMLDivElement>(null)
+  const [target, setTarget] = useState<TalentMatch>()
+  function locate(hit: TalentMatch) {
+    if (mode === 'season') setTreeId(hit.board)
+    else setGroupId(hit.board)
+    setTarget({ ...hit })
+  }
+  useEffect(() => {
+    if (!target) return
+    // Reuse the destination board's own selection, including per-tree memory.
+    const tile = scope.current?.querySelector<HTMLButtonElement>(`[data-talent-id="${target.node}"]`)
+    tile?.click()
+    tile?.focus({ preventScroll: true })
+    tile?.scrollIntoView({ block: 'nearest' })
+  }, [target])
 
   const modeSwitch = (compact: boolean) => (
     <div role="tablist" aria-label={text.systemLabel} className="flex shrink-0 gap-0.5 rounded-full bg-muted p-0.5">
@@ -138,11 +158,13 @@ export function TalentWiki() {
     ))
 
   return (
-    <div className="talent-wiki flex flex-col gap-4">
+    <div ref={scope} className="talent-wiki flex flex-col gap-4">
       <HeaderAction>{modeSwitch(true)}</HeaderAction>
       <SidebarSub>{systemList}</SidebarSub>
 
-      {mode === 'season' ? (
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="hidden lg:group-data-[directory-folded=true]/directory:block">{modeSwitch(false)}</div>
+        {mode === 'season' ? (
         // The class is the one choice above the board: it decides every job talent behind the gates.
         <div className="w-full overflow-x-auto rounded-full bg-muted [scrollbar-width:none] md:w-fit md:max-w-full">
           <div role="group" aria-label={text.classLabel} className="flex w-max items-center gap-0.5 p-1">
@@ -205,7 +227,26 @@ export function TalentWiki() {
             })}
           </div>
         </div>
-      ) : null}
+        ) : null}
+        <CatalogSearchInput className="w-full lg:ml-auto lg:max-w-[23rem]" value={query}
+          onChange={event => setQuery(event.target.value)} onClear={() => setQuery('')}
+          onSearch={() => { if (results.length) locate(results[0]) }}
+          aria-label={text.search} placeholder={text.search} submitLabel={text.search} clearLabel={content.search.clear} />
+        {talents && query.trim() && (
+          <div className="flex max-h-40 w-full flex-wrap gap-1 overflow-y-auto p-1">
+            {results.length ? results.map((hit, index) => (
+              <button type="button" key={index} onClick={() => locate(hit)}
+                className="rounded-lg bg-muted px-3 py-2 text-sm hover:bg-card focus-visible:outline-2 focus-visible:outline-ring">
+                {hit.label} · {hit.name}
+                {hit.position && <span className="ml-2 text-muted-foreground">
+                  {text.position.replace('{row}', String(Math.ceil(hit.position / PATRON_COLUMNS)))
+                    .replace('{column}', String((hit.position - 1) % PATRON_COLUMNS + 1))}
+                </span>}
+              </button>
+            )) : <p role="status" className="text-sm text-muted-foreground">{text.noMatches}</p>}
+          </div>
+        )}
+      </div>
 
       {dataError ? <Notice>{content.wiki.dataError}</Notice> : !talents ? <Notice>{content.wiki.loading}</Notice> : mode === 'season' ? (
         tree ? (
@@ -276,7 +317,7 @@ function SeasonBoard({ talents, treeId, tabs, tabsLabel, needLevel, jobClass, it
   const effectById = useMemo(() => new Map((talents.specialEffects ?? []).flatMap((effect) => effect.desc?.['zh-CN'] ? [[effect.iID, effect.desc['zh-CN']] as const] : [])), [talents])
   const placed = useMemo(() => nodes.filter((node) => node.iTalentTreeID === treeId && node.kPosition?.length === 2), [nodes, treeId])
   // Nodes with no place on the board (the battle oath) still level up, so they get a row of their own.
-  const loose = useMemo(() => nodes.filter((node) => node.iTalentTreeID === treeId && !node.kPosition && node.iType !== BRANCH_HEAD_TYPE && node.iType !== BRANCH_CHILD_TYPE && node.levels?.length), [nodes, treeId])
+  const loose = useMemo(() => nodes.filter((node) => node.iTalentTreeID === treeId && !node.kPosition && isSeasonTile(node)), [nodes, treeId])
 
   // The board stays mounted across trees, so a pick only holds on the tree it was made on.
   const [selectedId, setSelectedId] = useWikiOptional<number>(`talents.season.${treeId}.selected`, 'number')
@@ -383,6 +424,7 @@ function SeasonTile({ node, levelById, selected, onSelect }: {
   const name = gate ? text.gate : first?.name?.['zh-CN'] ?? String(node.iId)
   return (
     <Tile
+      id={node.iId}
       selected={selected}
       onSelect={onSelect}
       name={name}
@@ -397,7 +439,8 @@ function SeasonTile({ node, levelById, selected, onSelect }: {
   )
 }
 
-function Tile({ selected, onSelect, name, art, badge, round }: {
+function Tile({ id, selected, onSelect, name, art, badge, round }: {
+  id: number
   selected: boolean
   onSelect: () => void
   name: string
@@ -410,6 +453,7 @@ function Tile({ selected, onSelect, name, art, badge, round }: {
       type="button"
       aria-pressed={selected}
       title={name}
+      data-talent-id={id}
       onClick={onSelect}
       className={cn(
         'group relative flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-lg px-0.5 pb-0.5 pt-1 transition-colors',
@@ -600,6 +644,7 @@ function PatronBoard({ talents, nodeIds, tabs, tabsLabel }: { talents: TalentCat
             return (
               <div key={node.iID} className="absolute -translate-x-1/2 -translate-y-[1.4rem]" style={{ left: `${at.x}%`, top: `${at.y}%` }}>
                 <Tile
+                  id={node.iID}
                   selected={node.iID === selected?.iID}
                   onSelect={() => setSelectedId(node.iID)}
                   name={node.name?.['zh-CN'] ?? String(node.iID)}

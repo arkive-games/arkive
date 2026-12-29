@@ -72,7 +72,9 @@
 @container (max-width: 1080px) { .bm-row .bm-hotbar { display: none; } .bm-row { grid-template-columns: 8rem minmax(0, 1fr) 4.5rem; } }
 @container (max-width: 880px) { .bm-meta .bm-byline { display: none; } }
 .bm-empty { padding: 3rem 1rem; text-align: center; color: var(--muted-foreground); border: 1px dashed var(--border); border-radius: 1.25rem; }
-.bm-empty .bm-pill { margin-top: 1.25rem; }
+@media (width < 64rem) {
+  .bm-cright .bm-new-desktop { display: none; }
+}
 
 /* detail + editor heads */
 .bm-crumb { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; color: var(--muted-foreground); font-weight: 600; }

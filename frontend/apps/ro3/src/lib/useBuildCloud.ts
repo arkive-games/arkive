@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAuth } from '@gamemap/auth'
+import { ARKIVE_PRERENDER_GLOBAL, useAuth } from '@gamemap/auth'
 import content from '../locales/zh-CN.json'
 import { emptyPlanner, type PlannerBuild } from './plannerModel'
 import { BuildFailure, buildPayload, editableBuild, pendingBuildGateway, type BuildGateway, type BuildQuery, type CloudBuild } from './buildGateway'
@@ -15,7 +15,7 @@ export function useBuildCloud(query: BuildQuery, gateway: BuildGateway = pending
   const [detail, setDetail] = useState<CloudBuild | null>(null)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const [refresh, setRefresh] = useState(0)
@@ -36,6 +36,9 @@ export function useBuildCloud(query: BuildQuery, gateway: BuildGateway = pending
   }
 
   useEffect(() => {
+    // Public snapshots have no session or API origin. Only a live read can
+    // distinguish an empty collection from a failed request.
+    if ((globalThis as Record<string, unknown>)[ARKIVE_PRERENDER_GLOBAL]) return
     let active = true
     void Promise.resolve().then(async () => {
       if (!active) return null
@@ -46,7 +49,7 @@ export function useBuildCloud(query: BuildQuery, gateway: BuildGateway = pending
       return gateway.list({ collection, search, root, branch, page, pageSize })
     }).then(result => {
       if (active && result) { setItems(result.items); setTotal(result.total) }
-    }).catch(() => { if (active) setListError(c.failed) }).finally(() => { if (active) setLoading(false) })
+    }).catch(() => { if (active) setListError(c.listFailed) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [gateway, collection, search, root, branch, page, pageSize, account, refresh])
 

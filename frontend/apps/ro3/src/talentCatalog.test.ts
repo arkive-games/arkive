@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { classRow, cumulativeCosts, gateBranches, nodeLevelRows, seasonPath, treeLabel } from './talentCatalog'
-import type { TalentLevelRecord, TalentNodeRecord } from './wikiData'
+import { findTalents, classRow, cumulativeCosts, gateBranches, nodeLevelRows, seasonPath, treeLabel } from './talentCatalog'
+import type { TalentCatalogDocument, TalentLevelRecord, TalentNodeRecord } from './wikiData'
 
 const node = (iId: number, iType: number, extra: Partial<TalentNodeRecord> = {}): TalentNodeRecord => ({
   iId,
@@ -10,6 +10,22 @@ const node = (iId: number, iType: number, extra: Partial<TalentNodeRecord> = {})
 })
 
 describe('talent catalog', () => {
+  it('locates class-specific rows via their gate and keeps star results separate', () => {
+    const name = { 'zh-CN': 'Power' }
+    const data = {
+      seasonTalents: {
+        trees: [{ iId: 1 }],
+        nodes: [node(11, 5, { kPosition: [0, 1], kAfterids: [12] }), node(12, 6, { levels: [31] })],
+        levels: [{ iId: 31, iJobId: [1400], name }],
+      },
+      patronTalents: { groups: [{ iID: 2, kTanlentPoints: [21] }], nodes: [{ iID: 21, name }] },
+    } as unknown as TalentCatalogDocument
+    expect(findTalents(data, 'season', 1400, ' pow ', 'gate')).toMatchObject([{ board: 1, node: 11 }])
+    expect(findTalents(data, 'season', 1410, 'pow', 'gate')).toEqual([])
+    expect(findTalents(data, 'patron', 1400, 'pow', 'gate')).toMatchObject([{ board: 2, node: 21 }])
+    expect(findTalents(data, 'patron', 1400, '  ', 'gate')).toEqual([])
+  })
+
   it('labels trees with a middle dot', () => {
     expect(treeLabel('Ⅱ+-1')).toBe('Ⅱ+·1')
     expect(treeLabel('Ⅲ')).toBe('Ⅲ')

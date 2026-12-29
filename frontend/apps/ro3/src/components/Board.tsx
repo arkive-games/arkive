@@ -69,14 +69,14 @@ export function Pager({ page, count, onPage, labels }: {
   labels: { nav: string; previous: string; next: string; page: string }
 }) {
   if (count <= 1) return null
-  const arrow = 'grid size-9 place-items-center rounded-full text-foreground/75 transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35'
+  const arrow = 'grid size-11 shrink-0 place-items-center rounded-full text-foreground/75 transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35'
   return (
-    <nav aria-label={labels.nav} className="flex items-center justify-center gap-1 border-t border-dashed border-border px-2.5 py-3 tabular-nums">
+    <nav aria-label={labels.nav} className="flex flex-wrap items-center justify-center gap-1 border-t border-dashed border-border px-2.5 py-3 tabular-nums">
       <button type="button" aria-label={labels.previous} disabled={page === 0} onClick={() => onPage(page - 1)} className={arrow}>
         <ChevronLeft aria-hidden="true" className="size-4" />
       </button>
       {pageWindow(page, count).map((slot, index) => slot === 'gap' ? (
-        <span key={`gap-${index}`} aria-hidden="true" className="w-5 text-center text-sm text-muted-foreground">…</span>
+        <span key={`gap-${index}`} aria-hidden="true" className="hidden w-5 text-center text-sm sm:block text-muted-foreground">…</span>
       ) : (
         <button
           key={slot}
@@ -85,7 +85,8 @@ export function Pager({ page, count, onPage, labels }: {
           aria-current={slot === page ? 'page' : undefined}
           onClick={() => onPage(slot)}
           className={cn(
-            'grid h-9 min-w-9 place-items-center rounded-full px-2 text-sm font-semibold transition-colors',
+            'grid size-11 shrink-0 place-items-center rounded-full px-2 text-sm font-semibold transition-colors',
+            Math.abs(slot - page) > 1 && 'max-sm:hidden',
             slot === page ? 'bg-foreground text-background' : 'text-foreground/75 hover:bg-muted hover:text-foreground',
           )}
         >

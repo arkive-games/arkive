@@ -21,7 +21,7 @@ import { buildPayload, pendingBuildGateway, type BuildGateway, type CloudBuild }
 import { emptyPlanner } from './lib/plannerModel'
 
 const session = vi.hoisted(() => ({ enabled: true, status: 'authenticated', user: { id: 'one' } as { id: string } | null }))
-vi.mock('@gamemap/auth', () => ({ useAuth: () => session }))
+vi.mock('@gamemap/auth', () => ({ ARKIVE_PRERENDER_GLOBAL: '__ARKIVE_PRERENDER__', useAuth: () => session }))
 afterEach(() => { cleanup(); vi.restoreAllMocks(); session.status = 'authenticated'; session.user = { id: 'one' } })
 const query = { collection: 'mine' as const, search: '', root: 0, branch: 0, page: 1, pageSize: 20 }
 function record(): CloudBuild {
@@ -120,4 +120,28 @@ it('does not stack a login dialog over the unsaved departure dialog', async () =
   expect(result.current.loginOpen).toBe(false)
   expect(result.current.draft.title).toBe('Unsaved')
   expect(result.current.dirty).toBe(true)
+})
+
+it('keeps the snapshot neutral and only reads the public list at runtime', async () => {
+  const gateway = api()
+  const useList = () => useBuildCloud({ ...query, collection: 'public' }, gateway)
+  vi.stubGlobal('__ARKIVE_PRERENDER__', true)
+  try {
+    const { result } = renderHook(useList)
+    await act(async () => {})
+    expect(gateway.list).not.toHaveBeenCalled()
+    expect(result.current.loading).toBe(true)
+    expect(result.current.listError).toBe('')
+  } finally {
+    cleanup()
+    vi.unstubAllGlobals()
+  }
+  vi.mocked(gateway.list).mockRejectedValueOnce(new Error('offline'))
+  const { result } = renderHook(useList)
+  await act(async () => {})
+  expect(result.current.listError).toBeTruthy()
+  await act(async () => result.current.retry())
+  expect(gateway.list).toHaveBeenCalledTimes(2)
+  expect(result.current.listError).toBe('')
+  expect(result.current.loading).toBe(false)
 })

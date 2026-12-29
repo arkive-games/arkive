@@ -57,10 +57,12 @@ function SheetContent({
   children,
   side = "bottom",
   showCloseButton = true,
+  closeLabel = "Close",
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: SheetSide
   showCloseButton?: boolean
+  closeLabel?: string
 }) {
   return (
     <SheetPortal data-slot="sheet-portal">
@@ -93,7 +95,7 @@ function SheetContent({
             )}
           >
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeLabel}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

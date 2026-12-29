@@ -9,6 +9,7 @@
     "home": "首页",
     "wiki": "百科",
     "more": "更多",
+    "close": "关闭",
     "back": "返回",
     "expandSidebar": "展开侧栏",
     "collapseSidebar": "收起侧栏"
@@ -65,6 +66,7 @@
       "publishing": "正在发布…",
       "loading": "正在读取方案…",
       "retry": "重试",
+      "listFailed": "方案列表加载失败，请重试。",
       "failed": "操作未成功，请重试。当前修改未丢失。",
       "conflict": "方案已在其他页面更新。当前修改已保留，请重新打开最新版本后再操作。",
       "notFound": "此方案不存在或已取消发布。",
@@ -408,6 +410,9 @@
       }
     },
     "talents": {
+      "search": "搜索天赋节点",
+      "position": "第{row}行第{column}列",
+      "noMatches": "没有匹配的天赋节点",
       "title": "天赋系统",
       "systemLabel": "天赋体系",
       "season": "季节天赋",

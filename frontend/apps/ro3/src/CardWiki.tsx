@@ -29,7 +29,8 @@ import {
   type WikiCard,
 } from './cardCatalog'
 import { loadWikiData, type WikiData } from './wikiData'
-import { resourceThumbnailUrl, resourceUrl } from './lib/urls'
+import { CatalogArt } from './components/CatalogArt'
+import { resourceUrl } from './lib/urls'
 import cardFrame01 from './assets/native-ui/card_img_item_01_01.webp'
 import cardFrame02 from './assets/native-ui/card_img_item_02_01.webp'
 import cardFrame03 from './assets/native-ui/card_img_item_03_01.webp'
@@ -96,7 +97,7 @@ const ATTRIBUTE_EFFECT = 1
 export function CardWiki() {
   const [data, setData] = useState<WikiData | null>(null)
   const [dataError, setDataError] = useState(false)
-  useWikiReady(data !== null || dataError)
+  useWikiReady(dataError)
   const [filters, setFilters] = useWikiState<CardFilters>('cards.filters', { category: 'ordinary', ...NO_FILTERS })
   const [query, setQuery] = useWikiState('cards.query', '')
   const [searchOpen, setSearchOpen] = useWikiState('cards.search-open', false)
@@ -286,7 +287,7 @@ export function CardWiki() {
 
       <section aria-label={text.title} className="rounded-lg border border-border bg-card">
         {dataError ? <div className="p-3"><Notice>{content.wiki.dataError}</Notice></div> : !data ? <div className="p-3"><Notice>{content.wiki.loading}</Notice></div> : (
-          <CardBoard key={filters.category} cards={cards} data={data} collection={collection} />
+          <CardBoard key={cards.length ? filters.category : 'empty'} cards={cards} data={data} collection={collection} />
         )}
       </section>
     </div>
@@ -304,6 +305,8 @@ function CardBoard({ cards, data, collection }: { cards: WikiCard[]; data: WikiD
   const [tiers, setTiers] = useWikiState<Record<number, number>>('cards.tiers', {})
   // Phones fit three across, the smallest the game's nameplates still read at.
   const [gridRef, fit] = useFit(wide ? 6.75 : 5.25)
+  // Wait for the measured grid, not the speculative six-column layout.
+  useWikiReady(fit > 0 || cards.length === 0)
   const columns = Math.max(3, Math.min(fit || 6, 10))
   const selectedIndex = cards.findIndex((card) => card.id === selectedId)
   // Wide screens always have a panel to fill; on phones it opens on a tap and closes on a second.
@@ -340,9 +343,9 @@ function CardBoard({ cards, data, collection }: { cards: WikiCard[]; data: WikiD
     <div className="grid gap-2.5 p-2.5 md:p-3.5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-4">
       <div ref={areaRef} className="min-w-0">
         <div ref={gridRef} className="grid gap-1.5 md:gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {cards.map((card, index) => (
+          {fit > 0 && cards.map((card, index) => (
             <Fragment key={card.id}>
-              <CardTile card={card} collection={collection} selected={card.id === active?.id} onSelect={() => select(card)} />
+              <CardTile card={card} eager={index < 3} collection={collection} selected={card.id === active?.id} onSelect={() => select(card)} />
               {!wide && index === rowEnd ? <div className="col-span-full pb-1 pt-2">{panel}</div> : null}
             </Fragment>
           ))}
@@ -353,7 +356,7 @@ function CardBoard({ cards, data, collection }: { cards: WikiCard[]; data: WikiD
   )
 }
 
-function CardTile({ card, collection, selected, onSelect }: { card: WikiCard; collection: boolean; selected: boolean; onSelect: () => void }) {
+function CardTile({ card, eager, collection, selected, onSelect }: { card: WikiCard; eager: boolean; collection: boolean; selected: boolean; onSelect: () => void }) {
   return (
     <button
       type="button"
@@ -366,32 +369,22 @@ function CardTile({ card, collection, selected, onSelect }: { card: WikiCard; co
       )}
     >
       <span className="block transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover:-translate-y-0.5">
-        <CardFace card={card} collection={collection} />
+        <CardFace card={card} eager={eager} collection={collection} />
       </span>
     </button>
   )
 }
 
 /** The game's own card face: the art, its rarity frame and, for collected cards, the nameplate. */
-function CardFace({ card, collection }: { card: WikiCard; collection: boolean }) {
+function CardFace({ card, eager, collection }: { card: WikiCard; eager: boolean; collection: boolean }) {
   const variant = cardFrameVariant(card.quality, collection)
   const frame = variant ? FRAMES[variant] : null
   const nameplate = variant ? NAMEPLATES[variant] : null
   const name = localizedText(card.name)
-  const fullImage = resourceUrl(card.icon)
-  const [imageSrc, setImageSrc] = useState(() => resourceThumbnailUrl(card.icon))
   return (
     <span className={cn('card-game-frame', collection && 'is-collection')}>
       <span className="card-game-frame-art">
-        <img
-          src={imageSrc}
-          alt=""
-          width={512}
-          height={512}
-          loading="lazy"
-          decoding="async"
-          onError={() => setImageSrc((current) => current === fullImage ? current : fullImage)}
-        />
+        <CatalogArt eager={eager} src={resourceUrl(card.icon)} />
       </span>
       {frame ? <img className="card-game-frame-rarity" src={frame} alt="" aria-hidden="true" /> : null}
       {nameplate ? (

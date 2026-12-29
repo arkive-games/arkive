@@ -9,7 +9,8 @@ import { Notice } from './components/wiki'
 import { GameText } from './components/GameText'
 import { LevelStepper } from './components/LevelStepper'
 import { HeaderAction } from './components/SectionNav'
-import { resourceThumbnailUrl, resourceUrl } from './lib/urls'
+import { CatalogArt } from './components/CatalogArt'
+import { resourceUrl } from './lib/urls'
 import content from './locales/zh-CN.json'
 
 const text = content.wiki.pets
@@ -83,7 +84,7 @@ export function PetWiki() {
   ]
 
   return (
-    <div className="pet-wiki flex flex-col gap-4 md:gap-5">
+    <div className="pet-wiki flex flex-col gap-4">
       <HeaderAction>
         <button
           type="button"
@@ -244,18 +245,16 @@ function QualityGroup({ quality, pets, selectedId, onSelect }: {
         aria-label={text.rosterLabel.replace('{quality}', String(quality))}
         className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-x-1 gap-y-1.5 md:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]"
       >
-        {pets.map((pet) => (
-          <PetTile key={pet.id} pet={pet} selected={pet.id === selectedId} onSelect={() => onSelect(pet)} />
+        {pets.map((pet, index) => (
+          <PetTile key={pet.id} pet={pet} eager={index < 3} selected={pet.id === selectedId} onSelect={() => onSelect(pet)} />
         ))}
       </div>
     </li>
   )
 }
 
-function PetTile({ pet, selected, onSelect }: { pet: PetRecord; selected: boolean; onSelect: () => void }) {
+function PetTile({ pet, eager, selected, onSelect }: { pet: PetRecord; eager: boolean; selected: boolean; onSelect: () => void }) {
   const name = localizedText(pet.name)
-  const fullImage = resourceUrl(pet.art.fightField)
-  const [imageSrc, setImageSrc] = useState(() => resourceThumbnailUrl(pet.art.fightField))
   return (
     <button
       type="button"
@@ -274,16 +273,7 @@ function PetTile({ pet, selected, onSelect }: { pet: PetRecord; selected: boolea
           selected ? 'ring-2 ring-[color:var(--arkive-nav-active)]' : 'ring-1 ring-inset ring-black/5',
         )}
       >
-        <img
-          src={imageSrc}
-          alt=""
-          width={512}
-          height={512}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover"
-          onError={() => setImageSrc((current) => current === fullImage ? current : fullImage)}
-        />
+        <CatalogArt eager={eager} src={resourceUrl(pet.art.fightField)} className="size-full object-cover" />
       </span>
       <span className={cn('max-w-full truncate text-xs', selected ? 'font-bold text-[color:var(--arkive-nav-active)]' : 'text-foreground/80')}>
         {name}

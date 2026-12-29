@@ -54,12 +54,14 @@ export interface EncyclopediaWorkspaceProps {
   railClassName?: string;
   /** Optional game-owned reading history, hidden with the expanded labels. */
   railFooter?: ReactNode;
+  /** Preserve row pitch and nested space for a fixed directory of single-line entries. */
+  stableRows?: boolean;
   appearance?: 'framed' | 'quiet';
   children: ReactNode;
 }
 
 /** Compose inside ArkiveContentPage. The shell owns both rail states and their common leading edge. */
-export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, onCollapsedChange, collapseLabel, expandLabel, renderLink, renderSubnavigation, railClassName, railFooter, appearance = 'quiet', children }: EncyclopediaWorkspaceProps) {
+export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, onCollapsedChange, collapseLabel, expandLabel, renderLink, renderSubnavigation, railClassName, railFooter, stableRows, appearance = 'quiet', children }: EncyclopediaWorkspaceProps) {
   const navId = useId()
   const entryLink = (entry: EncyclopediaEntry, className: string, content: ReactNode, iconOnly: boolean) => {
     const link = renderLink(entry, className, content)
@@ -70,7 +72,7 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
   return <TooltipProvider delayDuration={150}><div data-encyclopedia-workspace data-collapsed={collapsed}
     className="lg:grid lg:grid-cols-[var(--arkive-encyclopedia-rail-size)_minmax(0,1fr)] lg:items-start lg:gap-[var(--arkive-encyclopedia-desktop-gutter)]"
     style={{ '--arkive-encyclopedia-rail-size': collapsed ? 'var(--arkive-encyclopedia-rail-collapsed)' : 'var(--arkive-encyclopedia-rail-expanded)' } as CSSProperties}>
-    <aside className={cn('arkive-page-rail hidden flex-col [scrollbar-width:none] lg:flex', railClassName)} data-testid="encyclopedia-rail">
+    <aside className={cn('arkive-page-rail hidden flex-col [scrollbar-width:none] lg:flex', stableRows && 'overflow-x-hidden', railClassName)} data-testid="encyclopedia-rail">
       <div className={cn('flex gap-2', appearance === 'quiet' ? 'mb-4 items-start' : 'mb-3 min-h-10 items-center', collapsed ? 'justify-center' : 'justify-between px-2')}>
         {!collapsed && <h2 className="flex items-center gap-2 text-2xl font-extrabold leading-tight">
           <span aria-hidden className="h-[1.15em] w-1.5 shrink-0 rounded-full bg-[image:var(--arkive-warm-search)]" />{label}</h2>}
@@ -93,7 +95,7 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
             const iconOnly = collapsed
             return <div key={entry.key}>
             {entryLink(entry, cn('group flex items-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-              appearance === 'quiet' ? 'min-h-10 rounded-lg px-2 font-medium' : 'min-h-12 rounded-xl px-1 font-semibold',
+              appearance === 'quiet' ? cn('min-h-10 rounded-lg px-2 font-medium', stableRows && 'min-h-11') : 'min-h-12 rounded-xl px-1 font-semibold',
               iconOnly ? appearance === 'quiet' ? 'size-11' : 'w-full justify-center' : 'gap-3',
               currentEntry(entry, active) ? appearance === 'quiet' ? 'bg-[color:var(--arkive-filter-active)] font-semibold text-[color:var(--arkive-nav-active)]' : 'bg-card text-[color:var(--arkive-nav-active)] shadow-sm ring-1 ring-inset ring-border' : 'text-muted-foreground hover:bg-muted hover:text-foreground'),
               <><span className={cn('grid shrink-0 place-items-center', appearance === 'quiet' ? 'size-7' : 'size-9 rounded-lg', appearance === 'framed' && (currentEntry(entry, active) ? 'bg-[color:var(--arkive-filter-active)]' : 'bg-muted group-hover:bg-card'))}>{entry.icon}</span>
@@ -103,7 +105,7 @@ export function ArkiveEncyclopediaWorkspace({ groups, active, label, collapsed, 
                 cn('flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm', child.key === active ? 'bg-[color:var(--arkive-filter-active)] font-semibold text-[color:var(--arkive-nav-active)]' : 'text-muted-foreground hover:bg-muted'),
                 <><span className="grid size-5 shrink-0 place-items-center">{child.icon}</span><span className="min-w-0 break-words">{child.label}</span></>)}</div>)}
             </div>}
-            {currentEntry(entry, active) && renderSubnavigation && <div hidden={iconOnly}>{renderSubnavigation(entry)}</div>}
+            {currentEntry(entry, active) && renderSubnavigation && <div hidden={iconOnly && !stableRows} className={cn(iconOnly && stableRows && 'invisible w-[var(--arkive-encyclopedia-rail-expanded)]')}>{renderSubnavigation(entry)}</div>}
           </div>})}
         </DirectoryGroup>)}
       </nav>

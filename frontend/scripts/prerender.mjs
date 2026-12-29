@@ -172,6 +172,12 @@ for (const result of rendered) {
   const target = path.join(dist, outputFile(result.route))
   if (result.route !== '/' && fs.existsSync(target)) fail(`${target} already exists in the build`)
 }
+if (app === 'ro3' && routes.includes('/builds')) {
+  const { verifyBuildSnapshot } = await import('../apps/ro3/verify-build-snapshot.mjs')
+  const result = rendered.find(page => page.route === '/builds')
+  if (!result) fail('Missing RO3 build manual snapshot')
+  verifyBuildSnapshot(fillShell(shell, { ...result, url: locs.get(result.route) }))
+}
 const configPath = path.join(dist, 'edgeone.json')
 const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {}
 let next

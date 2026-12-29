@@ -106,7 +106,7 @@ export function ProfessionWiki() {
   }
 
   return (
-    <div className="profession-wiki flex flex-col gap-4 md:gap-5">
+    <div className="profession-wiki flex flex-col gap-4">
       <HeaderAction>
         <button
           type="button"

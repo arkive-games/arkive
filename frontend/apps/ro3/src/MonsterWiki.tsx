@@ -81,7 +81,10 @@ export function MonsterWiki() {
   const page = paging.key === filterKey ? Math.min(paging.page, count - 1) : 0
   const shown = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
-  const change = (next: Partial<MonsterFilter>) => setFilter((previous) => ({ ...previous, ...next }))
+  const change = (next: Partial<MonsterFilter>) => {
+    setPaging({ key: '', page: 0 })
+    setFilter((previous) => ({ ...previous, ...next }))
+  }
   const facetMenus = useCatalogFacetMenus()
   const elementLabel = (element: number) => (text.elementShort as Record<string, string>)[String(element)]
   const sizeLabel = (size: number) => (text.sizeShort as Record<string, string>)[String(size)]
@@ -160,7 +163,7 @@ export function MonsterWiki() {
         label={text.title}
         clearLabel={text.clear}
         choices={selectedChoices}
-        onClear={() => setFilter({ rank: 'all', band: null, element: null, race: null, size: null, query: filter.query })}
+        onClear={() => change({ rank: 'all', band: null, element: null, race: null, size: null, query: filter.query })}
       />
 
       <section ref={board} aria-label={text.title} className="scroll-mt-4 rounded-lg border border-border bg-card">

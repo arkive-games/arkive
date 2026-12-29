@@ -57,6 +57,7 @@ export interface ShellBottomNavProps {
     icon: ReactNode
     /** True when the current page is reachable only through the drawer. */
     active?: boolean
+    closeLabel?: string
     title: ReactNode
   }
   /** Secondary pages, as a card grid inside the drawer. */
@@ -225,6 +226,7 @@ export function ShellBottomNav({
       </SheetTrigger>
 
       <SheetContent
+        closeLabel={more.closeLabel}
         side="right"
         data-testid="more-sheet"
         className="arkive-more-sheet w-[min(22rem,88vw)] gap-0 overflow-y-auto p-0 pt-[env(safe-area-inset-top)] sm:max-w-none"

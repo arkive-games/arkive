@@ -145,7 +145,7 @@ export function BuildManual({ gateway }: { gateway?: BuildGateway } = {}) {
     {dialog}
     <AccountDialog open={cloud.loginOpen} onOpenChange={cloud.setLoginOpen} strings={authStringsFor('zh-CN')} />
     <SidebarSub>
-      <div role="tablist" aria-orientation="vertical" className="ro3-build-subnav my-1 ml-6 flex flex-col gap-0.5 border-l-2 border-border pl-2">
+      <div role="tablist" aria-orientation="vertical" className="ro3-build-subnav my-1 ml-[calc(0.5rem-2px)] flex flex-col gap-0.5 border-l-2 border-border pl-2">
         {SECTIONS.map(({ key, label, icon: Icon }) => {
           const selected = section === key
           return <button key={key} type="button" role="tab" aria-selected={selected} aria-label={label} title={label} onClick={() => go(key)}
@@ -208,7 +208,7 @@ export function BuildManual({ gateway }: { gateway?: BuildGateway } = {}) {
         </div>
         <div className="bm-cright">
           <label className="bm-search"><input value={query} onChange={e => { setQuery(e.target.value); setPage(1) }} placeholder={m.searchPlaceholder} aria-label={m.searchPlaceholder} /><span><Search aria-hidden="true" /></span></label>
-          <button type="button" className="bm-pill warm hidden lg:inline-flex" disabled={!loaded} onClick={() => startEdit()}><Plus aria-hidden="true" />{m.newBuild}</button>
+          <button type="button" className="bm-pill warm bm-new-desktop" disabled={!loaded} onClick={() => startEdit()}><Plus aria-hidden="true" />{m.newBuild}</button>
         </div>
       </div>
     </div>
@@ -217,7 +217,7 @@ export function BuildManual({ gateway }: { gateway?: BuildGateway } = {}) {
       : cloud.listError ? <div className="bm-empty"><p>{cloud.listError}</p>{activeGateway.available ? <button type="button" className="bm-chip" onClick={cloud.retry}>{c.retry}</button> : null}</div>
       : section !== 'rec' && cloud.auth.status !== 'authenticated' ? <div className="bm-empty"><p>{c.loginRequired}</p><button type="button" className="bm-pill" onClick={() => cloud.auth.enabled ? cloud.setLoginOpen(true) : cloud.setError(c.unavailable)}>{c.login}</button></div>
       : shown.length ? <div className="bm-rows">{shown.map(b => <BuildRow key={b.id} build={editableBuild(b)} data={data} faved={b.favorited} onOpen={() => { window.history.replaceState(window.history.state, '', section === 'mine' ? '/builds' : publicBuildLink(b.id)); cloud.selectDetail(b); setView({ mode: 'detail', id: b.id }) }} />)}</div>
-      : <div className="bm-empty"><p>{emptyText}</p>{needle ? null : <button type="button" className="bm-pill warm" disabled={!loaded} onClick={() => startEdit()}><Plus aria-hidden="true" />{m.newBuild}</button>}</div>}
+      : <div className="bm-empty"><p>{emptyText}</p></div>}
     {cloud.total > 20 || page > 1 ? <nav className="bm-pagination"><button className="bm-chip" type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{m.previousPage}</button><span>{page}/{Math.ceil(cloud.total / 20)}</span><button className="bm-chip" type="button" disabled={page * 20 >= cloud.total} onClick={() => setPage(p => p + 1)}>{m.nextPage}</button></nav> : null}
   </div>
 }

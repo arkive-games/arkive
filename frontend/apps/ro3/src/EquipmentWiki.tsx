@@ -208,7 +208,7 @@ function EquipmentTile({ group, selected, onSelect }: { group: EquipmentGroup; s
         <img src={resourceUrl(group.icon)} alt="" loading="lazy" className="size-full object-contain p-1" />
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1" style={{ backgroundColor: qualityColor(best) }} />
       </span>
-      <span className="w-full truncate text-xs font-semibold md:text-sm">{group.name}</span>
+      <span className="w-full break-words text-xs font-semibold md:text-sm">{group.name}</span>
       <span aria-hidden="true" className="-mt-0.5 flex gap-0.5">
         {group.qualities.map((quality) => <span key={quality} className="size-1.5 rounded-full" style={{ backgroundColor: qualityColor(quality) }} />)}
       </span>

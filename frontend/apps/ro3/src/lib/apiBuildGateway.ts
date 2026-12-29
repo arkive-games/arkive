@@ -45,7 +45,11 @@ export function createApiBuildGateway(client: ApiClient): BuildGateway {
             pageSize: query.pageSize,
           },
         })
-        return res.data
+        const page = res.data
+        if (!Array.isArray(page?.items) || !Number.isSafeInteger(page.total) || page.total < page.items.length) {
+          throw new BuildFailure('failed')
+        }
+        return page
       } catch (error) {
         return mapBuildError(error)
       }

@@ -27,6 +27,12 @@ const sampleBuild: CloudBuild = {
 }
 
 describe('RO3 API build gateway', () => {
+  it.each([null, {}, { items: [], total: -1 }, { items: null, total: 0 }])('rejects malformed list responses instead of rendering empty success: %j', async data => {
+    const client = mockClient()
+    client.axios.get.mockResolvedValueOnce({ data })
+    await expect(createApiBuildGateway(client).list({ collection: 'public', search: '', root: 0, branch: 0, page: 1, pageSize: 20 })).rejects.toThrow()
+  })
+
   it('resolves the ro3 module URL beside core', () => {
     expect(ro3BaseUrl('https://api.arkive.games/api/v1/core')).toBe('https://api.arkive.games/api/v1/ro3')
     expect(ro3BaseUrl('http://localhost:19000/api/v1/core/')).toBe('http://localhost:19000/api/v1/ro3')

@@ -46,6 +46,7 @@ export function BottomTabBar({ active, onNavigate }: NavigationProps) {
         icon: <Menu className="size-5" strokeWidth={1.8} />,
         active: !tabs.some((tab) => tab.key === active),
         title: content.nav.more,
+        closeLabel: content.nav.close,
       }}
       grid={{
         items: more.map((item) => ({ ...item, active: active === item.key })),

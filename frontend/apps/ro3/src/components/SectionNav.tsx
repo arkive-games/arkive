@@ -38,11 +38,13 @@ export function EncyclopediaWorkspace({ entries, active, onNavigate, label, onSu
     })) }]}
     active={active} label={label} collapsed={collapsed} onCollapsedChange={setCollapsed}
     collapseLabel={content.wiki.collapseDirectory} expandLabel={content.wiki.expandDirectory}
-    appearance="quiet"
+    appearance="quiet" stableRows
     renderLink={(entry, className, children) => <a href={hrefForKey(entry.key)}
-      onClick={navigateOnClick(entry.key as NavKey, onNavigate)} className={className}>{children}</a>}
+      aria-current={entry.key === active ? 'page' : undefined}
+      onClick={navigateOnClick(entry.key as NavKey, onNavigate)} className={cn(className,
+        entry.key === active && 'relative before:absolute before:left-0 before:h-5 before:w-1 before:rounded-full before:bg-current')}>{children}</a>}
     renderSubnavigation={() => <div ref={onSubSlot} className="empty:hidden" />}
-  >{children}</ArkiveEncyclopediaWorkspace>
+  ><div data-directory-folded={collapsed} className="group/directory">{children}</div></ArkiveEncyclopediaWorkspace>
 }
 
 /**
@@ -135,7 +137,7 @@ function SectionLink({ entry, active, onNavigate, collapsed = false }: {
       title={collapsed ? entry.label : undefined}
       className={cn(
         'group flex h-12 items-center rounded-xl px-2 text-sm font-semibold transition-[background-color,color,box-shadow]',
-        collapsed ? 'justify-center' : 'gap-3',
+        collapsed ? 'justify-center' : 'gap-3 pl-3.5',
         current
           ? 'bg-card text-[color:var(--arkive-nav-active)] shadow-[0_0.25rem_0.9rem_rgba(13,116,206,0.1),0_0_0_1px_var(--border)]'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
