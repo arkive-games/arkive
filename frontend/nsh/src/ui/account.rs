@@ -1,5 +1,5 @@
 use super::{REM, background, css_length, footer, foreground, halo, muted, noto_size, platform};
-use nsh_base::{button, dialog, input};
+use nsh_base::{button, input};
 use nsh_core::prelude::*;
 
 #[derive(Clone, Copy)]
@@ -300,8 +300,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>, font: &'static str) -> impl I
                 .child(secondary(labels.register))
                 .child(secondary(labels.forgot)),
         );
-    dialog()
-        .close_on_escape(true)
+    super::catalog_dialog(labels.title)
         .on_open(move || target.focus())
         .on_cancel(close)
         .on_close(close)

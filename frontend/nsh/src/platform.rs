@@ -303,6 +303,7 @@ catalog_art!(
 );
 pub const SEARCH: AssetFile = artwork!("search.svg", "icons/");
 pub const ARCHIVE: AssetFile = artwork!("archive.svg", "icons/");
+pub const TRASH: AssetFile = artwork!("trash.svg", "icons/");
 pub const CHEVRON: AssetFile = artwork!("chevron.svg", "icons/");
 pub const SEARCH_DARK: AssetFile = artwork!("search-dark.svg", "icons/");
 pub const CLEAR: AssetFile = artwork!("clear.svg", "icons/");
@@ -379,6 +380,7 @@ pub const TITLE_FONT: AssetFile = AssetFile {
 };
 pub const ARTWORK: &[AssetFile] = &[
     ARCHIVE,
+    TRASH,
     CHEVRON,
     SELECTED,
     WORDMARK_LIGHT,

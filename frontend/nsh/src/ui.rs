@@ -17,6 +17,13 @@ pub mod voyage;
 pub const REM: f32 = 17.0;
 pub const CONTROL_HEIGHT: f32 = css_length(3.2 * REM);
 
+fn catalog_dialog(title: &'static str) -> nsh_core::element::Modal {
+    nsh_base::dialog()
+        .label(title)
+        .animation(nsh_core::ModalAnimation::None)
+        .close_on_escape(true)
+}
+
 const fn css_length(value: f32) -> f32 {
     (value * 64.0) as i32 as f32 / 64.0
 }

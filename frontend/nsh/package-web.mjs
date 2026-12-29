@@ -62,6 +62,7 @@ for (const [uri, markup] of Object.entries(icons)) {
   }
 }
 adapt('crates/nsh-platform-web/web/nsh.js', [
+  ['}, motion === "none" ? 0 : 350);\n    };', '}, this.modalMotion(el) === "none" ? 0 : 350);\n    };'],
   ['.nsh-clip { overflow: clip; }', `$&
 .nsh-clip:has(> img.nsh-fit-cover) { overflow: var(--nsh-cover-overflow, clip); }`],
   ['const NAVIGATED = new Set(', `const arkiveIcons = new Map(${JSON.stringify(Object.entries(icons))});\n$&`],
@@ -201,6 +202,35 @@ $&
   left: 50% !important;
   translate: -50% -50%;
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+}
+[data-testid="settings-dialog"] {
+  color: #202020;
+  border-color: #d9d9d9;
+  scrollbar-color: color-mix(in srgb, #646464 42%, transparent) transparent;
+}
+.nsh-root:has(img[data-dark-wordmark]) [data-testid="settings-dialog"] {
+  color: #eee;
+  border-color: #3a3a3a;
+  scrollbar-color: color-mix(in srgb, #b4b4b4 42%, transparent) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="settings-dialog"] { transition: color .18s, border-color .18s, scrollbar-color .18s; }
+  [data-testid="settings-title"] .nsh-run { transition: color .18s; }
+}
+[data-testid="local-data-confirm"] {
+  --dialog-base: #fcfcfc;
+  --dialog-danger: #ce2c31;
+  background: linear-gradient(155deg, color-mix(in srgb, #ffd8a0 13%, var(--dialog-base)), var(--dialog-base) 44%) !important;
+}
+.nsh-root:has(img[data-dark-wordmark]) [data-testid="local-data-confirm"] {
+  --dialog-base: #111;
+  --dialog-danger: #e5484d;
+}
+[data-testid="local-data-badge"] svg { stroke: var(--dialog-danger); }
+[data-testid="local-data-ring"] { animation-timing-function: linear !important; }
+[data-testid="local-data-chip"] .nsh-run {
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, var(--dialog-danger) 60%, transparent);
 }
 [data-testid="account-dialog"] {
   top: 50% !important;

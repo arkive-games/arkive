@@ -2,7 +2,7 @@ use super::header::{self, Panel, Preferences};
 use super::{
     REM, account, background, border, css_length, foreground, muted, noto_size, platform, surface,
 };
-use nsh_base::{button, dialog};
+use nsh_base::button;
 use nsh_core::prelude::*;
 
 #[derive(Clone, Copy)]
@@ -414,6 +414,7 @@ pub fn dialog_content(
         .h(px((title_size * 1.5).max(2.0 * REM)))
         .child(
             text(labels.title)
+                .test_id("settings-title")
                 .font_family("Resource Han Rounded CN")
                 .text_size(px(title_size))
                 .line_height(px(title_size * 1.5))
@@ -505,8 +506,7 @@ pub fn dialog_content(
                 .mt(px(REM))
                 .child(content),
         );
-    dialog()
-        .close_on_escape(true)
+    super::catalog_dialog(labels.title)
         .on_open(move || target.focus())
         .on_cancel(dismiss)
         .on_close(dismiss)
@@ -527,9 +527,80 @@ pub fn dialog_content(
                 .child(panel)
                 .child(when(
                     move || confirming.get(),
-                    move || confirmation(labels, confirming, status, width, origin),
+                    move || confirmation(labels, confirming, status, width, origin, font),
                 )),
         )
+}
+
+fn destructive() -> Rgba {
+    rgb(if dark() { 0xe5484d } else { 0xce2c31 })
+}
+
+fn warning_badge() -> impl IntoElement {
+    view()
+        .test_id("local-data-badge")
+        .size(px(4.5 * REM))
+        .rounded(px(2.25 * REM))
+        .bg(|| rgba(if dark() { 0xe5484d1a } else { 0xce2c311a }))
+        .items_center()
+        .justify_center()
+        .child(
+            view()
+                .test_id("local-data-ring")
+                .absolute()
+                .top(px(-0.5 * REM))
+                .left(px(-0.5 * REM))
+                .size(px(5.5 * REM))
+                .rounded(px(2.75 * REM))
+                .border_2()
+                .border_dashed()
+                .border_color(|| rgba(if dark() { 0xe5484d40 } else { 0xce2c3140 }))
+                .animation(
+                    nsh_core::KeyframeAnimation::new(nsh_core::Keyframes::Spin).duration(18000.0),
+                ),
+        )
+        .child(
+            image(platform::TRASH.uri)
+                .size(px(1.75 * REM))
+                .tint_color(destructive),
+        )
+}
+
+fn clear_items(labels: Labels) -> impl IntoElement {
+    let items = [
+        labels.rows[0],
+        labels.rows[1],
+        labels.rows[2],
+        labels.progress,
+    ];
+    view()
+        .w_full()
+        .mt(px(REM))
+        .flex_row()
+        .flex_wrap()
+        .justify_center()
+        .gap(px(0.375 * REM))
+        .children(items.map(|item| {
+            let label = text(item)
+                .number_of_lines(1)
+                .text_size(noto_size(0.8125 * REM, FontWeight::SEMIBOLD))
+                .font_weight(FontWeight::SEMIBOLD)
+                .line_height(px(1.21875 * REM))
+                .line_through()
+                .text_decoration_color(|| rgba(if dark() { 0xe5484d99 } else { 0xce2c3199 }));
+            #[cfg(arkive_browser)]
+            let label = label.w(px(platform::label_width(
+                &format!("600 {}px 'Noto Sans SC Thin'", 0.8125 * REM),
+                item,
+            )));
+            view()
+                .test_id("local-data-chip")
+                .px(px(0.75 * REM))
+                .py(px(0.375 * REM))
+                .rounded(px(REM))
+                .bg(|| rgba(if dark() { 0xeeeeee0f } else { 0x2020200f }))
+                .child(label)
+        }))
 }
 
 fn confirmation(
@@ -538,14 +609,97 @@ fn confirmation(
     status: Signal<Option<usize>>,
     width: f32,
     origin: ElementRef,
+    font: &'static str,
 ) -> impl IntoElement {
     let cancel = element_ref();
     let dismiss = move || {
         open.set(false);
         request_animation_frame(move |_| origin.focus());
     };
-    dialog()
-        .close_on_escape(true)
+    let actions = view()
+        .flex_row()
+        .w_full()
+        .mt(px(1.5 * REM))
+        .gap(px(0.625 * REM))
+        .children([labels.cancel, labels.confirm].into_iter().enumerate().map(
+            move |(index, label)| {
+                button()
+                    .accessibility_label(Some(label.into()))
+                    .cursor_pointer()
+                    .focus_visible(super::focus_ring)
+                    .when(index == 0, |item| {
+                        item.element_ref(&cancel)
+                            .bg(background)
+                            .border_1()
+                            .border_color(border)
+                    })
+                    .when(index == 1, |item| {
+                        item.bg(destructive)
+                            .text_color(|| rgb(if dark() { 0x111111 } else { 0xffffff }))
+                            .shadow([BoxShadow {
+                                offset_y: px(10.0),
+                                blur: px(20.0),
+                                spread: px(-10.0),
+                                color: rgba(if dark() { 0xe5484dcc } else { 0xce2c31cc })
+                                    .to_packed(),
+                                ..Default::default()
+                            }])
+                    })
+                    .flex_1()
+                    .h(px(2.75 * REM))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(1.375 * REM))
+                    .on_press(move || {
+                        if index == 1 {
+                            platform::clear_local_data(3);
+                            status.set(Some(3));
+                        }
+                        dismiss();
+                    })
+                    .child(
+                        text(label)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(px(0.875 * REM))
+                            .line_height(px(1.25 * REM)),
+                    )
+            },
+        ));
+    let content = view()
+        .px(px(1.5 * REM))
+        .pt(px(2.0 * REM))
+        .pb(px(1.5 * REM))
+        .items_center()
+        .child(warning_badge())
+        .child(
+            text(labels.confirm_title)
+                .mt(px(REM))
+                .font_family("Resource Han Rounded CN")
+                .text_center()
+                .font_weight(FontWeight::BOLD)
+                .text_size(px(1.25 * REM))
+                .line_height(px(1.875 * REM)),
+        )
+        .child(
+            text(labels.description)
+                .mt(px(0.375 * REM))
+                .text_center()
+                .text_size(px(0.875 * REM))
+                .line_height(px(css_length(1.421875 * REM)))
+                .text_color(muted),
+        )
+        .child(clear_items(labels))
+        .child(
+            text(labels.warning)
+                .mt(px(0.875 * REM))
+                .text_color(destructive)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_size(px(0.75 * REM))
+                .line_height(px(1.125 * REM)),
+        )
+        .child(actions);
+    super::catalog_dialog(labels.confirm_title)
+        .role(AccessibilityRole::AlertDialog)
         .on_cancel(dismiss)
         .on_close(dismiss)
         .on_open(move || cancel.focus())
@@ -555,85 +709,20 @@ fn confirmation(
                 .items_center()
                 .justify_center()
                 .bg(rgba(0x00000080))
+                .font_family(font)
                 .text_color(foreground)
                 .child(
                     scroll()
                         .test_id("local-data-confirm")
-                        .w(px(width.min(26.0 * REM)))
+                        .w(px(width))
                         .max_h(px(0.85 * window().height.0))
                         .bg(background)
+                        .bg_linear(deg(155.0))
+                        .gradient_from(rgb(if dark() { 0x302b24 } else { 0xfcf7f0 }))
+                        .gradient_to(background())
+                        .gradient_to_position(percentage(0.44))
                         .rounded(px(1.5 * REM))
-                        .child(
-                            view()
-                                .p(px(1.5 * REM))
-                                .gap(px(REM))
-                                .items_center()
-                                .child(heading(labels.confirm_title))
-                                .child(
-                                    text(labels.description)
-                                        .text_center()
-                                        .text_size(px(0.875 * REM))
-                                        .text_color(muted),
-                                )
-                                .child(
-                                    view()
-                                        .flex_row()
-                                        .flex_wrap()
-                                        .justify_center()
-                                        .gap(px(0.5 * REM))
-                                        .children(
-                                            [
-                                                labels.rows[0],
-                                                labels.rows[1],
-                                                labels.rows[2],
-                                                labels.progress,
-                                            ]
-                                            .map(
-                                                |item| {
-                                                    text(item)
-                                                        .text_size(px(0.75 * REM))
-                                                        .bg(surface)
-                                                        .rounded(px(REM))
-                                                        .px(px(0.5 * REM))
-                                                },
-                                            ),
-                                        ),
-                                )
-                                .child(
-                                    text(labels.warning)
-                                        .text_color(rgb(0xce2c31))
-                                        .text_size(px(0.875 * REM)),
-                                )
-                                .child(view().flex_row().w_full().gap(px(0.625 * REM)).children(
-                                    [labels.cancel, labels.confirm].into_iter().enumerate().map(
-                                        move |(index, label)| {
-                                            button()
-                                                .accessibility_label(Some(label.into()))
-                                                .cursor_pointer()
-                                                .focus_visible(super::focus_ring)
-                                                .when(index == 0, |item| {
-                                                    item.element_ref(&cancel).bg(surface)
-                                                })
-                                                .when(index == 1, |item| {
-                                                    item.bg(rgb(0xce2c31)).text_color(rgb(0xffffff))
-                                                })
-                                                .flex_1()
-                                                .h(px(2.75 * REM))
-                                                .items_center()
-                                                .justify_center()
-                                                .rounded(px(REM))
-                                                .on_press(move || {
-                                                    if index == 1 {
-                                                        platform::clear_local_data(3);
-                                                        status.set(Some(3));
-                                                    }
-                                                    dismiss();
-                                                })
-                                                .child(text(label).text_size(px(0.875 * REM)))
-                                        },
-                                    ),
-                                )),
-                        ),
+                        .child(content),
                 ),
         )
 }

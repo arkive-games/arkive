@@ -7,6 +7,44 @@ const { react } = JSON.parse(readFileSync(new URL('coverage.json', import.meta.u
 const { clock, timezone } = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
 verifyReactSource(react)
 
+async function confirmationFrames(page, reference) {
+  const panel = page.getByRole('alertdialog')
+  const badge = panel.locator(reference ? '.arkive-clear-badge' : '[data-testid=local-data-badge]')
+  const frames = await badge.evaluate(async node => {
+    await new Promise(requestAnimationFrame)
+    const spin = node.getAnimations({ subtree: true }).find(item => item.effect.getTiming().iterations === Infinity)
+    if (!spin) throw new Error('Missing warning ring animation')
+    const { duration, easing } = spin.effect.getTiming()
+    spin.pause()
+    const samples = [0, 2250, 4500, 9000, 13500, 18000].map(time => {
+      spin.currentTime = time
+      const style = getComputedStyle(spin.effect.target, spin.effect.pseudoElement)
+      return style.transform
+    })
+    spin.play()
+    return { duration, easing, samples }
+  })
+  assert.equal(frames.duration, 18000)
+  assert.equal(frames.easing, 'linear')
+  assert.notEqual(frames.samples[0], frames.samples[2])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await badge.evaluate(async node => {
+    await new Promise(requestAnimationFrame)
+    if (node.getAnimations({ subtree: true }).some(item => item.effect.getTiming().iterations === Infinity)) {
+      throw new Error('Warning ring still rotating with reduced motion')
+    }
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const rect = await panel.locator(reference ? '.arkive-clear-chips li' : '[data-testid=local-data-chip]').evaluateAll(nodes =>
+    nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [node.innerText, x, y, width, height]
+    }))
+  assert.equal(rect.length, 4)
+  const bounds = reference ? panel : panel.getByTestId('local-data-confirm')
+  return { frames, chips: rect, badge: await badge.boundingBox(), bounds: await bounds.boundingBox() }
+}
+
 async function exercise(browser, reference, viewport) {
   const mobile = viewport.width < 768
   const page = await browser.newPage({ viewport, locale: 'en-US', timezoneId: timezone, hasTouch: mobile })
@@ -26,6 +64,17 @@ async function exercise(browser, reference, viewport) {
       await page.goto('http://127.0.0.1:15192/')
       await page.getByTestId('catalog-grid').waitFor()
     }
+    await page.evaluate(() => {
+      window.dialogMotion = []
+      const record = event => {
+        if (!event.target.matches('[role=dialog], [role=alertdialog], [aria-modal=true], [data-testid=settings-dialog], [data-testid=local-data-confirm]')) return
+        if (event.animationName || ['transform', 'translate', 'opacity', 'scale'].includes(event.propertyName)) {
+          window.dialogMotion.push(event.animationName ?? event.propertyName)
+        }
+      }
+      document.addEventListener('transitionrun', record, true)
+      document.addEventListener('animationstart', record, true)
+    })
     if (mobile) {
       await activate(button('Open menu'))
       await activate(page.locator(reference ? '.home-sheet' : '[data-testid=mobile-sheet]').getByRole('button', { name: 'Site settings' }))
@@ -43,6 +92,25 @@ async function exercise(browser, reference, viewport) {
     const geometry = await dialog.boundingBox()
     const dark = page.getByTestId('settings-general-theme-dark')
     await activate(dark)
+    const color = await dialog.evaluate(async root => {
+      const title = root.querySelector('h2, [data-testid=settings-title] .nsh-run')
+      await new Promise(requestAnimationFrame)
+      const transitions = root.getAnimations({ subtree: true }).filter(animation =>
+        animation.transitionProperty === 'color' && [title, root].includes(animation.effect.target))
+      if (!transitions.length) throw new Error('Missing theme color transition')
+      const { duration, easing } = transitions[0].effect.getTiming()
+      const samples = [0, 45, 90, 135, 180].map(time => {
+        for (const transition of transitions) {
+          transition.pause()
+          transition.currentTime = time
+        }
+        return getComputedStyle(title).color
+      })
+      for (const transition of transitions) transition.finish()
+      return { duration, easing, samples }
+    })
+    assert.equal(color.duration, 180)
+    assert.equal(new Set(color.samples).size, 5)
     await dialog.locator('[data-testid=settings-general-theme-dark][aria-pressed=true]').waitFor()
     await activate(dialog.getByText('Local data', { exact: true }))
     await page.evaluate(() => {
@@ -56,6 +124,12 @@ async function exercise(browser, reference, viewport) {
     const all = page.getByTestId('local-data-clear-all')
     const before = await keys()
     assert.equal(before.length, 5)
+    await activate(all)
+    await focused(button('Keep it'))
+    const confirmation = await confirmationFrames(page, reference)
+    await page.keyboard.press('Escape')
+    await focused(all)
+    assert.deepEqual(await keys(), before)
     await activate(all)
     await focused(button('Keep it'))
     await activate(button('Keep it'))
@@ -78,10 +152,11 @@ async function exercise(browser, reference, viewport) {
     assert.ok(await dialog.isVisible())
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
+    const motion = await page.evaluate(() => window.dialogMotion)
     await page.reload()
     await page.waitForFunction(() => document.documentElement.lang === 'ja-JP')
     assert.deepEqual(errors, [])
-    return geometry
+    return { geometry, confirmation, motion, color }
   } finally {
     await page.close()
   }
@@ -93,7 +168,10 @@ try {
     const viewport = { width, height: 844 }
     const expected = await exercise(browser, true, viewport)
     const actual = await exercise(browser, false, viewport)
-    console.log(width, 'settings actions matched', { expected, actual })
+    assert.deepEqual(actual.motion, expected.motion)
+    assert.deepEqual(actual.color, expected.color)
+    assert.deepEqual(actual.confirmation.frames, expected.confirmation.frames)
+    console.log(width, 'settings actions and warning motion matched', { settings: actual.geometry, confirmation: actual.confirmation.bounds })
     if (process.argv.includes('--compare')) assert.deepEqual(actual, expected)
   }
 } finally {

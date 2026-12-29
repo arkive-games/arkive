@@ -395,6 +395,60 @@ func exercise() async throws {
     guard try await dialogPixels()[3] == 204 else { throw CheckError.failed("Password icon did not focus") }
     _ = try await key(53)
     guard positionOf(root, "account-dialog") == nil else { throw CheckError.failed("Escape left the dialog open") }
+    func findControl(_ node: AXUIElement, _ name: String) -> AXUIElement? {
+        if [kAXIdentifierAttribute, kAXTitleAttribute, kAXDescriptionAttribute].contains(where: {
+            read(node, $0) as? String == name
+        }) { return node }
+        for child in read(node, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+            if let control = findControl(child, name) { return control }
+        }
+        return nil
+    }
+    func activate(_ name: String) async throws {
+        guard let control = findControl(root, name),
+              AXUIElementPerformAction(control, kAXPressAction as CFString) == .success else {
+            throw CheckError.failed("Missing action: \(name)")
+        }
+        try await Task.sleep(for: .milliseconds(250))
+    }
+    try await activate("footer-settings")
+    try check(focusedNode(), "settings-close")
+    try await activate("Local data")
+    try await activate("local-data-clear-all")
+    guard let panel = positionOf(root, "local-data-confirm") else { throw CheckError.failed("Missing confirmation") }
+    let center = CGPoint(x: window.frame.width / 2, y: panel.y - window.frame.minY + 72.25)
+    func warningRing() async throws -> Set<Int> {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Missing warning ring capture")
+        }
+        var red = Set<Int>()
+        for row in (Int(center.y) - 50)...(Int(center.y) + 50) where row >= 0 && row < image.height {
+            for column in (Int(center.x) - 50)...(Int(center.x) + 50) where column >= 0 && column < image.width {
+                let radius = hypot(CGFloat(row) - center.y, CGFloat(column) - center.x)
+                if radius < 42 || radius > 49 { continue }
+                let offset = row * image.bytesPerRow + column * 4
+                if Int(bytes[offset + 2]) - Int(bytes[offset + 1]) > 27 { red.insert(offset) }
+            }
+        }
+        guard red.count > 100 else { throw CheckError.failed("Missing dashed ring") }
+        return red
+    }
+    let initialRing = try await warningRing()
+    var changes = [Int]()
+    for _ in 0..<4 {
+        try await Task.sleep(for: .milliseconds(105))
+        changes.append(initialRing.symmetricDifference(try await warningRing()).count)
+    }
+    try await activate("Keep it")
+    guard positionOf(root, "local-data-confirm") == nil, positionOf(root, "settings-close") != nil else {
+        throw CheckError.failed("Cancellation did not return to settings")
+    }
+    try await activate("settings-close")
+    print("Warning ring pixel changes", changes)
+    guard reduced ? changes.allSatisfy({ $0 == 0 }) : changes.filter({ $0 > 100 }).count >= 2 else {
+        throw CheckError.failed("Unexpected warning motion")
+    }
 }
 
 _ = NSApplication.shared
