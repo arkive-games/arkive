@@ -424,6 +424,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - About Arkive, Contact us and Update history use temporary React handoffs on Mac and web. Enter opened each expected dialog on the local React site in Chromium. Native dialog implementations, Mac destination verification and WeChat access to these actions remain open. Site settings stays in Rust.
 - A wrapped filing link initially displaced the footer by one line at 768 pixels. Constraining the link to its column restored the exact crop and scroll indicator. All eight footer layouts match. The strict web catalog suite still fails. The rebuilt Mini Program passed the simulated interaction checks and all 20 cover rectangles; main and engine packages measure 1,645,072 and 1,017,949 uncompiled bytes respectively.
 
+### Desktop logo focus — 2026-12-29
+
+- Shift+Tab from Discover games now gives the desktop logo a rounded two-pixel ring while its wordmark fades. In the packaged Mac replay, 536 blue pixels appeared around the logo and none remained after Tab returned to Discover games. The remaining normal-motion checks passed.
+- Chromium compared desktop and mobile wordmark opacity at 0, 20 and 45 ms, then at the beginning, midpoint and end of the interrupted return. The desktop hand cursor, ring and fade matched React in both themes. Both reduced-motion checks passed separately, including the reference's 0.01 ms ring transition. Mac Reduce Motion remains unverified.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

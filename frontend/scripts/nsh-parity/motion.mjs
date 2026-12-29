@@ -370,24 +370,22 @@ async function searchFocus(browser, reference, hasTouch) {
   }
 }
 
-async function mobileHeader(page, reference, reduced) {
-  const brand = page.getByTestId('mobile-brand-link')
-  const actions = page.locator(reference ? '.home-round' : '[data-testid=catalog-utility]')
-  const language = actions.first()
-  const pointers = []
-  for (const control of [brand, actions.first(), actions.nth(1), actions.last()]) pointers.push(await cursor(control))
-  await page.keyboard.press('Tab')
+async function brandFocus(brand, reduced) {
   await brand.focus()
   const fade = await brand.evaluate(async (node, reduced) => {
+    if (!node.matches(':focus-visible')) throw new Error('Wordmark has no keyboard focus')
+    const ring = () => getComputedStyle(node).boxShadow.split(/, (?=[a-z])/).filter(layer => layer.includes('0px 0px 0px 2px'))
     const mark = node.firstElementChild
     const opacity = () => getComputedStyle(mark).opacity
     const animation = () => mark.getAnimations().find(item => item.transitionProperty === 'opacity')
     await new Promise(requestAnimationFrame)
     if (reduced) {
-      if (animation()?.effect.getTiming().duration > 0.01) throw new Error('Wordmark motion was not reduced')
-      await animation()?.finished
-      return [opacity()]
+      const effects = node.getAnimations({ subtree: true })
+      if (effects.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Wordmark motion was not reduced')
+      await Promise.all(effects.map(item => item.finished))
+      return { ring: ring(), frames: [opacity()] }
     }
+    const focused = ring()
     const entry = animation()
     const { duration, easing } = entry.effect.getTiming()
     entry.pause()
@@ -406,9 +404,25 @@ async function mobileHeader(page, reference, reduced) {
       frames.push(opacity())
     }
     exit.finish()
-    return { duration, easing, reverse, frames }
+    return { ring: focused, duration, easing, reverse, frames }
   }, reduced)
   if (reduced) await brand.blur()
+  assert.equal(await brand.evaluate(async node => {
+    await new Promise(requestAnimationFrame)
+    await Promise.all(node.getAnimations().map(item => item.finished))
+    return getComputedStyle(node).boxShadow.includes('0px 0px 0px 2px')
+  }), false)
+  return fade
+}
+
+async function mobileHeader(page, reference, reduced) {
+  const brand = page.getByTestId('mobile-brand-link')
+  const actions = page.locator(reference ? '.home-round' : '[data-testid=catalog-utility]')
+  const language = actions.first()
+  const pointers = []
+  for (const control of [brand, actions.first(), actions.nth(1), actions.last()]) pointers.push(await cursor(control))
+  await page.keyboard.press('Tab')
+  const fade = await brandFocus(brand, reduced)
   const outline = await tab(page, language)
   await language.hover()
   await page.mouse.down()
@@ -554,9 +568,16 @@ async function exercise(browser, profile, reference) {
     const card = await cardMotion(page, cover, reference, reduced)
     const dialog = await dialogFocus(page, bookmark, reference, reduced)
     const footer = await footerControls(page, reference)
+    const brand = page.getByTestId('brand-link')
+    await routes.first().focus()
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await brand.evaluate(node => node === document.activeElement))
+    const logo = await brandFocus(brand, reduced)
+    assert.equal(logo.ring.length, 1)
+    pointers.push(await cursor(brand))
     const keyboard = await keyboardNavigation(page, routes, reduced)
     assert.deepEqual(errors, [])
-    return { pointers, navigation, search, focus, menus, destinations, selection, card, dialog, footer, keyboard }
+    return { pointers, navigation, search, focus, menus, destinations, selection, card, dialog, footer, logo, keyboard }
   } finally {
     await page.close()
   }

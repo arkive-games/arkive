@@ -323,6 +323,13 @@ fn desktop_bar(
                     view()
                         .test_id("brand-link")
                         .cursor_pointer()
+                        .rounded(px(1.5 * REM))
+                        .focus_visible(|style| {
+                            style.shadow([BoxShadow {
+                                spread: px(2.0),
+                                ..super::halo(255)
+                            }])
+                        })
                         .group()
                         .role(AccessibilityRole::Link)
                         .label(labels.brand)

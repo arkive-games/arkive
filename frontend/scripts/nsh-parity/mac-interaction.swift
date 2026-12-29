@@ -317,7 +317,7 @@ func exercise() async throws {
         let actual = [kAXRoleAttribute, kAXDescriptionAttribute, kAXIdentifierAttribute].compactMap { read(node, $0) as? String }
         guard actual.contains(expected) else { throw CheckError.failed("Expected \(expected), got \(actual)") }
     }
-    func ring(_ target: String, _ columns: Range<Int>, rows: Range<Int> = 130..<200) async throws {
+    func ring(_ target: String, _ columns: Range<Int>, rows: Range<Int> = 130..<200, visible: Bool = true) async throws {
         let image = try await frame()
         guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
             throw CheckError.failed("Expected four-channel window capture")
@@ -329,7 +329,7 @@ func exercise() async throws {
                 if bytes[offset] > 160 && bytes[offset + 1] < 160 && bytes[offset + 2] < 80 { count += 1 }
             }
         }
-        guard count > 100 else { throw CheckError.failed("Missing focus ring: \(target)") }
+        guard visible ? count > 100 : count == 0 else { throw CheckError.failed("Unexpected focus ring: \(target), \(count) pixels") }
         print(target, "blue focus pixels", count)
     }
     func bookmarkInk() async throws -> Int {
@@ -425,8 +425,11 @@ func exercise() async throws {
     try check(await key(53), "Language")
     let navigation = ["Discover games", "All games", "Tool library", "Forum"]
     for target in navigation.reversed() { try check(await key(48, shift: true), target) }
-    for target in navigation.dropFirst() {
+    try check(await key(48, shift: true), "brand-link")
+    try await ring("Brand", 25..<200, rows: 48..<110)
+    for target in navigation {
         try check(await key(48), target)
+        if target == "Discover games" { try await ring("Brand", 25..<200, rows: 48..<110, visible: false) }
         if target == "Tool library" { try await ring(target, 637..<754, rows: 52..<106) }
     }
     try check(await key(44), kAXTextFieldRole)
