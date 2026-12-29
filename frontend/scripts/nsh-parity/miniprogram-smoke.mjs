@@ -114,6 +114,69 @@ for (const [family, data] of [['sc', fonts.data], ['sc', supplemental.additional
 console.log('WASM bytes (compressed, raw):', compressed.length, bytes.length)
 
 const locales = ['en-US', 'zh-CN', 'zh-TW', 'ja-JP', 'ko-KR']
+const covers = JSON.parse(readFileSync(new URL('miniprogram-covers.json', import.meta.url)))
+assert.equal(covers.react, JSON.parse(readFileSync(new URL('coverage.json', import.meta.url))).react)
+const cropDifferences = []
+
+async function verifyCoverReference() {
+  const { openCatalog, settleReference, verifyReactSource } = await import('./catalog-reference.mjs')
+  const { chromium } = await import('playwright')
+  const { clock, timezone } = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)))
+  verifyReactSource(covers.react)
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', deviceScaleFactor: covers.scale, timezoneId: timezone })
+    await openCatalog(page, clock, link => link.click())
+    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport)
+      await settleReference(page, viewport, true)
+      const measured = await page.locator('.catalog-game-cover img').evaluateAll(images => {
+        const snap = value => Math.round(value * devicePixelRatio) / devicePixelRatio
+        return Object.fromEntries(images.map(image => {
+          const clip = image.parentElement.getBoundingClientRect()
+          const box = image.getBoundingClientRect()
+          const style = getComputedStyle(image)
+          if (style.objectFit !== 'cover' || !/^[\d.]+% [\d.]+%$/.test(style.objectPosition)) {
+            throw new Error(`Unexpected cover style for ${image.src}`)
+          }
+          const [horizontal, vertical] = style.objectPosition.split(' ').map(value => parseFloat(value) / 100)
+          const scale = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight)
+          const width = image.naturalWidth * scale
+          const height = image.naturalHeight * scale
+          const left = box.left + (box.width - width) * horizontal
+          const top = box.top + (box.height - height) * vertical
+          return [new URL(image.src).pathname.split('/').pop(), [
+            snap(clip.right) - snap(clip.left), snap(clip.bottom) - snap(clip.top),
+            snap(left) - snap(clip.left), snap(top) - snap(clip.top),
+            snap(left + width) - snap(left), snap(top + height) - snap(top),
+          ]]
+        }))
+      })
+      assert.deepEqual(measured, covers[`${viewport.width}x${viewport.height}`])
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+if (process.argv.includes('--compare')) await verifyCoverReference()
+
+function compareCovers(nodes, viewport) {
+  const size = `${viewport.width}x${viewport.height}`
+  const expected = covers[size]
+  assert.equal(Object.keys(expected).length, 10)
+  for (const [name, bounds] of Object.entries(expected)) {
+    const image = nodes.find(node => node.im?.src.endsWith(`/${name}`))
+    assert.equal(image?.im.mode, 'scaleToFill', name)
+    const frame = nodes.find(parent => parent.c.includes(image))
+    assert.match(frame.s, /overflow:hidden;/)
+    const actual = [...frame.f.slice(2), ...image.f]
+    const [width, height, left, top, imageWidth, imageHeight] = actual
+    assert.ok(left <= 0 && top <= 0 && left + imageWidth >= width && top + imageHeight >= height, name)
+    if (actual.some((value, index) => value !== bounds[index])) cropDifferences.push({ size, name, bounds, actual })
+  }
+}
+
 assert.deepEqual(preferences.languages, locales)
 for (const language of locales) {
   const [placeholder, , , , emptyTitle] = readFileSync(join(root, 'locales', `${language}.txt`), 'utf8').split(/\r?\n/)
@@ -179,6 +242,19 @@ for (const language of locales) {
       assert.ok(check(), 'expected a catalog transition')
     }
     await waitFor(visible)
+    if (language === 'en-US') {
+      assert.equal(host.device().pixelRatio, covers.scale)
+      compareCovers(nodes(), viewport)
+      const cover = () => nodes().find(node => node.im?.src.endsWith('/petit-planet-catalog.jpg'))
+      const portraitWidth = cover().f[2]
+      viewport = { width: 844, height: 390 }
+      resize()
+      await waitFor(() => cover()?.f[2] > portraitWidth)
+      compareCovers(nodes(), viewport)
+      viewport = { width: 390, height: 844 }
+      resize()
+      await waitFor(() => cover()?.f[2] === portraitWidth)
+    }
     const artwork = nodes().flatMap(node => node.im && !node.im.src.endsWith('.svg') ? [node.im.src] : [])
     assert.equal(new Set(artwork).size, records.length * 2)
     for (const url of artwork) {
@@ -428,3 +504,6 @@ for (const failure of ['timeout', 'rejected']) {
   assert.ok(operation[2].css.startsWith("'PingFang SC'"))
   console.log(failure, 'simulated fallback passed')
 }
+
+console.log('Simulated cover bounds differing from React:', cropDifferences.length, 'of 20')
+if (process.argv.includes('--compare')) assert.deepEqual(cropDifferences, [])

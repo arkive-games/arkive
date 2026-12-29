@@ -77,5 +77,23 @@ fn main() {
         && std::env::var("NSH_TARGET").as_deref() == Ok("miniprogram")
     {
         println!("cargo:rustc-cfg=arkive_miniprogram");
+        let assets = "../apps/meta/src/assets";
+        println!("cargo:rerun-if-changed={assets}");
+        for entry in std::fs::read_dir(assets).unwrap() {
+            let file = entry.unwrap().path();
+            let name = file.file_name().unwrap().to_str().unwrap();
+            if !["-banner.webp", "-catalog.webp", "-catalog.jpg"]
+                .iter()
+                .any(|suffix| name.ends_with(suffix))
+            {
+                continue;
+            }
+            let size = imagesize::size(&file).unwrap();
+            std::fs::write(
+                output.join(format!("{name}.rs")),
+                format!("({}, {})", size.width, size.height),
+            )
+            .unwrap();
+        }
     }
 }

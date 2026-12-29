@@ -75,6 +75,7 @@ name = "arkive-nsh"
 version = "0.1.0"
 dependencies = [
  "icu_normalizer",
+ "imagesize",
  "nsh-base",
  "nsh-core",
  "wasm-bindgen",

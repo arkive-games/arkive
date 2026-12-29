@@ -1,0 +1,28 @@
+{
+  "react": "41da73b779dfd9855ef796f043aa6478b7495ff3",
+  "scale": 2,
+  "390x844": {
+    "petit-planet-catalog.jpg": [156, 156, -93, 0, 338, 156],
+    "glimmith-catalog.webp": [156, 156, -229, 0, 483.5, 156],
+    "silverpalace-catalog.webp": [156, 156.5, 0, 0, 156, 156.5],
+    "oss-catalog.webp": [156, 156.5, 0, -67.5, 156, 234],
+    "aion2-banner.webp": [156, 156, -48, 0, 374, 156],
+    "palworld-catalog.webp": [156, 156, -64, 0, 277, 156],
+    "gmzz-catalog.webp": [156, 156, -50.5, 0, 233.5, 156],
+    "ro3-catalog.webp": [156, 156, -157, -1.5, 313, 176.5],
+    "vrising-banner.webp": [156, 156, -109.5, 0, 374.5, 156],
+    "pbz-catalog.webp": [156, 156, -87, 0, 309, 156]
+  },
+  "844x390": {
+    "petit-planet-catalog.jpg": [228, 170.5, -72.5, 0, 370, 170.5],
+    "glimmith-catalog.webp": [228, 170.5, -210.5, 0, 528.5, 170.5],
+    "silverpalace-catalog.webp": [228, 170.5, 0, -28.5, 228, 227.5],
+    "oss-catalog.webp": [228, 171, 0, -99, 228, 341.5],
+    "aion2-banner.webp": [228, 171, -40, 0, 410, 171],
+    "palworld-catalog.webp": [228, 171, -40, 0, 303.5, 171],
+    "gmzz-catalog.webp": [228, 171, -18, 0, 255.5, 171],
+    "ro3-catalog.webp": [228, 171, -227.5, -7, 455.5, 256.5],
+    "vrising-banner.webp": [228, 171, -91, 0, 410, 171],
+    "pbz-catalog.webp": [228, 171, -61, 0, 339, 171]
+  }
+}

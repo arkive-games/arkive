@@ -304,6 +304,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The same React screenshot hashes were verified before and after. At 1280 x 900, RO3 changed from 48,446 exact differences and 7,121 above tolerance to 46,156 and 2,842. At 1440 x 906, the counts went from 38,143 and 12,026 to 36,016 and 3,395. A separate native hover check sampled a 205 x 141 interior area; after the reflection faded the pixels matched idle exactly.
 - Full screens now differ in 568,368 and 558,215 pixels respectively, with 41,736 (3.62%) and 54,269 (4.16%) above tolerance. Both screens and all eight crops fail. The larger requested height was again constrained. Signing verification, formatting and six Rust tests passed. Native image filtering, text rasterization, 2x and 1440 x 1000 remain open.
 
+### WeChat cover positioning — 2026-12-29
+
+- The extension's `aspectFill` centers every image and loses each game's crop anchor. The Mini Program now uses source dimensions from the build to fit and position the artwork inside a rounded clip. This preserves the separate portrait and landscape anchors and RO3 zoom.
+- `node frontend/scripts/nsh-parity/miniprogram-smoke.mjs --compare` first remeasures the frozen React covers in Chromium. The reference matched at 390 x 844 and 844 x 390 at 2x. All simulated covers fill their clips. The strict comparison fails: 17 of 20 rectangles matched; Silver Palace and Order of the Sinking Star in portrait and Phantom Blade Zero in landscape differ by one physical pixel. The simulated host uses approximate text widths. These are geometry checks, not device captures.
+- All five simulated languages, six Rust tests and 33 parity tests passed. The uncompiled engine is 1,007,174 bytes with 1,007,135 compressed WASM bytes (3,552,318 raw). The main and font package sizes are unchanged.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

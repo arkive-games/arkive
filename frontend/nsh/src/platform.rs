@@ -146,6 +146,8 @@ macro_rules! artwork {
 #[derive(Clone, Copy)]
 pub struct CardArt {
     pub cover: &'static str,
+    #[cfg(arkive_miniprogram)]
+    pub dimensions: (u32, u32),
     pub icon: &'static str,
     pub position: &'static str,
     pub zoom: f32,
@@ -164,6 +166,8 @@ macro_rules! catalog_art {
             match id {
                 $($id => CardArt {
                     cover: concat!("asset:/@arkive-nsh/", $cover),
+                    #[cfg(arkive_miniprogram)]
+                    dimensions: include!(concat!(env!("OUT_DIR"), "/", $cover, ".rs")),
                     icon: concat!("asset:/@arkive-nsh/", $icon),
                     position: if mobile { $square } else { $wide },
                     zoom: match (id, mobile) {
