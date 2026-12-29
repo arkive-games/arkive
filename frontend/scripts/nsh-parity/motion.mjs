@@ -152,6 +152,39 @@ async function keyboardNavigation(page, links, reduced) {
   return { routes, frames }
 }
 
+async function iconHover(page, control, reduced) {
+  const colors = []
+  for (const enter of [true, false]) {
+    if (enter) await control.hover()
+    else await page.mouse.move(0, 0)
+    colors.push(await control.evaluate(async (node, reduced) => {
+      await new Promise(requestAnimationFrame)
+      const path = node.querySelector('svg path')
+      const stroke = () => getComputedStyle(path).stroke
+      const transitions = node.getAnimations({ subtree: true }).filter(animation => animation.transitionProperty === 'color')
+      if (reduced) {
+        if (transitions.some(animation => animation.effect.getTiming().duration > 0.01)) throw new Error('Icon motion was not reduced')
+        await Promise.all(transitions.map(animation => animation.finished))
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        return stroke()
+      }
+      if (!transitions.length) throw new Error('Missing icon color transition')
+      const { duration, easing } = transitions[0].effect.getTiming()
+      for (const animation of transitions) animation.pause()
+      const frames = [0, 45, 90, 135, 180].map(time => {
+        for (const animation of transitions) animation.currentTime = time
+        return stroke()
+      })
+      for (const animation of transitions) animation.finish()
+      if (new Set(frames).size < 3) throw new Error('Missing intermediate icon colors')
+      return { duration, easing, frames }
+    }, reduced))
+  }
+  if (reduced) assert.notEqual(colors[0], colors[1])
+  return colors
+}
+
 async function dialogFocus(page, bookmark, reference, reduced) {
   await bookmark.click()
   const panel = page.locator(reference ? '[role=dialog]' : '[data-testid=account-dialog]').last()
@@ -162,6 +195,7 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   const inputs = panel.locator('input')
   const controls = [inputs.first(), inputs.last(), reveal]
   const cursors = await Promise.all([close, ...controls].map(cursor))
+  const hover = [await iconHover(page, close, reduced), await iconHover(page, reveal, reduced)]
   const rings = []
   for (const control of controls) {
     await page.keyboard.press('Tab')
@@ -193,7 +227,7 @@ async function dialogFocus(page, bookmark, reference, reduced) {
   }
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden', timeout: 3000 })
-  return { cursors, rings }
+  return { cursors, rings, hover }
 }
 
 async function cardMotion(page, cover, reference, reduced) {

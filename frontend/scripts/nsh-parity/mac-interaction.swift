@@ -17,14 +17,14 @@ func exercise() async throws {
         .first(where: { $0.bundleURL?.path == bundle && $0.isActive }), AXIsProcessTrusted(), CGPreflightScreenCaptureAccess()
     else { throw CheckError.failed("Foreground the packaged English light catalog with Accessibility and Screen Recording access") }
     let root = AXUIElementCreateApplication(app.processIdentifier)
-    func submitPosition(_ node: AXUIElement) -> CGPoint? {
-        if read(node, kAXIdentifierAttribute) as? String == "catalog-submit",
+    func positionOf(_ node: AXUIElement, _ identifier: String = "catalog-submit") -> CGPoint? {
+        if read(node, kAXIdentifierAttribute) as? String == identifier,
            let position = read(node, kAXPositionAttribute) {
             var point = CGPoint.zero
             if AXValueGetValue(position as! AXValue, .cgPoint, &point) { return point }
         }
         for child in read(node, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
-            if let point = submitPosition(child) { return point }
+            if let point = positionOf(child, identifier) { return point }
         }
         return nil
     }
@@ -70,11 +70,14 @@ func exercise() async throws {
         ("Card", 142, 310, .pointingHand), ("Bookmark", 273, 482, .pointingHand),
         ("Submit", 1147, 165, .pointingHand), ("Input", 960, 165, .iBeam)
     ]
-    for (name, horizontal, vertical, expected) in targets {
+    func cursor(_ name: String, _ horizontal: CGFloat, _ vertical: CGFloat, _ expected: NSCursor) async throws {
         try move(horizontal, vertical)
         try await Task.sleep(for: .milliseconds(120))
         guard let cursor = NSCursor.currentSystem, cursor.hotSpot == expected.hotSpot,
               cursor.image.size == expected.image.size else { throw CheckError.failed("Unexpected cursor: \(name)") }
+    }
+    for (name, horizontal, vertical, expected) in targets {
+        try await cursor(name, horizontal, vertical, expected)
     }
     print("Six system cursor checks passed")
     func categoryPixels() async throws -> [Int] {
@@ -201,16 +204,22 @@ func exercise() async throws {
     try move(10, 100)
     try await Task.sleep(for: .milliseconds(850))
     guard try await coverSamples() == idle else { throw CheckError.failed("Cover did not return to idle") }
-    func key(_ code: CGKeyCode, shift: Bool = false) async throws -> AXUIElement {
+    func sendKey(_ code: CGKeyCode, shift: Bool = false) throws {
         guard app.isActive else { throw CheckError.failed("Lost foreground app") }
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
             event?.flags = shift ? .maskShift : []
             event?.postToPid(app.processIdentifier)
         }
-        try await Task.sleep(for: .milliseconds(150))
+    }
+    func focusedNode() throws -> AXUIElement {
         guard let focused = read(root, kAXFocusedUIElementAttribute) else { throw CheckError.failed("Missing focus") }
         return focused as! AXUIElement
+    }
+    func key(_ code: CGKeyCode, shift: Bool = false) async throws -> AXUIElement {
+        try sendKey(code, shift: shift)
+        try await Task.sleep(for: .milliseconds(150))
+        return try focusedNode()
     }
     func check(_ node: AXUIElement, _ expected: String) throws {
         let actual = [kAXRoleAttribute, kAXDescriptionAttribute, kAXIdentifierAttribute].compactMap { read(node, $0) as? String }
@@ -253,9 +262,9 @@ func exercise() async throws {
     try check(await key(48, shift: true), "Switch theme")
     for target in ["Follow system", "Light mode", "Dark mode", kAXTextFieldRole] { try check(await key(48), target) }
     try check(await key(48, shift: true), "Switch theme")
-    guard let beforeMenu = submitPosition(root) else { throw CheckError.failed("Missing search control") }
+    guard let beforeMenu = positionOf(root) else { throw CheckError.failed("Missing search control") }
     try check(await key(125), "Follow system")
-    guard submitPosition(root) == beforeMenu else { throw CheckError.failed("Arrow Down scrolled the catalog") }
+    guard positionOf(root) == beforeMenu else { throw CheckError.failed("Arrow Down scrolled the catalog") }
     try check(await key(53), "Switch theme")
     try check(await key(53), "Switch theme")
     try check(await key(48, shift: true), "Language")
@@ -272,6 +281,79 @@ func exercise() async throws {
     try check(await key(48), kAXTextFieldRole)
     _ = try await key(53)
     print("Populated, empty and header focus boundaries passed")
+    func click(_ horizontal: CGFloat, _ vertical: CGFloat) async throws {
+        try move(horizontal, vertical)
+        try await Task.sleep(for: .milliseconds(150))
+        try move(horizontal, vertical, event: .leftMouseDown)
+        try await Task.sleep(for: .milliseconds(80))
+        try move(horizontal, vertical, event: .leftMouseUp)
+        try await Task.sleep(for: .milliseconds(300))
+    }
+    try await click(273, 482)
+    for _ in 0..<20 {
+        if read(try focusedNode(), kAXIdentifierAttribute) as? String == "account-close" { break }
+        try await Task.sleep(for: .milliseconds(40))
+    }
+    try check(focusedNode(), "account-close")
+    func dialogPixels() async throws -> [Int] {
+        let image = try await frame()
+        guard image.bitsPerPixel == 32, let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            throw CheckError.failed("Expected four-channel window capture")
+        }
+        func red(_ column: Int, _ row: Int) -> Int { Int(bytes[row * image.bytesPerRow + column * 4 + 2]) }
+        func ink(_ column: Int, _ row: Int) -> Int {
+            var level = 255
+            for vertical in (row - 8)...(row + 8) {
+                for horizontal in (column - 9)...(column + 9) { level = min(level, red(horizontal, vertical)) }
+            }
+            return level
+        }
+        return [ink(795, 231), ink(789, 510), red(386, 412), red(386, 510), red(768, 510)]
+    }
+    let dialogIdle = try await dialogPixels()
+    func transition(_ name: String, _ index: Int, _ expected: Int) async throws {
+        let start = CACurrentMediaTime()
+        var samples: [(Int, Int)] = []
+        repeat {
+            let level = try await dialogPixels()[index]
+            samples.append((Int((CACurrentMediaTime() - start) * 1000), level))
+        } while CACurrentMediaTime() - start < 0.25
+        print(name, samples)
+        guard abs(samples.last!.1 - expected) <= 2 else { throw CheckError.failed("Wrong final color: \(name)") }
+        let intermediate = samples.contains { $0.1 < dialogIdle[index] - 2 && $0.1 > expected + 2 }
+        guard intermediate != reduced else { throw CheckError.failed("Unexpected intermediate frames: \(name)") }
+    }
+    try move(795, 231)
+    try await transition("Close hover", 0, 32)
+    try await cursor("Close", 795, 231, .pointingHand)
+    for vertical: CGFloat in [412, 510] {
+        for horizontal: CGFloat in [392, 410, 600] {
+            try await cursor("Field", horizontal, vertical, .iBeam)
+        }
+    }
+    try move(789, 510)
+    try await transition("Reveal hover", 1, 32)
+    try await cursor("Reveal", 789, 510, .arrow)
+    try move(50, 300)
+    try await Task.sleep(for: .milliseconds(250))
+    let controls = [kAXTextFieldRole, kAXTextFieldRole, "account-reveal"]
+    for (index, target) in controls.enumerated() {
+        try sendKey(48)
+        try await transition(target, index + 2, index == 2 ? 127 : 204)
+        try check(focusedNode(), target)
+        let settled = try await dialogPixels()
+        for other in dialogIdle.indices where other != index + 2 {
+            guard settled[other] == dialogIdle[other] else { throw CheckError.failed("Stale hover or ring: \(target)") }
+        }
+    }
+    try await click(392, 412)
+    try check(focusedNode(), kAXTextFieldRole)
+    guard try await dialogPixels()[2] == 204 else { throw CheckError.failed("Email padding did not focus") }
+    try await click(410, 510)
+    try check(focusedNode(), kAXTextFieldRole)
+    guard try await dialogPixels()[3] == 204 else { throw CheckError.failed("Password icon did not focus") }
+    _ = try await key(53)
+    guard positionOf(root, "account-dialog") == nil else { throw CheckError.failed("Escape left the dialog open") }
 }
 
 _ = NSApplication.shared

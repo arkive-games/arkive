@@ -275,6 +275,13 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - All five simulated locales passed cold starts with saved preferences, artwork, search, filters, dialog and resize. A newer Japanese choice superseded a delayed Traditional Chinese download. Closing the language picker during a download preserved the Palworld query and result without writing preferences. Both rejected and stalled downloads exercised fallback. Six Rust tests, formatting and 33 parity tests passed.
 - Before DevTools compilation: main 1,638,802 bytes, typefaces 1,387,391, additional 1,205,352, traditional 1,660,447 and engine 1,007,350. WASM is 1,007,311 bytes compressed and 3,551,985 raw. Real device font coverage, package loading and rendering remain unverified.
 
+### Sign-in icon motion and field hit areas — 2026-12-29
+
+- Close and Show password now animate from muted to foreground on Mac and web. In Chromium the actual SVG strokes matched React on hover and exit at 0, 45, 90, 135 and 180 ms with the same easing in light and dark mode. Both reduced-motion profiles matched too.
+- The 1x light Mac replay checked the pointer on Close, the arrow on Show password and the I-beam over the padding, icon and text in both fields. Clicking the email padding or password icon focuses the corresponding input. One Escape closes the dialog from the native password editor.
+- The packaged Mac showed intermediate shades on both icons (100 to 32) and the email, password and reveal halos (red channel to 204, 204 and 127). Previous rings disappeared after Tab. Accessibility reported close focus asynchronously, so the replay now waits for it. This verifies progression and endpoints, not exact native timing or easing. Native dark and reduced-motion captures remain open.
+- Strict local code signature verification, six Rust tests, formatting, four Chromium profiles and all five simulated WeChat locales passed. The Mini Program engine is now 1,007,721 bytes before compilation, including 1,007,682 bytes of compressed WASM (3,552,038 raw).
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

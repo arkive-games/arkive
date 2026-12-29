@@ -39,6 +39,19 @@ fn icon(index: usize) -> &'static str {
     platform::ACCOUNT[index * 2 + usize::from(dark())].uri
 }
 
+fn action_icon(index: impl Fn() -> usize + 'static, size: f32) -> impl IntoElement {
+    image(move || icon(index()))
+        .size(px(size))
+        .when(cfg!(target_os = "macos"), |image| {
+            image
+                .tint_color(muted)
+                .transition_colors()
+                .duration(180.0)
+                .ease_bezier(0.16, 1.0, 0.3, 1.0)
+                .group_hover(|style| style.tint_color(foreground()))
+        })
+}
+
 fn halo(alpha: u32) -> BoxShadow {
     let color = if dark() { 0x70b8ff00 } else { 0x0d74ce00 };
     BoxShadow {
@@ -48,9 +61,15 @@ fn halo(alpha: u32) -> BoxShadow {
     }
 }
 
-fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> impl IntoElement {
+fn field(
+    label: &'static str,
+    hint: &'static str,
+    password: Option<Labels>,
+    open: Signal<bool>,
+) -> impl IntoElement {
     let revealed = signal(false);
     let focused = signal(false);
+    let field_input = element_ref();
     let value = signal(String::new());
     let mobile = window().width.0 < 768.0;
     view()
@@ -72,6 +91,12 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 })
                 .flex_row()
                 .items_center()
+                .when(cfg!(target_os = "macos"), |field| {
+                    field
+                        .cursor(Cursor::Text)
+                        .focusable(false)
+                        .on_press(move || field_input.focus())
+                })
                 .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
                 .rounded(px(0.5 * REM))
                 .when(!cfg!(arkive_browser), |field| {
@@ -107,7 +132,15 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 )
                 .child(
                     input()
+                        .element_ref(&field_input)
                         .label(label)
+                        .when(cfg!(target_os = "macos"), |input| {
+                            input.on_key_press(move |key: &str| {
+                                if key == "Escape" {
+                                    open.set(false);
+                                }
+                            })
+                        })
                         .on_focus(move || focused.set(true))
                         .on_blur(move || focused.set(false))
                         .value(move || value.get())
@@ -125,6 +158,7 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                 .child(password.map(|labels| {
                     button()
                         .test_id("account-reveal")
+                        .group()
                         .cursor(Cursor::Default)
                         .rounded(px(0.5 * REM))
                         .transition()
@@ -146,10 +180,10 @@ fn field(label: &'static str, hint: &'static str, password: Option<Labels>) -> i
                         .size(px(2.25 * REM))
                         .items_center()
                         .justify_center()
-                        .child(
-                            image(move || icon(if revealed.get() { 4 } else { 3 }))
-                                .size(px(1.25 * REM)),
-                        )
+                        .child(action_icon(
+                            move || if revealed.get() { 4 } else { 3 },
+                            1.25 * REM,
+                        ))
                 })),
         )
 }
@@ -217,7 +251,7 @@ pub fn sign_in(labels: Labels, open: Signal<bool>, font: &'static str) -> impl I
                         })
                         .items_center()
                         .justify_center()
-                        .child(image(|| icon(0)).size(px(REM))),
+                        .child(action_icon(|| 0, REM)),
                 ),
         );
     let content = view()
@@ -243,8 +277,8 @@ pub fn sign_in(labels: Labels, open: Signal<bool>, font: &'static str) -> impl I
                 .line_height(px(1.25 * REM))
                 .text_color(muted),
         )
-        .child(field(labels.email, "you@example.com", None))
-        .child(field(labels.password, labels.hint, Some(labels)))
+        .child(field(labels.email, "you@example.com", None, open))
+        .child(field(labels.password, labels.hint, Some(labels), open))
         .child(
             button()
                 .test_id("account-submit")

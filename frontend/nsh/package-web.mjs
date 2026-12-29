@@ -173,10 +173,31 @@ adapt('crates/nsh-platform-web/web/nsh.js', [
   translate: -50% -50%;
   --dialog-base: #fcfcfc;
   --dialog-ring: #0d74ce;
+  --dialog-muted: #646464;
+  --dialog-foreground: #202020;
   background: linear-gradient(155deg, color-mix(in srgb, #ffd8a0 13%, var(--dialog-base)), var(--dialog-base) 44%) !important;
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
 }
-[data-testid="account-dialog"]:has(img[data-dark-wordmark]) { --dialog-base: #111; --dialog-ring: #70b8ff; }
+[data-testid="account-dialog"]:has(img[data-dark-wordmark]) {
+  --dialog-base: #111;
+  --dialog-ring: #70b8ff;
+  --dialog-muted: #b4b4b4;
+  --dialog-foreground: #eee;
+}
+:is([data-testid="account-close"], [data-testid="account-reveal"]) svg {
+  stroke: currentColor;
+  color: var(--dialog-muted);
+}
+@media (hover: hover) {
+  :is([data-testid="account-close"], [data-testid="account-reveal"]):hover svg {
+    color: var(--dialog-foreground);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-testid="account-close"], [data-testid="account-reveal"]) svg {
+    transition: color .18s cubic-bezier(.16, 1, .3, 1);
+  }
+}
 :is([data-testid="account-field-icon"], [data-testid="account-password"] [role="button"]) {
   top: 50% !important;
   translate: 0 -50%;
