@@ -88,12 +88,15 @@ fn field(
                 })
                 .flex_row()
                 .items_center()
-                .when(cfg!(target_os = "macos"), |field| {
-                    field
-                        .cursor(Cursor::Text)
-                        .focusable(false)
-                        .on_press(move || field_input.focus())
-                })
+                .when(
+                    cfg!(any(target_os = "macos", arkive_miniprogram)),
+                    |field| {
+                        field
+                            .cursor(Cursor::Text)
+                            .focusable(false)
+                            .on_press(move || field_input.focus())
+                    },
+                )
                 .bg(|| rgba(if dark() { 0x2222224d } else { 0xf0f0f0ff }))
                 .rounded(px(0.5 * REM))
                 .when(cfg!(arkive_miniprogram), |field| {

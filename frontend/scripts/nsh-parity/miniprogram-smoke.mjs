@@ -181,6 +181,9 @@ try {
   const emailBox = nodes().find(node => node.c.includes(email))
   const idle = emailBox.s
   assert.equal(email.in.hold, false)
+  control(emailBox.c.find(child => child.im)).onTap()
+  for (let attempt = 0; attempt < 100 && !email.fo; attempt++) await delay(10)
+  assert.ok(email.fo, 'Tapping the email icon should request input focus')
   control(email).onFocus()
   await checkWindow({ ...nativeBar, windowHeight: 440 }, 0, 0, 390, 440)
   assert.ok(email.fo)
@@ -191,6 +194,13 @@ try {
   control(email).onBlur()
   await checkWindow(phone, 0, 0, 390, 844)
   assert.equal(emailBox.s, idle)
+  const password = nodes().find(node => node.in && node !== input && node !== email)
+  const passwordBox = nodes().find(node => node.c.includes(password))
+  control(passwordBox).onTap()
+  for (let attempt = 0; attempt < 100 && !password.fo; attempt++) await delay(10)
+  assert.ok(password.fo, 'Tapping the password padding should request input focus')
+  control(password).onFocus()
+  control(password).onBlur()
   await checkWindow({ ...portrait, safeArea: { ...portrait.safeArea, bottom: -1 } }, 0, 0, 390, 844)
   await checkWindow({
     windowWidth: 844, screenWidth: 844, windowHeight: 390, screenHeight: 390, pixelRatio: 2,

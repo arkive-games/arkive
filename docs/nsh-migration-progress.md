@@ -372,6 +372,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - In the iPhone 12/13 simulator the category label and count jumped to white while the background was still light. Text runs now inherit the container transition. Window captures of All to MMORPG showed intermediate label and count intensities of 133 and 134, then 188 and 187, before settling at 252 and 250. Both faded back on the return tap.
 - A Chromium simulation applies the packaged stylesheet to the Mini Program engine's actual button and text styles. Label, count and background colors matched React in both directions at 0, 25, 50, 100, 150 and 200 ms and separately with reduced motion. This does not establish precise timing or reduced motion on WeChat devices. All four web motion profiles and 33 parity tests passed. Main package 1,643,818 uncompiled bytes with local DevTools settings; engine 1,017,234 (1,017,195 compressed WASM, 3,604,960 raw).
 
+### WeChat sign-in field focus — 2026-12-29
+
+- Tapping the envelope in DevTools left the field idle. The simulated icon tap also failed to request focus. The Mini Program now shares the Mac field press handler, so tapping an icon or the field padding focuses the associated input. The password reveal control keeps its own action.
+- The simulator opened sign-in from a catalog bookmark. Tapping the envelope and lock moved focus. Outside the solid border the blue minus red channel difference rose through 20, 33, 35 and 37 to 38 for email and through 2, 33, 37 and 38 to 39 for password. Tapping reveal changed the icon and the halo faded. Device timing, interruption and reduced motion remain open. The simulated focus checks, all five locales, category color comparison, 20 cover positions and crops, six Rust tests and formatting passed. Engine 1,017,452 uncompiled bytes (1,017,413 compressed WASM, 3,605,246 raw).
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
