@@ -204,14 +204,22 @@ $&
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
 }
 [data-testid="settings-dialog"] {
+  --settings-ring: #0d74ce;
   color: #202020;
   border-color: #d9d9d9;
   scrollbar-color: color-mix(in srgb, #646464 42%, transparent) transparent;
 }
 .nsh-root:has(img[data-dark-wordmark]) [data-testid="settings-dialog"] {
+  --settings-ring: #70b8ff;
   color: #eee;
   border-color: #3a3a3a;
   scrollbar-color: color-mix(in srgb, #b4b4b4 42%, transparent) transparent;
+}
+:is([data-testid^="settings-general-theme-"], [data-testid="settings-language"], [data-testid="settings-local-toggle"]):focus-visible {
+  outline: none !important;
+}
+:is([data-testid="settings-language"][aria-pressed="false"], [data-testid="settings-local-toggle"]):focus-visible {
+  box-shadow: 0 0 0 2px var(--settings-ring);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-testid="settings-dialog"] { transition: color .18s, border-color .18s, scrollbar-color .18s; }

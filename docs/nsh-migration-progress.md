@@ -341,6 +341,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The packaged page and component simulation at 2x passed a 390 x 844 full screen (763 usable height), native navigation (719), a 440-high resized window, independent scroll events, final Chinese input on confirmation, search blur, sign-in focus, and rotation with the overlay open (750 x 369 usable). All five simulated languages, six Rust tests and 33 parity tests passed. The strict comparison still fails on the same three of twenty cover rectangles. Main package 1,641,385 uncompiled bytes; engine 1,016,005 (1,015,966 compressed WASM, 3,593,912 raw).
 - This checks emitted styles and event handling. Physical IME composition, keyboard dismissal and occlusion without resize, scrolling gestures, orientation metrics, intermediate focus frames and reduced motion remain unverified.
 
+### Settings keyboard and hover states — 2026-12-29
+
+- The theme shadow belongs on the full card, and the selected language has a smaller warm shadow. The web client now follows React's effective focus decoration: theme cards and selected language retain their own shadows; other languages and the local data toggle show a two-pixel blue ring. Native keyboard outlines are retained.
+- The Chromium settings replay matched pointer cursors, pressed flags, outlines and visible shadow layers at nine tab stops at both 1440 x 844 and 390 x 844. At desktop width it compared the light card's incoming and outgoing transform at 0, 45, 90, 135 and 180 ms, including easing and a separate reduced-motion pass. All four catalog motion profiles passed.
+- The rebuilt 1x light Mac app passed signature verification, all six system cursor checks and the native interaction replay, including sign-in focus frames and settings cancellation. This does not qualify exact native settings timing. Six Rust tests and all five simulated Mini Program languages passed. The engine is 1,016,495 uncompiled bytes (1,016,456 compressed WASM, 3,594,094 raw). Three simulated covers still differ.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

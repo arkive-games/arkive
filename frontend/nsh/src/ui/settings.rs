@@ -140,29 +140,28 @@ fn theme_cards(names: [&'static str; 3], preferences: Preferences) -> impl IntoE
                 .border_2()
                 .bg(surface)
                 .border_color(move || if chosen() { rgb(0xffb398) } else { rgba(0) })
-                .child(dynamic(move || {
-                    view()
-                        .absolute()
-                        .inset_0()
-                        .rounded(px(REM))
-                        .pointer_events(PointerEvents::None)
-                        .shadow([if chosen() {
-                            BoxShadow {
-                                offset_y: px(10.0),
-                                blur: px(22.0),
-                                spread: px(-14.0),
-                                color: rgba(0xff8c6ee6).to_packed(),
-                                ..Default::default()
-                            }
-                        } else {
-                            BoxShadow {
-                                spread: px(1.0),
-                                color: border().to_packed(),
-                                ..Default::default()
-                            }
+                .style_when(chosen, |style| {
+                    style.shadow([BoxShadow {
+                        offset_y: px(10.0),
+                        blur: px(22.0),
+                        spread: px(-14.0),
+                        color: rgba(0xff8c6ee6).to_packed(),
+                        ..Default::default()
+                    }])
+                })
+                .style_when(
+                    move || !chosen(),
+                    |style| {
+                        style.shadow([BoxShadow {
+                            spread: px(1.0),
+                            color: border().to_packed(),
+                            ..Default::default()
                         }])
-                }))
-                .focus_visible(super::focus_ring)
+                    },
+                )
+                .when(!cfg!(arkive_browser), |card| {
+                    card.focus_visible(super::focus_ring)
+                })
                 .transition_transform()
                 .duration(180.0)
                 .ease_bezier(0.34, 1.56, 0.64, 1.0)
@@ -212,7 +211,9 @@ fn languages(preferences: Preferences) -> impl IntoElement {
                 .test_id("settings-language")
                 .on_press(move || preferences.choose(Panel::Language, index))
                 .cursor_pointer()
-                .focus_visible(super::focus_ring)
+                .when(!cfg!(arkive_browser) || !chosen, |item| {
+                    item.focus_visible(super::focus_ring)
+                })
                 .px(px(REM))
                 .h(px(2.5 * REM))
                 .justify_center()
@@ -223,6 +224,13 @@ fn languages(preferences: Preferences) -> impl IntoElement {
                         .gradient_via(rgb(0xffb398))
                         .gradient_via_position(percentage(0.6))
                         .gradient_to(rgb(0xffa7be))
+                        .shadow([BoxShadow {
+                            offset_y: px(6.0),
+                            blur: px(14.0),
+                            spread: px(-8.0),
+                            color: rgba(0xff8c6ee6).to_packed(),
+                            ..Default::default()
+                        }])
                 })
                 .when(!chosen, |item| {
                     item.bg(|| rgba(if dark() { 0xeeeeee0f } else { 0x2020200f }))
@@ -264,6 +272,7 @@ fn local_data(
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .label(labels.data)
+                .test_id("settings-local-toggle")
                 .cursor_pointer()
                 .accessibility_state(move || nsh_core::AccessibilityState {
                     expanded: Some(expanded.get()),

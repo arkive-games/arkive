@@ -45,6 +45,56 @@ async function confirmationFrames(page, reference) {
   return { frames, chips: rect, badge: await badge.boundingBox(), bounds: await bounds.boundingBox() }
 }
 
+async function settingsFocus(page, mobile) {
+  const stops = []
+  for (let index = 0; index < 9; index++) {
+    if (index) await page.keyboard.press('Tab')
+    stops.push(await page.evaluate(() => {
+      const node = document.activeElement
+      const style = getComputedStyle(node)
+      const rect = node.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return {
+        cursor: getComputedStyle(hit).cursor,
+        pressed: node.getAttribute('aria-pressed'),
+        outline: style.outlineStyle === 'none' ? null : style.outline,
+        shadows: style.boxShadow.split(/, (?=[a-z])/).filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)')),
+      }
+    }))
+  }
+  if (mobile) return { stops }
+  const light = page.getByTestId('settings-general-theme-light')
+  const frames = []
+  for (const reduced of [false, true]) {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+    for (const enter of [true, false]) {
+      if (enter) await light.hover()
+      else await page.mouse.move(0, 0)
+      frames.push(await light.evaluate(async (node, reduced) => {
+        await new Promise(requestAnimationFrame)
+        const animation = node.getAnimations().find(item => item.transitionProperty === 'transform')
+        const position = () => new DOMMatrix(getComputedStyle(node).transform).m42
+        if (reduced) {
+          if (animation && animation.effect.getTiming().duration > 0.01) throw new Error('Theme motion was not reduced')
+          await animation?.finished
+          return position()
+        }
+        if (!animation) throw new Error('Missing theme hover motion')
+        const { duration, easing } = animation.effect.getTiming()
+        animation.pause()
+        const samples = [0, 45, 90, 135, 180].map(time => {
+          animation.currentTime = time
+          return position()
+        })
+        animation.finish()
+        return { duration, easing, samples }
+      }, reduced))
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  return { stops, frames }
+}
+
 async function exercise(browser, reference, viewport) {
   const mobile = viewport.width < 768
   const page = await browser.newPage({ viewport, locale: 'en-US', timezoneId: timezone, hasTouch: mobile })
@@ -90,6 +140,7 @@ async function exercise(browser, reference, viewport) {
       }
     })
     const geometry = await dialog.boundingBox()
+    const focus = await settingsFocus(page, mobile)
     const dark = page.getByTestId('settings-general-theme-dark')
     await activate(dark)
     const color = await dialog.evaluate(async root => {
@@ -156,7 +207,7 @@ async function exercise(browser, reference, viewport) {
     await page.reload()
     await page.waitForFunction(() => document.documentElement.lang === 'ja-JP')
     assert.deepEqual(errors, [])
-    return { geometry, confirmation, motion, color }
+    return { geometry, confirmation, motion, color, focus }
   } finally {
     await page.close()
   }
@@ -168,6 +219,7 @@ try {
     const viewport = { width, height: 844 }
     const expected = await exercise(browser, true, viewport)
     const actual = await exercise(browser, false, viewport)
+    assert.deepEqual(actual.focus, expected.focus)
     assert.deepEqual(actual.motion, expected.motion)
     assert.deepEqual(actual.color, expected.color)
     assert.deepEqual(actual.confirmation.frames, expected.confirmation.frames)
