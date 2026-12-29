@@ -397,6 +397,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - At both desktop widths the 1x Mac search placeholder and category text sat a pixel below React. The desktop controls now shift up one point at that scale. The capture script parks the pointer in the gutter during idle comparisons and restores it afterwards. The pointer had hovered the fourth card in a trial, invalidating the idle measurement.
 - With the same React reference hash at 1280 x 900, search pixels over tolerance fell from 1,282 to 512 and full-screen pixels from 41,736 to 40,707 (3.53%). Exact differences: 567,863 pixels. The larger client was constrained to 1440 x 908 this time: 515 search pixels and 53,241 screen pixels (4.07%) above tolerance, 557,730 exact screen differences. Both screens and eight crops still fail. Category spacing, artwork sampling, font rendering, 1440 x 1000 and Retina checks remain open. The local app signature, full normal-motion interaction replay, formatting and six Rust tests passed.
 
+### Mac category spacing — 2026-12-29
+
+- NSH rounds each text box up to a device pixel. Across five category labels and five counts this made the row 662 points wide instead of React's 655.7. The Mac layout now subtracts the rounded excess from the trailing margin using the localized font advance. At 1x the controls total 655 points. Both captures showed all five complete labels and counts.
+- With unchanged React hashes, pixels over tolerance fell from 40,707 to 38,537 (3.35%) at 1280 x 900 and from 53,241 to 51,076 (3.91%) at 1440 x 908. Exact differences: 566,302 and 556,163 pixels respectively. The two screens and eight crops still fail. Native cursor, focus, category, interrupted hover, sign-in and settings checks passed along with signature verification, formatting and six Rust tests.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

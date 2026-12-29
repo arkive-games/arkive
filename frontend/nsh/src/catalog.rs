@@ -31,6 +31,8 @@ pub const LANGUAGES: &[Language] = &[
 #[derive(Clone, Copy)]
 pub struct Catalog {
     pub label: &'static str,
+    #[cfg(target_os = "macos")]
+    pub font: &'static str,
     pub categories: [&'static str; 5],
     source: &'static str,
 }
@@ -59,6 +61,8 @@ impl Catalog {
         let mut fields = header.split('\t');
         Self {
             label: fields.next().unwrap(),
+            #[cfg(target_os = "macos")]
+            font: language.font,
             categories: std::array::from_fn(|_| fields.next().unwrap()),
             source,
         }
