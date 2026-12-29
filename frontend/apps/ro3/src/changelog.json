@@ -1,6 +1,45 @@
 {
   "entries": [
     {
+      "version": "0.28.0",
+      "date": "2026-12-29",
+      "commit": "474db8e43dd92f7829301f55c6ff3bf35c39425a",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Explore the redesigned homepage with class shortcuts, official news and direct links to the encyclopedia and build manual.",
+            "zh-CN": "首页焕新，可速查职业、浏览官方资讯，直达各类图鉴和流派手册。",
+            "zh-TW": "首頁煥新，可速查職業、瀏覽官方資訊，直達各類圖鑑和流派手冊。"
+          }
+        },
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Search seasonal talents and star matrices by name and jump to the matching node.",
+            "zh-CN": "季节天赋和星辰矩阵支持按名称搜索，点选结果即可定位节点。",
+            "zh-TW": "季節天賦和星辰矩陣支援按名稱搜尋，點選結果即可定位節點。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Card art loads on demand, going back restores your place, and changing a monster search returns to page one. The build manual no longer reports an error before loading.",
+            "zh-CN": "卡图按需加载，返回列表时保留原位置，修改魔物搜索后从第一页查看。流派手册不再于加载前误报失败。",
+            "zh-TW": "卡圖按需載入，返回列表時保留原位置，修改魔物搜尋後從第一頁查看。流派手冊不再於載入前誤報失敗。"
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en-US": "Directory icons stay in place when folded. Phone paging is easier to tap, and long equipment names wrap to show their suffixes.",
+            "zh-CN": "收展目录时图标保持原位，手机翻页更好点，较长的装备名换行显示，方便区分后缀。",
+            "zh-TW": "收展目錄時圖示保持原位，手機翻頁更好點，較長的裝備名換行顯示，方便區分後綴。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.27.0",
       "date": "2026-12-11",
       "commit": "2334f4cefb2c36badefa6ffb38f7a21feca032d9",
