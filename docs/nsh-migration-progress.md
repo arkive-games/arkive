@@ -382,6 +382,10 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - The English light React reference at 1200 x 800 and 1x changed the first card's left padding from mean intensity 249 to 242 by 100 ms and 237 at rest under the pointer. The top-right reflection was absent at 100 ms and visible at 150 ms. The Mac replay now exits at 100 ms to check that the tint reverses before the reflection reaches the corner. A second exit at 250 ms checks the visible reflection. On the packaged Mac the corner faded from 117 through 101 to 100 and the padding returned from 237 to 249.
 - The 1x Mac replay also passed the six system cursor checks, category and header motion, keyboard focus order, sign-in and settings checks. This establishes the order of the changes and intermediate frames. Exact timing, 2x, native reduced motion and the failing visual comparisons remain open.
 
+### Mac settings cursor and focus order — 2026-12-29
+
+- The 1200 x 800 English light React catalog and the packaged Mac at 1x followed the same ten settings stops: Close, three themes, five languages in catalog order and Local data. The Mac replay checks the focused accessibility element and moves to its center to verify the system hand cursor at each stop. Both confirmation buttons retained arrow cursors. The full interaction replay passed, including both interrupted hovers.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

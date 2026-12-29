@@ -448,7 +448,25 @@ func exercise() async throws {
         try await Task.sleep(for: .milliseconds(250))
     }
     try await activate("footer-settings")
-    try check(focusedNode(), "settings-close")
+    let languageNames = try String(contentsOfFile: "frontend/nsh/locales/languages.txt", encoding: .utf8)
+        .split(whereSeparator: \.isNewline).map(String.init)
+    let preferences = ["settings-close", "settings-general-theme-auto", "settings-general-theme-light",
+                       "settings-general-theme-dark"] + languageNames + ["settings-local-toggle"]
+    for (index, name) in preferences.enumerated() {
+        let control = index == 0 ? try focusedNode() : try await key(48)
+        try check(control, name)
+        guard let origin = read(control, kAXPositionAttribute), let size = read(control, kAXSizeAttribute) else {
+            throw CheckError.failed("Missing frame: \(name)")
+        }
+        var rect = CGRect.zero
+        guard AXValueGetValue(origin as! AXValue, .cgPoint, &rect.origin),
+              AXValueGetValue(size as! AXValue, .cgSize, &rect.size), !rect.isEmpty else {
+            throw CheckError.failed("Invalid frame: \(name)")
+        }
+        try await cursor(name, rect.midX - window.frame.minX, rect.midY - window.frame.minY, .pointingHand)
+    }
+    print("Settings focus order and cursors passed", preferences.count)
+    try move(10, 100)
     try await activate("Local data")
     try await activate("local-data-clear-all")
     guard let panel = positionOf(root, "local-data-confirm") else { throw CheckError.failed("Missing confirmation") }
