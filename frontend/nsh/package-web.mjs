@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build as bundle } from 'vite'
 import { stage } from './stage-nsh.mjs'
+import { mobileMotion } from './mobile-motion.mjs'
 
 const root = import.meta.dirname
 const { app, adapt } = stage('web')
@@ -153,17 +154,8 @@ $&
   [data-testid="catalog-submit"] {
     transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .35s !important;
   }
-  [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"] {
-    transition: background-color .2s, transform .4s !important;
-  }
-  [data-testid="mobile-sheet"] {
-    animation: catalog-sheet-in .4s cubic-bezier(.34, 1.56, .64, 1);
-  }
 }
-[data-testid="mobile-sheet"] { transform-origin: top right; }
-@keyframes catalog-sheet-in {
-  from { opacity: 0; transform: translateY(-8.5px) scale(.9); }
-}
+${mobileMotion('[data-testid="arkive-mobile-header"] [data-testid="catalog-utility"]', '[data-testid="mobile-sheet"]')}
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
 [data-testid="catalog-bookmark"] svg { --bookmark-ink: color-mix(in srgb, #202020 30%, #646464); }
 [data-testid="catalog-bookmark"] svg[stroke="#b4b4b4"] { --bookmark-ink: color-mix(in srgb, #eee 30%, #b4b4b4); }

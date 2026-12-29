@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
+import { mobileMotion } from '../mobile-motion.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = resolve(root, 'dist')
@@ -71,18 +72,22 @@ writeFileSync(join(dist, 'pages/index/index.wxml'), template.replace('class="nsh
 writeFileSync(join(dist, 'components/nsh-node/index.wxml'), component
   .replace('class="line"', `class="line {{node.t.limit != null ? 'truncate' : ''}}"`)
   .replace('style="left:{{node.t.x', `style="width:{{node.t.limit != null ? node.t.limit + 'px' : 'auto'}};left:{{node.t.x`)
-  .replace('wx:if="{{node.in}}"', 'wx:if="{{node.in && !node.obscured}}"')
-  .replaceAll('class="n"', `class="n {{node.pe === 'box-none' || node.pe === 'none' ? 'untouchable' : ''}}"`)
+  .replace('<block wx:if="{{node.in}}">', `<view wx:if="{{node.readonlySearch}}" class="field search-copy" style="{{node.in.css}}{{node.v ? '' : node.in.phs}}">{{node.v || node.in.ph}}</view>
+  <block wx:elif="{{node.in && !node.obscured}}">`)
+  .replaceAll('class="n"', `class="n {{node.motion || ''}} {{node.pe === 'box-none' || node.pe === 'none' ? 'untouchable' : ''}}"`)
   .replaceAll('<nsh-node wx:for=', `<nsh-node style="pointer-events:{{node.pe === 'box-none' ? 'auto' : node.pe === 'box-only' ? 'none' : 'inherit'}}" wx:for=`)
   .replaceAll(`catchtap="{{node.p ? 'onTap' : ''}}"`, 'catchtap="onTap"'))
 writeFileSync(join(dist, 'nsh/tree.js'), tree.replace("case 's':", `case 'pe':
           this.set(id, 'pe', op[2], touch)
+          this.set(id, 'motion', op[3] === 'mobile-sheet' || op[3] === 'catalog-utility' ? op[3] : '', touch)
           break
         $&`))
 writeFileSync(join(dist, 'components/nsh-node/index.wxss'), `${styles}
 .untouchable { pointer-events: none; }
+.search-copy { display: flex; align-items: center; inset: 0; overflow: hidden; white-space: nowrap; pointer-events: none; }
 .line { transition: inherit; }
 .line.truncate { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${mobileMotion('.catalog-utility', '.mobile-sheet')}
 @media (prefers-reduced-motion: reduce) {
   .n { transition: none !important; animation: none !important; }
 }
@@ -118,9 +123,12 @@ writeFileSync(resolve(dist, 'nsh/nsh-mp.js'), runtime
     const previousModal = tree.modals[tree.modals.length - 1]
     tree.add(ops)
     const modal = tree.modals[tree.modals.length - 1]
-    if (modal !== previousModal || (modal && ops.some(op => op[0] === 'i'))) {
+    if (modal !== previousModal || ops.some(op => op[0] === 'i' || op[0] === 'd' || op[0] === 'in')) {
+      const sheet = !modal && Array.from(tree.nodes.values()).some(node => node.motion === 'mobile-sheet')
       for (const node of tree.nodes.values()) {
         if (node.k !== 'input') continue
+        const readonlySearch = Boolean(sheet && node.in?.confirm === 'search' && !node.in.pw)
+        if (Boolean(node.readonlySearch) !== readonlySearch) tree.update(node.id, 'readonlySearch', readonlySearch)
         let ancestor = node.id
         while (modal && ancestor !== modal.id && tree.parents.has(ancestor)) ancestor = tree.parents.get(ancestor)
         const obscured = Boolean(modal && ancestor !== modal.id)

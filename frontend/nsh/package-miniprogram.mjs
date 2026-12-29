@@ -26,7 +26,7 @@ writeFileSync(join(platform, 'src/encode.rs'), encoder
                 PointerEvents::BoxOnly => "box-only",
                 PointerEvents::None => "none",
             };
-            json!(["pe", id, mode])
+            json!(["pe", id, mode, props.test_id.as_deref()])
         }
         $&`)
   .replace('MountItem::Text {', '$& text,')
