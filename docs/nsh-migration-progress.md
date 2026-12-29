@@ -474,6 +474,12 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Holding Space over Clear data, pressing Shift+Tab to Keep it and releasing Space deleted four disposable records in NSH while React preserved them. The web runtime now cancels a pending press on blur and verifies the focused control on release. All four records survived the replay at 1440 and 390 in light and dark mode. Intentional clearing still worked in the isolated contexts.
 - Space and Shift+Space on the first game link scrolled down and back without leaving the catalog in Chromium. Enter still opened Palworld. The navigation and memory replay matched React.
 
+### Desktop dropdown dismissal — 2026-12-29
+
+- With the pointer parked on Language or Switch theme, Escape used to reset the icon and change the fill from 10% to 6%. React keeps the tilt, scale and fill until pointer exit. Both controls now match in Chromium under light and dark themes, normal and reduced motion. The 1x Mac retained the hovered fill and icon ink after dismissal and showed intermediate frames on exit.
+- The first Mac replay sampled a peak of 114 instead of 116 during the 250 ms card reflection reversal. The complete normal-motion replay passed unchanged on a second run. Native interruption timing remains open. Bundle verification, formatting and six Rust tests passed.
+- The Mini Program now limits the mobile transition override to mobile controls. At 844 x 390, the packaged simulation dismissed both dropdowns using the outside layer, reopened them and selected a language and theme in all five locales. The search text survived dismissal. Physical hit testing, timing and non-input focus remain open. The main package measured 1,645,088 uncompiled bytes and the engine 1,018,413 bytes.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

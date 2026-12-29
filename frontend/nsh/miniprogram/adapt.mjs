@@ -79,7 +79,7 @@ writeFileSync(join(dist, 'components/nsh-node/index.wxml'), component
   .replaceAll(`catchtap="{{node.p ? 'onTap' : ''}}"`, 'catchtap="onTap"'))
 writeFileSync(join(dist, 'nsh/tree.js'), tree.replace("case 's':", `case 'pe':
           this.set(id, 'pe', op[2], touch)
-          this.set(id, 'motion', op[3] === 'mobile-sheet' || op[3] === 'catalog-utility' ? op[3] : '', touch)
+          this.set(id, 'motion', ['mobile-sheet', 'catalog-utility', 'dropdown-dismiss'].includes(op[3]) ? op[3] : '', touch)
           break
         $&`))
 writeFileSync(join(dist, 'components/nsh-node/index.wxss'), `${styles}

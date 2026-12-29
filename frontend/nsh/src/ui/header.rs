@@ -576,8 +576,14 @@ pub fn header(
         move |action| {
             let index = action as usize;
             let active = move || panel.get() == Some(action);
+            let hovered = signal(false);
+            let highlighted = move || active() || (!mobile && hovered.get());
             let trigger = view()
-                .test_id("catalog-utility")
+                .test_id(if cfg!(arkive_miniprogram) && !mobile {
+                    "desktop-utility"
+                } else {
+                    "catalog-utility"
+                })
                 .role(AccessibilityRole::Button)
                 .focusable(true)
                 .element_ref(&triggers[index])
@@ -601,7 +607,7 @@ pub fn header(
                     if mobile && active() {
                         rgba(if dark() { 0xeeeeee1f } else { 0x2020201f })
                     } else {
-                        round_fill(active())
+                        round_fill(highlighted())
                     }
                 })
                 .child(
@@ -620,14 +626,14 @@ pub fn header(
                             .ease_bezier(0.34, 1.56, 0.64, 1.0)
                     })
                     .rotate(move || {
-                        deg(match (active(), mobile) {
+                        deg(match (highlighted(), mobile) {
                             (false, _) => 0.0,
                             (true, true) => 90.0,
                             (true, false) => -12.0,
                         })
                     })
                     .scale(move || {
-                        if !mobile && active() {
+                        if !mobile && highlighted() {
                             1.1_f32
                         } else {
                             1.0_f32
@@ -643,6 +649,8 @@ pub fn header(
                     .active(|style| style.scale(0.92))
             } else {
                 let trigger = trigger
+                    .on_mouse_enter(move |_: &MouseEvent| hovered.set(true))
+                    .on_mouse_leave(move |_: &MouseEvent| hovered.set(false))
                     .transition()
                     .duration(180.0)
                     .ease_bezier(0.16, 1.0, 0.3, 1.0)
@@ -655,6 +663,17 @@ pub fn header(
         .absolute()
         .inset_0()
         .pointer_events(PointerEvents::BoxNone)
+        .when(cfg!(arkive_miniprogram) && !mobile, |container| {
+            container.child(dynamic(move || {
+                panel.get().map(|_| {
+                    view()
+                        .test_id("dropdown-dismiss")
+                        .absolute()
+                        .inset_0()
+                        .on_press(move || close())
+                })
+            }))
+        })
         .child(toolbar)
         .child(dynamic(move || {
             panel.get().filter(|_| mobile).map(|active| {

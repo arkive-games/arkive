@@ -168,7 +168,7 @@ ${mobileMotion('[data-testid="arkive-mobile-header"] [data-testid="catalog-utili
 [data-testid="catalog-topbar"] [data-testid="catalog-utility"] {
   background-color: color-mix(in oklab, var(--utility-ink) 6%, transparent) !important;
 }
-[data-testid="catalog-topbar"] [data-testid="catalog-utility"][aria-expanded="true"] {
+[data-testid="catalog-topbar"] [data-testid="catalog-utility"]:is(:hover, [aria-expanded="true"]) {
   background-color: color-mix(in oklab, var(--utility-ink) 10%, transparent) !important;
 }
 [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"] {

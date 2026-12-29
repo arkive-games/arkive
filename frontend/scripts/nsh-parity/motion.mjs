@@ -139,10 +139,22 @@ async function dropdown(page, name, reduced) {
   await page.keyboard.press('Escape')
   await trigger.and(page.locator(':focus')).waitFor({ timeout: 2000 })
   assert.ok(await menu.isVisible())
+  await trigger.hover()
+  const appearance = () => trigger.evaluate(async button => {
+    await new Promise(requestAnimationFrame)
+    await Promise.all(button.getAnimations({ subtree: true }).map(item => item.finished))
+    return [getComputedStyle(button).backgroundColor, getComputedStyle(button.firstElementChild).transform]
+  })
+  const expanded = await appearance()
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden', timeout: 2000 })
   assert.ok(await page.evaluate(() => document.activeElement === document.body))
-  return { initial, moved, cursors, ring, hover }
+  const dismissed = await appearance()
+  assert.deepEqual(dismissed, expanded, `${name} lost hover after Escape`)
+  await page.mouse.move(0, 0)
+  const idle = await appearance()
+  assert.notDeepEqual(idle, dismissed)
+  return { initial, moved, cursors, ring, hover, dismissed, idle }
 }
 
 async function sample(trigger, target, axis, milliseconds, reduced) {

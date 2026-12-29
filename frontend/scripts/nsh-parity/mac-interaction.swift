@@ -110,6 +110,12 @@ func exercise() async throws {
             try await cursor("\(name) choice", CGFloat(column), row, .pointingHand)
             guard positionOf(root, "desktop-dropdown") != nil else { throw CheckError.failed("Lost \(name) menu") }
         }
+        try await cursor(name, CGFloat(column), 79, .arrow)
+        try sendKey(53)
+        try await Task.sleep(for: .milliseconds(320))
+        guard positionOf(root, "desktop-dropdown") == nil, try await sample() == hovered else {
+            throw CheckError.failed("Expected \(name) hover to survive Escape")
+        }
         let exit = try await sweep(10)
         guard positionOf(root, "desktop-dropdown") == nil, exit.last! == idle,
               hovered.fill < idle.fill, hovered.ink > idle.ink else { throw CheckError.failed("Unexpected \(name) hover endpoints") }
