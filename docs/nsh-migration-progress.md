@@ -434,6 +434,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Language and Switch theme now animate the two-pixel inset ring with the row background. Chromium matched React's colors, shadow spread, timing and easing on the first two rows at 0, 45, 90, 135 and 180 ms. Both themes passed, with separate reduced-motion checks. The replay compares the default trigger cursor and the hand on both choices.
 - The 1x Mac replay tabbed through Follow system, Light mode and Dark mode. Each row had a blue inset ring and the previous row returned to zero blue pixels. Exact native row animation timing is still open.
 
+### Mac footer line height and spacing — 2026-12-29
+
+- At 1440 x 908 the four Mac footer actions measured 22 points high instead of React's 21.25. Setting the line height on the buttons brought the wave down one pixel. The buttons also use the same measured width correction as the categories, with the footer's normal weight. The two changes reduced the full-screen count above tolerance from 44,570 to 39,553 and then to 38,726 (2.96%, 549,574 exact differences).
+- At 1280 x 900 the count was 32,259 (2.80%, 565,256 exact differences). The seven additional pixels since the earlier capture are in the header and category strip. The entire area below those controls was unchanged. React hashes matched at both sizes. Both screens and all eight crops still fail. The packaged 1x replay, signing verification, formatting and six Rust tests passed.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.

@@ -213,9 +213,9 @@ fn control_baseline<Element: Styled>(element: Element, grid: Grid) -> Element {
 }
 
 #[cfg(target_os = "macos")]
-fn category_overhang(font: &str, size: f32, label: &str) -> Points {
-    let size = noto_size(size, FontWeight::SEMIBOLD).0;
-    let width = measure_text(&format!("600 {size}px '{font}'"), label).0;
+fn label_overhang(font: &str, size: f32, weight: FontWeight, label: &str) -> Points {
+    let size = noto_size(size, weight).0;
+    let width = measure_text(&format!("{} {size}px '{font}'", weight.0), label).0;
     let scale = pixel_ratio();
     px(width - (width * scale).ceil() / scale)
 }
@@ -248,11 +248,18 @@ pub fn categories(
                 label,
             )));
             #[cfg(target_os = "macos")]
-            let title = title.mr(category_overhang(catalog.font, 0.875 * REM, label));
+            let title = title.mr(label_overhang(
+                catalog.font,
+                0.875 * REM,
+                FontWeight::SEMIBOLD,
+                label,
+            ));
             let count = move || results.get().counts[index].to_string();
             let total = control_baseline(category_transition(text(count)), grid);
             #[cfg(target_os = "macos")]
-            let total = total.mr(move || category_overhang(catalog.font, 0.75 * REM, &count()));
+            let total = total.mr(move || {
+                label_overhang(catalog.font, 0.75 * REM, FontWeight::SEMIBOLD, &count())
+            });
             let category = view();
             #[cfg(target_os = "macos")]
             let category = focus::category(category, index, catalog.categories.len());

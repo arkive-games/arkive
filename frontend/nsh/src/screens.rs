@@ -181,6 +181,8 @@ fn catalog_layout(
                 .child(content)
                 .child(ui::footer::site_footer(
                     grid,
+                    #[cfg(target_os = "macos")]
+                    catalog.font,
                     footer,
                     catalog_scroll,
                     footer_height,

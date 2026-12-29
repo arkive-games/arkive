@@ -27,6 +27,7 @@ pub(super) fn wordmark() -> &'static str {
 
 pub fn site_footer(
     grid: Grid,
+    #[cfg(target_os = "macos")] font: &'static str,
     labels: Labels,
     catalog_scroll: ElementRef,
     height: Signal<f32>,
@@ -81,6 +82,12 @@ pub fn site_footer(
                         .focusable(true)
                         .cursor(Cursor::Default)
                         .focus_visible(super::focus_ring);
+                    #[cfg(target_os = "macos")]
+                    let control = {
+                        let overhang =
+                            super::label_overhang(font, 0.875 * REM, FontWeight::NORMAL, label);
+                        control.h(px(1.25 * REM)).justify_center().mr(overhang)
+                    };
                     if index == 3 {
                         return control
                             .test_id("footer-settings")
