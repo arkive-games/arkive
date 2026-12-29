@@ -156,6 +156,14 @@ $&
   }
 }
 ${mobileMotion('[data-testid="arkive-mobile-header"] [data-testid="catalog-utility"]', '[data-testid="mobile-sheet"]')}
+[data-testid="arkive-mobile-header"] { --utility-ink: #202020; }
+[data-testid="arkive-mobile-header"]:has(img[data-dark-wordmark]) { --utility-ink: #eee; }
+[data-testid="arkive-mobile-header"] [data-testid="catalog-utility"] {
+  background-color: color-mix(in srgb, var(--utility-ink) 6%, transparent) !important;
+}
+[data-testid="arkive-mobile-header"] [data-testid="catalog-utility"][aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--utility-ink) 12%, transparent) !important;
+}
 [data-testid="catalog-topbar"] { backdrop-filter: blur(24px); }
 [data-testid="catalog-bookmark"] svg { --bookmark-ink: color-mix(in srgb, #202020 30%, #646464); }
 [data-testid="catalog-bookmark"] svg[stroke="#b4b4b4"] { --bookmark-ink: color-mix(in srgb, #eee 30%, #b4b4b4); }

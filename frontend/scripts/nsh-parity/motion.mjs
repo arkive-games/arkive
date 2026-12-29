@@ -451,15 +451,16 @@ async function mobileHeader(page, reference, reduced) {
   const outline = await tab(page, language)
   await language.hover()
   await page.mouse.down()
-  const sample = opening => language.evaluate(async (button, { opening, reduced }) => {
+  const sample = phase => language.evaluate(async (button, { phase, reduced }) => {
     await new Promise(requestAnimationFrame)
     const sheet = document.querySelector('.home-sheet, [data-testid=mobile-sheet]')
     const icon = button.firstElementChild
-    const targets = opening ? [button, icon, sheet] : [button]
+    const targets = phase === 'press' ? [button] : phase === 'exit' ? [button, icon] : [button, icon, sheet]
     const snapshot = () => targets.map(target => {
       const style = getComputedStyle(target)
       const matrix = new DOMMatrix(style.transform)
-      return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f, style.opacity, target === sheet ? style.transformOrigin : null]
+      return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f, style.opacity,
+        target === sheet ? style.transformOrigin : null, target === button ? style.backgroundColor : null]
     })
     if (reduced) {
       for (let frame = 0; frame < 5; frame++) {
@@ -476,21 +477,31 @@ async function mobileHeader(page, reference, reduced) {
       const { duration, easing } = item.effect.getTiming()
       return [item.transitionProperty ?? 'sheet', duration, easing]
     }).sort()
-    const frames = [0, 50, 100, 200, 300, 400, 450].map(time => {
+    const times = phase === 'interrupt' ? [0, 50, 100] : [0, 50, 100, 200, 300, 400, 450]
+    const frames = times.map(time => {
       for (const item of animations) item.currentTime = time
       return snapshot()
     })
-    for (const item of animations) item.finish()
+    if (phase !== 'interrupt') for (const item of animations) item.finish()
     return { timing, frames }
-  }, { opening, reduced })
-  const pressed = await sample(false)
+  }, { phase, reduced })
+  const pressed = await sample('press')
   await page.mouse.up()
   const sheet = page.locator(reference ? '.home-sheet' : '[data-testid=mobile-sheet]')
   await sheet.waitFor({ timeout: 2000 })
-  const opened = await sample(true)
+  const opened = await sample('open')
   pointers.push(await cursor(sheet.locator('button,[role=button]').first()))
   await page.keyboard.press('Escape')
   await language.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  await sheet.waitFor({ state: 'detached', timeout: 2000 })
+  const closed = await sample('exit')
+  await page.keyboard.press('Enter')
+  await sheet.waitFor({ timeout: 2000 })
+  const interrupted = await sample('interrupt')
+  await page.keyboard.press('Escape')
+  await sheet.waitFor({ state: 'detached', timeout: 2000 })
+  await language.and(page.locator(':focus')).waitFor({ timeout: 2000 })
+  const reversed = await sample('exit')
   const menu = actions.last()
   await menu.click()
   const links = sheet.locator('a[href]')
@@ -514,7 +525,7 @@ async function mobileHeader(page, reference, reduced) {
   await tab(page, links.nth(2))
   await page.keyboard.press('Enter')
   await page.waitForURL(routes[2][1], { timeout: 3000 })
-  return { pointers, fade, outline, pressed, opened, routes, outlines }
+  return { pointers, fade, outline, pressed, opened, closed, interrupted, reversed, routes, outlines }
 }
 
 async function footerControls(page, reference) {

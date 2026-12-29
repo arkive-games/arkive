@@ -444,6 +444,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - Both Mac inputs retain their resting shadow under the animated three-pixel halo. At 1200 x 800 in light mode, React's halo, shadow edge and border red channels changed from 252, 249 and 240 to 204, 202 and 13. On the packaged 1x Mac the three samples matched within one level on each field. The replay also checked the inactive field, transfer to Show password, email padding and the password icon. The full normal-motion replay passed.
 - The frozen React sign-in panel and NSH both opened and closed in place. Authentication, registration and recovery remain disabled in the pilot pending service integration.
 
+### Mobile menu interruption — 2026-12-29
+
+- The web header now mixes the foreground at 6% and 12% directly. The previous packed alpha rounded the intermediate shades. Chromium compared the button fill and scale, icon rotation, sheet opacity and position on press, open and dismissal. Escape at 100 ms removed the sheet, returned focus to Language and reversed the background over 160.48 ms and the icon over 340.30 ms, matching React. Light and dark modes passed with separate reduced-motion checks.
+- The rebuilt web catalog retained 248 comparisons within limits, 200 aligned geometry checks and 51 exact matches. Strict comparison still fails. This browser replay does not establish Mini Program or physical device motion.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
