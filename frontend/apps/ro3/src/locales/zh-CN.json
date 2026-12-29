@@ -165,7 +165,115 @@
   },
   "home": {
     "title": "仙境传说3资料库",
-    "tools": "工具"
+    "tools": "工具",
+    "toolsSection": "常用工具",
+    "wikiSection": "资料百科",
+    "wikiMeta": "7 类图鉴",
+    "wikiAllLink": "进入百科目录",
+    "newsSection": "官网动态",
+    "newsAllLink": "全部公告",
+    "classesSection": "职业速查",
+    "classesHint": "直达一转至三转技能树",
+    "hero": {
+      "milestoneRecruiting": "国服「原点测试」2027年1月15日开启 · 招募中",
+      "milestoneRecruitingShort": "原点测试 2027.01.15 开启 · 招募中",
+      "milestoneUpcoming": "国服「原点测试」定档 2027年1月15日",
+      "milestoneUpcomingShort": "原点测试定档 2027.01.15",
+      "subtitle": "米德加尔特冒险百科与流派构筑站",
+      "summary": "一站查阅 6 大职业三转技能、卡片图鉴、装备词条与自由配装方案",
+      "primaryCta": "进入流派手册",
+      "secondaryCta": "浏览资料百科"
+    },
+    "buildsCard": {
+      "badge": "云端方案",
+      "cloudHint": "支持藏舟账号云端保存、审核发布与公开链接分享",
+      "description": "按 6 大职业与 15 条转职分支自由构筑 BD，组合技能、属性加点、天赋、装备词条、卡片、宠物与灵魂残响。",
+      "mobileDescription": "6 职业配装 · 技能/装备/卡片/分享",
+      "capabilities": ["公开方案", "自由配装", "云端分享"],
+      "cta": "打开流派手册"
+    },
+    "wikiCards": {
+      "skills": {
+        "count": "3,387 技能",
+        "shortCount": "3,387 项",
+        "description": "6 大职业系、15 条转职分支，逐级查阅一转至三转技能效果与冷却。",
+        "tags": ["一转~三转", "主动/被动", "等级数值"],
+        "action": "查看技能"
+      },
+      "cards": {
+        "count": "242 张卡片",
+        "shortCount": "242 张",
+        "description": "收录普通卡与典藏卡，支持按部位、品质、属性与四阶数值速查。",
+        "tags": ["普通卡", "典藏卡", "四阶属性"],
+        "action": "查看卡片"
+      },
+      "equipment": {
+        "count": "1,289 件装备",
+        "shortCount": "1,289 件",
+        "description": "覆盖武器、防具与饰品全品质，自由切换查阅固定与随机词条池。",
+        "tags": ["6 大部位", "品质切换", "词条池"],
+        "action": "查看装备"
+      },
+      "talents": {
+        "count": "11 赛季树",
+        "shortCount": "11 树",
+        "description": "查季节天赋节点、星辰矩阵效果与累计升级消耗。",
+        "action": "查看天赋树"
+      },
+      "pets": {
+        "count": "56 只宠物",
+        "shortCount": "56 只宠物",
+        "description": "按品质分组浏览，查星级成长与出战助战技能。",
+        "action": "查看宠物库"
+      },
+      "monsters": {
+        "count": "88 MVP",
+        "shortCount": "88 MVP",
+        "description": "查 2,111 种魔物数值、MVP 刷新与掉落情报。",
+        "action": "查魔物掉落"
+      },
+      "souls": {
+        "count": "27 残响",
+        "shortCount": "27 残响",
+        "description": "查残响等级属性、36 种印记效果与灵魂共振。",
+        "action": "查印记矩阵"
+      }
+    },
+    "news": {
+      "statusRecruiting": "招募中",
+      "statusUpcoming": "即将开测",
+      "milestoneTitle": "「原点测试」定档 2027年1月15日",
+      "milestoneRecruitingDetail": "公会入驻至 1月10日 · 限 125 家，满 80 人，满员提前截止",
+      "milestoneUpcomingDetail": "招募与公会入驻已截止，开测安排见官网公告",
+      "officialSiteLink": "前往《仙境传说3》国服官方网站",
+      "kinds": {
+        "preview": "前瞻",
+        "event": "活动",
+        "notice": "公告"
+      },
+      "items": {
+        "18752": {
+          "title": "来RO3玩什么？先把好玩的初心找到，冒险的路才能越走越宽",
+          "digest": "第一赛季「音乐」主题、6 职业三转与百人攻城战前瞻"
+        },
+        "18751": {
+          "title": "再战米德加尔特！官网公会入驻活动开启",
+          "digest": "12.21–01.10 满 80 人入驻（限 125 家，满员提前截止），至多 40 个测试资格"
+        },
+        "18748": {
+          "title": "《仙境传说3》「原点测试」资格招募开启！",
+          "digest": "国服「原点测试」定档 2027年1月15日，查看官网测试招募详情"
+        }
+      }
+    },
+    "classSummaries": {
+      "swordman": "符文骑士/皇家卫士",
+      "magician": "咒术士 · 三系元素",
+      "archer": "游侠 · 射击/驯狼",
+      "acolyte": "大主教 · 支援/驱魔",
+      "thief": "十字切割者 · 影刃",
+      "merchant": "机匠 · 火炮/战斧"
+    }
   },
   "wiki": {
     "collapseDirectory": "收起百科目录",

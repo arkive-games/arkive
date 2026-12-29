@@ -17,6 +17,8 @@ export interface ContentPageProps extends NavigationProps {
   wide?: boolean
   /** The site version, linked from the footer. */
   version: string
+  /** Optional full-bleed landing banner rendered above the content column. */
+  hero?: ReactNode
   children: ReactNode
 }
 
@@ -25,10 +27,11 @@ export interface ContentPageProps extends NavigationProps {
  * column of one of the two named content widths, the site footer, and on a
  * phone the compact header plus the bottom strip in place of the bar.
  */
-export function ContentPage({ active, onNavigate, title, heading = false, wide = false, version, children }: ContentPageProps) {
+export function ContentPage({ active, onNavigate, title, heading = false, wide = false, version, hero, children }: ContentPageProps) {
   const scrollRestoration = useWikiScrollRestoration(active)
   return (
     <ArkiveContentPage
+      hero={hero}
       topBar={<TopNav active={active} onNavigate={onNavigate} />}
       mobileHeader={
         <ArkiveMobileHeader

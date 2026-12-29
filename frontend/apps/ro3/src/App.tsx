@@ -1,6 +1,5 @@
 import { WikiSessionProvider } from './WikiSessionProvider'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { BookOpen, Wrench } from 'lucide-react'
 import { trackPageview } from '@gamemap/map-shell'
 // Encyclopedias are independent entry points. Keeping them behind lazy
 // boundaries prevents the home page from downloading every catalog and its
@@ -16,12 +15,11 @@ const BuildManual = lazy(() => import('./BuildManual').then(({ BuildManual }) =>
 const ChangelogPage = lazy(() => import('./ChangelogPage'))
 import { ContentPage } from './components/ContentPage'
 import { EncyclopediaWorkspace, HeaderActionProvider, SectionSidebar, SectionStrip, SidebarSubProvider, type SectionNavEntry } from './components/SectionNav'
+import { HomeHero, HomePage } from './HomePage'
 import {
   hrefFor,
-  hrefForKey,
   LEGACY_HOME_PATH,
   locationForKey,
-  navigateOnClick,
   navKeyFor,
   readLocation,
   WIKI_VIEWS,
@@ -54,25 +52,15 @@ const HOME_ART: Record<WikiView | 'builds', string> = {
   builds: homeBuilds,
 }
 
-// The home page is the nav, laid out, as on the other games: the same two
-// sections the top bar carries, each entry a picture and a name.
-const HOME_GROUPS: Array<{ key: string; label: string; icon: typeof BookOpen; entries: SectionNavEntry[] }> = [
-  {
-    key: 'wiki',
-    label: content.nav.wiki,
-    icon: BookOpen,
-    entries: WIKI_VIEWS.map((view) => ({ key: `wiki-${view}` as NavKey, label: content.wiki.tabs[view], art: HOME_ART[view] })),
-  },
-  {
-    key: 'tools',
-    label: content.home.tools,
-    icon: Wrench,
-    entries: [{ key: 'builds', label: content.builds.title, art: HOME_ART.builds }],
-  },
-]
+const WIKI_ENTRIES: SectionNavEntry[] = WIKI_VIEWS.map((view) => ({
+  key: `wiki-${view}` as NavKey,
+  label: content.wiki.tabs[view],
+  art: HOME_ART[view],
+}))
 
-const WIKI_ENTRIES = HOME_GROUPS[0].entries
-const BUILD_ENTRIES = HOME_GROUPS[1].entries
+const BUILD_ENTRIES: SectionNavEntry[] = [
+  { key: 'builds', label: content.builds.title, art: HOME_ART.builds },
+]
 
 function pageTitle({ page, view }: Location): string {
   if (page === 'wiki') return content.wiki.tabs[view]
@@ -146,6 +134,7 @@ function App() {
         heading={location.page !== 'overview' && location.page !== 'wiki' && location.page !== 'builds'}
         wide={location.page === 'wiki' || location.page === 'builds'}
         version={SITE_VERSION}
+        hero={location.page === 'overview' ? <HomeHero onNavigate={navigate} /> : undefined}
       >
         {location.page === 'wiki' ? (
           <EncyclopediaWorkspace entries={WIKI_ENTRIES} active={active} onNavigate={navigate} label={content.nav.wiki} onSubSlot={setSidebarSlot}>
@@ -179,55 +168,6 @@ function App() {
         )}
       </ContentPage>
     </WikiSessionProvider>
-  )
-}
-
-function HomePage({ onNavigate }: { onNavigate: (key: NavKey) => void }) {
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Named for assistive technology and search only; the bar already shows the game. */}
-      <h1 className="sr-only">{content.home.title}</h1>
-
-      <div className="grid gap-4 lg:grid-cols-[7fr_2fr]">
-        {HOME_GROUPS.map((group) => {
-          const GroupIcon = group.icon
-          return (
-            <section
-              key={group.key}
-              aria-labelledby={`home-${group.key}`}
-              className="rounded-lg border border-border bg-card p-3 shadow-sm"
-            >
-              <h2 id={`home-${group.key}`} className="mb-2 flex items-center gap-1.5 px-1 text-base font-semibold">
-                <GroupIcon className="size-4 text-[color:var(--arkive-nav-active)]" strokeWidth={2} aria-hidden />
-                {group.label}
-              </h2>
-              {/* Columns follow the entry count on desktop, so each section is
-                  one row of tiles and the two end level. */}
-              <div
-                className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 lg:[grid-template-columns:repeat(var(--home-cols),minmax(0,1fr))]"
-                style={{ ['--home-cols' as string]: group.entries.length }}
-              >
-                {group.entries.map((entry) => (
-                  <a
-                    key={entry.key}
-                    href={hrefForKey(entry.key)}
-                    onClick={navigateOnClick(entry.key, onNavigate)}
-                    className="group flex flex-col items-center gap-1.5 rounded-md px-1 py-2 text-center transition-colors hover:bg-accent"
-                  >
-                    <img
-                      src={entry.art}
-                      alt=""
-                      className="size-14 rounded-md object-contain transition-transform group-hover:scale-105"
-                    />
-                    <span className="line-clamp-2 text-xs font-medium leading-tight">{entry.label}</span>
-                  </a>
-                ))}
-              </div>
-            </section>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
