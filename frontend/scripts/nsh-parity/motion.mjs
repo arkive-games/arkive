@@ -62,10 +62,44 @@ async function focusHalo(control, reduced) {
   }, reduced)
 }
 
+async function dropdownHover(page, trigger, reduced) {
+  const sample = times => trigger.evaluate(async (button, { times, reduced }) => {
+    await new Promise(requestAnimationFrame)
+    const snapshot = () => [getComputedStyle(button).backgroundColor, getComputedStyle(button.firstElementChild).transform]
+    if (reduced) {
+      for (let frame = 0; frame < 5; frame++) {
+        const pending = button.getAnimations({ subtree: true })
+        if (!pending.length) return [snapshot()]
+        if (pending.some(item => item.effect.getTiming().duration > 0.01)) throw new Error('Dropdown hover was not reduced')
+        await new Promise(requestAnimationFrame)
+      }
+      throw new Error('Dropdown hover did not settle')
+    }
+    const effects = button.getAnimations({ subtree: true })
+    const timing = effects.map(item => {
+      item.pause()
+      const { duration, easing } = item.effect.getTiming()
+      return [item.transitionProperty, duration, easing]
+    }).sort()
+    const frames = times.map(time => {
+      for (const item of effects) item.currentTime = time
+      return snapshot()
+    })
+    return { timing, frames }
+  }, { times, reduced })
+  await trigger.hover()
+  const enter = await sample([0, 30, 60, 90])
+  await page.mouse.move(0, 0)
+  const exit = await sample([0, 30, 60, 90, 120, 150, 180, 210, 240])
+  await trigger.evaluate(button => button.getAnimations({ subtree: true }).forEach(item => item.finish()))
+  return { enter, exit }
+}
+
 async function dropdown(page, name, reduced) {
   const trigger = page.getByRole('button', { name, exact: true })
   const menu = page.getByRole('menu', { name, exact: true })
   const first = menu.getByRole('menuitem').first()
+  const hover = await dropdownHover(page, trigger, reduced)
   await trigger.focus({ timeout: 2000 })
   const ring = await focusHalo(trigger, reduced)
   await menu.waitFor({ timeout: 2000 })
@@ -108,7 +142,7 @@ async function dropdown(page, name, reduced) {
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden', timeout: 2000 })
   assert.ok(await page.evaluate(() => document.activeElement === document.body))
-  return { initial, moved, cursors, ring }
+  return { initial, moved, cursors, ring, hover }
 }
 
 async function sample(trigger, target, axis, milliseconds, reduced) {

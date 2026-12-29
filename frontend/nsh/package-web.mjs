@@ -156,8 +156,14 @@ $&
   }
 }
 ${mobileMotion('[data-testid="arkive-mobile-header"] [data-testid="catalog-utility"]', '[data-testid="mobile-sheet"]')}
-[data-testid="arkive-mobile-header"] { --utility-ink: #202020; }
-[data-testid="arkive-mobile-header"]:has(img[data-dark-wordmark]) { --utility-ink: #eee; }
+:is([data-testid="arkive-mobile-header"], [data-testid="catalog-topbar"]) { --utility-ink: #202020; }
+:is([data-testid="arkive-mobile-header"], [data-testid="catalog-topbar"]):has(img[data-dark-wordmark]) { --utility-ink: #eee; }
+[data-testid="catalog-topbar"] [data-testid="catalog-utility"] {
+  background-color: color-mix(in oklab, var(--utility-ink) 6%, transparent) !important;
+}
+[data-testid="catalog-topbar"] [data-testid="catalog-utility"][aria-expanded="true"] {
+  background-color: color-mix(in oklab, var(--utility-ink) 10%, transparent) !important;
+}
 [data-testid="arkive-mobile-header"] [data-testid="catalog-utility"] {
   background-color: color-mix(in srgb, var(--utility-ink) 6%, transparent) !important;
 }

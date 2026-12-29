@@ -454,6 +454,11 @@ On a Mac with Homebrew Rust ahead of rustup, put the directory containing `rustu
 - React replaces the Menu icon with Close immediately, while the Language and Theme icons rotate over 450 ms. The shared header now applies that distinction on entry and exit. The button and sheet keep their own transitions.
 - Chromium compared both themes and both motion preferences on web. The Mini Program replay used the actual button and icon styles from the packaged runtime, the measured sheet dimensions and packaged WXSS. At 390 x 844 its light-mode button fill, scale, icon and sheet matched React at 0, 50, 100, 200, 300, 400 and 450 ms, including dismissal and a separate reduced-motion check. This is a Chromium simulation. The five locale simulations and all 20 cover rectangles passed. The main package measured 1,645,072 uncompiled bytes and the engine 1,018,556 bytes.
 
+### Interrupted desktop dropdown hover — 2026-12-29
+
+- The web Language and Switch theme buttons now mix their backgrounds in Oklab at 6% and 10%, matching the React controls. Four intermediate shades had differed by one level on a light background. The replay compares the fill and icon rotation and scale every 30 ms through entry, pointer exit at 90 ms and reversal through 240 ms. Chromium matched both controls in light and dark mode. Both reduced-motion runs passed independently.
+- All 248 catalog comparisons stayed within limits, 200 geometry checks aligned and 51 images matched exactly. Header crops retained their previous pixel counts. The strict web comparison remains red.
+
 ## Outstanding gates
 
 - WeChat DevTools 2.02.2612010 is installed. The pinned CLI build reported yanked transitive dependencies in the upstream lockfile; review them before release.
