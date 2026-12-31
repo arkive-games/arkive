@@ -1005,14 +1005,21 @@ export function chooseSuit(draft: EquipmentDraft, mode: ScoreMode, suit: number 
     : { ...draft, suitChoice: suit, pvpSuitChoice: competitivePick(draft.suitChoice, draft.pvpSuitChoice) }
 }
 
+/** The fifth slot can be displayed earlier than row five after shared rows are removed. */
+type VisiblePiece = PieceState & { fifthIndex?: number }
+
+export type PiecePatch = Partial<Pick<PieceState, 'itemId' | 'enhanceStage' | 'refinePercent'>> & {
+  /** Edit one displayed row. Null removes it; the index after the last row appends. */
+  affix?: { index: number; value: ChosenAffix | null }
+}
+
 /** Patch the stored slot, never replace a draft with a sanitized view of one mode. */
 export function editPiece(
-  draft: EquipmentDraft, mode: ScoreMode, visible: PieceState, patch: Partial<Omit<PieceState, 'slot'>>,
-  affixLimit = 4,
+  draft: EquipmentDraft, mode: ScoreMode, visible: VisiblePiece, patch: PiecePatch,
 ): EquipmentDraft {
   const index = draft.pieces.findIndex(piece => piece.slot === visible.slot)
   const stored = draft.pieces[index] ?? newPiece(visible.slot)
-  const { itemId, affixes, ...shared } = patch
+  const { itemId, affix, ...shared } = patch
   const piece = { ...stored, ...shared }
   const next = { ...draft, pieces: [...draft.pieces] }
   if (itemId !== undefined) {
@@ -1022,14 +1029,22 @@ export function editPiece(
   }
   // Keep the fifth roll separate: deleting a visible row on a four-affix
   // item must neither expose the fifth nor leave a non-removable blank.
-  const fifth = draft.fifthAffixes?.[piece.slot] ?? stored.affixes[4]
-  if (affixes || stored.affixes[4]) {
-    piece.affixes = (affixes ?? stored.affixes).slice(0, 4)
-    const extra = affixes && affixLimit > 4 ? affixes[4] : fifth
-    if (extra) next.fifthAffixes = { ...draft.fifthAffixes, [piece.slot]: extra }
-    else if (fifth) {
-      next.fifthAffixes = { ...draft.fifthAffixes }
-      delete next.fifthAffixes[piece.slot]
+  if (stored.affixes[4]) {
+    piece.affixes = stored.affixes.slice(0, 4)
+    next.fifthAffixes = { ...draft.fifthAffixes, [piece.slot]: stored.affixes[4] }
+  }
+  if (affix) {
+    const regular = visible.affixes.slice(0, visible.fifthIndex)
+    const fifth = affix.index === visible.fifthIndex || (visible.fifthIndex === undefined && affix.index === 4)
+    if (fifth) {
+      next.fifthAffixes = { ...next.fifthAffixes }
+      if (affix.value) next.fifthAffixes[piece.slot] = affix.value
+      else delete next.fifthAffixes[piece.slot]
+    } else {
+      // A new regular row goes before the fifth roll, even if it was displayed last.
+      if (affix.value) regular[Math.min(affix.index, regular.length)] = affix.value
+      else regular.splice(affix.index, 1)
+      piece.affixes = regular
     }
   }
   if (index < 0) next.pieces.push(piece)
@@ -1073,23 +1088,26 @@ function readInt(raw: string | number, min: number, max: number): number {
  * and only dropped when there is none. The stored draft itself is left alone,
  * so switching the pathway back brings the original weapon back.
  */
-export function sanitizePiece(equipment: Equipment, piece: PieceState, professionId: number | null, fifth = piece.affixes[4]): PieceState {
+export function sanitizePiece(equipment: Equipment, piece: PieceState, professionId: number | null, fifth = piece.affixes[4]): VisiblePiece {
   const maxStage = maxStageFor(equipment, piece.slot)
   const stored = equipment.items.find((item) => item.id === piece.itemId && item.slot === piece.slot) ?? null
   const worn = stored ? counterpartFor(equipment, stored, professionId) : null
   const enhanceStage = Math.min(Math.max(Math.trunc(piece.enhanceStage), 0), maxStage)
   const families = familiesFor(equipment, piece.slot)
-  const affixes = piece.affixes.slice(0, 4)
-  if (fifth && maxAffixesFor(equipment, piece.slot, worn) > 4) affixes.push(fifth)
+  const valid = (affix: ChosenAffix) => affix.family === '' || families.includes(affix.family)
+  const affixes = piece.affixes.slice(0, 4).filter(valid)
+  const fifthIndex = fifth && valid(fifth) && maxAffixesFor(equipment, piece.slot, worn) > 4
+    ? affixes.push(fifth) - 1 : undefined
   return {
     slot: piece.slot,
     itemId: worn?.id ?? null,
     enhanceStage,
     refinePercent: clampRefine(piece.refinePercent),
-    affixes: affixes
-      // An empty family is a freshly added row with nothing picked yet.
-      .filter((affix) => affix.family === '' || families.includes(affix.family))
-      .map((affix) => ({ family: affix.family, value: clampAffixValue(equipment, piece.slot, affix.family, readInt(affix.value, -SCORE_CAP, SCORE_CAP)) })),
+    fifthIndex,
+    affixes: affixes.map(affix => ({
+      family: affix.family,
+      value: clampAffixValue(equipment, piece.slot, affix.family, readInt(affix.value, -SCORE_CAP, SCORE_CAP)),
+    })),
   }
 }
 
@@ -1098,7 +1116,7 @@ export type SuitScore = ActiveSuit & { total: number; effects: SuitEffectScore[]
 
 /** The whole loadout scored: every piece, both whole-body sets, the suit, and the game's four parts. */
 export type Loadout = {
-  pieces: PieceState[]
+  pieces: VisiblePiece[]
   results: PieceResult[]
   /** The loadout's average refinement (see `averageProgress`). */
   averagePercent: number

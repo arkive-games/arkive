@@ -39,7 +39,7 @@ import {
   type Equipment,
   type Grace,
   type PieceResult,
-  type PieceState,
+  type PiecePatch,
   type Rung,
   type ScoredAffix,
   type StatRange,
@@ -533,7 +533,7 @@ function PieceDialog({ byMode, equipment, graces, slotName, kind, result, readOn
   professionId: number | null
   /** Whether the character's talent tree is a healing one; see `HEALING_TREES`. */
   healing: boolean
-  onPatch: (patch: Partial<PieceState>) => void
+  onPatch: (patch: PiecePatch) => void
 }) {
   const { t } = useTranslation()
   const compare = (key: 'baseScore' | 'total' | 'enhanceScore' | 'reforgeScore') => ({
@@ -558,8 +558,7 @@ function PieceDialog({ byMode, equipment, graces, slotName, kind, result, readOn
   const maxAffixes = maxAffixesFor(equipment, slot, item)
   const families = familiesByGrace(equipment, graces, slot)
   const affixes = result.affixes
-  const plain = (list: ScoredAffix[]): ChosenAffix[] => list.map(({ family, value }) => ({ family, value }))
-  const write = (next: ChosenAffix[]) => onPatch({ affixes: next })
+  const write = (index: number, value: ChosenAffix | null) => onPatch({ affix: { index, value } })
   const lines = statLines(equipment, item.baseStats, result.enhanceStats)
   const n = (value: number) => value.toLocaleString()
   return (
@@ -626,13 +625,13 @@ function PieceDialog({ byMode, equipment, graces, slotName, kind, result, readOn
             {affixes.map((affix, index) => (
               <AffixRow key={index} equipment={equipment} slot={slot} index={index} affix={affix} families={families}
                 scores={{ pve: byMode.pve.affixes[index].mark, pvp: byMode.pvp.affixes[index].mark }}
-                onChange={(next) => write(plain(affixes).map((entry, at) => (at === index ? next : entry)))}
-                onRemove={() => write(plain(affixes).filter((_, at) => at !== index))} />
+                onChange={next => write(index, next)}
+                onRemove={() => write(index, null)} />
             ))}
           </div>
           <div className="gz-addrow">
             <button type="button" className="gz-add" disabled={affixes.length >= maxAffixes}
-              onClick={() => write([...plain(affixes), EMPTY_AFFIX])} data-testid={`equip-affix-add-${slot}`}>
+              onClick={() => write(affixes.length, EMPTY_AFFIX)} data-testid={`equip-affix-add-${slot}`}>
               {/* `used` rather than `count`, which i18next reads as a plural selector. */}
               {t('equip.addAffix', { used: affixes.length, max: maxAffixes })}
             </button>
@@ -772,8 +771,8 @@ export default function EquipmentSection({
 
   const { suit } = loadout.totals
 
-  const patchPiece = (index: number, patch: Partial<PieceState>) =>
-    setDraft(prev => editPiece(prev, mode, pieces[index], patch, maxAffixesFor(equipment, pieces[index].slot, results[index].item)))
+  const patchPiece = (index: number, patch: PiecePatch) =>
+    setDraft(prev => editPiece(prev, mode, pieces[index], patch))
   const globalMaxStage = equipment.enhancement.maxStage
   // A slot with a shorter ladder is capped at its own end rather than set past it.
   const applyBatch = (stage: number, refine: number) => {

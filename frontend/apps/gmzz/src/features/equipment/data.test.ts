@@ -788,7 +788,7 @@ describe('mode equipment', () => {
     const draft = editPiece(original, mode, piece, { itemId: 3020600 })
     const family = familiesFor(EQUIPMENT, 1)[0]
     const rung = rungsFor(EQUIPMENT, 1, family)[0].rung
-    const reforged = editPiece(draft, other, view(draft, other).pieces[0], { affixes: [{ family, value: rung[1] }] })
+    const reforged = editPiece(draft, other, view(draft, other).pieces[0], { affix: { index: 0, value: { family, value: rung[1] } } })
     const batch = applyEnhancementBatch(reforged, EQUIPMENT, [1], 3, 37)
     const saved = JSON.parse(JSON.stringify(chooseSuit(batch, mode, 102)))
     expect(isEquipmentDraft(saved)).toBe(true)
@@ -823,16 +823,29 @@ describe('mode equipment', () => {
   })
 
   it('preserves a hidden fifth reforge when editing a four-affix piece in the other mode', () => {
-    const affixes = Array.from({ length: 5 }, (_, i) => ({ family: '', value: i + 1 }))
+    const family = familiesFor(EQUIPMENT, 1)[0]
+    const affixes = rungsFor(EQUIPMENT, 1, family).slice(0, 5).map(({ rung }) => ({ family, value: rung[1] }))
     const draft = { ...original, pieces: [{ ...original.pieces[0], affixes }], pvpItems: { 1: 3020600 } }
     const piece = view(draft, 'pvp').pieces[0]
     expect(piece.affixes).toHaveLength(4)
-    const next = editPiece(draft, 'pvp', piece, { affixes: piece.affixes.slice(1) })
+    const next = editPiece(draft, 'pvp', piece, { affix: { index: 0, value: null } })
     expect(next.fifthAffixes?.[1]).toEqual(affixes[4])
     expect(view(next, 'pvp').pieces[0].affixes).toHaveLength(3)
     const source = structuredClone(EQUIPMENT)
     source.items[0].name = FIVE_AFFIX_SERIES[0]
-    expect(evaluateLoadout(source, GRACES, next, 1200002).pieces[0].affixes).toHaveLength(4)
+    const five = (saved: EquipmentDraft) => evaluateLoadout(source, GRACES, saved, 1200002).pieces[0]
+    expect(five(next).affixes).toEqual(affixes.slice(1))
+    const change = editPiece(next, 'pve', five(next), { affix: { index: 0, value: affixes[0] } })
+    expect(view(change, 'pvp').pieces[0].affixes).toEqual([affixes[0], affixes[2], affixes[3]])
+    expect(change.fifthAffixes?.[1]).toEqual(affixes[4])
+    const replace = editPiece(change, 'pve', five(change), { affix: { index: 3, value: affixes[1] } })
+    expect(view(replace, 'pvp').pieces[0].affixes).toHaveLength(3)
+    expect(replace.fifthAffixes?.[1]).toEqual(affixes[1])
+    const add = editPiece(replace, 'pve', five(replace), { affix: { index: 4, value: affixes[4] } })
+    expect(five(add).affixes).toEqual([affixes[0], affixes[2], affixes[3], affixes[4], affixes[1]])
+    const remove = editPiece(add, 'pve', five(add), { affix: { index: 4, value: null } })
+    expect(five(remove).affixes).toEqual(view(remove, 'pvp').pieces[0].affixes)
+    expect(remove.fifthAffixes?.[1]).toBeUndefined()
     expect(next.pieces[0].itemId).toBe(3020623)
   })
 
