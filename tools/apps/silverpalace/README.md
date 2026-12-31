@@ -1,13 +1,15 @@
 # Silver Palace city map
 
 The local preview uses client build 1.0.0.25 (UE 5.4). Use UEX with a private
-profile for the installation and matching SilverPalace.usmap. Keep profiles
+profile for the installation and matching SilverPalace.usmap. Use the generic GAME_UE5_4 profile for this build. Keep profiles
 and raw exports outside the repository. No process dump is needed to rebuild.
 
 1. Export the following paths under SilverPalace/Content/TableData/Binary/Client
    (each name ends in .data). The two point template tables come from Content/Paks;
    the remaining tables are in Saved/PersistentDownloadDir/Paks. Overlay the latter
    on the former in one export tree.
+
+   Export the client directory explicitly with --only. The base archive contains raw tables, so a package-only doctor check can report no packages even when the tables are available. Mount the common parent of Content and Saved for the combined export.
 
    - p_savepointtemplatetable, p_teleportpointtemplatetable
    - c_maptable, c_maptile_sp, c_maplandmark, c_poiflag, c_claim

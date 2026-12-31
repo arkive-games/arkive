@@ -354,6 +354,11 @@ def collection_names(client):
     return names, contents
 
 
+def has_position(coords):
+    # Empty quest anchors can be encoded as ["FVector", ""].
+    return len(coords) == 3 and all(c != "" for c in coords) and any(map(float, coords))
+
+
 def markers(client):
     patrols, encounters = monster_data(client)
     resolve_unlock = unlock_resolver(client, patrols, encounters)
@@ -503,7 +508,7 @@ def markers(client):
         if (
             r["TaskID"] not in mapped
             and city(r["MapID"])
-            and any(map(float, r["Position"][1:]))
+            and has_position(r["Position"][1:])
         ):
             key = r["TaskID"]
             if key not in quests or r["StepID_Start"] < quests[key]["StepID_Start"]:
@@ -522,7 +527,7 @@ def markers(client):
     starts = {}
     for r in table("c_taskpersistenttable_questmain"):
         key = r["TaskID"]
-        if key in stories and city(r["MapID"]) and any(map(float, r["Position"][1:])):
+        if key in stories and city(r["MapID"]) and has_position(r["Position"][1:]):
             starts.setdefault(key, []).append(
                 (r["StepID_Start"], 1, r["MapID"], r["Position"][1:])
             )
@@ -531,7 +536,7 @@ def markers(client):
         key = origins.get(r["origin_step"])
         if key in stories and r.get("target_type") == 1 and city(r["MapID"]):
             pos = r.get("client_param1", "").split(",")
-            if len(pos) == 3 and any(map(float, pos)):
+            if has_position(pos):
                 starts.setdefault(key, []).append(
                     (r["origin_step"], 0, r["MapID"], pos)
                 )
@@ -552,7 +557,7 @@ def markers(client):
         for r in table("c_taskpersistenttable_" + suffix):
             if r["SystemType"] != 11 or not city(r["MapID"]):
                 continue
-            if not any(map(float, r["Position"][1:])):
+            if not has_position(r["Position"][1:]):
                 continue
             task = r["TaskID"]
             if suffix == "questmain" and task not in stories:
