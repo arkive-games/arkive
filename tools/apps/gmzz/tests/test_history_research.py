@@ -25,6 +25,14 @@ def test_rank_properties_are_joined_by_id_not_input_order():
     assert ranks[1]["name"] == "Second"
 
 
+def test_research_mode_marks_follow_rank_order():
+    args = sample()
+    args[0][0].update(PVEMark=37, PVPMark=21)
+    rank = build_history_research(*args)[1]
+    assert rank["mark"] == 941
+    assert rank["modeBonus"] == {"pve": 37, "pvp": 21}
+
+
 def test_named_and_positional_rank_tables_match():
     ranks, props, modes, groups = sample()
     assert build_history_research({str(i): r for i, r in enumerate(ranks)}, props, modes, groups) == build_history_research(ranks, props, modes, groups)

@@ -7,9 +7,15 @@ import {
   itemsForSlot,
   playableProfessions,
   enhanceOf,
+  applyEnhancementBatch,
+  chooseSuit,
+  editPiece,
   equipmentForMode,
+  estimatesEquipment,
   evaluateLoadout,
   evaluatePiece,
+  itemBaseScores,
+  FIVE_AFFIX_SERIES,
   itemMode,
   suitEffectText,
   equipmentIconUrl,
@@ -40,6 +46,7 @@ import {
   type Suit,
   type Grace,
 } from './data'
+import { isEquipmentDraft, type EquipmentDraft } from './memory'
 
 it('does not request an image when the source artwork is unavailable', () => {
   expect(equipmentIconUrl('')).toBeUndefined()
@@ -497,6 +504,18 @@ describe('suitScoreFor', () => {
   const suit = EQUIPMENT.suits.suits[0]
   const at = (gearLevel: number): typeof EQUIPMENT.items[0] => ({ ...EQUIPMENT.items[0], gearLevel })
 
+  it('uses the game level steps for a matching specialist suit, not the old linear extrapolation', () => {
+    const prop = { key: 'AllRaceHurtPlus_N', origin: 49, perLevel: 20, percent: false }
+    const split = { ...suit, props: [[prop], [prop]] }
+    const score = (mode: 'pve' | 'pvp', level: number) =>
+      suitScoreFor(equipmentForMode({ ...EQUIPMENT, items: [at(78)] }, mode), split, [at(level), at(level), at(level)]).total
+    expect(score('pve', 69)).toBe(10480)
+    expect(score('pve', 70)).toBe(10885)
+    expect(score('pve', 71)).toBe(10885)
+    expect(score('pve', 78)).toBe(12893)
+    expect(score('pvp', 78)).toBe(0)
+  })
+
   it('runs each piece-count effect at the level of the lowest piece among the highest N', () => {
     // Two 64s, a 62 and the rest 60: a 64 two-piece and a 62 three-piece.
     const { total, effects } = suitScoreFor(EQUIPMENT, suit, [at(64), at(62), at(60), at(64), at(60), null])
@@ -752,6 +771,93 @@ describe('suitEffectText', () => {
 
   it('takes the three-piece text and line for three pieces, and leaves an unknown key as it is', () => {
     expect(suitEffectText(suit, 3, 65)).toBe('怪物专攻增加400，{Unknown_N}。')
+  })
+})
+
+describe('mode equipment', () => {
+  const original: EquipmentDraft = {
+    batch: { stage: 0, badge: 0 }, suitChoice: 101,
+    pieces: [{ slot: 1, itemId: 3020623, enhanceStage: 0, refinePercent: 0, affixes: [] }],
+  }
+  const view = (draft: EquipmentDraft, mode: 'pve' | 'pvp') =>
+    evaluateLoadout(equipmentForMode(EQUIPMENT, mode), GRACES, draft, 1200002)
+
+  it.each(['pve', 'pvp'] as const)('keeps the original selection when %s changes first, even on batch edits', mode => {
+    const other = mode === 'pve' ? 'pvp' : 'pve'
+    const piece = view(original, mode).pieces[0]
+    const draft = editPiece(original, mode, piece, { itemId: 3020600 })
+    const family = familiesFor(EQUIPMENT, 1)[0]
+    const rung = rungsFor(EQUIPMENT, 1, family)[0].rung
+    const reforged = editPiece(draft, other, view(draft, other).pieces[0], { affixes: [{ family, value: rung[1] }] })
+    const batch = applyEnhancementBatch(reforged, EQUIPMENT, [1], 3, 37)
+    const saved = JSON.parse(JSON.stringify(chooseSuit(batch, mode, 102)))
+    expect(isEquipmentDraft(saved)).toBe(true)
+    expect(view(saved, mode).totals).toMatchObject({ base: 1200, enhance: 240 })
+    expect(view(saved, other).totals).toMatchObject({ base: 2430, enhance: 240 })
+    expect(view(saved, mode).totals.reforge).toBeGreaterThan(0)
+    expect(view(saved, mode).totals.reforge).toBe(view(saved, other).totals.reforge)
+    expect(saved.suitChoice).toBe(mode === 'pve' ? 102 : 101)
+    expect(saved.pvpSuitChoice).toBe(mode === 'pvp' ? 102 : 101)
+    const empty = editPiece(saved, mode, view(saved, mode).pieces[0], { itemId: null })
+    expect(view(empty, mode).results[0].item).toBeNull()
+    expect(view(empty, other).totals.base).toBe(2430)
+    expect(original.pieces[0].itemId).toBe(3020623)
+    expect(isEquipmentDraft({ ...saved, pvpSuitChoice: 'bad' })).toBe(false)
+    expect(isEquipmentDraft({ ...saved, pvpItems: { 1: 'bad' } })).toBe(false)
+    const oldClientSave = { ...saved, pieces: view(saved, 'pve').pieces }
+    expect(view(oldClientSave, 'pvp').totals.base).toBe(view(saved, 'pvp').totals.base)
+  })
+
+  it('projects explicit enhancement, threshold and reforge marks on the same shared inputs', () => {
+    const source = structuredClone(EQUIPMENT)
+    const modeBonus = { pve: 10, pvp: -10 }
+    source.enhancement.bodies[1].stages[0].modeBonus = modeBonus
+    source.suits.tiers[0].modeBonus = modeBonus
+    const family = Object.keys(source.affixes.bySlot['1'].extraordinary!)[0]
+    source.affixes.bySlot['1'].extraordinary![family][0][2] = modeBonus
+    const draft = { ...original, pieces: [{ ...original.pieces[0], refinePercent: 50, affixes: [{ family, value: 382 }] }] }
+    const score = (mode: 'pve' | 'pvp') => evaluateLoadout(equipmentForMode(source, mode), GRACES, draft, 1200002).totals
+    expect(score('pve')).toMatchObject({ pieces: 330, enhance: 1343, reforge: 1010 })
+    expect(score('pvp')).toMatchObject({ pieces: 310, enhance: 1303, reforge: 990 })
+    expect(source.enhancement.bodies[1].stages[0].mark).toBe(80)
+  })
+
+  it('preserves a hidden fifth reforge when editing a four-affix piece in the other mode', () => {
+    const affixes = Array.from({ length: 5 }, (_, i) => ({ family: '', value: i + 1 }))
+    const draft = { ...original, pieces: [{ ...original.pieces[0], affixes }], pvpItems: { 1: 3020600 } }
+    const piece = view(draft, 'pvp').pieces[0]
+    expect(piece.affixes).toHaveLength(4)
+    const next = editPiece(draft, 'pvp', piece, { affixes: piece.affixes.slice(1) })
+    expect(next.fifthAffixes?.[1]).toEqual(affixes[4])
+    expect(view(next, 'pvp').pieces[0].affixes).toHaveLength(3)
+    const source = structuredClone(EQUIPMENT)
+    source.items[0].name = FIVE_AFFIX_SERIES[0]
+    expect(evaluateLoadout(source, GRACES, next, 1200002).pieces[0].affixes).toHaveLength(4)
+    expect(next.pieces[0].itemId).toBe(3020623)
+  })
+
+  it('reports a missing effect even when the suit exports part of its mode table', () => {
+    const source = structuredClone(EQUIPMENT)
+    source.items = [{ ...source.items[0], gearLevel: 78, modeBonus: { pve: 0, pvp: 0 } }]
+    const table = { 78: { pve: 201, pvp: 0 } }
+    source.suits.suits[0].modeScores = [table]
+    expect(estimatesEquipment(source)).toBe(true)
+    source.suits.suits[0].modeScores.push(table)
+    expect(estimatesEquipment(source)).toBe(false)
+  })
+
+  it('values the stats on the displayed piece, not its tag or the other equipped item', () => {
+    const item = EQUIPMENT.items[0]
+    const old: Equipment = { ...EQUIPMENT, items: [{ ...item, baseScore: 2430, baseStats: [['AllRaceHurtPlus_N', 223]] }] }
+    expect(equipmentForMode(old, 'pve').items[0].baseScore).toBe(2430)
+    expect(itemBaseScores({ ...item, tag: 2, baseScore: 1846, baseStats: [['AllRaceHurtPlus_N', 223]] }, true))
+      .toEqual({ pve: 2430, pvp: 1846 })
+    expect(itemBaseScores({ ...item, baseScore: 1846, baseStats: [['AllProHurtReduce_N', 223]] }, true))
+      .toEqual({ pve: 1846, pvp: 2430 })
+    expect(itemBaseScores({ ...item, baseScore: 2977, baseStats: [['AllRaceHurtPlus_N', 369], ['AllProHurtPlus_N', 369]] }, true))
+      .toEqual({ pve: 3944, pvp: 3944 })
+    expect(itemBaseScores({ ...item, baseScore: 1846, baseStats: [['AllRaceHurtPlus_N', 223]], modeBonus: { pve: 0, pvp: -10 } }))
+      .toEqual({ pve: 1846, pvp: 1836 })
   })
 })
 

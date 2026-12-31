@@ -1,5 +1,7 @@
 """Join research ranks to their attributes and game-owned display metadata."""
 
+from .score import mode_bonus
+
 
 def rows(table):
     return table.values() if isinstance(table, dict) else table
@@ -54,4 +56,6 @@ def build_history_research(ranks, properties, modes, groups):
             "subRank": int(rank["SubRank"]), "name": rank["Name"].strip(),
             "score": rank["Score"], "mark": rank["Mark"], "attributes": attributes,
         })
+        if bonus := mode_bonus(rank):
+            result[-1]["modeBonus"] = bonus
     return result

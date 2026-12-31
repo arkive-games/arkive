@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ContentPage } from '@/components/ContentPage'
 import EquipmentSection from '@/features/equipment/EquipmentSection'
-import { equipmentForMode, evaluateLoadout, loadEquipment, playableProfessions, type Equipment, type Grace } from '@/features/equipment/data'
+import { equipmentForMode, estimatesEquipment, evaluateLoadout, loadEquipment, playableProfessions, type Equipment, type Grace } from '@/features/equipment/data'
 import {
   loadFellowRelations,
   loadFellows,
@@ -21,8 +21,12 @@ import { loadRelics, relicsForMode, relicTotals, type Relics } from '@/features/
 import { relicFormula, useRelicFormulaContext } from '@/features/relics/formulas'
 import { equipmentFormula } from '@/features/equipment/formulas'
 import BondsSection, { FELLOW_SKILL_MODULE, HISTORY_MODULE, PUPPET_GAIN_MODULE, PUPPET_SKILL_MODULE, type BondsData } from '@/features/score/BondsSection'
-import { carriedPuppetSkill, clampSkillLevel, evaluatePuppets, historyScore, scoringOnDay } from '@/features/score/bonds'
+import {
+  bondsForMode, carriedPuppetSkill, clampSkillLevel, editBondsForMode, estimatedTalentStep,
+  estimatesResearch, evaluatePuppets, historyScore, scoringOnDay,
+} from '@/features/score/bonds'
 import { serverDay } from '@/lib/server'
+import { statMode } from './modeMarks'
 import { carriedFellowSkill, relationResearchPoints, pathwaySkillScore, skillLevelCap, starMap } from '@/features/score/fellowSkill'
 import {
   benchmarkAt,
@@ -132,7 +136,9 @@ function ScoreView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [draft, setDraft] = useSection('character')
-  const [bonds, setBonds] = useSection('bonds')
+  const [roster, setBonds] = useSection('bonds')
+  const lineups = useMemo(() => ({ pve: bondsForMode(roster, 'pve'), pvp: bondsForMode(roster, 'pvp') }), [roster])
+  const bonds = lineups[mode]
   const [talentState, setTalentState] = useSection('talents')
   const [equipmentDraft] = useSection('equipment')
   const [tab, setTab] = useState(PATHWAY_GENUS)
@@ -251,20 +257,25 @@ function ScoreView() {
   // 扮演等级 as the relic knowledge table reads it: role level, plus divinity once the role is capped.
   const actingLevel = rating && roleLevel >= rating.maxRoleLevel ? roleLevel + divinityLevel : roleLevel
   // Both views read the same draft, not the last totals reported by a mounted tab.
+  const gearCatalogs = useMemo(() => equipment && ({
+    pve: equipmentForMode(equipment.equipment, 'pve'),
+    pvp: equipmentForMode(equipment.equipment, 'pvp'),
+  }), [equipment])
   const loadouts = useMemo(() => {
-    if (!equipment) return null
+    if (!equipment || !gearCatalogs) return null
     const calculate = (view: ScoreMode) => {
-      const data = equipmentForMode(equipment.equipment, view)
+      const data = gearCatalogs[view]
       return { data, loadout: evaluateLoadout(data, equipment.graces, equipmentDraft, professionId) }
     }
     return { pve: calculate('pve'), pvp: calculate('pvp') }
-  }, [equipment, equipmentDraft, professionId])
+  }, [equipment, gearCatalogs, equipmentDraft, professionId])
   const adventureRelics = useMemo(() => relics && relicsForMode(relics, 'pve'), [relics])
   const competitiveRelics = useMemo(() => relics && relicsForMode(relics, 'pvp'), [relics])
   const adventure = useRelicFormulaContext(adventureRelics, actingLevel)
   const competitive = useRelicFormulaContext(competitiveRelics, actingLevel)
   const relicFormulaContext = mode === 'pve' ? adventure : competitive
   const results = useMemo(() => source && evaluateModes(source, roleLevel, divinityLevel, (view, rating) => {
+    const bonds = lineups[view]
     const merged: Record<number, number> = {}
     const put = (module: string, value: number) => {
       const species = rating.species.find((entry) => entry.module === module)
@@ -302,13 +313,13 @@ function ScoreView() {
     put('Relics_Basic', sealed.assembly)
     put('Relics_Main', sealed.resonance)
     put('Relics_Word', sealed.affix)
-    put(PUPPET_GAIN_MODULE, partners && scoring ? evaluatePuppets(bonds.puppets, partners, scoring, bonds.dominateSlots).total : 0)
+    put(PUPPET_GAIN_MODULE, partners && scoring ? evaluatePuppets(bonds.puppets, partners, scoring, bonds.dominateSlots, view).total : 0)
     put(
       PUPPET_SKILL_MODULE,
       partners && scoring ? carriedPuppetSkill(bonds.puppets, partners, scoring, bonds.skillPartnerId, bonds.puppetSkillLevel)?.result.score ?? 0 : 0,
     )
     const research = relations ? relationResearchPoints(relations, starMap(bonds.fellows ?? [])) : 0
-    put(HISTORY_MODULE, ranks ? historyScore(ranks, research) : 0)
+    put(HISTORY_MODULE, ranks ? historyScore(ranks, research, view) : 0)
     put(
       FELLOW_SKILL_MODULE,
       fellows && relations
@@ -317,20 +328,22 @@ function ScoreView() {
     )
     return merged
   }), [source, roleLevel, divinityLevel, draft.imprintScore, draft.pvpImprintScore, talents, professionId,
-    talentState, loadouts, adventure, competitive, partners, scoring, ranks, fellows, relations, bonds])
+    talentState, loadouts, adventure, competitive, partners, scoring, ranks, fellows, relations, lineups])
   const result = results?.[mode]
-  const missingBonuses = useMemo(() => (
-    equipment?.equipment.items.some(item => !item.modeBonus) ||
-    equipment?.equipment.suits.suits.some(suit => !suit.modeScores?.length) ||
+  const estimatedBonuses = useMemo(() => (
+    partners?.some(partner => partner.attributes.some(attr =>
+      estimatedTalentStep(attr) > 0 && attr.values.some((_, i) => !attr.modeBonus?.[i]))) ||
+    ranks?.some(estimatesResearch) ||
+    (equipment && estimatesEquipment(equipment.equipment)) ||
     (relics && Object.values(relics.materials.affixPool).some(pool =>
-      Object.values(pool).some(words => words.some(word => !word.modeBonus))))
-  ), [equipment, relics])
+      Object.values(pool).some(words => words.some(word => !word.modeBonus && word.mark === 0 && statMode(word.stat)))))
+  ), [partners, ranks, equipment, relics])
   const skillCap = capAt(roleLevel, divinityLevel)
   const talentSpecies = rating?.species.find((entry) => entry.module === TALENT_MODULE)
   const talentBenchmark = rating && talentSpecies ? benchmarkAt(talentSpecies.max, roleLevel, divinityLevel, rating.maxRoleLevel) : 0
   const relicSkillBonus = useMemo(() => relicFormulaContext
     ? relicSkillLevels(relicFormulaContext.relics, relicFormulaContext.results) : 0, [relicFormulaContext])
-  const bondsData: BondsData = { partners, scoring, ranks, fellows, relations, skillCap, relicSkillBonus }
+  const bondsData: BondsData = { mode, partners, scoring, ranks, fellows, relations, skillCap, relicSkillBonus }
   const gaps = useMemo(() => (result ? headroom(result).slice(0, 5) : []), [result])
 
   if (character.id && (character.status === 'missing' || (character.status === 'error' && !character.character))) {
@@ -459,7 +472,9 @@ function ScoreView() {
       </GroupSection>
     )),
     [BONDS_GENUS]: section(BONDS_GENUS, (group) => (
-      <BondsSection group={group} rating={rating} data={bondsData} draft={bonds} setDraft={setBonds} />
+      <BondsSection group={group} rating={rating} data={bondsData} draft={bonds}
+        otherDraft={mode === 'pve' ? lineups.pvp : lineups.pve}
+        setDraft={update => setBonds(prev => editBondsForMode(prev, mode, update))} />
     )),
   }
 
@@ -495,8 +510,11 @@ function ScoreView() {
               ))}
             </div>
           )}
-          {result.modeScores && missingBonuses && (
-            <p className="text-xs text-muted-foreground" data-testid="score-mode-notice">{t('score.missingBonuses')}</p>
+          {result.modeScores && (
+            <p className="text-xs text-muted-foreground" data-testid="score-mode-notice">
+              {t('score.loadoutHint')}
+              {estimatedBonuses && <span className="mt-1 block">{t('score.estimatedBonuses')}</span>}
+            </p>
           )}
           <section className="gz-hero" id="score-overview" role={result.modeScores ? 'tabpanel' : undefined}
             aria-labelledby={result.modeScores ? `score-mode-${mode}` : undefined} aria-label={t('score.ratingLabel')}>

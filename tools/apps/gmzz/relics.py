@@ -164,7 +164,7 @@ def promotion(excel: Path, strings: dict) -> dict:
     grade -> mark ladder plus the per-artifact rows it was derived from, and the
     build fails if an artifact ever disagrees.
     """
-    by_grade: dict[int, set[int]] = collections.defaultdict(set)
+    by_grade: dict[int, set[tuple]] = collections.defaultdict(set)
     tiers: dict[int, set[int]] = collections.defaultdict(set)
     caps: dict[int, set[str]] = collections.defaultdict(set)
     # Nested: artifact id -> grade -> row.
@@ -173,7 +173,7 @@ def promotion(excel: Path, strings: dict) -> dict:
             grade = row.get("Grade")
             if grade is None:
                 continue
-            by_grade[grade].add(row.get("Mark"))
+            by_grade[grade].add((row.get("Mark"), row.get("PVEMark"), row.get("PVPMark")))
             # `AttributeImproveType` is the resonance group the grade reads from,
             # as group id × 100 + tier: 101 / 102 / 103 for an attack artifact at
             # grade 3 / 2 / 1-or-0. Only the tier digit is kept, because the group
@@ -193,7 +193,7 @@ def promotion(excel: Path, strings: dict) -> dict:
         marks = by_grade[grade]
         if len(marks) != 1:
             raise RuntimeError(
-                f"{PROMOTE_TABLE} grade {grade} has several Mark values {sorted(marks)} — "
+                f"{PROMOTE_TABLE} grade {grade} has several Mark values {marks} — "
                 f"the ladder is per-artifact after all, emit it that way"
             )
         if len(tiers[grade]) != 1:
@@ -201,9 +201,11 @@ def promotion(excel: Path, strings: dict) -> dict:
                 f"{PROMOTE_TABLE} grade {grade} reads resonance tier {sorted(tiers[grade])} — "
                 f"expected exactly one AttributeImproveType tier per grade"
             )
+        mark, pve, pvp = marks.pop()
         ladder.append({
             "grade": grade,
-            "mark": marks.pop(),
+            "mark": mark,
+            "modeBonus": mode_bonus({"PVEMark": pve, "PVPMark": pvp}),
             "resonanceTier": tiers[grade].pop(),
             "note": sorted(caps[grade])[0] if caps[grade] else "",
         })
@@ -257,6 +259,7 @@ def resonance(excel: Path, strings: dict) -> dict:
                 out[str(season)][str(group)].append({
                     "affixCount": row.get("Level"),
                     "mark": row.get("Mark"),
+                    "modeBonus": mode_bonus(row),
                     # Sorted: a Lua hash's order differs between runs and would
                     # churn the dataset digest for nothing.
                     "stats": [[k, v[0] if isinstance(v, list) else v]

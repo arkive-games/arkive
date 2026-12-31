@@ -124,6 +124,15 @@ def test_base_attributes_preserve_exact_per_level_values():
     assert build_records(config, skills, upgrades, tags, attributes)[0]['attributes'] == attributes[1]
 
 
+def test_attribute_mode_bonuses_are_aligned_with_stages():
+    args = growth_sample()
+    args[2]['2'].update(PVEMark=0, PVPMark=9)
+    args[2]['1'].update(PVEMark=6, PVPMark=-2)
+    ladder = build_attributes(*args)[1][0]
+    assert ladder['marks'] == [20, 40]
+    assert ladder['modeBonus'] == [{'pve': 6, 'pvp': -2}, {'pve': 0, 'pvp': 9}]
+
+
 def test_grouped_attributes_use_member_display_format():
     config, talents, growth, modes, _, maximum = growth_sample()
     for row in growth.values():

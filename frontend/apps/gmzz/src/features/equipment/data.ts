@@ -3,18 +3,56 @@
 // most worth testing.
 import { dataUrl, iconUrl } from '../../lib/urls'
 import type { ModeScores, ScoreMode } from '../score/data'
+import { markForMode, statMode } from '../score/modeMarks'
 import type { EquipmentDraft } from './memory'
 
-/** A `[mark, statValue]` rung. Ladders arrive richest-first. */
-export type Rung = [number, number]
+/** A `[mark, statValue, optional bonus]` rung. Ladders arrive richest-first. */
+export type Rung = [number, number, ModeScores?]
 
 // EquipUtils.GetEquipPveOrPvpMarkByItemId adds a signed bonus to Mark.
 // The item tag is for display, not a multiplier or a restriction on wearing it.
+export function itemBaseScores(item: EquipItem, estimate = false): ModeScores {
+  if (item.modeScores) return item.modeScores
+  const base = item.baseScore ?? 0
+  if (item.modeBonus) return { pve: base + item.modeBonus.pve, pvp: base + item.modeBonus.pvp }
+  if (!estimate) return { pve: base, pvp: base }
+  // Compatibility for the first split catalog, which shipped only the common
+  // base. Fit to the change in Mark on the 256 overlapping specialist pieces.
+  const stats = { pve: 0, pvp: 0 }
+  for (const [key, value] of item.baseStats) {
+    const mode = statMode(key)
+    if (mode && value > 0 && (key.endsWith('Plus_N') || key.endsWith('Reduce_N'))) stats[mode] += value
+  }
+  return { pve: base + Math.round(stats.pve * 2.61933), pvp: base + Math.round(stats.pvp * 2.61933) }
+}
+
+function hasSplitCatalog(source: Equipment): boolean {
+  // Before the split, gear stopped at 69 and the base already included
+  // specialist points. Check this catalog, not a separately cached rating.
+  return source.items.some(item => (item.gearLevel ?? 0) >= 70)
+}
+
+export function estimatesEquipment(source: Equipment): boolean {
+  if (!hasSplitCatalog(source)) return false
+  return source.items.some(item => {
+    if (!item.modeBonus && item.baseStats.some(([key]) => statMode(key))) return true
+    const suit = suitOf(source, item)
+    const level = item.gearLevel
+    return level != null && suit?.pieceCounts.some((_, index) => !suit.modeScores?.[index]?.[level])
+  })
+}
+
 export function equipmentForMode(source: Equipment, mode: ScoreMode): Equipment {
-  const items = source.items.map(item => item.modeBonus
-    ? { ...item, baseScore: (item.baseScore ?? 0) + item.modeBonus[mode] }
-    : item)
-  return { ...source, items, mode }
+  const splitCatalog = hasSplitCatalog(source)
+  const items = source.items.map(item => {
+    const modeScores = itemBaseScores(item, splitCatalog)
+    return { ...item, modeScores, baseScore: modeScores[mode] }
+  })
+  const bodies = source.enhancement.bodies.map(body => ({
+    ...body, stages: body.stages.map(stage => markForMode(stage, mode)),
+  }))
+  const tiers = source.suits.tiers.map(tier => markForMode(tier, mode))
+  return { ...source, items, mode, splitCatalog, enhancement: { ...source.enhancement, bodies }, suits: { ...source.suits, tiers } }
 }
 
 export type EquipSlot = { id: number; name: string; order: number; seasons: number[] }
@@ -68,6 +106,7 @@ export type EquipItem = {
    */
   baseScore: number | null
   modeBonus?: ModeScores | null
+  modeScores?: ModeScores
   suitId: number | null
   setId: number | null
   /** The 烙印 this item wears (`Brand.id`), or null. */
@@ -102,6 +141,7 @@ export type Brand = {
 
 export type EnhanceStage = {
   stage: number
+  modeBonus?: ModeScores | null
   /** Score this stage contributes. Verified in game: 3 stages = 240. */
   mark: number
   /** `[statKey, amountPerStage]`. */
@@ -126,6 +166,7 @@ export type EnhanceBody = {
  * average enhancement percentage.
  */
 export type SuitTier = {
+  modeBonus?: ModeScores | null
   type: number | null
   level: number | null
   mark: number | null
@@ -168,6 +209,7 @@ export type AffixTier = 'normal' | 'extraordinary' | 'contaminated' | 'special'
 
 export type Equipment = {
   mode?: ScoreMode
+  splitCatalog?: boolean
   slots: EquipSlot[]
   types: EquipType[]
   professions: Profession[]
@@ -276,7 +318,9 @@ export function ladderFor(
   tier: AffixTier,
   family: string,
 ): Rung[] {
-  return equipment.affixes.bySlot[String(slot)]?.[tier]?.[family] ?? []
+  const ladder = equipment.affixes.bySlot[String(slot)]?.[tier]?.[family] ?? []
+  const mode = equipment.mode
+  return mode ? ladder.map(rung => rung[2] ? [rung[0] + rung[2][mode], rung[1]] : rung) : ladder
 }
 
 /** One chosen affix on a piece: the stat and the amount the card reads. The tier follows from the amount. */
@@ -802,14 +846,34 @@ export function wholeBodyTier(equipment: Equipment, stages: number[]): SuitTier 
 /** One of a suit's piece-count effects as worn: how many pieces it asks for, the gear level it runs at, and its score. */
 export type SuitEffectScore = { pieces: number; gearLevel: number; score: number }
 
+// EQUIP_SUIT_LEVEL_SCORE_1/2 in build 2456593 stop following the old
+// linear progression at level 70. Index by the actual Nth piece's level.
+const SUIT_STEPS = [
+  [4219, 4219, 4420, 4621, 4621, 4822, 4822, 5023, 5223],
+  [6666, 6666, 6867, 7068, 7068, 7269, 7269, 7469, 7670],
+]
+
+export function suitModeScores(equipment: Equipment, suit: Suit, index: number, gearLevel: number): ModeScores | undefined {
+  const split = suit.modeScores?.[index]?.[gearLevel]
+  if (split) return split
+  if (!equipment.splitCatalog) return
+  const props = suit.props?.[index]
+  const mode = props?.length ? statMode(props[0].key) : undefined
+  if (!mode || !props?.every(prop => statMode(prop.key) === mode)) return
+  const formula = equipment.suits.levelScores?.[String(index + 1)]
+  const step = SUIT_STEPS[index]?.[Math.min(78, gearLevel) - 70]
+  const score = step ?? (formula && Math.max(0, Math.round(formula.perLevel * (gearLevel - formula.origin))))
+  if (score === undefined) return
+  return mode === 'pve' ? { pve: score, pvp: 0 } : { pve: 0, pvp: score }
+}
+
 /**
  * What a suit scores from the pieces of it that are worn.
  *
  * Each piece-count effect (two pieces, three pieces) runs at the gear level
  * of the lowest piece among the highest N worn — with two 64s, a 62 and the
- * rest 60, the two-piece effect is a 64 one and the three-piece a 62 — and is
- * worth `perLevel × (gearLevel − origin)` from the client's formulas. An
- * effect the loadout does not reach scores nothing.
+ * rest 60, the two-piece effect is a 64 one and the three-piece a 62.
+ * An effect the loadout does not reach scores nothing.
  */
 export function suitScoreFor(equipment: Equipment, suit: Suit, items: (EquipItem | null)[]): { total: number; effects: SuitEffectScore[] } {
   const levels = items
@@ -820,7 +884,7 @@ export function suitScoreFor(equipment: Equipment, suit: Suit, items: (EquipItem
     const formula = equipment.suits.levelScores?.[String(index + 1)]
     if (levels.length < pieces) return
     const gearLevel = levels[pieces - 1]
-    const split = suit.modeScores?.[index]?.[gearLevel]
+    const split = suitModeScores(equipment, suit, index, gearLevel)
     if (equipment.mode && split) {
       effects.push({ pieces, gearLevel, score: split[equipment.mode] })
       return
@@ -930,6 +994,63 @@ export function newPiece(slot: number): PieceState {
   return { slot, itemId: null, enhanceStage: 0, refinePercent: 0, affixes: [] }
 }
 
+/** Undefined means the original shared choice; null is deliberately empty. */
+function competitivePick(original: number | null, override?: number | null) {
+  return override === undefined ? original : override
+}
+
+export function chooseSuit(draft: EquipmentDraft, mode: ScoreMode, suit: number | null): EquipmentDraft {
+  return mode === 'pvp'
+    ? { ...draft, pvpSuitChoice: suit }
+    : { ...draft, suitChoice: suit, pvpSuitChoice: competitivePick(draft.suitChoice, draft.pvpSuitChoice) }
+}
+
+/** Patch the stored slot, never replace a draft with a sanitized view of one mode. */
+export function editPiece(
+  draft: EquipmentDraft, mode: ScoreMode, visible: PieceState, patch: Partial<Omit<PieceState, 'slot'>>,
+  affixLimit = 4,
+): EquipmentDraft {
+  const index = draft.pieces.findIndex(piece => piece.slot === visible.slot)
+  const stored = draft.pieces[index] ?? newPiece(visible.slot)
+  const { itemId, affixes, ...shared } = patch
+  const piece = { ...stored, ...shared }
+  const next = { ...draft, pieces: [...draft.pieces] }
+  if (itemId !== undefined) {
+    const pvpItem = mode === 'pvp' ? itemId : competitivePick(piece.itemId, draft.pvpItems?.[piece.slot])
+    next.pvpItems = { ...draft.pvpItems, [piece.slot]: pvpItem }
+    if (mode === 'pve') piece.itemId = itemId
+  }
+  // Keep the fifth roll separate: deleting a visible row on a four-affix
+  // item must neither expose the fifth nor leave a non-removable blank.
+  const fifth = draft.fifthAffixes?.[piece.slot] ?? stored.affixes[4]
+  if (affixes || stored.affixes[4]) {
+    piece.affixes = (affixes ?? stored.affixes).slice(0, 4)
+    const extra = affixes && affixLimit > 4 ? affixes[4] : fifth
+    if (extra) next.fifthAffixes = { ...draft.fifthAffixes, [piece.slot]: extra }
+    else if (fifth) {
+      next.fifthAffixes = { ...draft.fifthAffixes }
+      delete next.fifthAffixes[piece.slot]
+    }
+  }
+  if (index < 0) next.pieces.push(piece)
+  else next.pieces[index] = piece
+  return next
+}
+
+export function applyEnhancementBatch(
+  draft: EquipmentDraft, equipment: Equipment, slots: number[], stage: number, refine: number,
+): EquipmentDraft {
+  const bySlot = new Map(draft.pieces.map(piece => [piece.slot, piece]))
+  for (const slot of slots) {
+    bySlot.set(slot, {
+      ...(bySlot.get(slot) ?? newPiece(slot)),
+      enhanceStage: Math.min(stage, maxStageFor(equipment, slot)),
+      refinePercent: clampRefine(refine),
+    })
+  }
+  return { ...draft, batch: { stage, badge: refine }, pieces: [...bySlot.values()] }
+}
+
 /* ----------------------------------------------------------------- loadout */
 
 /** A sanity ceiling for the stored affix values; the game has no real one. */
@@ -952,21 +1073,22 @@ function readInt(raw: string | number, min: number, max: number): number {
  * and only dropped when there is none. The stored draft itself is left alone,
  * so switching the pathway back brings the original weapon back.
  */
-export function sanitizePiece(equipment: Equipment, piece: PieceState, professionId: number | null): PieceState {
+export function sanitizePiece(equipment: Equipment, piece: PieceState, professionId: number | null, fifth = piece.affixes[4]): PieceState {
   const maxStage = maxStageFor(equipment, piece.slot)
   const stored = equipment.items.find((item) => item.id === piece.itemId && item.slot === piece.slot) ?? null
   const worn = stored ? counterpartFor(equipment, stored, professionId) : null
   const enhanceStage = Math.min(Math.max(Math.trunc(piece.enhanceStage), 0), maxStage)
   const families = familiesFor(equipment, piece.slot)
+  const affixes = piece.affixes.slice(0, 4)
+  if (fifth && maxAffixesFor(equipment, piece.slot, worn) > 4) affixes.push(fifth)
   return {
     slot: piece.slot,
     itemId: worn?.id ?? null,
     enhanceStage,
     refinePercent: clampRefine(piece.refinePercent),
-    affixes: piece.affixes
+    affixes: affixes
       // An empty family is a freshly added row with nothing picked yet.
       .filter((affix) => affix.family === '' || families.includes(affix.family))
-      .slice(0, maxAffixesFor(equipment, piece.slot, worn))
       .map((affix) => ({ family: affix.family, value: clampAffixValue(equipment, piece.slot, affix.family, readInt(affix.value, -SCORE_CAP, SCORE_CAP)) })),
   }
 }
@@ -1007,17 +1129,23 @@ export type Loadout = {
 export function evaluateLoadout(
   equipment: Equipment,
   graces: Grace[],
-  draft: Pick<EquipmentDraft, 'pieces' | 'suitChoice'>,
+  draft: Omit<EquipmentDraft, 'batch'>,
   professionId: number | null,
 ): Loadout {
-  const pieces = scoredSlots(equipment, graces).map((slot) =>
-    sanitizePiece(equipment, draft.pieces.find((piece) => piece.slot === slot.id) ?? newPiece(slot.id), professionId))
+  const competitive = equipment.mode === 'pvp'
+  const pieces = scoredSlots(equipment, graces).map((slot) => {
+    const stored = draft.pieces.find(piece => piece.slot === slot.id)
+    if (!stored) return newPiece(slot.id)
+    const itemId = competitive ? competitivePick(stored.itemId, draft.pvpItems?.[slot.id]) : stored.itemId
+    return sanitizePiece(equipment, { ...stored, itemId }, professionId, draft.fifthAffixes?.[slot.id])
+  })
   const results = pieces.map((piece) => evaluatePiece(equipment, graces, piece))
   const averagePercent = averageProgress(results)
   const items = results.map((result) => result.item)
   const suitScores = activeSuits(equipment, items).map((entry) => ({ ...entry, ...suitScoreFor(equipment, entry.suit, items) }))
   const bestSuit = suitScores.reduce<SuitScore | null>((best, entry) => (best === null || entry.total > best.total ? entry : best), null)
-  const chosenSuit = suitScores.find((entry) => entry.suit.id === draft.suitChoice) ?? bestSuit
+  const suitChoice = competitive ? competitivePick(draft.suitChoice, draft.pvpSuitChoice) : draft.suitChoice
+  const chosenSuit = suitScores.find((entry) => entry.suit.id === suitChoice) ?? bestSuit
   const bodyTier = wholeBodyTier(equipment, pieces.map((piece) => piece.enhanceStage))
   const refineTier = suitTierFor(equipment, 2, averagePercent)
   const sums = results.reduce(

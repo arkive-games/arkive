@@ -384,6 +384,7 @@ def enhancement(excel: Path, strings: dict) -> dict:
                 "stage": n,
                 # The score this stage contributes. Verified: 3 stages = 240 in game.
                 "mark": stage["Mark"],
+                "modeBonus": mode_bonus(stage),
                 # `[statKey, ?, amount]` — the middle field is 0 on every row.
                 "stats": [[k, v] for k, _mid, v in (prop.get(f"Prop{n}") or [])],
                 "consume": list(stage.get("Consume") or []),
@@ -463,7 +464,7 @@ def suits(excel: Path, strings: dict, previous: dict | None = None, items: list[
     tiers = []
     seen = set()
     for r in _rows(resolve_text(load_table(excel, SUIT_TIER_TABLE), strings)):
-        key = (r.get("Type"), r.get("Level"), r.get("Mark"))
+        key = (r.get("Type"), r.get("Level"), r.get("Mark"), r.get("PVEMark"), r.get("PVPMark"))
         if key in seen:
             continue
         seen.add(key)
@@ -471,6 +472,7 @@ def suits(excel: Path, strings: dict, previous: dict | None = None, items: list[
             "type": r.get("Type"),
             "level": r.get("Level"),
             "mark": r.get("Mark"),
+            "modeBonus": mode_bonus(r),
             # Type 1 gates on every piece (RequirePromote of them) being at
             # RequireLevel or above — the "whole body +3" bonus; type 2 on the
             # average enhancement percentage across pieces.
@@ -580,7 +582,7 @@ def affixes(excel: Path, strings: dict) -> dict:
                 per_slot[int(match.group(1))].add(gid)
 
     words = _rows(resolve_text(load_table(excel, WORD_TABLE), strings))
-    # slot -> tier -> family -> {mark: value}
+    # A shared zero mark can stand for multiple distinct specialist rungs.
     pool: dict = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(dict)))
     stat_keys: dict[str, str] = {}
     for word in words:
@@ -606,9 +608,9 @@ def affixes(excel: Path, strings: dict) -> dict:
                     # for an unsigned one, so a sign slip fails the build here.
                     if tier == "contaminated" and not (word["Mark"] < 0 and amount[0] < 0):
                         raise RuntimeError(f"{WORD_TABLE} {word['ID']}: contaminated rung is not negative")
-                    pool[slot][tier][family][word["Mark"]] = amount[0]
+                    pool[slot][tier][family][word["Mark"], amount[0]] = mode_bonus(word)
 
-    # Each ladder is a LIST of [mark, value], richest first — not a mark-keyed
+    # Each ladder is a LIST of [mark, value, optional bonus], richest first — not a mark-keyed
     # object. `write_json` sorts keys, and sorted stringified numbers put "1000"
     # before "550", which would hand the page a ladder in nonsense order.
     return {
@@ -616,7 +618,8 @@ def affixes(excel: Path, strings: dict) -> dict:
         "set": CURRENT_SET,
         "bySlot": {
             str(slot): {
-                tier: {family: [[m, v] for m, v in sorted(ladder.items(), reverse=True)]
+                tier: {family: [[m, v, bonus] if bonus else [m, v]
+                                for (m, v), bonus in sorted(ladder.items(), reverse=True)]
                        for family, ladder in sorted(fams.items())}
                 for tier, fams in sorted(tiers.items())
             }

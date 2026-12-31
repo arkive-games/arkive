@@ -4,7 +4,15 @@ import { gmzzMemory, isFiniteNumber, isNullableNumber, isRecord } from '../../li
 export type BatchState = { stage: number; badge: number }
 
 /** The loadout as stored: what was picked, before it is checked against the dataset. */
-export type EquipmentDraft = { pieces: PieceState[]; batch: BatchState; suitChoice: number | null }
+export type EquipmentDraft = {
+  pieces: PieceState[]
+  batch: BatchState
+  suitChoice: number | null
+  /** Section-level overrides survive older clients rewriting every piece. */
+  pvpItems?: Record<number, number | null>
+  pvpSuitChoice?: number | null
+  fifthAffixes?: Record<number, ChosenAffix>
+}
 
 function isChosenAffix(value: unknown): value is ChosenAffix {
   return isRecord(value) && typeof value.family === 'string' && isFiniteNumber(value.value)
@@ -30,7 +38,10 @@ export function isEquipmentDraft(value: unknown): value is EquipmentDraft {
     isRecord(value.batch) &&
     isFiniteNumber(value.batch.stage) &&
     isFiniteNumber(value.batch.badge) &&
-    isNullableNumber(value.suitChoice)
+    isNullableNumber(value.suitChoice) &&
+    (value.pvpItems === undefined || (isRecord(value.pvpItems) && Object.values(value.pvpItems).every(isNullableNumber))) &&
+    (value.fifthAffixes === undefined || (isRecord(value.fifthAffixes) && Object.values(value.fifthAffixes).every(isChosenAffix))) &&
+    (value.pvpSuitChoice === undefined || isNullableNumber(value.pvpSuitChoice))
   )
 }
 

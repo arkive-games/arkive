@@ -9,9 +9,12 @@ import type { ModeScores } from './data'
 export function ScoreHover({ scores, children, detail }: {
   scores?: ModeScores; children: ReactElement; detail?: ReactNode
 }) {
-  const mobile = useIsMobile()
-  if (mobile || !scores) return children
-  return <TipOn content={<><ScorePair scores={scores} />{detail}</>}>{children}</TipOn>
+  if (!scores) return children
+  return <HoverTip content={<><ScorePair scores={scores} />{detail}</>}>{children}</HoverTip>
+}
+
+export function HoverTip({ title, content, children }: { title?: string; content: ReactNode; children: ReactElement }) {
+  return useIsMobile() ? children : <TipOn title={title} content={content}>{children}</TipOn>
 }
 
 export function ScorePair({ scores }: { scores: ModeScores }) {

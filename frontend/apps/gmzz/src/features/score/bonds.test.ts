@@ -4,10 +4,12 @@ import type { HistoryResearchRank } from '../fellows/data'
 import type { PartnerScoring, SecretPartner } from '../secretpartners/data'
 import {
   activeAttributes,
+  bondsForMode,
   carriedPuppetSkill,
   clampSlots,
   clampStage,
   DEFAULT_DEPLOY_SLOTS,
+  editBondsForMode,
   evaluatePuppets,
   puppetSkillScore,
   skillTier,
@@ -19,6 +21,7 @@ import {
   puppetLevelCap,
   roundHalfUp,
   talentMark,
+  type BondsDraft,
 } from './bonds'
 
 const SCORING: PartnerScoring = {
@@ -57,7 +60,105 @@ const RANKS: HistoryResearchRank[] = [
   { id: 3, rank: 1, subRank: 3, name: '觅径', score: 65, mark: 1828, attributes: [] },
 ]
 
+describe('bond loadouts', () => {
+  const legacy: BondsDraft = {
+    puppets: [{ partnerId: 1, stage: 20, dominated: true }, { partnerId: 2, stage: 10, dominated: false }],
+    dominateSlots: 1, puppetSkillLevel: 35, skillPartnerId: 1,
+    fellows: [{ fellowId: 11, star: 0 }, { fellowId: 12, star: 2 }],
+    fellowSkillId: 11, fellowRelationId: 21,
+  }
+
+  it.each(['pve', 'pvp'] as const)('preserves legacy picks in the other mode when editing %s first', (mode) => {
+    const other = mode === 'pve' ? 'pvp' : 'pve'
+    expect(bondsForMode(legacy, mode)).toEqual(legacy)
+    const draft = editBondsForMode(legacy, mode, prev => ({
+      ...prev,
+      puppets: prev.puppets.map(row => ({ ...row, dominated: row.partnerId === 2, stage: 30 })),
+      skillPartnerId: 2, fellowSkillId: 12, fellowRelationId: 22,
+      fellows: [{ fellowId: 11, star: 3 }, { fellowId: 12, star: 2 }],
+    }))
+    const saved = JSON.parse(JSON.stringify(draft))
+    expect(isBondsDraft(saved)).toBe(true)
+    expect(bondsForMode(saved, mode)).toMatchObject({
+      puppets: [{ stage: 30, dominated: false }, { stage: 30, dominated: true }],
+      skillPartnerId: 2, fellowSkillId: 12, fellowRelationId: 22,
+    })
+    expect(bondsForMode(saved, other)).toMatchObject({
+      puppets: [{ stage: 30, dominated: true }, { stage: 30, dominated: false }],
+      skillPartnerId: 1, fellowSkillId: 11, fellowRelationId: 21,
+      fellows: [{ fellowId: 11, star: 3 }, { fellowId: 12, star: 2 }],
+    })
+    const auto = editBondsForMode(saved, other, prev => ({ ...prev, skillPartnerId: null, fellowSkillId: null }))
+    expect(bondsForMode(auto, other)).toMatchObject({ skillPartnerId: null, fellowSkillId: null, fellowRelationId: null })
+    expect(bondsForMode(auto, mode).skillPartnerId).toBe(2)
+    expect(legacy.puppets[0]).toEqual({ partnerId: 1, stage: 20, dominated: true })
+  })
+
+  it('never projects extra keys of a saved selection over shared roster fields', () => {
+    const pvp = { dominatedIds: [1], skillPartnerId: 1, fellowSkillId: 11, fellowRelationId: 21,
+      fellows: {}, dominateSlots: 8, puppetSkillLevel: 75 }
+    const saved = { ...legacy, pvp }
+    expect(isBondsDraft(saved)).toBe(true)
+    expect(bondsForMode(saved, 'pvp')).toMatchObject({ fellows: legacy.fellows, dominateSlots: 1, puppetSkillLevel: 35 })
+  })
+
+  it('clears both lineups on losing ownership and rejects malformed selections', () => {
+    const unowned = editBondsForMode(legacy, 'pvp', prev => ({
+      ...prev, puppets: prev.puppets.map(row => ({ ...row, stage: 0 })), fellows: [],
+    }))
+    for (const mode of ['pve', 'pvp'] as const) {
+      expect(bondsForMode(unowned, mode)).toMatchObject({
+        puppets: [{ dominated: false }, { dominated: false }],
+        skillPartnerId: null, fellowSkillId: null, fellowRelationId: null,
+      })
+    }
+    expect(isBondsDraft({ ...legacy, pvp: { dominatedIds: ['1'] } })).toBe(false)
+  })
+})
+
+describe('research rating by mode', () => {
+  it('matches the two rank 17 benchmarks and defers to explicit bonuses', () => {
+    const rank: HistoryResearchRank = {
+      ...RANKS[0], id: 17, score: 1060, mark: 19611,
+      attributes: ['Divi_N', 'Multi_N'].flatMap(suffix => [
+        { key: 'AllRaceHurt' + suffix, value: 0.04, format: 'percent', name: 'Monster' },
+        { key: 'AllProHurt' + suffix, value: 0.036, format: 'percent', name: 'Pathway' },
+      ]),
+    }
+    expect(historyScore([rank], 1060, 'pve')).toBe(23457)
+    expect(historyScore([rank], 1060, 'pvp')).toBe(23073)
+    expect(historyScore([{ ...rank, mark: 23265 }], 1060, 'pve')).toBe(23265)
+    rank.modeBonus = { pve: 0, pvp: 88 }
+    expect(historyScore([rank], 1060, 'pve')).toBe(19611)
+    expect(historyScore([rank], 1060, 'pvp')).toBe(19699)
+  })
+})
+
 describe('puppet attribute score', () => {
+  it('restores only the matching zero-mark ladder, before bench weighting and flooring', () => {
+    const red = { ...partner(101, [0, 0, 20]), quality: 7 }
+    const gold = { ...partner(300, [0, 0]), quality: 5 }
+    for (const [index, suffix] of ['Plus_N', 'Reduce_N'].entries()) {
+      Object.assign(red.attributes[index], { key: 'AllProHurt' + suffix, values: red.attributes[index].values.map((_, i) => Math.round((i + 1) * 8.6)) })
+      Object.assign(gold.attributes[index], { key: 'AllRaceHurt' + suffix, values: gold.attributes[index].values.map((_, i) => Math.round((i + 1) * 6.88)) })
+    }
+    expect(talentMark(red, 50, 'pve')).toBe(1000)
+    expect(talentMark(red, 50, 'pvp')).toBe(3000)
+    red.attributes[0].modeBonus = [{ pve: 0, pvp: 0 }]
+    expect(talentMark(red, 1, 'pvp')).toBe(40)
+    expect(talentMark(red, 2, 'pvp')).toBe(120)
+    const entries = [{ partnerId: 101, stage: 50, dominated: true }, { partnerId: 300, stage: 17, dominated: false }]
+    expect(evaluatePuppets(entries, [red, gold], SCORING, 1, 'pve').total).toBe(1190)
+    expect(evaluatePuppets(entries, [red, gold], SCORING, 1, 'pvp').total).toBe(3000)
+  })
+
+  it('prefers explicit bonuses, including zero and negative values, without revaluing a shared mark', () => {
+    const puppet = partner(1, [20, 0])
+    puppet.attributes[0].modeBonus = [{ pve: -3, pvp: 4 }]
+    Object.assign(puppet.attributes[1], { key: 'AllRaceHurtPlus_N', modeBonus: [{ pve: 0, pvp: 2 }] })
+    expect(talentMark(puppet, 1, 'pve')).toBe(17)
+    expect(talentMark(puppet, 1, 'pvp')).toBe(26)
+  })
   it('sums the attribute Marks at the stage', () => {
     expect(talentMark(partner(1), 1)).toBe(36)
     expect(talentMark(partner(1), 50)).toBe(1800)

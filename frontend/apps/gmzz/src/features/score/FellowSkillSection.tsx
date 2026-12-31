@@ -9,7 +9,8 @@ import { clampSkillLevel, type BondsDraft } from '@/features/score/bonds'
 import { carriedFellowSkill, fellowOptions, MAX_FELLOW_STAR, starMap, type FellowSkillResult } from '@/features/score/fellowSkill'
 import LevelAllDialog from '@/features/score/LevelAllDialog'
 import { useCharacterReadOnly } from '@/features/characters/CharacterProvider'
-import { TipOn } from '@/features/score/Tip'
+import type { ScoreMode } from '@/features/score/data'
+import { HoverTip, ScorePair, TipOn } from '@/features/score/Tip'
 
 /** What one connection's skill scores as shown: the base, what the relation adds, and the total. */
 function fellowTip(t: TFunction, fellow: Fellow, result: FellowSkillResult | undefined): string {
@@ -36,12 +37,16 @@ function fellowTip(t: TFunction, fellow: Fellow, result: FellowSkillResult | und
  * back to carrying whichever skill scores most.
  */
 export default function FellowSkillCalculator({
+  mode,
+  otherDraft,
   fellows,
   relations,
   draft,
   setDraft,
   lead,
 }: {
+  mode: ScoreMode
+  otherDraft: BondsDraft
   fellows: Fellow[]
   relations: FellowRelation[]
   draft: BondsDraft
@@ -55,6 +60,7 @@ export default function FellowSkillCalculator({
   const stars = useMemo(() => starMap(entries), [entries])
   const skillLevel = clampSkillLevel(draft.puppetSkillLevel)
   const carried = carriedFellowSkill(entries, fellows, relations, draft.fellowSkillId, draft.fellowRelationId, skillLevel)
+  const other = carriedFellowSkill(entries, fellows, relations, otherDraft.fellowSkillId, otherDraft.fellowRelationId, skillLevel)
   const autoCarry = draft.fellowSkillId == null || !stars.has(draft.fellowSkillId)
   const ordered = useMemo(() => [...fellows].sort((a, b) => b.quality - a.quality || a.order - b.order || a.id - b.id), [fellows])
 
@@ -96,11 +102,17 @@ export default function FellowSkillCalculator({
           const formed = results.filter((option) => option.relation !== null)
           const relationId = isCarried ? carried?.relation?.id : formed[0]?.relation?.id
           const shown = isCarried && carried ? carried : results[0]
-          const tip = fellowTip(t, fellow, shown)
+          const alternate = other?.fellow.id === fellow.id ? other : results[0]
+          const tip = <>
+            {shown && alternate && <ScorePair scores={mode === 'pve'
+              ? { pve: shown.score, pvp: alternate.score }
+              : { pve: alternate.score, pvp: shown.score }} />}
+            {fellowTip(t, fellow, shown)}
+          </>
           return (
             <li key={fellow.id} className={`gz-person ${isCarried ? 'on' : ''} ${star === undefined ? 'zero' : ''}`} data-testid={`bonds-fellow-${fellow.id}`}>
               {/* Portrait and name share one tooltip; a disabled button gets no hover, so it sits on a wrapper. */}
-              <TipOn title={fellow.name} content={tip}>
+              <HoverTip title={fellow.name} content={tip}>
                 <span className="gz-facetip">
                   <button
                     type="button"
@@ -114,7 +126,7 @@ export default function FellowSkillCalculator({
                     <IconTile quality={fellow.quality} src={fellow.portrait ? fellowPortraitUrl(fellow.portrait) : undefined} alt={fellow.name} label={fellow.name.slice(0, 1)} className="size-14" />
                   </button>
                 </span>
-              </TipOn>
+              </HoverTip>
               {isCarried ? <span className="gz-carry" data-testid={`bonds-fellow-carried-${fellow.id}`}>{t('bonds.skillCarried')}</span> : null}
               <TipOn title={fellow.name} content={tip}>
                 <b className="gz-tipnm" tabIndex={0} data-testid={`bonds-fellow-tip-${fellow.id}`}>{fellow.shortName || fellow.name}</b>

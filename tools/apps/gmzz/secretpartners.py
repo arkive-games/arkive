@@ -28,6 +28,7 @@ from PIL import Image
 
 from .common import is_nonempty_file, write_json
 from .env import check_export_current
+from .score import mode_bonus
 from .skill_text import has_formula, skill_text
 from .tables import EXCEL_DIR, load_strings, load_table, resolve_text, unresolved_ids
 from .version import stamp_version
@@ -79,6 +80,9 @@ def build_attributes(config, talents, growth, modes, groups, max_level):
             'format': 'percent' if formats.pop() == 1 else 'number', 'values': values,
             'marks': marks,
         }
+        bonuses = [mode_bonus(row) for row in rows]
+        if any(bonuses):
+            ladders[talent_id]['modeBonus'] = bonuses
     return {int(row['ID']): [ladders[int(key)] for key in row['Prop_Talent']] for row in config.values()}
 
 

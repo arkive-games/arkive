@@ -268,6 +268,21 @@ WORDS = {
 }
 
 
+def test_mode_marks_keep_distinct_reforge_values_even_when_the_common_mark_is_zero(stub):
+    words = {key: dict(value, Mark=0, PVEMark=value["Mark"]) for key, value in WORDS.items()}
+    stub({
+        equipment.GROUP_TABLES[0]: GROUPS, equipment.GROUP_TABLES[1]: {},
+        equipment.WORD_TABLE: words,
+        equipment.BODY_TABLE: BODIES, equipment.STAGE_TABLE: {"101": [dict(STAGES["101"][0], PVPMark=10)]},
+        equipment.STAGE_PROP_TABLE: STAGE_PROPS,
+    })
+    family = GROUPS["3991021"]["Des"]
+    ladder = equipment.affixes(None, {})["bySlot"]["1"]["extraordinary"][family]
+    assert ladder == [[0, 382, {"pve": 1000, "pvp": 0}], [0, 210, {"pve": 550, "pvp": 0}]]
+    stage = equipment.enhancement(None, {})["bodies"][0]["stages"][0]
+    assert stage["modeBonus"] == {"pve": 0, "pvp": 10}
+
+
 def test_affixes_ladders_are_lists_ordered_richest_first(stub):
     stub({
         equipment.GROUP_TABLES[0]: GROUPS, equipment.GROUP_TABLES[1]: {},

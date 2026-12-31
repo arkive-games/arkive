@@ -351,6 +351,23 @@ describe('evaluateRelicSlot', () => {
     expect(word.modeMarks).toEqual({ pve: word.mark, pvp: word.mark })
   })
 
+  it('restores specialist rungs by saturation without changing their order in the inactive mode', () => {
+    const row = { ...RELICS.materials.affixPool['5']['2'][0], mark: 0, tag: 1, stat: 'AllRaceHurtPlus_N' }
+    const words = [
+      { ...row, id: 1, value: 201, saturation: 0.5 },
+      { ...row, id: 2, value: 401, saturation: 1 },
+      { ...row, id: 3, value: 351, saturation: 0.875, stat: 'pProHurtReduce_N' },
+      { ...row, id: 4, value: 226, saturation: 0.5625, modeBonus: { pve: 0, pvp: 11 } },
+    ]
+    const source = { ...RELICS, materials: { ...RELICS.materials, affixPool: { 5: { 1: words } } } }
+    const pool = (mode: 'pve' | 'pvp') => typePool(relicsForMode(source, mode), 1)
+    expect(pool('pve').map(row => row.mark)).toEqual([467, 933, 0, 0])
+    expect(pool('pvp').map(row => row.mark)).toEqual([0, 0, 408, 11])
+    for (const view of ['pve', 'pvp'] as const) {
+      expect(poolRungs(pool(view), row.stat).map(r => r.id)).toEqual([2, 4, 1])
+    }
+  })
+
   it('adds the word bonus before applying knowledge without changing the source', () => {
     const word = { ...RELICS.materials.affixPool['5']['2'][0], modeBonus: { pve: 0, pvp: 43 } }
     const source = { ...RELICS, materials: { ...RELICS.materials, affixPool: { 5: { 2: [word] } } } }
@@ -362,6 +379,18 @@ describe('evaluateRelicSlot', () => {
     expect(score('pvp')).toBeCloseTo((1284 + 43) * 0.32)
     expect(score('pve')).toBeCloseTo(1284 * 0.32)
     expect(word.mark).toBe(1284)
+  })
+
+  it('adds explicit grade and resonance bonuses before knowledge scaling', () => {
+    const source = structuredClone(RELICS)
+    source.promotion.ladder[0].modeBonus = { pve: 0, pvp: 100 }
+    source.resonance['103']['101'][2].modeBonus = { pve: -10, pvp: 20 }
+    const score = (mode: 'pve' | 'pvp') =>
+      evaluateRelicSlot(relicsForMode(source, mode), { ...base, materials: [three, []] }, 11, 103)
+    expect(score('pve').assemblyScore).toBeCloseTo(500 * 0.32)
+    expect(score('pvp').assemblyScore).toBeCloseTo(600 * 0.32)
+    expect(score('pve').resonanceScore).toBeCloseTo(4722 * 0.32)
+    expect(score('pvp').resonanceScore).toBeCloseTo(4752 * 0.32)
   })
 
   it('keeps every part unfloored, assembly scaled by k2', () => {

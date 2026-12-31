@@ -15,6 +15,7 @@ import {
   evaluatePuppets,
   hasMarks,
   clampSkillLevel,
+  historyMark,
   historyRankFor,
   puppetSkillBase,
   puppetSkillScore,
@@ -27,11 +28,11 @@ import {
 import LevelAllDialog from '@/features/score/LevelAllDialog'
 import { Stepper } from '@/features/score/Stepper'
 import { useCharacterReadOnly } from '@/features/characters/CharacterProvider'
-import type { GenusResult, Rating, SpeciesResult } from '@/features/score/data'
+import type { GenusResult, Rating, ScoreMode, SpeciesResult } from '@/features/score/data'
 import FellowSkillCalculator from '@/features/score/FellowSkillSection'
 import { carriedFellowSkill, fellowBase, fellowS, relationResearchPoints, starMap } from '@/features/score/fellowSkill'
 import { GroupSection } from '@/features/score/GroupSection'
-import { Tip, TipOn } from '@/features/score/Tip'
+import { HoverTip, ScorePair, Tip, TipOn } from '@/features/score/Tip'
 import { portraitUrl, type PartnerScoring, type SecretPartner } from '@/features/secretpartners/data'
 import { SERVER_LAUNCH, serverDay } from '@/lib/server'
 import { TYPE } from '@/lib/typography'
@@ -48,6 +49,7 @@ const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const fmt = (value: number) => Number(value.toFixed(2)).toLocaleString()
 
 export type BondsData = {
+  mode: ScoreMode
   partners: SecretPartner[] | null
   /** Already capped to today's puppet level (`scoringOnDay`); `levelUnlockDays` is kept whole. */
   scoring: PartnerScoring | null
@@ -77,12 +79,14 @@ export default function BondsSection({
   rating,
   data,
   draft,
+  otherDraft,
   setDraft,
 }: {
   group: GenusResult
   rating: Rating
   data: BondsData
   draft: BondsDraft
+  otherDraft: BondsDraft
   setDraft: (update: (prev: BondsDraft) => BondsDraft) => void
 }) {
   const { t } = useTranslation()
@@ -99,10 +103,11 @@ export default function BondsSection({
         <>
           <div className="gz-split">
             {data.partners && data.scoring ? (
-              <PuppetLineup partners={data.partners} scoring={data.scoring} draft={draft} setDraft={setDraft} />
+              <PuppetLineup mode={data.mode} partners={data.partners} scoring={data.scoring} draft={draft} setDraft={setDraft} />
             ) : unavailable}
             {data.fellows && data.relations ? (
               <FellowSkillCalculator fellows={data.fellows} relations={data.relations} draft={draft} setDraft={setDraft}
+                mode={data.mode} otherDraft={otherDraft}
                 lead={data.ranks ? <HistoryResearch ranks={data.ranks} relations={data.relations} draft={draft} /> : null} />
             ) : unavailable}
           </div>
@@ -134,7 +139,7 @@ function useBondsFormula(data: BondsData, draft: BondsDraft): (item: SpeciesResu
     switch (item.species.module) {
       case PUPPET_GAIN_MODULE: {
         if (!partners || !scoring) return null
-        const result = evaluatePuppets(draft.puppets, partners, scoring, draft.dominateSlots)
+        const result = evaluatePuppets(draft.puppets, partners, scoring, draft.dominateSlots, data.mode)
         const marks = (deployed: boolean) => result.rows.filter((row) => row.dominated === deployed).reduce((sum, row) => sum + row.mark, 0)
         const rates = { inRate: scoring.inDominateRate, outRate: scoring.nonDominateRate }
         return withRule(t('bonds.eqGain', {
@@ -167,7 +172,7 @@ function useBondsFormula(data: BondsData, draft: BondsDraft): (item: SpeciesResu
         if (!ranks || !relations) return t('bonds.historyFormula')
         const rank = historyRankFor(ranks, relationResearchPoints(relations, starMap(draft.fellows ?? [])))
         return withRule(
-          rank ? t('bonds.eqHistory', { rank: rank.name, score: rank.mark.toLocaleString() }) : t('bonds.eqHistoryNone'),
+          rank ? t('bonds.eqHistory', { rank: rank.name, score: historyMark(rank, data.mode).toLocaleString() }) : t('bonds.eqHistoryNone'),
           t('bonds.historyFormula'),
         )
       }
@@ -297,12 +302,19 @@ function puppetTip(
   skillLevel: number,
 ): string {
   if (level < 1) return t('bonds.puppetTipUnowned')
-  const mark = talentMark(partner, level)
+  const scores = (mode: ScoreMode) => {
+    const mark = talentMark(partner, level, mode)
+    return [
+      t(`score.${mode}`),
+      t('bonds.puppetTipDeployed', { score: fmt(mark * scoring.inDominateRate) }),
+      t('bonds.puppetTipBench', { score: fmt(mark * scoring.nonDominateRate) }),
+    ].join(' · ')
+  }
   const skill = puppetSkillScore(partner, level, skillLevel)
   const nextTier = partner.upgrades.find((upgrade) => upgrade.tier === skill.tier + 1)
   return [
     hasMarks(partner)
-      ? `${t('bonds.puppetTipDeployed', { score: fmt(mark * scoring.inDominateRate) })}\n${t('bonds.puppetTipBench', { score: fmt(mark * scoring.nonDominateRate) })}`
+      ? [scores('pve'), scores('pvp')].join('\n')
       : t('bonds.puppetTipNoMarks'),
     t('bonds.puppetTipSkill', { name: partner.skill.name, tier: skill.tier, score: skill.score.toLocaleString() }) + (skill.estimated ? '*' : ''),
     nextTier ? t('bonds.skillNextTier', { level: nextTier.requiredStage }) : null,
@@ -316,11 +328,13 @@ function puppetTip(
  * on it sets the level (0 = not owned).
  */
 function PuppetLineup({
+  mode,
   partners,
   scoring,
   draft,
   setDraft,
 }: {
+  mode: ScoreMode
   partners: SecretPartner[]
   scoring: PartnerScoring
   draft: BondsDraft
@@ -330,8 +344,8 @@ function PuppetLineup({
   const readOnly = useCharacterReadOnly()
   const skillLevel = clampSkillLevel(draft.puppetSkillLevel)
   const result = useMemo(
-    () => evaluatePuppets(draft.puppets, partners, scoring, draft.dominateSlots),
-    [draft.puppets, draft.dominateSlots, partners, scoring],
+    () => evaluatePuppets(draft.puppets, partners, scoring, draft.dominateSlots, mode),
+    [draft.puppets, draft.dominateSlots, partners, scoring, mode],
   )
   const totals = useMemo(() => activeAttributes(result, scoring), [result, scoring])
   const carried = carriedPuppetSkill(draft.puppets, partners, scoring, draft.skillPartnerId, skillLevel)
@@ -347,7 +361,7 @@ function PuppetLineup({
     const stage = clampStage(row.entry.stage, scoring)
     return {
       partner: row.partner,
-      deployScore: hasMarks(row.partner) ? talentMark(row.partner, stage) * scoring.inDominateRate : null,
+      deployScore: hasMarks(row.partner) ? row.mark * scoring.inDominateRate : null,
       skill: puppetSkillScore(row.partner, stage, skillLevel),
     }
   })
@@ -438,7 +452,7 @@ function PuppetLineup({
                 if (!canDeploy || (event.target as HTMLElement).closest('.gz-mini, .gz-tipnm')) return
                 update(partner.id, { dominated: !stored })
               }}>
-              <TipOn title={partner.name} content={tip}>
+              <HoverTip title={partner.name} content={tip}>
                 <span className="gz-facetip">
                   <button
                     type="button"
@@ -451,7 +465,7 @@ function PuppetLineup({
                     <IconTile quality={partner.quality} src={partner.portrait ? portraitUrl(partner.portrait) : undefined} alt={partner.name} label={partner.name.slice(0, 1)} className="size-14" />
                   </button>
                 </span>
-              </TipOn>
+              </HoverTip>
               {isDeployed ? <span className="gz-flag">{t('bonds.dominate')}</span> : null}
               {isCarried ? (
                 <span className="gz-carry" data-testid={`bonds-carried-${partner.id}`}>{t('bonds.skillCarried')}</span>
@@ -463,10 +477,7 @@ function PuppetLineup({
                 testId={`bonds-stage-${partner.id}`}
                 onChange={(value) => {
                   const next = clampStage(value, scoring)
-                  if (next < 1) {
-                    update(partner.id, { stage: 0, dominated: false })
-                    setDraft((prev) => (prev.skillPartnerId === partner.id ? { ...prev, skillPartnerId: null } : prev))
-                  } else update(partner.id, { stage: next })
+                  update(partner.id, { stage: next })
                 }} />
             </li>
           )
@@ -491,6 +502,10 @@ function HistoryResearch({ ranks, relations, draft }: {
   // A rank's attributes are cumulative, so the rank reached holds the whole bonus.
   const bonuses = current ? (
     <dl className="grid gap-x-4" data-testid="bonds-history-attributes">
+      <div className="mb-1">
+        <dt>{t('score.ratingLabel')}</dt>
+        <dd><ScorePair scores={{ pve: historyMark(current, 'pve'), pvp: historyMark(current, 'pvp') }} /></dd>
+      </div>
       {current.attributes.map((attribute) => (
         <div key={attribute.key} className="flex justify-between gap-4">
           <dt>{attribute.name}</dt>

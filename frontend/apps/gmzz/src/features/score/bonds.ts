@@ -1,5 +1,7 @@
 // Relative imports, like `score/data.ts`: the root vitest config has no `@` alias.
 import type { HistoryResearchRank } from '../fellows/data'
+import type { ScoreMode } from './data'
+import { statMode } from './modeMarks'
 import { clampStar, type FellowEntry } from './fellowSkill'
 import type { PartnerAttribute, PartnerScoring, SecretPartner } from '../secretpartners/data'
 
@@ -38,7 +40,16 @@ export type PuppetEntry = {
   dominated: boolean
 }
 
+type BondSelection = {
+  dominatedIds: number[]
+  skillPartnerId: number | null
+  fellowSkillId: number | null
+  fellowRelationId: number | null
+}
+
 export type BondsDraft = {
+  /** Absent in legacy drafts: both modes start with the original picks. */
+  pvp?: BondSelection
   puppets: PuppetEntry[]
   /** Deploy slots the player has unlocked; null until set, when `DEFAULT_DEPLOY_SLOTS` applies. */
   dominateSlots: number | null
@@ -91,9 +102,17 @@ function isFellowEntry(value: unknown): value is FellowEntry {
   return isRecord(value) && isFiniteNumber(value.fellowId) && isFiniteNumber(value.star) && clampStar(value.star) === value.star
 }
 
+function isSelection(value: unknown): value is BondSelection {
+  return isRecord(value) && Array.isArray(value.dominatedIds) && value.dominatedIds.every(isFiniteNumber) &&
+    (value.skillPartnerId === null || isFiniteNumber(value.skillPartnerId)) &&
+    (value.fellowSkillId === null || isFiniteNumber(value.fellowSkillId)) &&
+    (value.fellowRelationId === null || isFiniteNumber(value.fellowRelationId))
+}
+
 export function isBondsDraft(value: unknown): value is BondsDraft {
   return (
     isRecord(value) &&
+    (value.pvp === undefined || isSelection(value.pvp)) &&
     Array.isArray(value.puppets) &&
     value.puppets.every(isPuppetEntry) &&
     (value.dominateSlots === null || isFiniteNumber(value.dominateSlots)) &&
@@ -107,6 +126,37 @@ export function isBondsDraft(value: unknown): value is BondsDraft {
 
 export function emptyBondsDraft(): BondsDraft {
   return { puppets: [], dominateSlots: null }
+}
+
+function withSelection(draft: BondsDraft, selection: BondSelection): BondsDraft {
+  const { dominatedIds, skillPartnerId, fellowSkillId, fellowRelationId } = selection
+  const deployed = new Set(dominatedIds)
+  return {
+    ...draft, skillPartnerId, fellowSkillId, fellowRelationId,
+    puppets: draft.puppets.map(row => ({ ...row, dominated: deployed.has(row.partnerId) })),
+  }
+}
+
+export function bondsForMode(draft: BondsDraft, mode: ScoreMode): BondsDraft {
+  return mode === 'pvp' && draft.pvp ? withSelection(draft, draft.pvp) : draft
+}
+
+/** Keep one roster. Snapshot the other view before an edit, never on a tab switch. */
+export function editBondsForMode(draft: BondsDraft, mode: ScoreMode, update: (prev: BondsDraft) => BondsDraft): BondsDraft {
+  const next = update(bondsForMode(draft, mode))
+  const owned = new Set(next.puppets.filter(row => row.stage > 0).map(row => row.partnerId))
+  const selection = (view: BondsDraft): BondSelection => {
+    const carriesFellow = next.fellows?.some(row => row.fellowId === view.fellowSkillId)
+    return {
+      dominatedIds: view.puppets.filter(row => row.dominated && owned.has(row.partnerId)).map(row => row.partnerId),
+      skillPartnerId: view.skillPartnerId != null && owned.has(view.skillPartnerId) ? view.skillPartnerId : null,
+      fellowSkillId: carriesFellow ? view.fellowSkillId ?? null : null,
+      fellowRelationId: carriesFellow ? view.fellowRelationId ?? null : null,
+    }
+  }
+  const pve = selection(mode === 'pve' ? next : draft)
+  const pvp = selection(mode === 'pvp' ? next : bondsForMode(draft, 'pvp'))
+  return { ...withSelection(next, pve), pvp }
 }
 
 /** The client's `math.floor(x + 0.5)`, which is not `Math.round` for negative halves — not that a Mark sum is ever negative. */
@@ -161,10 +211,26 @@ export function hasMarks(partner: SecretPartner): boolean {
   )
 }
 
+/** The two specialist ladder shapes that lost their marks in build 2423112. */
+export function estimatedTalentStep(attribute: PartnerAttribute): number {
+  if (!statMode(attribute.key) || attribute.marks?.length !== 50 || !attribute.marks.every(mark => mark === 0)) return 0
+  const cap = attribute.values[49]
+  if ((cap !== 430 && cap !== 344) || !attribute.values.every((value, i) => value === Math.round(cap * (i + 1) / 50))) return 0
+  return cap === 430 ? 20 : 16
+}
+
 /** The Marks of one puppet's attribute talents at a stage, summed. Zero when the dataset has no ladder. */
-export function talentMark(partner: SecretPartner, stage: number): number {
+export function talentMark(partner: SecretPartner, stage: number, mode: ScoreMode = 'pve'): number {
   if (!hasMarks(partner)) return 0
-  return partner.attributes.reduce((total, attribute) => total + (attribute.marks?.[stage - 1] ?? 0), 0)
+  return partner.attributes.reduce((total, attribute) => {
+    const base = attribute.marks?.[stage - 1] ?? 0
+    const bonus = attribute.modeBonus?.[stage - 1]
+    if (bonus) return total + base + bonus[mode]
+    if (statMode(attribute.key) === mode && stage >= 1 && stage <= 50) {
+      return total + base + estimatedTalentStep(attribute) * stage
+    }
+    return total + base
+  }, 0)
 }
 
 export type PuppetResult = {
@@ -202,6 +268,7 @@ export function evaluatePuppets(
   partners: SecretPartner[],
   scoring: PartnerScoring,
   dominateSlots: number | null,
+  mode: ScoreMode = 'pve',
 ): PuppetsResult {
   const slots = clampSlots(dominateSlots, scoring)
   const byId = new Map(partners.map((partner) => [partner.id, partner]))
@@ -215,7 +282,7 @@ export function evaluatePuppets(
     const holdsSlot = entry.dominated && dominated < slots
     if (holdsSlot) dominated += 1
     const rate = holdsSlot ? scoring.inDominateRate : scoring.nonDominateRate
-    const mark = talentMark(partner, stage)
+    const mark = talentMark(partner, stage, mode)
     rows.push({ entry, partner, mark, dominated: holdsSlot, rate, score: mark * rate })
   }
   return {
@@ -374,7 +441,28 @@ export function historyRankById(ranks: HistoryResearchRank[], id: number | null)
   return ranks.find((rank) => rank.id === id) ?? null
 }
 
-/** The 历史研究 score: the Mark of the rank the points reach, or 0 before the first rank. */
-export function historyScore(ranks: HistoryResearchRank[], points: number): number {
-  return historyRankFor(ranks, points)?.mark ?? 0
+// Fingerprint the affected rank rows in build 2423112. Older catalogs
+// already included specialist points in Mark (e.g. rank 17 was 23,265).
+const SPLIT_RESEARCH_BASES = [
+  10935, 12358, 13530, 14702, 15875, 17047, 18329, 19611,
+  20893, 22309, 23724, 25020, 26564, 28221, 29988, 31869,
+]
+
+export function estimatesResearch(rank: HistoryResearchRank): boolean {
+  return !rank.modeBonus && rank.mark === SPLIT_RESEARCH_BASES[rank.id - 10]
+}
+
+export function historyMark(rank: HistoryResearchRank, mode: ScoreMode): number {
+  if (rank.modeBonus) return rank.mark + rank.modeBonus[mode]
+  if (!estimatesResearch(rank)) return rank.mark
+  // Split ranks pair suppression and resistance. Their combined percentage
+  // is worth 1,000 points per 2.08%, matching both curves at ranks 17/19/21/22.
+  const stats = rank.attributes.filter(attr => attr.format === 'percent' && statMode(attr.key) === mode)
+  const value = stats.reduce((sum, attr) => sum + attr.value, 0)
+  return rank.mark + Math.round(value * 1000 / 0.0208)
+}
+
+export function historyScore(ranks: HistoryResearchRank[], points: number, mode: ScoreMode = 'pve'): number {
+  const rank = historyRankFor(ranks, points)
+  return rank ? historyMark(rank, mode) : 0
 }

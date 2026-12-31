@@ -150,6 +150,17 @@ def test_promotion_reads_the_nested_shape_and_orders_worst_first(stub):
     assert [r["resonanceTier"] for r in ladder["ladder"]] == [1, 2, 3, 3]
 
 
+def test_promotion_and_resonance_export_their_own_mode_marks(stub, monkeypatch):
+    for artifact in PROMOTE.values():
+        monkeypatch.setitem(artifact["3"], "PVEMark", 50)
+    monkeypatch.setitem(RESONANCE["103"]["103"][0], "PVPMark", 70)
+    assert relics.promotion(None, {})["ladder"][0]["modeBonus"] == {"pve": 50, "pvp": 0}
+    assert relics.resonance(None, {})["103"]["103"][1]["modeBonus"] == {"pve": 0, "pvp": 70}
+    monkeypatch.setitem(PROMOTE["2085004"]["3"], "PVEMark", 51)
+    with pytest.raises(RuntimeError, match="several Mark values"):
+        relics.promotion(None, {})
+
+
 def test_promotion_refuses_a_grade_with_two_resonance_tiers(stub, monkeypatch):
     # Copied, not edited in place: the fixture tables are module-level and a
     # mutation would leak into the build test that runs after this one.

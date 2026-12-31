@@ -2,6 +2,7 @@
 // aliases (each app owns its own `@`), and this module's arithmetic is tested.
 import { dataUrl } from '../../lib/urls'
 import type { ModeScores, ScoreMode } from '../score/data'
+import { markForMode, statMode } from '../score/modeMarks'
 
 export type Artifact = {
   id: number
@@ -29,7 +30,7 @@ export type Artifact = {
  * before it was emitted has none; `resonanceKey` then falls back to the old
  * guess, which is right for grades 2 and 3 only.
  */
-export type GradeRung = { grade: number; mark: number; note: string; resonanceTier?: number }
+export type GradeRung = { grade: number; mark: number; modeBonus?: ModeScores | null; note: string; resonanceTier?: number }
 
 export type Risk = {
   id: number | null
@@ -41,6 +42,7 @@ export type Risk = {
 }
 
 export type ResonanceRung = {
+  modeBonus?: ModeScores | null
   affixCount: number | null
   mark: number | null
   stats: [string, number][]
@@ -181,7 +183,8 @@ export function artifactsInGroup(relics: Relics, groupId: number): Artifact[] {
 }
 
 export function gradeRung(relics: Relics, grade: number): GradeRung | undefined {
-  return relics.promotion.ladder.find((rung) => rung.grade === grade)
+  const row = relics.promotion.ladder.find(rung => rung.grade === grade)
+  return row && markForMode(row, relics.mode)
 }
 
 /**
@@ -535,7 +538,8 @@ export function relicTotals(results: RelicSlotResult[]): { assembly: number; res
 }
 
 export function resonanceLadder(relics: Relics, groupId: number, grade: number, season?: number): ResonanceRung[] {
-  return forSeason(relics.resonance, season)?.[resonanceKey(relics, groupId, grade)] ?? []
+  const ladder = forSeason(relics.resonance, season)?.[resonanceKey(relics, groupId, grade)] ?? []
+  return ladder.map(row => markForMode(row, relics.mode))
 }
 
 export function newRelicSlot(groupId: number, worstGrade: number): RelicSlotState {
@@ -582,6 +586,25 @@ export function isRareAffix(affix: PoolAffix): boolean {
   return affix.name !== undefined || (affix.tag ?? 0) >= 3
 }
 
+// The split catalog retains saturation and value but zeroes the common
+// marks of specialist words. These are the nine rungs from build 2307645.
+const SPECIALIST_RUNGS = [467, 525, 583, 642, 700, 758, 817, 875, 933]
+
+function wordMarks(entry: PoolAffix): ModeScores {
+  const { mark, modeBonus, stat, saturation } = entry
+  if (modeBonus) return { pve: mark + modeBonus.pve, pvp: mark + modeBonus.pvp }
+  const mode = statMode(stat)
+  if (mode && mark === 0 && saturation !== null && entry.tag === 1) {
+    const index = saturation * 16 - 8
+    const rung = SPECIALIST_RUNGS[index]
+    if (rung && entry.value === 201 + 25 * index) {
+      // Each physical/magical pathway word covers half of the combined stat.
+      return mode === 'pve' ? { pve: rung, pvp: 0 } : { pve: 0, pvp: Math.floor(rung / 2) }
+    }
+  }
+  return { pve: mark, pvp: mark }
+}
+
 /**
  * Every affix a material type can carry: the union of the pools of all its
  * material items, one entry per distinct rung.
@@ -613,10 +636,7 @@ export function typePool(relics: Relics, type: number): PoolAffix[] {
   // merge two rungs and silently drop a saved affix. Knowledge scales the sum.
   for (const entry of seen.values()) {
     if (relics.mode) {
-      entry.modeMarks = {
-        pve: entry.mark + (entry.modeBonus?.pve ?? 0),
-        pvp: entry.mark + (entry.modeBonus?.pvp ?? 0),
-      }
+      entry.modeMarks = wordMarks(entry)
       entry.mark = entry.modeMarks[relics.mode]
     }
   }
@@ -663,5 +683,6 @@ export function rareAffixes(pool: PoolAffix[]): PoolAffix[] {
 
 /** The ordinary rungs a stat offers in a pool, richest first. */
 export function poolRungs(pool: PoolAffix[], stat: string): PoolAffix[] {
-  return pool.filter((affix) => affix.stat === stat && !isRareAffix(affix)).sort((a, b) => b.mark - a.mark)
+  return pool.filter((affix) => affix.stat === stat && !isRareAffix(affix))
+    .sort((a, b) => (b.saturation ?? 0) - (a.saturation ?? 0) || b.value - a.value || b.mark - a.mark)
 }

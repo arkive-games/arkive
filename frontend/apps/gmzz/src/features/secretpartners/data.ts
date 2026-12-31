@@ -1,4 +1,5 @@
 import { fuzzyFilter } from '@gamemap/ui'
+import type { ModeScores } from '../score/data'
 import { dataUrl, RES_BASE } from '../../lib/urls'
 
 export interface SecretPartner {
@@ -33,6 +34,8 @@ export interface PartnerAttribute {
    * leaves that puppet out rather than scoring it at zero.
    */
   marks?: number[]
+  /** Signed additions to the common mark, indexed by level just like marks. */
+  modeBonus?: (ModeScores | null)[]
 }
 
 /**

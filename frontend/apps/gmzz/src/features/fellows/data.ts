@@ -1,4 +1,5 @@
 import { dataUrl, RES_BASE } from '../../lib/urls'
+import type { ModeScores } from '../score/data'
 
 /**
  * 人脉 — the characters you befriend. `Fellow` internally; the similarly named
@@ -91,6 +92,7 @@ export type HistoryResearchRank = {
   name: string
   score: number
   mark: number
+  modeBonus?: ModeScores
   attributes: { key: string; name: string; value: number; format: 'percent' | 'number' }[]
 }
 
