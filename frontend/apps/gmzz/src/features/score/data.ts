@@ -133,7 +133,11 @@ export function bandFor(bands: Band[], percent: number): Band | undefined {
   return bands.find((band) => value <= band.percentage) ?? bands[bands.length - 1]
 }
 
+export type ScoreMode = 'pve' | 'pvp'
+export type ModeScores = Record<ScoreMode, number>
+
 export type SpeciesResult = {
+  modeScores?: ModeScores
   species: Species
   score: number
   expected: number
@@ -148,6 +152,7 @@ export type SpeciesResult = {
 }
 
 export type GenusResult = {
+  modeScores?: ModeScores
   genus: Genus
   items: SpeciesResult[]
   score: number
@@ -157,6 +162,7 @@ export type GenusResult = {
 }
 
 export type RatingResult = {
+  modeScores?: ModeScores
   groups: GenusResult[]
   score: number
   expected: number
@@ -234,6 +240,38 @@ export function evaluate(
     max: sum(groups.map((g) => g.max)),
     percent: aggregatePercent(groups.flatMap((g) => g.items)),
   }
+}
+
+export function ratingForMode(source: Rating, mode: ScoreMode): Rating {
+  if (mode === 'pve') return source
+  return { ...source, species: source.species.map(row => ({ ...row, ...row.pvp })) }
+}
+
+/** Calculate both views from one draft. The mode changes marks as well as benchmarks. */
+export function evaluateModes(
+  source: Rating,
+  roleLevel: number,
+  divinityLevel: number,
+  score: (mode: ScoreMode, rating: Rating) => Record<number, number>,
+): Record<ScoreMode, RatingResult> {
+  function run(mode: ScoreMode) {
+    const rating = ratingForMode(source, mode)
+    return evaluate(rating, roleLevel, divinityLevel, score(mode, rating))
+  }
+  const pve = run('pve')
+  if (!source.species.some(row => row.pvp)) return { pve, pvp: pve }
+  const pvp = run('pvp')
+  function pair(a: { score: number; modeScores?: ModeScores }, b: typeof a) {
+    a.modeScores = b.modeScores = { pve: a.score, pvp: b.score }
+  }
+  // Both results have the same ids and order: only benchmark fields are overridden.
+  pair(pve, pvp)
+  pve.groups.forEach((group, i) => {
+    const other = pvp.groups[i]
+    pair(group, other)
+    group.items.forEach((item, j) => pair(item, other.items[j]))
+  })
+  return { pve, pvp }
 }
 
 function sum(values: number[]): number {

@@ -77,6 +77,7 @@ from pathlib import Path
 
 from .common import write_json
 from .env import excel_dir, require_dir
+from .score import mode_bonus
 from .tables import load_strings, load_table, resolve_text, unresolved_ids
 from .version import stamp_version
 
@@ -358,6 +359,7 @@ def materials(excel: Path, strings: dict) -> dict:
         entry = {
             "id": row["ID"],
             "mark": row["Mark"],
+            "modeBonus": mode_bonus(row),
             "stat": stat,
             "value": value,
             "scaled": scaled,

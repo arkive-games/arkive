@@ -7,6 +7,7 @@ export type CharacterDraft = {
   roleLevel: number
   divinityLevel: number
   imprintScore?: number
+  pvpImprintScore?: number
   /** `null` until a pathway is picked; the page then seeds the first playable one. */
   professionId: number | null
 }
@@ -17,6 +18,7 @@ export function isCharacterDraft(value: unknown): value is CharacterDraft {
     isFiniteNumber(value.roleLevel) &&
     isFiniteNumber(value.divinityLevel) &&
     (value.imprintScore === undefined || isFiniteNumber(value.imprintScore)) &&
+    (value.pvpImprintScore === undefined || isFiniteNumber(value.pvpImprintScore)) &&
     isNullableNumber(value.professionId)
   )
 }

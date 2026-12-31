@@ -7,29 +7,36 @@ import { DialogHead, ItemHead, PickBox } from '@/features/equipment/EquipmentSec
 import { IconTile } from '@/features/equipment/PickerModal'
 import { iconUrl } from '@/lib/urls'
 import { Stepper } from '@/features/score/Stepper'
-import { Tip, TipOn } from '@/features/score/Tip'
+import type { ModeScores, ScoreMode } from '@/features/score/data'
+import { ScoreHover, ScorePair, Tip, TipOn } from '@/features/score/Tip'
 import { useCharacterReadOnly, useSection } from '@/features/characters/CharacterProvider'
 import { toStoredMaterials } from '@/features/relics/memory'
 import { useRelicServer } from '@/features/relics/useRelicServer'
 import { EMPTY_RELIC_AFFIX, GROUP_IDS, SPEC_GROUP, affixFrom, knowledgeLevelOf, reachable, restoreSlots } from '@/features/relics/slots'
 import {
   MATERIAL_SLOTS, activeMaterialIndexes, affixValue, artifactsInGroup, currentSeason, effectiveAffixCap, effectiveGrade, efficiencyPercent,
-  evaluateRelicSlot, formatStat, gradeQuality, gradeOptions, gradeRung, isRareAffix, k1For, k2For,
+  formatStat, gradeQuality, gradeOptions, gradeRung, isRareAffix, k1For, k2For,
   knowledgeLadder, materialName, materialTypeAt, maxAffixes, poolRungs, poolStats, rareAffixes,
-  rareEffect, relicTotals, specIndex, statName, typePool, usedGroups,
+  rareEffect, specIndex, statName, typePool, usedGroups,
   type ChosenRelicAffix, type MaterialResult, type PoolAffix, type Relics, type RelicServer,
   type RelicSlotResult, type RelicSlotState,
 } from '@/features/relics/data'
 
-/** The three 封印物 items as the page's rating grades them. */
-export type RelicTotals = {
-  assembly: number; resonance: number; affix: number; total: number
-  /**
-   * All-skill levels the rare words in effect grant (战争主教, 愚者…). They
-   * raise the 途径/秘偶/人脉 skill levels in game but never score, so the page
-   * shows them next to those levels and adds them to nothing.
-   */
-  skillLevelBonus: number
+/** Rare words raise skill levels but never add points to the skill score. */
+export function relicSkillLevels(relics: Relics, results: RelicSlotResult[]): number {
+  // Summed across every material in effect. ASSUMPTION: the bonus of rare
+  // words on different relics stacks; nothing in the client says otherwise.
+  let skillLevelBonus = 0
+  for (const result of results) {
+    for (const material of result.materials) {
+      if (!material.applies) continue
+      const pool = typePool(relics, material.type)
+      for (const affix of material.affixes) {
+        skillLevelBonus += pool.find((entry) => entry.id === affix.affixId)?.skillLevelPlus ?? 0
+      }
+    }
+  }
+  return skillLevelBonus
 }
 
 /**
@@ -100,7 +107,10 @@ function AffixRow({ relics, affix, others, index, inactive, cap, pool, k2, testP
   )
   /** What the row scores, its Mark × k2 on the tooltip. */
   const score = (mark: number) => (
-    <TipOn content={t('relic.affixScoreOf', { score: decimal(mark * k2), mark: mark.toLocaleString(), pct: efficiencyPercent(k2) })}>
+    <TipOn content={<>
+      {source?.modeMarks && <ScorePair scores={{ pve: source.modeMarks.pve * k2, pvp: source.modeMarks.pvp * k2 }} />}
+      {t('relic.affixScoreOf', { score: decimal(mark * k2), mark: mark.toLocaleString(), pct: efficiencyPercent(k2) })}
+    </>}>
       <span className="mk num gz-hov" tabIndex={0} data-testid={`${testPrefix}-score-${index}`}>{decimal(mark * k2)}</span>
     </TipOn>
   )
@@ -259,7 +269,8 @@ function ResonanceStats({ relics, material, k1 }: { relics: Relics; material: Ma
  * straight on the artifact grid. It is portalled out of the page's read-only
  * fieldset, so it carries its own.
  */
-function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom, readOnly, onChange, onSwapStart, onSwapTo }: {
+function RelicCard({ scores, relics, slot, result, k1, k2, server, swapFrom, canSwapFrom, readOnly, onChange, onSwapStart, onSwapTo }: {
+  scores: ModeScores
   relics: Relics; slot: RelicSlotState; result: RelicSlotResult
   k1: number; k2: number; server: RelicServer; readOnly: boolean
   /** The position being moved, if any: every tab of its type becomes a drop target. */
@@ -351,6 +362,7 @@ function RelicCard({ relics, slot, result, k1, k2, server, swapFrom, canSwapFrom
           </>}
           scoreLabel={t('relic.relicScore')}
           score={decimal(result.total)}
+          scoreTip={<ScorePair scores={scores} />}
           scoreTestId={`relic-total-${groupId}`}
           swapLabel={picking ? t('equip.collapse') : t('equip.swap')}
           swapTestId={`relic-artifact-open-${groupId}`}
@@ -554,7 +566,8 @@ function RelicDetail({ relics, result, k1, k2 }: { relics: Relics; result: Relic
  * with what it carries listed under it. The three sit side by side; everything
  * edited is in the dialog.
  */
-function RelicFace({ relics, slot, result, k1, k2, onOpen }: {
+function RelicFace({ scores, relics, slot, result, k1, k2, onOpen }: {
+  scores: ModeScores
   relics: Relics; slot: RelicSlotState; result: RelicSlotResult; k1: number; k2: number; onOpen: () => void
 }) {
   const { t } = useTranslation()
@@ -578,22 +591,22 @@ function RelicFace({ relics, slot, result, k1, k2, onOpen }: {
             <span>{t('relic.gradeBare', { grade: slot.grade })}</span>
           </span>
         </span>
-        <span className="s num" data-testid={`relic-face-total-${groupId}`}>
-          {decimal(result.total)}
-        </span>
+        <ScoreHover scores={scores}>
+          <span className="s num" data-testid={`relic-face-total-${groupId}`}>{decimal(result.total)}</span>
+        </ScoreHover>
       </button>
       {artifact ? <RelicDetail relics={relics} result={result} k1={k1} k2={k2} /> : null}
     </div>
   )
 }
 
-export default function RelicSection({ relics, actingLevel, maxRoleLevel, onTotals }: {
+export default function RelicSection({ relics, actingLevel, maxRoleLevel, results, byMode }: {
+  byMode: Record<ScoreMode, RelicSlotResult[]>
   relics: Relics
   /** 扮演等级 as the knowledge table reads it: role level, plus divinity once the role is capped. */
   actingLevel?: number
   maxRoleLevel?: number
-  /** Reports the three subtotals whenever they change, for the page's rating rows. */
-  onTotals?: (totals: RelicTotals) => void
+  results: RelicSlotResult[]
 }) {
   const { t } = useTranslation()
   const season = useMemo(() => currentSeason(relics), [relics])
@@ -639,34 +652,15 @@ export default function RelicSection({ relics, actingLevel, maxRoleLevel, onTota
     })
 
   const [openGroup, setOpenGroup] = useState<number | null>(null)
+  const compare = (index: number): ModeScores => ({
+    pve: byMode.pve[index].total,
+    pvp: byMode.pvp[index].total,
+  })
   const openIndex = slots.findIndex((slot) => slot.groupId === openGroup)
   const readOnly = useCharacterReadOnly()
 
   const k2 = k2For(relics, knowledgeLevel, season)
   const k1 = k1For(relics, knowledgeLevel, season)
-  const results = useMemo(
-    () => slots.map((slot) => evaluateRelicSlot(relics, slot, knowledgeLevel, season, server)),
-    [relics, slots, knowledgeLevel, season, server],
-  )
-  const totals = useMemo<RelicTotals>(() => {
-    // Summed across every material in effect. ASSUMPTION: the bonus of rare
-    // words on different relics stacks; nothing in the client says otherwise.
-    let skillLevelBonus = 0
-    for (const result of results) {
-      for (const material of result.materials) {
-        if (!material.applies) continue
-        const pool = typePool(relics, material.type)
-        for (const affix of material.affixes) {
-          skillLevelBonus += pool.find((entry) => entry.id === affix.affixId)?.skillLevelPlus ?? 0
-        }
-      }
-    }
-    return { ...relicTotals(results), skillLevelBonus }
-  }, [results, relics])
-  useEffect(() => {
-    onTotals?.(totals)
-  }, [onTotals, totals])
-
   return (
     <section className="space-y-3" data-testid="relic-section">
       {/* The page leaves this section's read-only state to it, so the relic
@@ -679,7 +673,7 @@ export default function RelicSection({ relics, actingLevel, maxRoleLevel, onTota
 
       <div className="gz-relics">
         {slots.map((slot, index) => (
-          <RelicFace key={slot.groupId} relics={relics} slot={slot} result={results[index]} k1={k1} k2={k2}
+          <RelicFace scores={compare(index)} key={slot.groupId} relics={relics} slot={slot} result={results[index]} k1={k1} k2={k2}
             onOpen={() => setOpenGroup(slot.groupId)} />
         ))}
       </div>
@@ -698,7 +692,7 @@ export default function RelicSection({ relics, actingLevel, maxRoleLevel, onTota
 
       <Dialog open={openIndex >= 0} onOpenChange={(open) => { if (!open) setOpenGroup(null) }}>
         {openIndex >= 0 ? (
-          <RelicCard key={slots[openIndex].groupId} relics={relics} slot={slots[openIndex]} result={results[openIndex]} k1={k1} k2={k2}
+          <RelicCard scores={compare(openIndex)} key={slots[openIndex].groupId} relics={relics} slot={slots[openIndex]} result={results[openIndex]} k1={k1} k2={k2}
             server={server} swapFrom={swapFrom} canSwapFrom={canSwapFrom} readOnly={readOnly}
             onSwapStart={(from) => setSwapFrom((prev) => (prev && prev.groupId === from.groupId && prev.index === from.index ? null : from))}
             onSwapTo={(to) => {

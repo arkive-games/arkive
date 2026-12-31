@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { IconChevronUp } from '@tabler/icons-react'
 import { GzSelect } from '@/components/GzSelect'
 import { IconTile } from '@/features/equipment/PickerModal'
-import { TipOn } from '@/features/score/Tip'
+import type { ModeScores, ScoreMode } from '@/features/score/data'
+import { ScoreHover, ScorePair, TipOn } from '@/features/score/Tip'
 import { uiSpriteUrl } from '@/lib/urls'
 import { useCharacterReadOnly, useSection } from '@/features/characters/CharacterProvider'
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, Popover, PopoverContent, PopoverTrigger, fuzzyFilter } from '@gamemap/ui'
@@ -11,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import {
   equipmentIconUrl,
-  evaluateLoadout,
+  type Loadout,
   itemMode,
   itemsForSlot,
   maxAffixesFor,
@@ -369,7 +370,8 @@ function AffixRow({
  * stage after it, its tags and its score. Everything that is edited sits
  * behind it, in the piece's dialog, so the eight slots fit on one screen.
  */
-function PieceSlot({ result, slotName, kind, onOpen }: {
+function PieceSlot({ result, slotName, kind, onOpen, scores }: {
+  scores: ModeScores
   result: PieceResult
   slotName: string
   kind: SuitKind | null
@@ -397,9 +399,9 @@ function PieceSlot({ result, slotName, kind, onOpen }: {
           {/* Each part unbreakable, so a narrow card wraps only between them. */}
           <span className="lb">{[slotName, item?.gearLevel != null ? t('equip.levelTag', { level: item.gearLevel }) : null].filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 ? ' ' : null}<span>{i > 0 ? `· ${part}` : part}</span></Fragment>)}</span>
           {/* The score ends the title line. Hover only: the card is itself the button that opens the dialog. */}
-          <TipOn content={t('equip.pieceBreakdown', { base: result.baseScore.toLocaleString(), enhance: result.enhanceScore.toLocaleString(), reforge: result.reforgeScore.toLocaleString(), total: result.total.toLocaleString() })}>
+          <ScoreHover scores={scores} detail={t('equip.pieceBreakdown', { base: result.baseScore.toLocaleString(), enhance: result.enhanceScore.toLocaleString(), reforge: result.reforgeScore.toLocaleString(), total: result.total.toLocaleString() })}>
             <span className="s num gz-hov" data-testid={`equip-slot-score-${state.slot}`}>{result.total.toLocaleString()}</span>
-          </TipOn>
+          </ScoreHover>
         </span>
         <b>
           <span className="n">{item ? item.name : t('equip.emptySlot')}</span>
@@ -510,7 +512,9 @@ function PieceEffects({ result, healing }: { result: PieceResult; healing: boole
  * on the item list. The dialog is portalled out of the page's read-only
  * fieldset, so it carries its own.
  */
-function PieceDialog({ equipment, graces, slotName, kind, result, readOnly, professionId, healing, onPatch }: {
+function PieceDialog({ scores, bases, equipment, graces, slotName, kind, result, readOnly, professionId, healing, onPatch }: {
+  scores: ModeScores
+  bases: ModeScores
   equipment: Equipment
   graces: Grace[]
   slotName: string
@@ -555,7 +559,7 @@ function PieceDialog({ equipment, graces, slotName, kind, result, readOnly, prof
           sub={<>{t('equip.pickerDetail', { level: item.gearLevel ?? '—', quality: item.quality })}<KindMark kind={kind} withLabel /></>}
           scoreLabel={t('equip.pieceScoreLabel')}
           score={n(result.total)}
-          scoreTip={t('equip.pieceBreakdown', { base: n(result.baseScore), enhance: n(result.enhanceScore), reforge: n(result.reforgeScore), total: n(result.total) })}
+          scoreTip={<><ScorePair scores={scores} />{t('equip.pieceBreakdown', { base: n(result.baseScore), enhance: n(result.enhanceScore), reforge: n(result.reforgeScore), total: n(result.total) })}</>}
           scoreTestId={`equip-score-${slot}`}
           swapLabel={picking ? t('equip.collapse') : t('equip.swap')}
           swapTestId={`equip-open-picker-${slot}`}
@@ -573,7 +577,7 @@ function PieceDialog({ equipment, graces, slotName, kind, result, readOnly, prof
         <div className="gz-kv gz-eqkv" data-testid={`equip-reforge-${slot}`}>
           <div>
             <span className="lab">{t('equip.baseScore')}</span>
-            <TipOn title={t('equip.baseScore')} content={t('equip.baseHint')}>
+            <TipOn title={t('equip.baseScore')} content={<><ScorePair scores={bases} />{t('equip.baseHint')}</>}>
               <b className="num gz-hov" tabIndex={0} data-testid={`equip-base-score-${slot}`}>{n(result.baseScore)}</b>
             </TipOn>
           </div>
@@ -661,7 +665,8 @@ function SuitEffects({ entry }: { entry: SuitScore }) {
 function suitScoreLines(t: TFunction, equipment: Equipment, entry: SuitScore | null): string {
   if (!entry || entry.effects.length === 0) return t('equip.eqSuitNone')
   return entry.effects.map((effect) => {
-    const formula = equipment.suits.levelScores?.[String(entry.suit.pieceCounts.indexOf(effect.pieces) + 1)]
+    const index = entry.suit.pieceCounts.indexOf(effect.pieces)
+    const formula = entry.suit.modeScores?.[index]?.[effect.gearLevel] ? undefined : equipment.suits.levelScores?.[String(index + 1)]
     const line = formula
       ? t('equip.suitEffectScoreLine', { perLevel: formula.perLevel, level: effect.gearLevel, origin: formula.origin, score: effect.score.toLocaleString() })
       : effect.score.toLocaleString()
@@ -704,23 +709,17 @@ function BatchDialog({ maxStage, stage, refine, readOnly, onApply }: {
 }
 
 
-/** The four 装备 items as the page's rating grades them. */
-export type EquipmentTotals = { base: number; enhance: number; reforge: number; suit: number; total: number }
-
 export default function EquipmentSection({
   equipment,
   graces,
   professionId,
   healing = false,
-  onTotals,
+  loadouts, mode,
 }: {
   equipment: Equipment
   graces: Grace[]
-  /**
-   * Reports the four subtotals whenever they change, so the page can grade
-   * them against the rating's benchmarks alongside everything else.
-   */
-  onTotals?: (totals: EquipmentTotals) => void
+  loadouts: Record<ScoreMode, { loadout: Loadout }>
+  mode: ScoreMode
   /**
    * The character's pathway, owned by the page.
    *
@@ -738,12 +737,11 @@ export default function EquipmentSection({
   const [openSlot, setOpenSlot] = useState<number | null>(null)
   const readOnly = useCharacterReadOnly()
 
-  // What is scored: the stored draft checked against the dataset and the
-  // pathway (see `evaluateLoadout`), the same reading the formula marks take.
-  const loadout = useMemo(
-    () => evaluateLoadout(equipment, graces, draft, professionId),
-    [draft, equipment, graces, professionId],
-  )
+  const { loadout } = loadouts[mode]
+  const compare = (index: number, key: 'baseScore' | 'total'): ModeScores => ({
+    pve: loadouts.pve.loadout.results[index][key],
+    pvp: loadouts.pvp.loadout.results[index][key],
+  })
   const { pieces, results, averagePercent, bodyTier, refineTier, suitScores, chosenSuit } = loadout
   const { batch } = draft
   const writePieces = useCallback(
@@ -754,13 +752,7 @@ export default function EquipmentSection({
   const suitNeed = Math.min(...equipment.suits.suits.map(suitThreshold))
   const slotNames = useMemo(() => new Map(equipment.slots.map((slot) => [slot.id, slot.name])), [equipment])
 
-  // The game's four parts: 基础, 强化 (the pieces' plus both whole-body sets),
-  // 词条 (the reforge, affixes and bonus together) and 套装.
-  const { base, enhance, reforge, suit, total } = loadout.totals
-  const totals = useMemo(() => ({ base, enhance, reforge, suit, total }), [base, enhance, reforge, suit, total])
-  useEffect(() => {
-    onTotals?.(totals)
-  }, [onTotals, totals])
+  const { suit } = loadout.totals
 
   const patchPiece = (index: number, patch: Partial<PieceState>) =>
     writePieces(pieces.map((piece, at) => (at === index ? { ...piece, ...patch } : piece)))
@@ -806,8 +798,8 @@ export default function EquipmentSection({
       </div>
 
       <div className="gz-slots" data-testid="equip-cards">
-        {results.map((result) => (
-          <PieceSlot
+        {results.map((result, index) => (
+          <PieceSlot scores={compare(index, 'total')}
             key={result.state.slot}
             result={result}
             slotName={slotNames.get(result.state.slot) ?? ''}
@@ -867,7 +859,10 @@ export default function EquipmentSection({
               })}
             </div>
           )}
-          <TipOn title={t('equip.suit')} content={suitScoreLines(t, equipment, chosenSuit)}>
+          <TipOn title={t('equip.suit')} content={<>
+            <ScorePair scores={{ pve: loadouts.pve.loadout.totals.suit, pvp: loadouts.pvp.loadout.totals.suit }} />
+            {suitScoreLines(t, equipment, chosenSuit)}
+          </>}>
             <span className="s num gz-hov" tabIndex={0} data-testid="equip-suit-score">{n(suit)}</span>
           </TipOn>
           </div>
@@ -878,7 +873,7 @@ export default function EquipmentSection({
 
       <Dialog open={openIndex >= 0} onOpenChange={(open) => { if (!open) setOpenSlot(null) }}>
         {openIndex >= 0 ? (
-          <PieceDialog
+          <PieceDialog scores={compare(openIndex, 'total')} bases={compare(openIndex, 'baseScore')}
             key={results[openIndex].state.slot}
             equipment={equipment}
             graces={graces}

@@ -82,6 +82,7 @@ from pathlib import Path
 
 from .common import is_nonempty_file, write_json
 from .env import excel_dir, require_dir
+from .score import mode_bonus
 from .tables import load_strings, load_table, resolve_text, unresolved_ids
 from .version import stamp_version
 
@@ -278,6 +279,7 @@ def items(
             "levelRequirement": row.get("lvReq"),
             "baseStats": stats,
             "baseScore": row.get("Mark"),
+            "modeBonus": mode_bonus(row),
             "suitId": row.get("SuitID") or None,
             "setId": row.get("SetId"),
             # The 烙印 this item wears, an `EquipmentUniqueData` id.
@@ -400,11 +402,38 @@ def enhancement(excel: Path, strings: dict) -> dict:
     return {"bodies": out, "markPerStage": sorted(marks), "maxStage": max(len(b["stages"]) for b in out)}
 
 
-def suits(excel: Path, strings: dict, previous: dict | None = None) -> dict:
+def suit_mode_scores(row: dict, levels: list[int], formulas: dict, functions) -> list[dict]:
+    """ItemTipsEquipSuit evaluates each reached effect at its own piece level."""
+    def points(field, index, level):
+        values = row.get(field) or []
+        if isinstance(values, dict):
+            ref = values.get(str(index + 1))
+        else:
+            ref = values[index] if index < len(values) else None
+        if isinstance(ref, dict):
+            name = formulas[ref["Value"]]["Name"]
+            return functions[name.encode()](level)
+        return ref or 0
+
+    effects = []
+    for index, _ in enumerate(row["BeSuitNum"]):
+        scores = {}
+        for level in levels:
+            base = points("SuitScore", index, level)
+            scores[level] = {
+                "pve": base + points("PVEMark", index, level),
+                "pvp": base + points("PVPMark", index, level),
+            }
+        effects.append(scores)
+    return effects
+
+
+def suits(excel: Path, strings: dict, previous: dict | None = None, items: list[dict] | None = None) -> dict:
     """The two suits, and the Mark ladder their tiers are worth."""
     formulas = {r["ID"]: r for r in _rows(load_table(excel, FORMULA_TABLE))}
     percent = percent_stats(excel)
     old_suits = {int(row["id"]): row for row in (previous or {}).get("suits", {}).get("suits", [])}
+    rows = list(_rows(resolve_text(load_table(excel, SUIT_TABLE), strings)))
     named = [
         {
             "id": r["ID"],
@@ -416,8 +445,19 @@ def suits(excel: Path, strings: dict, previous: dict | None = None) -> dict:
             "effect3": _plain(r.get("SuitDesc2") or ""),
             "props": suit_props(r, formulas, percent, old_suits.get(int(r["ID"]), {}).get("props")),
         }
-        for r in _rows(resolve_text(load_table(excel, SUIT_TABLE), strings))
+        for r in rows
     ]
+    if items and any("PVEMark" in r or "PVPMark" in r for r in rows):
+        from .luac import decrypt_file
+        from .tables import _lua_runtime
+
+        runtime = _lua_runtime()
+        runtime.execute(decrypt_file(excel.parents[1] / "Gameplay/Formula/ClientFormulaFuncData.luac"))
+        for row, suit in zip(rows, named, strict=True):
+            if not any(row.get(field) for field in ("SuitScore", "PVEMark", "PVPMark")):
+                continue
+            levels = sorted({i["gearLevel"] for i in items if i["suitId"] == suit["id"] and i["gearLevel"]})
+            suit["modeScores"] = suit_mode_scores(row, levels, formulas, runtime.globals())
     named.sort(key=lambda s: s["id"])
 
     tiers = []
@@ -618,7 +658,7 @@ def build(excel: Path, data_out: Path, res_out: Path | None = None) -> dict[str,
         if item["id"] in myth_rows:
             item["myth"] = myth_rows[item["id"]]
     enhance = enhancement(excel, strings)
-    suit = suits(excel, strings, previous)
+    suit = suits(excel, strings, previous, item_rows)
     affix = affixes(excel, strings)
 
     payload = {

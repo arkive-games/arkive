@@ -7,6 +7,7 @@ import {
   itemsForSlot,
   playableProfessions,
   enhanceOf,
+  equipmentForMode,
   evaluateLoadout,
   evaluatePiece,
   itemMode,
@@ -506,6 +507,13 @@ describe('suitScoreFor', () => {
     expect(total).toBe(201 * 15 + 323 * 13)
   })
 
+  it('selects suit scores by mode and each effect?s own gear level', () => {
+    const split: Suit = { ...suit, modeScores: [{ 64: { pve: 400, pvp: 150 } }, { 62: { pve: 90, pvp: 80 } }] }
+    const pieces = [at(64), at(64), at(62)]
+    expect(suitScoreFor(equipmentForMode(EQUIPMENT, 'pve'), split, pieces).total).toBe(490)
+    expect(suitScoreFor(equipmentForMode(EQUIPMENT, 'pvp'), split, pieces).total).toBe(230)
+  })
+
   it('scores only the effects the piece count reaches, and ignores other suits', () => {
     const arena = { ...at(64), suitId: 102 }
     const { effects } = suitScoreFor(EQUIPMENT, suit, [at(64), at(62), arena, arena])
@@ -748,6 +756,15 @@ describe('suitEffectText', () => {
 })
 
 describe('evaluateLoadout', () => {
+  it('adds only the selected item mark, keeping the same refinement and draft', () => {
+    const draft = { pieces: [{ slot: 1, itemId: 3020623, enhanceStage: 3, refinePercent: 37, affixes: [] }], suitChoice: null }
+    const source = { ...EQUIPMENT, items: EQUIPMENT.items.map(item => ({ ...item, modeBonus: { pve: 50, pvp: 7 } })) }
+    const score = (mode: 'pve' | 'pvp') => evaluateLoadout(equipmentForMode(source, mode), GRACES, draft, 1200002)
+    expect(score('pve').totals).toMatchObject({ base: 2480, enhance: 240, total: 2720 })
+    expect(score('pvp').totals).toMatchObject({ base: 2437, enhance: 240, total: 2677 })
+    expect(score('pve').results[0].total).toBe(2720)
+  })
+
   it('sanitizes the draft per scored slot and sums the four parts', () => {
     const loadout = evaluateLoadout(EQUIPMENT, GRACES, {
       pieces: [{

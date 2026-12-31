@@ -5,6 +5,7 @@ import {
   benchmarkAt,
   completion,
   evaluate,
+  evaluateModes,
   headroom,
   materialsFor,
   type Rating,
@@ -191,4 +192,19 @@ describe('materialsFor', () => {
     expect(materialsFor(RATING, RATING.species[2]).map((m) => m.name)).toEqual(['秘晶·归来'])
     expect(materialsFor(RATING, RATING.species[0])).toEqual([])
   })
+})
+
+it('grades each mode against its own curve and rolls the selected points up to the total', () => {
+  const item = species({ id: 3, genusId: 2, pvp: {
+    expected: curve([90], [110]), max: curve([100], [120]),
+    expectedFormulaId: 3, maxFormulaId: 4, expectedScoreColumn: 90, maxScoreColumn: 100,
+  } })
+  const source = { ...RATING, species: [RATING.species[0], item] }
+  const scores = evaluateModes(source, 1, 0, (mode) => ({ 1: 10, 3: mode === 'pve' ? 40 : 75 }))
+  expect(scores.pve.score).toBe(50)
+  expect(scores.pvp.score).toBe(85)
+  expect(scores.pvp.groups[1]).toMatchObject({ score: 75, expected: 90 })
+  expect(scores.pve.groups[1].items[0]).toMatchObject({ score: 40, expected: 10, modeScores: { pve: 40, pvp: 75 } })
+  expect(scores.pvp.groups[1].items[0].modeScores).toEqual({ pve: 40, pvp: 75 })
+  expect(headroom(scores.pvp)[0].toExpected).toBe(15)
 })

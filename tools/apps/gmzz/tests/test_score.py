@@ -166,3 +166,10 @@ def test_build_rejects_a_material_with_no_item_row(stubbed, monkeypatch, tmp_pat
     }[name])
     with pytest.raises(RuntimeError, match="absent from"):
         score.build(tmp_path, tmp_path)
+
+
+def test_mode_bonus_keeps_additive_marks_separate_from_base():
+    assert score.mode_bonus({"Mark": 100, "PVEMark": 5, "PVPMark": 17}) == {"pve": 5, "pvp": 17}
+    assert score.mode_bonus({"Mark": 100, "PVPMark": -8}) == {"pve": 0, "pvp": -8}
+    assert score.mode_bonus({"Mark": 100}) is None
+    assert score.mode_bonus({"PVEMark": 0, "PVPMark": 0}) == {"pve": 0, "pvp": 0}

@@ -113,6 +113,7 @@
   position: absolute; top: 0; left: 50%; width: 13.125rem; height: 13.125rem; transform: translateX(-50%);
   display: grid; place-content: center; justify-items: center; gap: .125rem; text-align: center; pointer-events: none;
 }
+.gz-rc .gz-hov { pointer-events: auto; }
 .gz-rc .label { font-size: .875rem; font-weight: 700; color: var(--gz-sub); }
 .gz-rc .total { font-size: 1.875rem; font-weight: 700; line-height: 1; color: var(--gz-ink); letter-spacing: -.01em; }
 .gz-bandchip {
@@ -703,13 +704,13 @@ select.gz-select {
   .gz-rc .total { font-size: 1.875rem; }
   .gz-gtabs { gap: .25rem; padding-top: .5rem; }
   .gz-gtab {
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: "img" "name" "pct"; justify-items: center; text-align: center;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "img" "name" "v" "pct"; justify-items: center; text-align: center;
     row-gap: .125rem; padding: .5rem .125rem .5625rem; border-radius: .875rem .875rem 0 0;
   }
   .gz-gtab.on { padding: .6875rem .125rem .625rem; }
   .gz-gtab img { width: 1.75rem; height: 1.75rem; padding: .125rem; }
   .gz-gtab strong { font-size: .875rem; }
-  .gz-gtab .v { display: none; }
+  .gz-gtab .v { font-size: .875rem; }
   .gz-gtab .pct, .gz-gtab.on .pct { padding: 0; background: none; }
   .gz-main { padding: .75rem; border-radius: 0 0 1.25rem 1.25rem; }
   .gz-rolebar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem .5rem; padding: .75rem; }

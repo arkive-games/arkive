@@ -349,3 +349,12 @@ def test_build_writes_the_payload_and_rejects_an_orphan_slot(stub, tmp_path):
     assert myth[3020623] == {"name": "神话具现", "effect": "冷却20秒。", "healEffect": "治疗8秒。"}, "joined by item id, markup stripped"
     assert myth[3001059] is None, "only mythic items carry one"
 
+
+
+def test_mode_suit_scores_resolve_each_effect_at_its_own_level():
+    row = {"BeSuitNum": [2, 3], "SuitScore": [100, 200],
+           "PVEMark": [{"Value": 5}, 0], "PVPMark": [0, 50]}
+    scores = equipment.suit_mode_scores(row, [70, 71], {5: {"Name": "scale"}}, {b"scale": lambda level: level * 2})
+    assert scores[0][70] == {"pve": 240, "pvp": 100}
+    assert scores[0][71] == {"pve": 242, "pvp": 100}
+    assert scores[1][70] == {"pve": 200, "pvp": 250}

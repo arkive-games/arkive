@@ -161,6 +161,13 @@ def _object_name(path: str) -> str:
     return path.rsplit(".", 1)[-1] if path else ""
 
 
+def mode_bonus(row: dict) -> dict[str, int] | None:
+    """The additive marks used by EquipUtils and SharedSealedUtils, before scaling."""
+    if row.get("PVEMark") is None and row.get("PVPMark") is None:
+        return None
+    return {"pve": row.get("PVEMark") or 0, "pvp": row.get("PVPMark") or 0}
+
+
 def _previous_rating(data_out: Path) -> dict | None:
     """Read the last emitted rating when the server strips formula bodies.
 

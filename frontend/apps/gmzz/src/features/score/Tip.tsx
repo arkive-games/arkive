@@ -1,7 +1,28 @@
 import type { ReactElement, ReactNode } from 'react'
-import { Hint, TooltipProvider } from '@gamemap/ui'
+import { Hint, TooltipProvider, useIsMobile } from '@gamemap/ui'
 import { IconHelpCircle, IconInfoCircle } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import type { ModeScores } from './data'
+
+// A group tab or a card already owns the tap on a phone. Its details
+// offer the same comparison without opening a second sheet over the editor.
+export function ScoreHover({ scores, children, detail }: {
+  scores?: ModeScores; children: ReactElement; detail?: ReactNode
+}) {
+  const mobile = useIsMobile()
+  if (mobile || !scores) return children
+  return <TipOn content={<><ScorePair scores={scores} />{detail}</>}>{children}</TipOn>
+}
+
+export function ScorePair({ scores }: { scores: ModeScores }) {
+  const { t } = useTranslation()
+  return (
+    <span className="grid grid-cols-[1fr_auto] gap-x-4 tabular-nums">
+      <span>{t('score.pve')}</span><strong className="text-right">{scores.pve.toLocaleString()}</strong>
+      <span>{t('score.pvp')}</span><strong className="text-right">{scores.pvp.toLocaleString()}</strong>
+    </span>
+  )
+}
 
 /**
  * Every tooltip on the score page goes through these two, so a hover on a

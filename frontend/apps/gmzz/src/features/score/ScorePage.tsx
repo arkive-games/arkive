@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { IconChevronDown } from '@tabler/icons-react'
 import { useDocumentTitle } from '@gamemap/ui'
 import { useTranslation } from 'react-i18next'
 
 import { ContentPage } from '@/components/ContentPage'
-import EquipmentSection, { type EquipmentTotals } from '@/features/equipment/EquipmentSection'
-import { loadEquipment, playableProfessions, type Equipment, type Grace } from '@/features/equipment/data'
+import EquipmentSection from '@/features/equipment/EquipmentSection'
+import { equipmentForMode, evaluateLoadout, loadEquipment, playableProfessions, type Equipment, type Grace } from '@/features/equipment/data'
 import {
   loadFellowRelations,
   loadFellows,
@@ -15,9 +15,9 @@ import {
   type FellowRelation,
   type HistoryResearchRank,
 } from '@/features/fellows/data'
-import RelicSection, { type RelicTotals } from '@/features/relics/RelicSection'
+import RelicSection, { relicSkillLevels } from '@/features/relics/RelicSection'
 import RelicServerToggle from '@/features/relics/RelicServerToggle'
-import { loadRelics, type Relics } from '@/features/relics/data'
+import { loadRelics, relicsForMode, relicTotals, type Relics } from '@/features/relics/data'
 import { relicFormula, useRelicFormulaContext } from '@/features/relics/formulas'
 import { equipmentFormula } from '@/features/equipment/formulas'
 import BondsSection, { FELLOW_SKILL_MODULE, HISTORY_MODULE, PUPPET_GAIN_MODULE, PUPPET_SKILL_MODULE, type BondsData } from '@/features/score/BondsSection'
@@ -27,7 +27,10 @@ import { carriedFellowSkill, relationResearchPoints, pathwaySkillScore, skillLev
 import {
   benchmarkAt,
   clamp,
-  evaluate,
+  evaluateModes,
+  ratingForMode,
+  type RatingResult,
+  type ScoreMode,
   headroom,
   loadRating,
   materialsFor,
@@ -46,27 +49,12 @@ import { useMemory } from '@gamemap/state-memory'
 import { TYPE } from '@/lib/typography'
 import { RES_BASE } from '@/lib/urls'
 import { bandVar } from '@/features/score/SpeciesRow'
+import { ScoreHover, ScorePair, TipOn } from '@/features/score/Tip'
 import { Stepper } from '@/features/score/Stepper'
 import './score.css'
 
-/**
- * The client's module keys for the items whose score a section derives and
- * reports upward. Keyed by module rather than species id, which is the
- * dataset's to assign.
- */
-const EQUIPMENT_MODULES: Record<keyof Omit<EquipmentTotals, 'total'>, string> = {
-  base: 'Equip_Basic',
-  reforge: 'Equip_Word',
-  enhance: 'Equip_Grow',
-  suit: 'Equip_Suit',
-}
-const RELIC_MODULES: Record<keyof Omit<RelicTotals, 'total' | 'skillLevelBonus'>, string> = {
-  assembly: 'Relics_Basic',
-  resonance: 'Relics_Main',
-  affix: 'Relics_Word',
-}
+const MODES = ['pve', 'pvp'] as const
 
-/** `CEGenusData` ids, in the panel's order. */
 const PATHWAY_GENUS = 1
 const EQUIPMENT_GENUS = 2
 const RELICS_GENUS = 3
@@ -137,18 +125,16 @@ function ScoreView() {
   const character = useCharacter()
   const { t } = useTranslation()
   const [source, setRating] = useState<Rating | null>(null)
-  const [pvp, setPvp] = useState(false)
-  const rating = useMemo(() => source && pvp ? {
-    ...source, species: source.species.map(row => ({ ...row, ...row.pvp })),
-  } : source, [source, pvp])
+  const [mode, setMode] = useState<ScoreMode>('pve')
+  const rating = useMemo(() => source && ratingForMode(source, mode), [source, mode])
+  const imprintKey = mode === 'pve' ? 'imprintScore' : 'pvpImprintScore'
   const imprint = rating?.species.find(row => row.module === 'Relics_SpecialWord')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [draft, setDraft] = useSection('character')
   const [bonds, setBonds] = useSection('bonds')
   const [talentState, setTalentState] = useSection('talents')
-  // The group whose panel is open. The others stay mounted, hidden: the
-  // equipment and relic sections report their totals only while mounted.
+  const [equipmentDraft] = useSection('equipment')
   const [tab, setTab] = useState(PATHWAY_GENUS)
   const [equipment, setEquipment] = useState<{ equipment: Equipment; graces: Grace[] } | null>(null)
   const [relics, setRelics] = useState<Relics | null>(null)
@@ -162,13 +148,6 @@ function ScoreView() {
   const [ranks, setRanks] = useState<HistoryResearchRank[] | null>(null)
   const [fellows, setFellows] = useState<Fellow[] | null>(null)
   const [relations, setRelations] = useState<FellowRelation[] | null>(null)
-  // What the two self-contained calculators last reported. They own their own
-  // drafts, so their figures arrive by callback rather than being recomputed
-  // here; a null is "not loaded yet", which scores as nothing.
-  const [equipmentTotals, setEquipmentTotals] = useState<EquipmentTotals | null>(null)
-  const [relicTotals, setRelicTotals] = useState<RelicTotals | null>(null)
-  const onEquipmentTotals = useCallback((totals: EquipmentTotals) => setEquipmentTotals(totals), [])
-  const onRelicTotals = useCallback((totals: RelicTotals) => setRelicTotals(totals), [])
   /**
    * The skill level the given role and divinity level allow, read back off the
    * 人脉技能 max curve. Changing either level moves the shared skill level to
@@ -271,13 +250,22 @@ function ScoreView() {
   const divinityLevel = rating ? clamp(draft.divinityLevel, 0, rating.maxDivinityLevel) : draft.divinityLevel
   // 扮演等级 as the relic knowledge table reads it: role level, plus divinity once the role is capped.
   const actingLevel = rating && roleLevel >= rating.maxRoleLevel ? roleLevel + divinityLevel : roleLevel
-  const relicFormulaContext = useRelicFormulaContext(relics, actingLevel)
-  // Every item is derived from the inputs and graded by one `evaluate`, so
-  // no group total needs a special case. An item the page cannot derive is
-  // absent here and scores nothing.
-  const scores = useMemo(() => {
-    const merged: Record<string, number> = {}
-    if (!rating) return merged
+  // Both views read the same draft, not the last totals reported by a mounted tab.
+  const loadouts = useMemo(() => {
+    if (!equipment) return null
+    const calculate = (view: ScoreMode) => {
+      const data = equipmentForMode(equipment.equipment, view)
+      return { data, loadout: evaluateLoadout(data, equipment.graces, equipmentDraft, professionId) }
+    }
+    return { pve: calculate('pve'), pvp: calculate('pvp') }
+  }, [equipment, equipmentDraft, professionId])
+  const adventureRelics = useMemo(() => relics && relicsForMode(relics, 'pve'), [relics])
+  const competitiveRelics = useMemo(() => relics && relicsForMode(relics, 'pvp'), [relics])
+  const adventure = useRelicFormulaContext(adventureRelics, actingLevel)
+  const competitive = useRelicFormulaContext(competitiveRelics, actingLevel)
+  const relicFormulaContext = mode === 'pve' ? adventure : competitive
+  const results = useMemo(() => source && evaluateModes(source, roleLevel, divinityLevel, (view, rating) => {
+    const merged: Record<number, number> = {}
     const put = (module: string, value: number) => {
       const species = rating.species.find((entry) => entry.module === module)
       if (species) merged[species.id] = value
@@ -287,7 +275,7 @@ function ScoreView() {
     // rather than being typed. Its expected and max curves are identical, so
     // the item always grades at 100%.
     const level = rating.species.find((entry) => entry.module === LEVEL_MODULE)
-    put('Relics_SpecialWord', draft.imprintScore ?? 0)
+    put('Relics_SpecialWord', (view === 'pve' ? draft.imprintScore : draft.pvpImprintScore) ?? 0)
     if (level) put(LEVEL_MODULE, benchmarkAt(level.expected, roleLevel, divinityLevel, rating.maxRoleLevel))
     // The pathway skill follows the same shared skill level as the puppet and
     // connection skills; see `pathwaySkillScore` for what is fitted.
@@ -305,12 +293,15 @@ function ScoreView() {
     const talentTree = talents ? treeFor(talents, professionId, talentState.treeId) : null
     const talentMax = talentCurve ? benchmarkAt(talentCurve.max, roleLevel, divinityLevel, rating.maxRoleLevel) : 0
     put(TALENT_MODULE, talentTree ? evaluateTalents(talentTree, talentState.levels, talentLimits(talentTree, talentMax)).total : 0)
-    for (const [part, module] of Object.entries(EQUIPMENT_MODULES)) {
-      put(module, equipmentTotals?.[part as keyof EquipmentTotals] ?? 0)
-    }
-    for (const [part, module] of Object.entries(RELIC_MODULES)) {
-      put(module, relicTotals?.[part as keyof RelicTotals] ?? 0)
-    }
+    const gear = loadouts?.[view].loadout.totals
+    put('Equip_Basic', gear?.base ?? 0)
+    put('Equip_Word', gear?.reforge ?? 0)
+    put('Equip_Grow', gear?.enhance ?? 0)
+    put('Equip_Suit', gear?.suit ?? 0)
+    const sealed = relicTotals((view === 'pve' ? adventure : competitive)?.results ?? [])
+    put('Relics_Basic', sealed.assembly)
+    put('Relics_Main', sealed.resonance)
+    put('Relics_Word', sealed.affix)
     put(PUPPET_GAIN_MODULE, partners && scoring ? evaluatePuppets(bonds.puppets, partners, scoring, bonds.dominateSlots).total : 0)
     put(
       PUPPET_SKILL_MODULE,
@@ -325,15 +316,20 @@ function ScoreView() {
         : 0,
     )
     return merged
-  }, [rating, roleLevel, divinityLevel, draft.imprintScore, talents, professionId, talentState, equipmentTotals, relicTotals, partners, scoring, ranks, fellows, relations, bonds])
-  const result = useMemo(
-    () => (rating ? evaluate(rating, roleLevel, divinityLevel, scores) : null),
-    [rating, roleLevel, divinityLevel, scores],
-  )
+  }), [source, roleLevel, divinityLevel, draft.imprintScore, draft.pvpImprintScore, talents, professionId,
+    talentState, loadouts, adventure, competitive, partners, scoring, ranks, fellows, relations, bonds])
+  const result = results?.[mode]
+  const missingBonuses = useMemo(() => (
+    equipment?.equipment.items.some(item => !item.modeBonus) ||
+    equipment?.equipment.suits.suits.some(suit => !suit.modeScores?.length) ||
+    (relics && Object.values(relics.materials.affixPool).some(pool =>
+      Object.values(pool).some(words => words.some(word => !word.modeBonus))))
+  ), [equipment, relics])
   const skillCap = capAt(roleLevel, divinityLevel)
   const talentSpecies = rating?.species.find((entry) => entry.module === TALENT_MODULE)
   const talentBenchmark = rating && talentSpecies ? benchmarkAt(talentSpecies.max, roleLevel, divinityLevel, rating.maxRoleLevel) : 0
-  const relicSkillBonus = relicTotals?.skillLevelBonus ?? 0
+  const relicSkillBonus = useMemo(() => relicFormulaContext
+    ? relicSkillLevels(relicFormulaContext.relics, relicFormulaContext.results) : 0, [relicFormulaContext])
   const bondsData: BondsData = { partners, scoring, ranks, fellows, relations, skillCap, relicSkillBonus }
   const gaps = useMemo(() => (result ? headroom(result).slice(0, 5) : []), [result])
 
@@ -421,8 +417,7 @@ function ScoreView() {
     </div>
   )
 
-  // Every group's inputs, one per tab. All stay mounted behind the hidden
-  // tabs: the equipment and relic sections report their totals from effects.
+  // Keep editors mounted to retain their state when changing groups.
   const panels: Record<number, React.ReactNode> = {
     [PATHWAY_GENUS]: section(PATHWAY_GENUS, (group) => (
       <PathwaySection
@@ -442,9 +437,9 @@ function ScoreView() {
     )),
     [EQUIPMENT_GENUS]: section(EQUIPMENT_GENUS, (group) => (
       <GroupSection group={group} rating={rating} present={() => ({ kind: 'derived' })}
-        formula={(item) => equipmentFormula(item.species.module, equipment, professionId)}>
-        {equipment ? (
-          <EquipmentSection equipment={equipment.equipment} graces={equipment.graces} professionId={professionId} onTotals={onEquipmentTotals}
+        formula={(item) => equipmentFormula(item.species.module, loadouts?.[mode].loadout)}>
+        {equipment && loadouts ? (
+          <EquipmentSection equipment={loadouts[mode].data} graces={equipment.graces} professionId={professionId} loadouts={loadouts} mode={mode}
             healing={isHealingBuild(talents, professionId, talentState.treeId)} />
         ) : (
           <p className={TYPE.body}>{t('score.sectionUnavailable')}</p>
@@ -454,10 +449,13 @@ function ScoreView() {
     [RELICS_GENUS]: section(RELICS_GENUS, (group) => (
       <GroupSection group={group} rating={rating} present={() => ({ kind: 'derived' })}
         formula={(item) => relicFormula(item.species.module, relicFormulaContext)}>
-        {imprint && <LevelField label={imprint.name} value={draft.imprintScore ?? 0} min={0}
+        {imprint && <LevelField key={imprintKey} label={imprint.name} hint={t(`score.${mode}`)} value={draft[imprintKey] ?? 0} min={0}
           max={Math.max(...imprint.max.byDivinity)} testId="score-imprint"
-          onChange={imprintScore => setDraft(prev => ({ ...prev, imprintScore }))} />}
-        {relics ? <RelicSection relics={relics} actingLevel={actingLevel} maxRoleLevel={rating?.maxRoleLevel} onTotals={onRelicTotals} /> : <p className={TYPE.body}>{t('score.sectionUnavailable')}</p>}
+          onChange={imprintScore => setDraft(prev => ({ ...prev, [imprintKey]: imprintScore }))} />}
+        {adventure && competitive && relicFormulaContext ? (
+          <RelicSection relics={relicFormulaContext.relics} actingLevel={actingLevel} maxRoleLevel={rating.maxRoleLevel}
+            results={relicFormulaContext.results} byMode={{ pve: adventure.results, pvp: competitive.results }} />
+        ) : <p className={TYPE.body}>{t('score.sectionUnavailable')}</p>}
       </GroupSection>
     )),
     [BONDS_GENUS]: section(BONDS_GENUS, (group) => (
@@ -474,20 +472,35 @@ function ScoreView() {
         <aside className="gz-side gz-tint" data-testid="score-rail">
           <div className="gz-phead">
             <h1>{t('score.title')}</h1>
-            {source?.species.some(row => row.pvp) && <GzSelect
-              value={pvp ? 'PvP' : 'PvE'}
-              onChange={next => setPvp(next === 'PvP')}
-              options={['PvE', 'PvP'].map(value => ({ value, label: value }))}
-              label={t('score.ratingLabel')}
-              testId="score-mode"
-            />}
             <CharacterBar />
             <button type="button" className="gz-reset" onClick={reset} data-testid="score-reset">
               {t('score.reset')}
             </button>
           </div>
-          <section className="gz-hero" aria-label={t('score.ratingLabel')}>
-            <Summary result={result} day={day} tab={tab} onTab={setTab}
+          {result.modeScores && (
+            <div className="gz-seg full" role="tablist" aria-label={t('score.ratingLabel')} data-testid="score-mode">
+              {MODES.map(view => (
+                <button key={view} type="button" role="tab" className="gz-chip" id={`score-mode-${view}`}
+                  aria-selected={mode === view} aria-controls="score-overview" tabIndex={mode === view ? 0 : -1}
+                  onClick={() => setMode(view)}
+                  onKeyDown={event => {
+                    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+                    event.preventDefault()
+                    const next = event.key === 'Home' ? 'pve' : event.key === 'End' ? 'pvp' : view === 'pve' ? 'pvp' : 'pve'
+                    setMode(next)
+                    document.getElementById(`score-mode-${next}`)?.focus()
+                  }}>
+                  {t(`score.${view}`)}
+                </button>
+              ))}
+            </div>
+          )}
+          {result.modeScores && missingBonuses && (
+            <p className="text-xs text-muted-foreground" data-testid="score-mode-notice">{t('score.missingBonuses')}</p>
+          )}
+          <section className="gz-hero" id="score-overview" role={result.modeScores ? 'tabpanel' : undefined}
+            aria-labelledby={result.modeScores ? `score-mode-${mode}` : undefined} aria-label={t('score.ratingLabel')}>
+            <Summary mode={mode} result={result} day={day} tab={tab} onTab={setTab}
               relicServer={relics ? <RelicServerToggle testId="score-relic-server" /> : null} />
           </section>
           {gaps.length > 0 ? (
@@ -538,7 +551,9 @@ function ScoreView() {
                 data-testid={`score-tab-${group.genus.id}`}>
                 {icon ? <img src={`${RES_BASE}/${icon}.webp`} alt="" loading="lazy" /> : <span aria-hidden />}
                 <strong>{group.genus.name}</strong>
-                <span className="v num">{group.score.toLocaleString()}</span>
+                <ScoreHover scores={group.modeScores}>
+                  <span className="v num">{group.score.toLocaleString()}</span>
+                </ScoreHover>
                 <span className="pct num">{Math.round(group.percent * 100)}%</span>
               </button>
             )
@@ -574,8 +589,9 @@ function bandFor(percent: number) {
   return index < 0 ? BANDS.length - 1 : index
 }
 
-function Summary({ result, day, tab, onTab, relicServer }: {
-  result: NonNullable<ReturnType<typeof evaluate>>
+function Summary({ mode, result, day, tab, onTab, relicServer }: {
+  result: RatingResult
+  mode: ScoreMode
   day: number
   /** The open group, whose share of the ring is drawn wider; a click on a share opens its group. */
   tab: number
@@ -590,8 +606,12 @@ function Summary({ result, day, tab, onTab, relicServer }: {
       <div className="gz-ring">
         <ScoreRing result={result} tab={tab} onTab={onTab} />
         <div className="gz-rc">
-          <span className="label">{t('score.ratingLabel')}</span>
-          <span className="total num" data-testid="score-total">{result.score.toLocaleString()}</span>
+          <span className="label">{result.modeScores ? t(`score.${mode}`) : t('score.ratingLabel')}</span>
+          {result.modeScores ? (
+            <TipOn title={t('score.ratingLabel')} content={<ScorePair scores={result.modeScores} />}>
+              <span className="total num gz-hov" tabIndex={0} data-testid="score-total">{result.score.toLocaleString()}</span>
+            </TipOn>
+          ) : <span className="total num" data-testid="score-total">{result.score.toLocaleString()}</span>}
           <span className="gz-bandchip num" data-testid="score-band">{t(BANDS[band].key)} {percent}%</span>
         </div>
         <p className="gz-vs num">
@@ -617,7 +637,7 @@ function Summary({ result, day, tab, onTab, relicServer }: {
  * the score, in the group's colour, with the open group's share drawn wider;
  * the inner one filled to the overall percent in the band's colour.
  */
-function ScoreRing({ result, tab, onTab }: { result: NonNullable<ReturnType<typeof evaluate>>; tab: number; onTab: (id: number) => void }) {
+function ScoreRing({ result, tab, onTab }: { result: RatingResult; tab: number; onTab: (id: number) => void }) {
   const total = result.groups.reduce((sum, group) => sum + Math.max(0, group.score), 0)
   const gap = result.groups.length > 1 ? 1.4 : 0
   const percent = Math.min(1, Math.max(0, result.percent)) * 100

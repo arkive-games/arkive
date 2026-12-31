@@ -498,6 +498,9 @@ const en = {
   },
   score: {
     "ratingLabel": "Beyonder rating",
+    "pve": "Adventure",
+    "pvp": "Competitive",
+    "missingBonuses": "Some equipment and material bonuses are unavailable. Only base points count for those items in both modes.",
     "reset": "Start over",
     "resetConfirm": "Clear everything entered on this page?",
     "divinityAfter": "After Lv {{level}}",
@@ -1332,6 +1335,9 @@ const zhCN: Strings = {
   },
   score: {
     "ratingLabel": "非凡评分",
+    "pve": "冒险评分",
+    "pvp": "竞技评分",
+    "missingBonuses": "部分装备和非凡物质暂缺分模式加分，两种评分均只计入这些项目的基础分。",
     "reset": "重新填写",
     "resetConfirm": "清空本页填写的所有内容？",
     "divinityAfter": "{{level}} 级后生效",
@@ -2168,6 +2174,9 @@ const zhTW: Strings = {
   },
   score: {
     "ratingLabel": "非凡評分",
+    "pve": "冒險評分",
+    "pvp": "競技評分",
+    "missingBonuses": "部分裝備和非凡物質暫缺分模式加分，兩種評分均只計入這些項目的基礎分。",
     "reset": "重新填寫",
     "resetConfirm": "清空本頁填寫的所有內容？",
     "divinityAfter": "{{level}} 級後生效",

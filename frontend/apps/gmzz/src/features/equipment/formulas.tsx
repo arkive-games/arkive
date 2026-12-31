@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 
-import { useSection } from '@/features/characters/CharacterProvider'
-import { evaluateLoadout, type Equipment, type Grace, type Loadout } from '@/features/equipment/data'
+import type { Loadout } from '@/features/equipment/data'
 
 /** The four 装备 items, by the client's module name. */
 const MODULES = ['Equip_Basic', 'Equip_Word', 'Equip_Grow', 'Equip_Suit'] as const
@@ -45,21 +44,8 @@ function equation(module: EquipModule, loadout: Loadout, t: TFunction): string {
   }
 }
 
-/**
- * How one of the four 装备 items comes to its score: one equation with the
- * open character's figures, then the rule in a sentence. It reads the loadout
- * the way the equipment section does — the stored draft through
- * `evaluateLoadout` — so the equation always ends on the ledger's number.
- */
-function EquipmentFormula({ module, equipment, graces, professionId }: {
-  module: EquipModule
-  equipment: Equipment
-  graces: Grace[]
-  professionId: number | null
-}) {
+function EquipmentFormula({ module, loadout }: { module: EquipModule; loadout: Loadout }) {
   const { t } = useTranslation()
-  const [draft] = useSection('equipment')
-  const loadout = evaluateLoadout(equipment, graces, draft, professionId)
   return (
     <>
       <div>{equation(module, loadout, t)}</div>
@@ -74,9 +60,8 @@ function EquipmentFormula({ module, equipment, graces, professionId }: {
  */
 export function equipmentFormula(
   module: string,
-  data: { equipment: Equipment; graces: Grace[] } | null,
-  professionId: number | null,
+  loadout: Loadout | undefined,
 ): ReactNode | undefined {
-  if (!data || !isEquipModule(module)) return undefined
-  return <EquipmentFormula module={module} equipment={data.equipment} graces={data.graces} professionId={professionId} />
+  if (!loadout || !isEquipModule(module)) return undefined
+  return <EquipmentFormula module={module} loadout={loadout} />
 }

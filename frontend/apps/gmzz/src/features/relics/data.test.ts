@@ -6,6 +6,7 @@ import {
   effectiveAffixCap,
   effectiveGrade,
   evaluateRelicSlot,
+  relicsForMode,
   formatStat,
   k1For,
   k2For,
@@ -344,6 +345,24 @@ describe('evaluateRelicSlot', () => {
     { stat: 'DefReduce_N', value: 309, mark: 1284 },
     { stat: 'Crit_N', value: 365, mark: 1400 },
   ]
+
+  it('shows comparable base marks on legacy words', () => {
+    const [word] = typePool(relicsForMode(RELICS, 'pvp'), 1)
+    expect(word.modeMarks).toEqual({ pve: word.mark, pvp: word.mark })
+  })
+
+  it('adds the word bonus before applying knowledge without changing the source', () => {
+    const word = { ...RELICS.materials.affixPool['5']['2'][0], modeBonus: { pve: 0, pvp: 43 } }
+    const source = { ...RELICS, materials: { ...RELICS.materials, affixPool: { 5: { 2: [word] } } } }
+    const score = (mode: 'pve' | 'pvp') => {
+      const data = relicsForMode(source, mode)
+      const affix = typePool(data, 1)[0]
+      return evaluateRelicSlot(data, { ...base, materials: [[affix], []] }, 11, 103).affixScore
+    }
+    expect(score('pvp')).toBeCloseTo((1284 + 43) * 0.32)
+    expect(score('pve')).toBeCloseTo(1284 * 0.32)
+    expect(word.mark).toBe(1284)
+  })
 
   it('keeps every part unfloored, assembly scaled by k2', () => {
     const result = evaluateRelicSlot(RELICS, { ...base, materials: [three, []] }, 11, 103)

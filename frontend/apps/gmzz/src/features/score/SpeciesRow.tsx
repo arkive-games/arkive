@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { clamp, materialsFor, type Rating, type SpeciesResult } from '@/features/score/data'
-import { TipOn } from '@/features/score/Tip'
+import { ScorePair, TipOn } from '@/features/score/Tip'
 
 /**
  * A band's colour variable (`--b1`..`--b4` in score.css, worst to best).
@@ -63,8 +63,12 @@ export function ItemRow({ item, rating, unsupported = false, formula }: {
           <span className="unsup" data-testid={`score-unsupported-${item.species.id}`}>{t('score.unsupported')}</span>
         ) : (
           <span className="val num">
-            {formula ? (
-              <TipOn title={item.species.name} content={<>{formula}<div className="mt-1.5">{standing}</div></>}>
+            {formula || item.modeScores ? (
+              <TipOn title={item.species.name} content={<>
+                {item.modeScores && <ScorePair scores={item.modeScores} />}
+                {formula && <div className="mt-1.5">{formula}</div>}
+                <div className="mt-1.5">{standing}</div>
+              </>}>
                 <b className="gz-hov" tabIndex={0} data-testid={`score-derived-${item.species.id}`}>{item.score.toLocaleString()}</b>
               </TipOn>
             ) : <b data-testid={`score-derived-${item.species.id}`}>{item.score.toLocaleString()}</b>}

@@ -1,6 +1,7 @@
 // Relative rather than the `@/` alias: the root `vitest.config.ts` defines no
 // aliases (each app owns its own `@`), and this module's arithmetic is tested.
 import { dataUrl } from '../../lib/urls'
+import type { ModeScores, ScoreMode } from '../score/data'
 
 export type Artifact = {
   id: number
@@ -69,6 +70,8 @@ export type Material = {
 }
 
 export type PoolAffix = {
+  modeBonus?: ModeScores | null
+  modeMarks?: ModeScores
   id: number
   mark: number
   stat: string
@@ -98,7 +101,12 @@ export type MaterialNameRule = { id: number; type: number; name: string; rule: s
 /** A stat key's Chinese display name, and whether it reads as a percentage. */
 export type StatName = { name: string; format: 'percent' | 'number' }
 
+export function relicsForMode(source: Relics, mode: ScoreMode): Relics {
+  return { ...source, mode }
+}
+
 export type Relics = {
+  mode?: ScoreMode
   artifacts: Artifact[]
   promotion: { ladder: GradeRung[]; bestGrade: number; worstGrade: number }
   risks: Risk[]
@@ -599,6 +607,17 @@ export function typePool(relics: Relics, type: number): PoolAffix[] {
         const prior = seen.get(key)
         if (!prior || entry.id < prior.id) seen.set(key, entry)
       }
+    }
+  }
+  // Resolve ids on the original ladder first, so changing the score cannot
+  // merge two rungs and silently drop a saved affix. Knowledge scales the sum.
+  for (const entry of seen.values()) {
+    if (relics.mode) {
+      entry.modeMarks = {
+        pve: entry.mark + (entry.modeBonus?.pve ?? 0),
+        pvp: entry.mark + (entry.modeBonus?.pvp ?? 0),
+      }
+      entry.mark = entry.modeMarks[relics.mode]
     }
   }
   return [...seen.values()].sort((a, b) => a.id - b.id)

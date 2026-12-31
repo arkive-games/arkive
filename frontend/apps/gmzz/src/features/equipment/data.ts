@@ -2,10 +2,20 @@
 // aliases (each app owns its own `@`), and this module's arithmetic is the part
 // most worth testing.
 import { dataUrl, iconUrl } from '../../lib/urls'
+import type { ModeScores, ScoreMode } from '../score/data'
 import type { EquipmentDraft } from './memory'
 
 /** A `[mark, statValue]` rung. Ladders arrive richest-first. */
 export type Rung = [number, number]
+
+// EquipUtils.GetEquipPveOrPvpMarkByItemId adds a signed bonus to Mark.
+// The item tag is for display, not a multiplier or a restriction on wearing it.
+export function equipmentForMode(source: Equipment, mode: ScoreMode): Equipment {
+  const items = source.items.map(item => item.modeBonus
+    ? { ...item, baseScore: (item.baseScore ?? 0) + item.modeBonus[mode] }
+    : item)
+  return { ...source, items, mode }
+}
 
 export type EquipSlot = { id: number; name: string; order: number; seasons: number[] }
 
@@ -57,6 +67,7 @@ export type EquipItem = {
    * carry 2685 against a card reading 2804, a gap this table does not explain.
    */
   baseScore: number | null
+  modeBonus?: ModeScores | null
   suitId: number | null
   setId: number | null
   /** The 烙印 this item wears (`Brand.id`), or null. */
@@ -144,6 +155,7 @@ export type Suit = {
   fullName: string
   tag: string | null
   pieceCounts: number[]
+  modeScores?: Record<number, ModeScores>[]
   /** The two-piece effect's text; `{Key}` placeholders are filled from `props`. */
   effect2: string
   /** The three-piece effect's text. */
@@ -155,6 +167,7 @@ export type Suit = {
 export type AffixTier = 'normal' | 'extraordinary' | 'contaminated' | 'special'
 
 export type Equipment = {
+  mode?: ScoreMode
   slots: EquipSlot[]
   types: EquipType[]
   professions: Profession[]
@@ -805,11 +818,17 @@ export function suitScoreFor(equipment: Equipment, suit: Suit, items: (EquipItem
   const effects: SuitEffectScore[] = []
   suit.pieceCounts.forEach((pieces, index) => {
     const formula = equipment.suits.levelScores?.[String(index + 1)]
-    if (!formula || levels.length < pieces) return
+    if (levels.length < pieces) return
     const gearLevel = levels[pieces - 1]
+    const split = suit.modeScores?.[index]?.[gearLevel]
+    if (equipment.mode && split) {
+      effects.push({ pieces, gearLevel, score: split[equipment.mode] })
+      return
+    }
+    if (!formula) return
     effects.push({ pieces, gearLevel, score: Math.max(0, Math.round(formula.perLevel * (gearLevel - formula.origin))) })
   })
-  return { total: effects.reduce((sum, effect) => sum + effect.score, 0), effects }
+  return { total: Math.floor(effects.reduce((sum, effect) => sum + effect.score, 0)), effects }
 }
 
 /** A suit stat's figure at a gear level: `300`, or `1.5%` for a percentage stat. */
