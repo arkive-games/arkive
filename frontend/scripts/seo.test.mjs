@@ -5,18 +5,78 @@ import { describe, expect, it } from "vitest"
 import { prerenderedConfig, sitemapPaths } from "./prerender-lib.mjs"
 import { checkConfig, probes, records, required, requireSnapshots } from "./snapshot-routes.mjs"
 import { checkFirstHop, inspect } from "./snapshot-check.mjs"
+import { indexPolicy, linkedPages, linkMissingEntries, readIndex, sites as SITES, writeIndex } from "./search-index.mjs"
 
 // Every deployed site must be findable: a crawlable index.html carrying the
 // brand, a robots.txt pointing at its sitemap, and a sitemap listing only pages
 // that EdgeOne can actually serve. The deploy matrix is read rather than
 // copied, so a newly deployed app is held to the same rules the day it ships.
 const FRONTEND = join(dirname(fileURLToPath(import.meta.url)), "..")
-const DEPLOY = readFileSync(join(FRONTEND, "..", ".github", "workflows", "deploy.yml"), "utf8")
-
-const SITES = [...DEPLOY.matchAll(/- app: (\S+)\s+project: \S+\s+domain: (\S+)/g)]
-  .map(([, app, domain]) => ({ app, domain }))
 
 const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf8")
+
+describe("public search index", () => {
+  const config = JSON.parse(read("pbz", "edgeone.json"))
+  const policy = indexPolicy("pbz", read("pbz", "public/robots.txt"), config)
+  it("outputs only successful snapshots, without invented dates or aliases", () => {
+    const paths = ["/", "/items", "/items/Stone"]
+    const xml = writeIndex(paths, policy)
+    expect(readIndex(xml, policy)).toEqual(paths)
+    expect(xml).not.toMatch(/lastmod|medicines/)
+    expect(() => writeIndex([...paths, "/items"], policy)).toThrow()
+    expect(() => readIndex(xml.replace("pbz.", "data-pbz."), policy)).toThrow()
+    for (const path of ["/items/", "/items/index.html", "/items?filter=a", "/items#list", "/user", "/items/../items"]) {
+      expect(() => writeIndex(["/", path], policy), path).toThrow()
+    }
+  })
+
+  it("respects existing exclusions, exact redirects and deployment shell probes", () => {
+    const robots = read("pbz", "public/robots.txt") + "\nDisallow: /items/Hidden"
+    const rules = { ...config, redirects: [...config.redirects, { source: "/items/Old", destination: "/items" }] }
+    const blocked = indexPolicy("pbz", robots, rules)
+    const pages = [
+      { route: "/items", links: ["/items/Old", "/items/Hidden", "/items/Item_001", "/items/Stone", "/items/Stone", "/items/Fake?lng=en", "/items/sub/id", "/weapons/Other", "https://example.com/"] },
+      { route: "/weapons", links: ["/weapons/Sword"] },
+    ]
+    expect(linkedPages("pbz", pages, ["/", "/items", "/weapons"], blocked, rules)).toEqual(["/items/Stone", "/weapons/Sword"])
+    const gmzz = JSON.parse(read("gmzz", "edgeone.json"))
+    const publicTools = indexPolicy("gmzz", read("gmzz", "public/robots.txt"), gmzz)
+    expect(publicTools.allowed("/score")).toBe(true)
+    for (const route of ["/score/c/draft", "/tools/build/c/draft"]) expect(publicTools.allowed(route)).toBe(false)
+  })
+
+  it("takes AION2 IDs only from a matching group and leaves required SPA probes alone", () => {
+    const rules = JSON.parse(read("aion2", "edgeone.json"))
+    const wiki = indexPolicy("aion2", read("aion2", "public/robots.txt"), rules)
+    const pages = [
+      { route: "/wiki", links: ["/wiki/item", "/wiki/item/material", "/wiki/item/42"] },
+      { route: "/wiki/item/material", links: ["/wiki/item/1", "/wiki/item/42", "/wiki/quest/99", "/wiki/item/42#other"] },
+    ]
+    expect(linkedPages("aion2", pages, ["/", "/wiki"], wiki, rules)).toEqual(["/wiki/item/material", "/wiki/item/42"])
+  })
+
+  it("shares the remaining EdgeOne budget across catalogs in stable order", () => {
+    const pages = ["items", "enemies"].map(name => ({
+      route: "/" + name,
+      links: Array.from({ length: 100 }, (_, id) => "/" + name + "/" + id),
+    }))
+    const seeds = ["/", "/items", "/enemies"]
+    const paths = linkedPages("pbz", pages, seeds, policy, config)
+    expect(paths.slice(0, 4)).toEqual(["/items/0", "/enemies/0", "/items/1", "/enemies/1"])
+    expect(prerenderedConfig(config, [...seeds, ...paths]).rewrites).toHaveLength(100)
+  })
+
+  it("links every published game without duplicating existing links or injecting markup", () => {
+    const home = { route: "/", rootHtml: "", links: ["https://pbz.arkive.games"] }
+    linkMissingEntries("meta", [home])
+    expect(home.rootHtml).not.toContain("pbz.arkive.games")
+    for (const { app, domain } of SITES.filter(site => !["meta", "pbz"].includes(site.app))) {
+      expect(home.rootHtml, app).toContain('href="https://' + domain + '/"')
+    }
+    linkMissingEntries("pbz", [home, { route: "/items", links: [], heading: "<img>" }])
+    expect(home.rootHtml).toContain('href="/items">&lt;img&gt;</a>')
+  })
+})
 
 const reviewed = JSON.parse(readFileSync(join(FRONTEND, "scripts", "snapshot-zh-CN.json"), "utf8"))
 function snapshot(url, body) {
@@ -179,7 +239,10 @@ describe("search engine discovery", () => {
       })
 
       it("lists only servable pages on its own host", () => {
-        const sources = JSON.parse(read(app, "edgeone.json")).rewrites?.map((rule) => rule.source) ?? []
+        const config = JSON.parse(read(app, "edgeone.json"))
+        const sources = config.rewrites?.map((rule) => rule.source) ?? []
+        const policy = indexPolicy(app, read(app, "public/robots.txt"), config)
+        expect(readIndex(read(app, "public/sitemap.xml"), policy)).toContain("/")
         const locs = [...read(app, "public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc)
         expect(locs).toContain(`https://${domain}/`)
         for (const loc of locs) {

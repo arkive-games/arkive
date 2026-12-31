@@ -5,7 +5,8 @@
 // Runs on a finished production build, after the deploy workflow has copied
 // edgeone.json into dist. It serves dist locally, renders every sitemap path
 // in headless Chromium against the live data hosts the build points at, and
-// writes dist/<path>/index.html plus a rewritten dist/edgeone.json.
+// writes dist/<path>/index.html, the successful URLs in dist/sitemap.xml and
+// their exact rules in dist/edgeone.json.
 //
 // The snapshot only fills the empty #root; the app still boots exactly as
 // before and replaces it, so visitors always see live data. Only optional
@@ -23,7 +24,8 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { parseArgs } from './toy-lib.mjs'
-import { SHELL_FILE, fillShell, outputFile, prerenderedConfig, sitemapPaths } from './prerender-lib.mjs'
+import { SHELL_FILE, fillShell, outputFile, prerenderedConfig } from './prerender-lib.mjs'
+import { indexPolicy, readIndex, linkedPages, linkMissingEntries, writeIndex } from './search-index.mjs'
 import { checkConfig, records, requireSnapshots } from './snapshot-routes.mjs'
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -72,9 +74,11 @@ if (!fs.existsSync(sitemapPath)) fail(`${sitemapPath} is missing — every deplo
 const shell = fs.readFileSync(shellPath, 'utf8')
 if (fs.existsSync(path.join(dist, SHELL_FILE))) fail(`${SHELL_FILE} already exists — prerender runs once per build`)
 const sitemap = fs.readFileSync(sitemapPath, 'utf8')
-const routes = sitemapPaths(sitemap)
+const configPath = path.join(dist, 'edgeone.json')
+const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+const policy = indexPolicy(app, fs.readFileSync(path.join(dist, 'robots.txt'), 'utf8'), config)
+const routes = readIndex(sitemap, policy)
 requireSnapshots(app, routes)
-const locs = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => [new URL(loc.trim()).pathname, loc.trim()]))
 
 // Serves the build like EdgeOne does before this step: real files as they are,
 // every other path as the SPA entry.
@@ -116,32 +120,55 @@ async function render(route) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   try {
-    await page.goto(origin + route, { waitUntil: 'load', timeout: 60_000 })
-    const record = records[app]?.[route]
+    const response = await page.goto(origin + route, { waitUntil: 'load', timeout: 60_000 })
+    if (response.status() !== 200 || response.request().redirectedFrom()) return { route, skipped: 'not a direct 200' }
+    const detail = !routes.includes(route)
+    const group = app === 'aion2' && detail && !/\/\d+$/.test(route)
+    let record = records[app]?.[route]
+    if (detail) record = 'main h1'
+    if (detail && app === 'aion2') record = group
+      ? '[data-testid="wiki-group-list"] a[data-testid^="wiki-entry-"]'
+      : '[data-testid="wiki-' + route.split('/')[2] + '-page"] h1'
     if (record) {
       // Network idle can time out with only the directory label in #root.
       // Require data-backed content, even if unrelated requests stay busy.
-      await page.locator(record).first().waitFor({ state: 'visible', timeout: 60_000 })
+      await page.locator(record).first().waitFor({ state: 'visible', timeout: detail ? 15_000 : 60_000 })
+      if (detail) await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT_MS }).catch(() => {})
     } else {
       await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT_MS }).catch(() => {})
     }
     const result = await page.evaluate((chrome) => {
       const root = document.getElementById('root')
       const body = root?.cloneNode(true)
-      body?.querySelectorAll(chrome).forEach((element) => element.remove())
+      body?.querySelectorAll(chrome + ', script, style').forEach((element) => element.remove())
       const meta = (selector) => document.querySelector(selector)?.getAttribute('content')?.trim() ?? ''
       const jsonLd = document.querySelector('script[type="application/ld+json"][data-seo-route]')?.textContent?.trim() ?? ''
       return {
         title: document.title,
+        heading: root?.querySelector('h1')?.textContent.trim(),
+        canonical: document.querySelector('link[rel="canonical"]')?.href,
+        excluded: [...document.querySelectorAll('meta[name="robots" i], meta[name="googlebot" i], meta[name="baiduspider" i]')]
+          .some(meta => /\b(noindex|none)\b/i.test(meta.content)),
+        links: [...new Set([...root.querySelectorAll('a[href]:not([rel~="nofollow"])')].map(a => a.getAttribute('href')))],
         description: meta('meta[name="description"]'),
         keywords: meta('meta[name="keywords"]'),
         jsonLd,
         lang: document.documentElement.lang,
         rootHtml: root?.innerHTML ?? '',
-        text: (body?.textContent ?? '').replace(/\s+/g, ' ').trim().length,
+        content: (body?.textContent ?? '').replace(/\s+/g, ' ').trim(),
       }
     }, CHROME)
     if (errors.length) return { route, skipped: `threw: ${errors[0]}` }
+    // AION2 writes the initial map selection into history on mount. This is
+    // view state, not a redirect or an additional public URL.
+    const current = new URL(page.url())
+    if (app === 'aion2' && route === '/') current.searchParams.delete('map')
+    if (current.href !== origin + route || result.excluded || (result.canonical && result.canonical !== policy.origin + route)) {
+      return { route, skipped: 'redirected, noncanonical or excluded' }
+    }
+    if (detail && !result.heading) return { route, skipped: 'missing record heading' }
+    if (detail && !result.title.includes(result.heading)) result.title = result.heading + ' - ' + result.title
+    result.text = result.content.length
     if (result.text < MIN_TEXT) return { route, skipped: `rendered only ${result.text} characters` }
     return { route, ...result }
   } catch (e) {
@@ -152,11 +179,28 @@ async function render(route) {
 }
 
 const results = []
-const queue = [...routes]
-try {
+const attempted = []
+const bodies = new Set()
+async function renderBatch(paths) {
+  attempted.push(...paths)
+  const queue = [...paths]
+  const batch = new Map()
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    for (let route = queue.shift(); route; route = queue.shift()) results.push(await render(route))
+    for (let route = queue.shift(); route; route = queue.shift()) batch.set(route, await render(route))
   }))
+  for (const route of paths) {
+    const page = batch.get(route)
+    if (!page.skipped && bodies.has(page.content)) page.skipped = 'duplicate content'
+    if (!page.skipped) bodies.add(page.content)
+    results.push(page)
+  }
+  return paths.map(route => batch.get(route)).filter(page => !page.skipped)
+}
+try {
+  const catalogs = await renderBatch(routes)
+  const details = await renderBatch(linkedPages(app, catalogs, attempted, policy, config))
+  // AION2's wiki links to groups; only those lists expose actual record IDs.
+  if (app === 'aion2') await renderBatch(linkedPages(app, details, attempted, policy, config))
 } finally {
   await browser.close()
   server.close()
@@ -165,6 +209,8 @@ try {
 const rendered = results.filter((result) => !result.skipped)
 for (const { route, skipped } of results.filter((result) => result.skipped)) warn(`${app}${route} kept the plain shell (${skipped})`)
 requireSnapshots(app, rendered.map(({ route }) => route))
+const publicMap = writeIndex(rendered.map(page => page.route), policy)
+linkMissingEntries(app, rendered)
 
 // Everything that can refuse runs before the first write, so a refusal leaves
 // dist as built; past this point only I/O can fail.
@@ -176,10 +222,8 @@ if (app === 'ro3') {
   const { verifyBuildSnapshot } = await import('../apps/ro3/verify-build-snapshot.mjs')
   const result = rendered.find(page => page.route === '/builds')
   if (!result) fail('Missing RO3 build manual snapshot')
-  verifyBuildSnapshot(fillShell(shell, { ...result, url: locs.get(result.route) }))
+  verifyBuildSnapshot(fillShell(shell, { ...result, url: policy.origin + result.route }))
 }
-const configPath = path.join(dist, 'edgeone.json')
-const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {}
 let next
 try { next = prerenderedConfig(config, rendered.map((result) => result.route)) } catch (e) { fail(e.message) }
 checkConfig(app, next)
@@ -187,8 +231,9 @@ fs.writeFileSync(path.join(dist, SHELL_FILE), shell)
 for (const result of rendered) {
   const target = path.join(dist, outputFile(result.route))
   fs.mkdirSync(path.dirname(target), { recursive: true })
-  fs.writeFileSync(target, fillShell(shell, { ...result, url: locs.get(result.route) }))
+  fs.writeFileSync(target, fillShell(shell, { ...result, url: policy.origin + result.route }))
   console.log(`prerender: ${app}${result.route} — ${result.text} characters, "${result.title}"`)
 }
 if (next !== config) fs.writeFileSync(configPath, `${JSON.stringify(next, null, 2)}\n`)
-console.log(`prerender: ${app} — ${rendered.length} of ${routes.length} pages prerendered`)
+fs.writeFileSync(sitemapPath, publicMap)
+console.log(`prerender: ${app} — ${rendered.length} of ${attempted.length} pages indexed`)

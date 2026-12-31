@@ -12,7 +12,11 @@ export const records = {
   oss: history,
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },
   gmzz: { ...history, '/reforge': '[data-testid="reforge-sections"] article[data-testid^="reforge-grace-"] h4' },
-  pbz: { ...history, '/items': 'a[data-testid="wiki-tile"][href^="/items/"]:not([href="/items/"]) > span:first-of-type' },
+  pbz: {
+    ...history,
+    '/items': 'a[data-testid="wiki-tile"][href^="/items/"]:not([href="/items/"]) > span:first-of-type',
+    '/medicines': 'a[data-testid="wiki-tile"][href^="/medicines/"] > span:first-of-type',
+  },
   'petit-planet': { ...history, '/codes': '[data-testid="codes-grid"] article[data-code] code' },
 }
 

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
-import { outputFile, SHELL_FILE, sitemapPaths } from './prerender-lib.mjs'
+import { outputFile, SHELL_FILE } from './prerender-lib.mjs'
+import { indexPolicy, readIndex } from './search-index.mjs'
 import { checkConfig, probes, records, required, requireSnapshots } from './snapshot-routes.mjs'
 
 // Reviewed public copy is independent of both dist and the deployed response.
@@ -84,8 +85,14 @@ export function inspect(html, selector, canonical) {
 
 export function inspectBuild(app, origin, dist) {
   const read = file => readFileSync(join(dist, file), 'utf8')
-  requireSnapshots(app, sitemapPaths(read('sitemap.xml')))
-  checkConfig(app, JSON.parse(read('edgeone.json')))
+  const config = JSON.parse(read('edgeone.json'))
+  const robots = read('robots.txt')
+  const sitemap = read('sitemap.xml')
+  const policy = indexPolicy(app, robots, config)
+  assert.equal(policy.origin, origin, 'Wrong upload domain')
+  const routes = readIndex(sitemap, policy)
+  requireSnapshots(app, routes)
+  checkConfig(app, config)
   const shell = inspect(read(SHELL_FILE))
   const bundle = readFileSync(join(dist, shell.entry))
   assert(bundle.length, 'Missing entry bundle')
@@ -95,7 +102,23 @@ export function inspectBuild(app, origin, dist) {
     assert.equal(page.entry, shell.entry, route)
     pages.set(route, page)
   }
-  return { shell, pages, bundle }
+  // All advertised URLs need an actual file and a winning exact rule. An
+  // optional route may stay a shell, but cannot remain in the public sitemap.
+  const seeds = readIndex(readFileSync(join(dist, '../public/sitemap.xml'), 'utf8'), policy)
+  const sample = routes.findLast(route => !seeds.includes(route)) ?? routes.at(-1)
+  const checks = new Map([['/robots.txt', robots], ['/sitemap.xml', sitemap]])
+  for (const route of routes) {
+    const file = outputFile(route)
+    const html = read(file)
+    if (route !== '/') {
+      const first = config.rewrites.find(({ source }) => source.endsWith('*') ? route.startsWith(source.slice(0, -1)) : source === route)
+      assert.equal(first?.destination, '/' + file.replaceAll('\\', '/'), 'Shadowed snapshot: ' + route)
+    }
+    assert(html.includes('<link rel="canonical" href="' + origin + route + '"'), 'Missing canonical: ' + route)
+    assert(html.includes(shell.entry), 'Wrong bundle: ' + route)
+    if (route === '/' || route === sample) checks.set(route, html)
+  }
+  return { shell, pages, bundle, checks }
 }
 
 export function checkFirstHop(response, url, location) {
@@ -111,6 +134,12 @@ export async function checkLive(app, origin, build, request = fetch) {
   const asset = await get(build.shell.entry)
   checkFirstHop(asset, origin + build.shell.entry)
   assert(build.bundle.equals(Buffer.from(await asset.arrayBuffer())), 'Entry bundle differs from build')
+  for (const [path, expected] of build.checks) {
+    const response = await get(path)
+    checkFirstHop(response, origin + path)
+    assert(!/\b(noindex|none)\b/i.test(response.headers.get('x-robots-tag') ?? ''), 'Excluded: ' + path)
+    assert(await response.text() === expected, 'Published content differs from build: ' + path)
+  }
   for (const { path, location, route } of probes(app)) {
     const response = await get(path)
     checkFirstHop(response, origin + path, location)
