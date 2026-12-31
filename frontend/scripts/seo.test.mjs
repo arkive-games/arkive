@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { JSDOM } from "jsdom"
 import { describe, expect, it } from "vitest"
 import { prerenderedConfig, sitemapPaths } from "./prerender-lib.mjs"
 import { checkConfig, probes, records, required, requireSnapshots } from "./snapshot-routes.mjs"
 import { checkFirstHop, inspect } from "./snapshot-check.mjs"
-import { indexPolicy, linkedPages, linkMissingEntries, readIndex, sites as SITES, writeIndex } from "./search-index.mjs"
+import { indexPolicy, linkedPages, linkMissingEntries, readIndex, sites as SITES, withCanonicals, writeIndex } from "./search-index.mjs"
 
 // Every deployed site must be findable: a crawlable index.html carrying the
 // brand, a robots.txt pointing at its sitemap, and a sitemap listing only pages
@@ -18,6 +19,34 @@ const read = (app, file) => readFileSync(join(FRONTEND, "apps", app, file), "utf
 describe("public search index", () => {
   const config = JSON.parse(read("pbz", "edgeone.json"))
   const policy = indexPolicy("pbz", read("pbz", "public/robots.txt"), config)
+  it("updates the canonical on same-document navigation without promoting private or query URLs", () => {
+    const origin = policy.origin
+    const shell = '<head><link rel="canonical" href="' + origin + '/items"></head><body></body>'
+    const html = withCanonicals(shell, "pbz", origin, ["/", "/items", "/items/Stone"])
+    const { window } = new JSDOM(html, {
+      url: origin + "/items",
+      runScripts: "dangerously",
+      beforeParse(window) { window.navigation = new window.EventTarget() },
+    })
+    try {
+      const links = () => [...window.document.querySelectorAll('link[rel="canonical"]')].map(link => link.href)
+      const old = window.document.querySelector("link")
+      window.history.pushState({}, "", "/items/Stone?lng=en-US")
+      window.navigation.dispatchEvent(new window.Event("currententrychange"))
+      old.remove()
+      expect(links()).toEqual([origin + "/items/Stone"])
+      window.history.pushState({}, "", "/user")
+      window.navigation.dispatchEvent(new window.Event("currententrychange"))
+      expect(links()).toEqual([])
+      window.history.replaceState({}, "", "/items")
+      window.dispatchEvent(new window.Event("popstate"))
+      expect(links()).toEqual([origin + "/items"])
+    } finally {
+      window.close()
+    }
+    for (const app of ["meta", "petit-planet"]) expect(withCanonicals(shell, app, origin, [])).toBe(shell)
+  })
+
   it("outputs only successful snapshots, without invented dates or aliases", () => {
     const paths = ["/", "/items", "/items/Stone"]
     const xml = writeIndex(paths, policy)

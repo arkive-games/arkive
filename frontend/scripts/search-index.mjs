@@ -58,6 +58,36 @@ export function writeIndex(routes, policy) {
   return xml
 }
 
+// Shipped only in production HTML. A client-side navigation does not reload
+// the head: never leave a catalog's canonical on a record or a shared build.
+// Replace the element rather than mutate it, since an outgoing page can still
+// hold a reference and remove its own canonical during React cleanup.
+function followCanonical(origin, paths) {
+  let previous = location.pathname
+  function sync() {
+    const path = location.pathname
+    if (path === previous) return
+    previous = path
+    document.head.querySelector('link[rel="canonical"]')?.remove()
+    if (!paths.includes(path)) return
+    const link = document.createElement('link')
+    link.rel = 'canonical'
+    link.href = origin + path
+    document.head.append(link)
+  }
+  window.navigation?.addEventListener('currententrychange', sync)
+  window.addEventListener('popstate', sync)
+}
+
+export function withCanonicals(shell, app, origin, paths) {
+  // The portal uses hash views; Petit Planet owns its per-record JSON-LD
+  // and canonical lifecycle, including records outside the sitemap.
+  if (app === 'meta' || app === 'petit-planet') return shell
+  const args = JSON.stringify([origin, paths]).replaceAll('<', '\\u003c')
+  const script = '<script>(' + followCanonical.toString() + ')(...' + args + ')</script>'
+  return shell.replace('</body>', () => script + '\n</body>')
+}
+
 // Follow only first-party record links from their own public catalogs. Never
 // enumerate IDs, saved builds, user content, filters or unknown route families.
 const catalogs = {

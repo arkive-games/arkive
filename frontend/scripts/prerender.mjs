@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { parseArgs } from './toy-lib.mjs'
 import { SHELL_FILE, fillShell, outputFile, prerenderedConfig } from './prerender-lib.mjs'
-import { indexPolicy, readIndex, linkedPages, linkMissingEntries, writeIndex } from './search-index.mjs'
+import { indexPolicy, readIndex, linkedPages, linkMissingEntries, withCanonicals, writeIndex } from './search-index.mjs'
 import { checkConfig, records, requireSnapshots } from './snapshot-routes.mjs'
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -208,8 +208,10 @@ try {
 
 const rendered = results.filter((result) => !result.skipped)
 for (const { route, skipped } of results.filter((result) => result.skipped)) warn(`${app}${route} kept the plain shell (${skipped})`)
-requireSnapshots(app, rendered.map(({ route }) => route))
-const publicMap = writeIndex(rendered.map(page => page.route), policy)
+const published = rendered.map(page => page.route)
+requireSnapshots(app, published)
+const publicMap = writeIndex(published, policy)
+const entry = withCanonicals(shell, app, policy.origin, published)
 linkMissingEntries(app, rendered)
 
 // Everything that can refuse runs before the first write, so a refusal leaves
@@ -222,16 +224,16 @@ if (app === 'ro3') {
   const { verifyBuildSnapshot } = await import('../apps/ro3/verify-build-snapshot.mjs')
   const result = rendered.find(page => page.route === '/builds')
   if (!result) fail('Missing RO3 build manual snapshot')
-  verifyBuildSnapshot(fillShell(shell, { ...result, url: policy.origin + result.route }))
+  verifyBuildSnapshot(fillShell(entry, { ...result, url: policy.origin + result.route }))
 }
 let next
-try { next = prerenderedConfig(config, rendered.map((result) => result.route)) } catch (e) { fail(e.message) }
+try { next = prerenderedConfig(config, published) } catch (e) { fail(e.message) }
 checkConfig(app, next)
-fs.writeFileSync(path.join(dist, SHELL_FILE), shell)
+fs.writeFileSync(path.join(dist, SHELL_FILE), entry)
 for (const result of rendered) {
   const target = path.join(dist, outputFile(result.route))
   fs.mkdirSync(path.dirname(target), { recursive: true })
-  fs.writeFileSync(target, fillShell(shell, { ...result, url: policy.origin + result.route }))
+  fs.writeFileSync(target, fillShell(entry, { ...result, url: policy.origin + result.route }))
   console.log(`prerender: ${app}${result.route} — ${result.text} characters, "${result.title}"`)
 }
 if (next !== config) fs.writeFileSync(configPath, `${JSON.stringify(next, null, 2)}\n`)
