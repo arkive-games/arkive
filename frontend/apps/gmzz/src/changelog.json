@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "0.39.2",
+      "date": "2026-12-31",
+      "commit": "4882d0dd297480481d4446d566084687efdab8b3",
+      "changes": [
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Switch between Adventure and Competitive ratings in one click, compare both in tooltips, and enter separate imprint scores. Items without mode-specific data use base points.",
+            "zh-CN": "非凡评分计算器可一键切换冒险评分和竞技评分，提示框同时展示两种分数，异变刻印可分别填写。缺少分模式加分的项目暂按基础分计算。",
+            "zh-TW": "非凡評分計算機可一鍵切換冒險評分和競技評分，提示框同時顯示兩種分數，異變刻印可分別填寫。缺少分模式加分的項目暫按基礎分計算。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.39.1",
       "date": "2026-12-18",
       "commit": "172fbe37c87910bb62353d5a0bf69114a184efdb",
