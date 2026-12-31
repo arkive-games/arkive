@@ -1,0 +1,170 @@
+name: NSH Windows pilot
+
+on:
+  pull_request:
+    paths:
+      - frontend/nsh/**
+      - frontend/scripts/nsh-parity/**
+      - frontend/apps/meta/src/assets/**
+      - frontend/apps/meta/public/fonts/noto-sans/**
+      - frontend/apps/silverpalace/src/game.png
+      - frontend/apps/petit-planet/public/assets/store-icon/game-icon.jpg
+      - frontend/packages/map-shell/src/assets/arkive-logo.svg
+      - frontend/packages/map-shell/src/assets/resource-han-rounded-titles.woff2
+      - .github/workflows/nsh-windows.yml
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    if: vars.NSH_WINDOWS_PILOT == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      RUST_MIN_STACK: 268435456
+    defaults:
+      run:
+        working-directory: frontend/nsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Test and package the Rust application
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup show active-toolchain
+          cargo test --locked
+          $source = (Get-Content Cargo.toml | Select-String '^nsh-core = ').Line
+          if ($source -notmatch 'rev = "([a-f0-9]{40})"') { throw 'Missing NSH revision' }
+          cargo install --git https://github.com/longbridge/nsh --rev $Matches[1] --locked nsh-cli
+          nsh --version
+          nsh package --target windows
+      - name: Capture the packaged window
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class ArkiveWindow {
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int command);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool GetClientRect(IntPtr hwnd, out System.Drawing.Rectangle rect);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool GetWindowRect(IntPtr hwnd, out System.Drawing.Rectangle bounds);
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+            [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
+            [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+          }
+          '@ -ReferencedAssemblies System.Drawing.Primitives
+          $exe = Get-ChildItem .nsh/out -Recurse -File -Filter Arkive.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing packaged executable' }
+          $app = Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru -RedirectStandardOutput 'startup.log' -RedirectStandardError 'startup-error.log'
+          $previousDpi = [ArkiveWindow]::SetThreadDpiAwarenessContext([IntPtr](-4))
+          try {
+            if ($previousDpi -eq [IntPtr]::Zero) { throw 'Cannot measure physical pixels' }
+            $deadline = (Get-Date).AddSeconds(30)
+            $handle = [IntPtr]::Zero
+            $rect = [System.Drawing.Rectangle]::Empty
+            $lastError = 0
+            do {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+              if ($app.HasExited) { throw "Arkive exited with code $($app.ExitCode)" }
+              $candidate = $app.MainWindowHandle
+              if ($candidate -eq [IntPtr]::Zero) { continue }
+              if (![ArkiveWindow]::GetClientRect($candidate, [ref]$rect)) {
+                $lastError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+                continue
+              }
+              if ($rect.Width -gt 0 -and $rect.Height -gt 0) {
+                $handle = $candidate
+                break
+              }
+            } while ((Get-Date) -lt $deadline)
+            if ($handle -eq [IntPtr]::Zero) { throw "No usable client area: handle=$candidate, rect=$rect, error=$lastError" }
+            if ([ArkiveWindow]::IsZoomed($handle)) {
+              [void][ArkiveWindow]::ShowWindow($handle, 9)
+              Start-Sleep -Milliseconds 500
+            }
+            $dpi = [ArkiveWindow]::GetDpiForWindow($handle)
+            if (!$dpi) { throw 'Missing window DPI' }
+            if (![ArkiveWindow]::SetCursorPos(0, 0)) { throw 'Cannot move pointer away from the catalog' }
+            Write-Host "Desktop $([ArkiveWindow]::GetSystemMetrics(0))x$([ArkiveWindow]::GetSystemMetrics(1)), maximum tracking $([ArkiveWindow]::GetSystemMetrics(59))x$([ArkiveWindow]::GetSystemMetrics(60)), DPI $dpi"
+            $bounds = [System.Drawing.Rectangle]::Empty
+            $keepPosition = 0x16
+            $noSendChanging = 0x400
+            foreach ($target in @([System.Drawing.Size]::new(1280, 900), [System.Drawing.Size]::new(1440, 1000))) {
+              $width = [int]($target.Width * $dpi / 96)
+              $height = [int]($target.Height * $dpi / 96)
+              foreach ($flags in @($keepPosition, ($keepPosition -bor $noSendChanging))) {
+                if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect)) { throw 'Cannot measure client' }
+                if (![ArkiveWindow]::GetWindowRect($handle, [ref]$bounds)) { throw 'Cannot measure window frame' }
+                $outerWidth = $width + $bounds.Width - $bounds.X - $rect.Width
+                $outerHeight = $height + $bounds.Height - $bounds.Y - $rect.Height
+                Write-Host "Resizing client $rect to ${width}x${height}, outer ${outerWidth}x${outerHeight}, flags $flags"
+                if (![ArkiveWindow]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, $outerWidth, $outerHeight, $flags)) {
+                  throw "Cannot resize window to $target"
+                }
+                Start-Sleep -Seconds 2
+                if (![ArkiveWindow]::GetClientRect($handle, [ref]$rect)) { throw 'Cannot measure resized client' }
+                Write-Host "Measured client $rect"
+                if ($rect.Width -eq $width -and $rect.Height -eq $height) { break }
+              }
+              if ($rect.Width -ne $width -or $rect.Height -ne $height) {
+                throw "Expected physical client ${width}x${height}, observed $rect"
+              }
+              if ([ArkiveWindow]::GetDpiForWindow($handle) -ne $dpi) { throw 'DPI changed during resize' }
+              $file = "catalog-$($target.Width)x$($target.Height)-${dpi}dpi.png"
+              Write-Host "Capturing $file at $rect"
+              $image = [System.Drawing.Bitmap]::new($width, $height)
+              try {
+                $graphics = [System.Drawing.Graphics]::FromImage($image)
+                $dc = $graphics.GetHdc()
+                try {
+                  if (![ArkiveWindow]::PrintWindow($handle, $dc, 3)) { throw 'Cannot capture client' }
+                } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+                $image.Save((Join-Path $PWD $file), [System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $image.Dispose() }
+            }
+          } finally {
+            if ($previousDpi -ne [IntPtr]::Zero) { [void][ArkiveWindow]::SetThreadDpiAwarenessContext($previousDpi) }
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+            Get-Content startup.log, startup-error.log -Tail 50 -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-catalog-${{ github.event.pull_request.head.sha }}
+          path: frontend/nsh/catalog-*.png
+          if-no-files-found: error
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Prepare the pinned React control
+        working-directory: frontend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $revision = (Get-Content scripts/nsh-parity/coverage.json -Raw | ConvertFrom-Json).react
+          if ($revision -notmatch '^[a-f0-9]{40}$') { throw 'Missing React revision' }
+          git fetch --no-tags --depth=1 --filter=blob:none origin $revision
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install chromium
+      - name: Compare Windows client pixels with React on this runner
+        id: compare
+        working-directory: frontend
+        run: node scripts/nsh-parity/desktop.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        with:
+          name: windows-comparison-${{ github.event.pull_request.head.sha }}
+          path: frontend/nsh/comparison/
+          if-no-files-found: error

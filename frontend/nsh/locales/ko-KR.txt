@@ -1,0 +1,64 @@
+수많은 공략을 하나의 배에.
+게임 이름 검색
+검색 지우기
+검색
+일치하는 게임이 없습니다
+다른 게임 이름을 입력하거나 현재 유형을 초기화해 보세요.
+Close
+Arkive에 오신 것을 환영해요
+공략을 가득 실은 새 배가 당신의 항해를 기다려요.
+이메일
+비밀번호
+At least 8 characters
+Show password
+Hide password
+로그인
+계정 만들기
+비밀번호를 잊으셨나요?
+Arkive 소개
+문의하기
+업데이트 기록
+사이트 설정
+沪ICP备2025152827号-1
+창저우 게임 공략 사이트
+언어
+테마 전환
+메뉴 열기
+메뉴 닫기
+사이트 메뉴
+시스템 설정 따르기
+라이트 모드
+다크 모드
+게임 찾기
+전체 게임
+도구
+포럼
+사이트 설정
+로그인／가입
+도구 모음
+사이트 설정
+닫기
+이 기기에만 저장되며, 다른 기기에서는 다시 설정해야 합니다.
+테마
+자동은 기기의 라이트·다크 모드를 따릅니다
+언어
+로컬 데이터
+최근 기록, 임시 저장, 화면 설정
+Recent activity
+Drafts
+Interface preferences
+All data on this device
+Clear recent activity on this device
+Clear drafts on this device
+Reset interface preferences on this device
+Clear all data on this device
+Clear
+Reset
+Clear all
+Clear all data on this device?
+These will be removed from this browser:
+Local progress
+This cannot be undone
+Keep it
+Clear data
+Cleared

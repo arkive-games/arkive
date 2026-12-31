@@ -1,0 +1,13 @@
+{
+  "name": "Arkive",
+  "id": "games.arkive.app",
+  "appearance": "system",
+  "rust": ".",
+  "root": "App",
+  "dependencies": {
+    "nsh-platform-miniprogram": {
+      "git": "https://github.com/huacnlee/nsh-platform-miniprogram.git",
+      "rev": "4818282b7ea42bb5611f1678e175d15293f82438"
+    }
+  }
+}

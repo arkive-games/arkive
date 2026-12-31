@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "nsh-platform-miniprogram",
+      "version": "0.1.0",
+      "source": "git+https://github.com/huacnlee/nsh-platform-miniprogram.git?rev=4818282b7ea42bb5611f1678e175d15293f82438",
+      "commit": "4818282b7ea42bb5611f1678e175d15293f82438",
+      "dir": "github.com/huacnlee/nsh-platform-miniprogram/4818282b7ea4",
+      "platform": "miniprogram"
+    }
+  ]
+}

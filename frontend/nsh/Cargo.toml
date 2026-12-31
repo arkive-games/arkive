@@ -1,0 +1,18 @@
+[package]
+name = "arkive-nsh"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[build-dependencies]
+imagesize = { version = "=0.15.0", default-features = false, features = ["jpeg", "webp"] }
+
+[dependencies]
+icu_normalizer = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "d1a1ba79ab332b86a97fa5d666817e0b004bcef0" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "d1a1ba79ab332b86a97fa5d666817e0b004bcef0" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.131"

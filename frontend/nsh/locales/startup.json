@@ -1,0 +1,4 @@
+{
+  "en-US": { "content": "Couldn’t load the game catalog. Check your connection and try again.", "confirmText": "Retry" },
+  "zh-CN": { "content": "游戏目录加载失败，请检查网络连接后重试。", "confirmText": "重试" }
+}
