@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "0.40.0",
+      "date": "2026-12-31",
+      "commit": "09ea3e60191325c558a0891db491c51a161ca19c",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en-US": "Choose different deployed puppets, carried skills, connections and gear for Adventure and Competitive. Both loadouts share puppet levels, connection stars, enhancement and reforge rolls.",
+            "zh-CN": "冒险和竞技可分别配置上阵秘偶、携带技能、人脉关系和穿戴装备，共享秘偶等级、人脉星级、装备强化和重塑词条。",
+            "zh-TW": "冒險和競技可分別設定上陣秘偶、攜帶技能、人脈關係和穿戴裝備，共用秘偶等級、人脈星級、裝備強化和重塑詞條。"
+          }
+        },
+        {
+          "kind": "fix",
+          "text": {
+            "en-US": "Compare monster and pathway bonuses for puppets, research, gear, suits and material words. Missing mode bonuses are estimated from historical ratings and game formulas.",
+            "zh-CN": "秘偶属性、历史研究、装备、套装和非凡物质词条按模式计分，提示框可对比两种评分。缺失的分模式加分根据历史评分和游戏公式估算。",
+            "zh-TW": "秘偶屬性、歷史研究、裝備、套裝和非凡物質詞條依模式計分，提示框可比較兩種評分。缺少的分模式加分依歷史評分和遊戲公式估算。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.39.2",
       "date": "2026-12-31",
       "commit": "4882d0dd297480481d4446d566084687efdab8b3",
