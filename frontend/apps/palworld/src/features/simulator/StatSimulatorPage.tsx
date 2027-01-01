@@ -405,6 +405,9 @@ function SimPalPicker({
                   open && 'pointer-events-none invisible',
                 )}
                 data-testid={open ? undefined : 'sim-pal-picker'}
+                data-has-options={displayedRoster.some((p) =>
+                  typeof p.id === 'string' && p.id.trim() !== '' && pals.byId.get(p.id) === p,
+                )}
                 onClick={() => {
                   setQuery('')
                   setOpen(true)

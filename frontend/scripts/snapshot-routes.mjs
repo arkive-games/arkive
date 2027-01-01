@@ -5,7 +5,10 @@ import { SHELL_FILE } from './prerender-lib.mjs'
 const history = { '/changelog': '[data-testid="changelog-entry"][data-version] ul > li' }
 export const records = {
   meta: { '/': 'main a.home-slide[href]' },
-  palworld: { '/breeding': 'main a[href^="/pals/"]' },
+  palworld: {
+    '/breeding': 'main a[href^="/pals/"]',
+    '/stat-simulator': 'main button[data-testid="sim-pal-picker"][data-has-options="true"]',
+  },
   vrising: history,
   ro3: { ...history, '/builds': 'main .ro3-bm .bm-track.cls button:nth-child(7)' },
   silverpalace: history,

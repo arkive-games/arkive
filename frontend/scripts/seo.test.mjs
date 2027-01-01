@@ -116,6 +116,27 @@ function snapshot(url, body) {
 }
 
 describe("deployment regressions", () => {
+  it("requires a selectable Pal even when the optional simulator has rendered its picker", () => {
+    const route = "/stat-simulator"
+    const selector = records.palworld[route]
+    const { window } = new JSDOM('<main><h1>Stat Simulator</h1><div role="status"></div></main>')
+    try {
+      const main = window.document.querySelector("main")
+      expect(main.querySelector(selector)).toBeNull()
+      main.lastElementChild.outerHTML = '<button data-testid="sim-pal-picker" role="combobox">Choose a Pal</button>'
+      expect(main.querySelector(selector)).toBeNull()
+      main.lastElementChild.dataset.hasOptions = "false"
+      expect(main.querySelector(selector)).toBeNull()
+      main.lastElementChild.dataset.hasOptions = "true"
+      expect(main.querySelector(selector)?.textContent).toBe("Choose a Pal")
+      main.lastElementChild.outerHTML = '<div>Failed to load map data</div>'
+      expect(main.querySelector(selector)).toBeNull()
+      expect(() => requireSnapshots("palworld", ["/", "/breeding"])).not.toThrow()
+    } finally {
+      window.close()
+    }
+  })
+
   it("requires both RO3 snapshots and distinguishes the build manual from shared links", () => {
     expect(() => requireSnapshots("ro3", ["/changelog"])).toThrow(/builds/)
     expect(() => requireSnapshots("ro3", ["/builds"])).toThrow(/changelog/)

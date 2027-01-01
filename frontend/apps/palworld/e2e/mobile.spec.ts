@@ -115,6 +115,22 @@ test('partner skills render as cards, not the wide table', async ({ page }) => {
   await expect(page.locator('table')).toHaveCount(0)
 })
 
+test('stat simulator distinguishes an empty 200 response from a usable picker', async ({ page }) => {
+  await page.addInitScript(() => { Object.assign(window, { __ARKIVE_PRERENDER__: true }) })
+  await page.route(
+    url => url.pathname === '/data/pals.json' || url.pathname === '/pals.json',
+    route => route.fulfill({ status: 200, json: { pals: [], filters: {} } }),
+    { times: 1 },
+  )
+  await page.goto('/stat-simulator')
+  const picker = page.getByTestId('sim-pal-picker')
+  await expect(picker).toHaveAttribute('data-has-options', 'false')
+  await page.reload()
+  await expect(picker).toHaveAttribute('data-has-options', 'true')
+  await picker.click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+})
+
 test('stat simulator keeps the in-game column pinned inside the viewport', async ({ page }) => {
   await page.goto('/stat-simulator?pal=Anubis')
   const input = page.getByTestId('sim-results-mobile').getByTestId('sim-ingame-hp')
