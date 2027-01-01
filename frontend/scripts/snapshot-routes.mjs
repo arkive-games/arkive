@@ -10,7 +10,11 @@ export const records = {
     '/stat-simulator': 'main button[data-testid="sim-pal-picker"][data-has-options="true"]',
   },
   vrising: history,
-  ro3: { ...history, '/builds': 'main .ro3-bm .bm-track.cls button:nth-child(7)' },
+  ro3: {
+    ...history,
+    '/builds': 'main .ro3-bm .bm-track.cls button:nth-child(7)',
+    '/skills': 'main .profession-wiki ol[data-skills-ready="true"]',
+  },
   silverpalace: history,
   oss: history,
   aion2: { '/wiki': '[data-testid="wiki-home"] a[data-testid^="wiki-group-"]' },

@@ -137,6 +137,23 @@ describe("deployment regressions", () => {
     }
   })
 
+  it("waits for the complete RO3 skill path without making it a required snapshot", () => {
+    const selector = records.ro3["/skills"]
+    const { window } = new JSDOM('<main><div class="profession-wiki"><ol><li>Loading</li></ol></div></main>')
+    try {
+      const list = window.document.querySelector("ol")
+      expect(list.matches(selector)).toBe(false)
+      list.dataset.skillsReady = "false"
+      expect(list.matches(selector)).toBe(false)
+      list.textContent = "Skill descriptions"
+      list.dataset.skillsReady = "true"
+      expect(list.matches(selector)).toBe(true)
+      expect(() => requireSnapshots("ro3", ["/changelog", "/builds"])).not.toThrow()
+    } finally {
+      window.close()
+    }
+  })
+
   it("requires both RO3 snapshots and distinguishes the build manual from shared links", () => {
     expect(() => requireSnapshots("ro3", ["/changelog"])).toThrow(/builds/)
     expect(() => requireSnapshots("ro3", ["/builds"])).toThrow(/changelog/)

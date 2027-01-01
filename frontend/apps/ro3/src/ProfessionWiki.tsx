@@ -1,8 +1,9 @@
 import { useWikiState, useWikiReady, useWikiOptional } from './wikiMemory'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Search, Zap } from 'lucide-react'
+import { ARKIVE_PRERENDER_GLOBAL } from '@gamemap/auth'
 import { CatalogSearchInput, cn, fuzzyFilter } from '@gamemap/ui'
-import { buildProfessionStages, PROFESSION_LINES, stageEmblem, type ProfessionSkillChoice, type ProfessionStageData } from './professionCatalog'
+import { buildProfessionStages, PROFESSION_LINES, professionSnapshotReady, stageEmblem, type ProfessionSkillChoice, type ProfessionStageData } from './professionCatalog'
 import { readProfessionTarget, replaceProfessionTarget } from './professionLinks'
 import { Notice } from './components/wiki'
 import { GameText } from './components/GameText'
@@ -107,6 +108,8 @@ export function ProfessionWiki() {
   }, [query, routeSkills])
   const matches = (choice: ProfessionSkillChoice) => matchedSkillIds === null || matchedSkillIds.has(choice.skillId)
   const matchCount = matchedSkillIds === null ? routeSkills.length : matchedSkillIds.size
+  const snapshotReady = data && (globalThis as Record<string, unknown>)[ARKIVE_PRERENDER_GLOBAL]
+    ? professionSnapshotReady(stages, levelRows, data.jobSkills) : undefined
 
   const selectLine = (nextLineId: string) => {
     const nextLine = PROFESSION_LINES.find((candidate) => candidate.id === nextLineId) ?? PROFESSION_LINES[0]
@@ -195,7 +198,7 @@ export function ProfessionWiki() {
       {dataError ? <Notice>{content.wiki.dataError}</Notice> : !data ? <Notice>{content.wiki.loading}</Notice> : matchedSkillIds !== null && matchCount === 0 ? (
         <Notice>{text.empty}</Notice>
       ) : (
-        <ol aria-label={text.pathTitle} className="flex flex-col gap-3">
+        <ol aria-label={text.pathTitle} data-skills-ready={snapshotReady} className="flex flex-col gap-3">
           {stages.map((stage, index) => (
             <StageBlock
               key={`${route.id}-${stage.professionId}-${stage.rank}`}

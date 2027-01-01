@@ -1,5 +1,6 @@
-import type { JobSkillRow, SkillIndexEntry } from './wikiData'
+import type { JobSkillDocument, JobSkillRow, SkillIndexEntry, SkillLevelRow } from './wikiData'
 import { resourceUrl } from './lib/urls'
+import content from './locales/zh-CN.json'
 
 /** Stage id to the file name of its emblem, where the two differ in spelling. */
 const STAGE_ICON_SLUGS: Record<string, string> = {
@@ -62,6 +63,56 @@ export interface ProfessionSkillChoice {
 export interface ProfessionStageData extends ProfessionStageSource {
   skills: ProfessionSkillChoice[]
   newSkillCount: number
+}
+
+// Unlocks come from the first occurrence in a cumulative job table. Missing
+// that row can silently move an unlock even when every skill shard is intact.
+function completeJobPath(stages: ProfessionStageData[], rows: Map<number, SkillLevelRow[]>, jobs: JobSkillDocument) {
+  if (jobs.counts?.rows !== jobs.jobSkills.length) return false
+  let previous = new Map<number, number>()
+  for (const { professionId, rank } of stages) {
+    const rankRows = jobs.jobSkills.filter(row => row.iJobRank === rank)
+    const path = rankRows.filter(row => row.iProfessionID === professionId).sort((a, b) => a.iJobLv - b.iJobLv)
+    // Compare with the rank-wide cap so a truncated tail cannot set its own limit.
+    if (!path.length || path.length !== Math.max(...rankRows.map(row => row.iJobLv))) return false
+    for (const [index, row] of path.entries()) {
+      if (row.iJobLv !== index + 1 || row.iID !== professionId * 1000 + rank * 100 + row.iJobLv) return false
+      const current = new Map<number, number>()
+      let gained = 0
+      for (const id of row.kDescData ?? []) {
+        const skill = baseSkillId(id)
+        const level = id % 100
+        if (current.has(skill) || rows.get(skill)?.[level - 1]?.iID !== id) return false
+        const before = previous.get(skill) ?? 0
+        if (level < before) return false
+        gained += level - before
+        current.set(skill, level)
+      }
+      // The default path spends one point per job level and retains prior skills.
+      if (gained !== 1 || [...previous.keys()].some(skill => !current.has(skill))) return false
+      previous = current
+    }
+  }
+  return true
+}
+
+// Even unselected skills affect passive badges, ordering and the default pick.
+// A fulfilled shard can still lack a base level or its description.
+export function professionSnapshotReady(stages: ProfessionStageData[], rows: Map<number, SkillLevelRow[]>, jobs: JobSkillDocument): boolean {
+  const { loading, dataError, skillDetail } = content.wiki
+  const complete = ({ inherited, skill, skillId }: ProfessionSkillChoice) => {
+    if (inherited) return true
+    const levels = rows.get(skillId)
+    if (!skill || !levels?.length || levels.length !== skill.iMaxLevel) return false
+    return levels.every((row, index) => {
+      const description = row.desc?.['zh-CN']
+      const text = typeof description === 'string' && description.replace(/<[^>]*>/g, '').trim()
+      return row.iSkillID === skillId && row.iLevel === index + 1 && row.iID === skillId * 100 + row.iLevel
+        && !!text && ![loading, dataError, skillDetail.unavailable].includes(text)
+    })
+  }
+  return stages.length > 0 && stages.every(stage => stage.newSkillCount > 0 && stage.skills.every(complete))
+    && completeJobPath(stages, rows, jobs)
 }
 
 export const PROFESSION_LINES: ProfessionLine[] = [
