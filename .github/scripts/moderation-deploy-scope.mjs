@@ -6,6 +6,16 @@ const workflow = '.github/workflows/deploy.yml'
 const install = new Set([workflow, '.github/scripts/moderation-deploy-scope.mjs', 'frontend/scripts/moderation-deploy-scope.test.mjs'])
 const portal = /^frontend\/apps\/meta\/src\/(?:moderation\/[^/]+\.(?:ts|tsx)|ContentModerationPage(?:\.test)?\.tsx|contentModerationLocale\.json|platform-changelog\.json)$/
 
+// Pin both regular-file blobs, not the commit IDs: landing the selector first
+// changes the parent of the proof. Only the reviewed edit and its undo qualify.
+const portalEntry = 'frontend/apps/meta/index.html'
+const original = '412c7274e9879727d4f877402d1ca32bf9420791'
+const verified = '4a2fed027362323fe84c594f81405e805058fb49'
+export function isPortalVerification(change) {
+  const edit = (from, to) => `:100644 100644 ${from} ${to} M\0${portalEntry}\0`
+  return change === edit(original, verified) || change === edit(verified, original)
+}
+
 // This release also adds a backend route and its generated clients. Do not
 // generally exempt shared SDK or Go paths: only this signed feature tree was reviewed.
 const avatarBase = '316bd43799d415a2b87dd7bb0024766a770e104f'
@@ -40,6 +50,10 @@ export function deploymentScope(event, before, head) {
     git('diff', '--name-only', '--no-renames', '-z', avatarFeature, head).split('\0').filter(Boolean))) return 'meta'
   // Do not truncate large pushes or lose the source side of a rename.
   const paths = git('diff', '--name-only', '--no-renames', '-z', before, head).split('\0').filter(Boolean)
+  if (paths.length === 1 && paths[0] === portalEntry) {
+    const change = git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', before, head)
+    return isPortalVerification(change) ? 'meta' : 'all'
+  }
   // This first release installs its selector too. Only the reviewed workflow
   // transition is exempt; a future workflow or mixed change retains all sites.
   const installation = paths.includes(workflow) &&
